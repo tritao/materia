@@ -1,5 +1,7 @@
 package app.project;
 
+import app.core.project.AssemblySessionHost.AssemblySessionHosts;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.headless.GeneratedAssemblyScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
@@ -250,12 +252,14 @@ class ProjectPersistence {
     final baseline = session.projectBaseline;
     final reference = session.projectReference;
     if (baseline == null || reference == null) throw "Generated project has no source baseline";
-    final deltas = ProjectDeltas.between(baseline, session.scene.recordsForSave(), session.assemblyOccurrenceIds,
+    final assembly = AssemblySessionHosts.of(session);
+    final deltas = ProjectDeltas.between(baseline, session.scene.recordsForSave(), assembly.occurrenceIds(),
       session.staleProjectRecord);
-    final savedAssemblyState = (session.projectAssemblyDefinition == null
-      || session.assemblyRuntime == null)
-      ? null : AssemblyDefinitionCodec.encodeState(session.projectAssemblyDefinition,
-      session.initialAssemblyState ?? session.assemblyRuntime.record());
+    final definition = assembly.definition;
+    final shown = assembly.runtimeRecord();
+    final savedAssemblyState = definition == null || shown == null
+      ? null : AssemblyDefinitionCodec.encodeState(definition, assembly.initialState ?? shown);
+    final authored = PresentationSessionHosts.of(session).authored;
     final record:ProjectSceneRecord = {
       version: 2,
       reference: ProjectDeltas.relativeReference(destination, reference),
@@ -264,9 +268,8 @@ class ProjectPersistence {
       removed: deltas.removed,
       instances: deltas.instances,
       assemblyState: savedAssemblyState,
-      presentation: session.authoredPresentation == null
-        ? null : PresentationEdits.encode(session.authoredPresentation),
-      assemblyDependentJoints: ProjectAssemblyController.savedDependentJoints(session)
+      presentation: authored == null ? null : PresentationEdits.encode(authored),
+      assemblyDependentJoints: assembly.savedDependentJoints()
     };
     return {record: record, authored: deltas.authored};
   }

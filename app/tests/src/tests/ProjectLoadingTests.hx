@@ -429,7 +429,8 @@ class ProjectLoadingTests {
         final cold = std.time.Clock.unixTime() - started;
         final session = app.project.ProjectDocumentSession(false);
         session.openGeneratedProject(first, manifest);
-        final installed:materia.cad.modeling.AssemblyState = Present.of(@:privateAccess session.assemblyRuntime);
+        final installed:materia.cad.modeling.AssemblyState =
+          Present.of(materia.sim.blueprint.ui.AssemblySessionRuntime.of(session).runtime);
         check(first.assemblyModel != null && installed != null && installed.model == first.assemblyModel,
           "scene installation reuses the loader's compiled assembly model");
         started = std.time.Clock.unixTime();

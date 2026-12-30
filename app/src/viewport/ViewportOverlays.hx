@@ -2,7 +2,7 @@ package app.viewport;
 
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
-import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
+import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.scene.EditorScene;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.Canvas;

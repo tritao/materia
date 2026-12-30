@@ -1,17 +1,18 @@
-package app.project;
+package materia.sim.blueprint.ui;
 
+import app.core.project.AssemblyDocumentSurface;
+import app.core.project.AssemblyDocumentSurface.JointEditHandle;
+import app.core.project.AssemblyOccurrenceContributor.AssemblyOccurrenceContributors;
+import app.core.project.AssemblySceneSurface;
+import app.core.project.SceneAssemblyDrag;
 import app.persistence.AssemblyDependencies;
-import app.scene.EditorScene;
-import materia.bim.ui.BimInspectorDescriptors;
 import materia.cad.modeling.AssemblyDrag;
 import materia.cad.modeling.AssemblyState;
-import materia.cad.parametric.InstanceElement;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import materia.machine.ui.ExtrusionFrameEditing;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -26,81 +27,20 @@ import materia.spatial.LengthUnit;
 import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
-/** Optional runtime metadata when installing an assembly definition and state onto a session. */
-typedef AssemblyRuntimeOptions = {
-  ?dependentJointIds:Array<String>,
-  ?faceDescriptors:Map<String, String>
-}
-
-/** Assembly kinematics, drag preview, and presentation authoring for `ProjectDocumentSession`. */
-class ProjectAssemblyController {
-  public static function configureAssembly(session:ProjectDocumentSession, target:EditorScene,
-      definition:Null<AssemblyDefinition>):Void {
-    final frame = ExtrusionFrameEditing.of(session);
-    if (frame != null) target.extrusion.extrusionTargetProvider = id -> frame.extrusionTarget(id);
-    if (definition == null) return;
-    final ids:Array<String> = [];
-    for (occurrence in definition.occurrences) ids.push(session.assemblySceneId(occurrence.id));
-    target.configureAssemblyOccurrences(ids,
-      id -> assemblyPropertiesForOccurrence(session, id),
-      (id, point) -> beginAssemblyDrag(session, id, point));
-  }
-
-  public static function installAssemblyRuntime(session:ProjectDocumentSession,
-      definition:Null<AssemblyDefinition>,
-      state:Null<AssemblyState>,
-      centers:Null<Map<String, Array<Float>>>,
-      metresPerUnit:Float,
-      ?options:AssemblyRuntimeOptions):Void {
-    final dependentJointIds = options?.dependentJointIds;
-    final faceDescriptors = options?.faceDescriptors;
-    session.assemblyOccurrenceIds.clear();
-    session.assemblyFaceDescriptors = faceDescriptors ?? Map();
-    session.assemblyRevision++;
-    session.assemblyDependentJoints.clear();
-    session.setProjectAssemblyDefinition(definition);
-    session.assemblyRuntime = state;
-    session.assemblyRuntimeDefinition = definition;
-    session.assemblyLocalCentersByDefinition = centers;
-    session.assemblyMetresPerUnit = metresPerUnit;
-    if (definition == null || state == null) {
-      session.setProjectAssemblyState(null);
-      session.initialAssemblyState = null;
-      return;
-    }
-    // Without a saved choice, the joints the definition's driven inputs leave dependent; a saved list overrides.
-    final dependencies = dependentJointIds ?? state.dependentJoints();
-    AssemblyDependencies.validate(definition, dependencies);
-    for (id in dependencies) session.assemblyDependentJoints.set(id, true);
-    for (occurrence in definition.occurrences) {
-      session.assemblyOccurrenceIds.set(session.assemblySceneId(occurrence.id),
-        true);
-    }
-    session.setProjectAssemblyState(state.record());
-    session.initialAssemblyState = state.record();
-    session.scene.extrusion.refreshExtrusionMates();
-  }
-
-  public static function assemblyPropertiesForOccurrence(session:ProjectDocumentSession,
+/**
+ * Assembly kinematics and drag preview over a session's `AssemblySessionRuntime`. Each call looks the runtime up, so
+ * history entries and live drags follow the one the session holds now.
+ */
+class BlueprintAssemblyKinematics {
+  public static function occurrenceProperties(session:AssemblyDocumentSurface,
       sceneId:String):Array<PropertyDescriptor> {
-    var result:Array<PropertyDescriptor> = [];
-    final frame = ExtrusionFrameEditing.of(session);
-    final wholeFrame = frame?.extrusionFrameSettings();
-    final recipe = session.recipeDocument;
+    final runtime = AssemblySessionRuntime.of(session);
     final occurrenceId = session.assemblyOccurrenceId(sceneId);
-    if (frame != null && wholeFrame != null) result = ExtrusionFrameEditing.properties(frame);
-    else if (frame != null && recipe != null && occurrenceId != null) {
-      for (element in recipe.allElements()) {
-        final identity = element.property("machinekit.occurrence");
-        if (!(element is InstanceElement) || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(element,
-          (label, change, _) -> frame.applyRecipeEdit(label, change)));
-        break;
-      }
-    }
+    final contributor = session.extensions.get(AssemblyOccurrenceContributors.KEY);
+    final result:Array<PropertyDescriptor> = contributor == null ? [] : contributor.occurrenceProperties(occurrenceId);
     final definition = session.projectAssemblyDefinition;
-    final centers = session.assemblyLocalCentersByDefinition;
-    if (definition == null || session.assemblyRuntime == null || centers == null
+    final centers = runtime.centers;
+    if (definition == null || runtime.runtime == null || centers == null
       || occurrenceId == null) {
       return result;
     }
@@ -115,16 +55,22 @@ class ProjectAssemblyController {
           joint.id,
           joint.type,
           joint.limits,
-          joint.type == AssemblyJointType.Prismatic ? session.assemblyMetresPerUnit : 1.0));
+          joint.type == AssemblyJointType.Prismatic ? runtimeOf(session).unitMetres : 1.0));
       }
     }
     return result;
   }
 
-  static function assemblyDependentProperty(session:ProjectDocumentSession, jointId:String):PropertyDescriptor {
+  static function runtimeOf(session:AssemblyDocumentSurface):AssemblySessionRuntime
+    return AssemblySessionRuntime.of(session);
+
+  static function sceneOf(session:AssemblyDocumentSurface):AssemblySceneSurface
+    return AssemblySessionRuntime.sceneOf(session);
+
+  static function assemblyDependentProperty(session:AssemblyDocumentSurface, jointId:String):PropertyDescriptor {
     final options = PropertyDescriptorOptions {category = "Assembly", recordHistory = false};
     return PropertyDescriptor("assembly-dependent:" + jointId, "Solved by closures",
-      PropertyType.Bool, () -> PropertyValue.Bool(session.assemblyDependentJoints.exists(jointId)), (_,
+      PropertyType.Bool, () -> PropertyValue.Bool(runtimeOf(session).dependentJoints.exists(jointId)), (_,
       value) -> switch (value) {
         case PropertyValue.Bool(dependent):
           setAssemblyJointDependent(session, jointId, dependent);
@@ -133,14 +79,14 @@ class ProjectAssemblyController {
       }, options);
   }
 
-  static function assemblyJointProperty(session:ProjectDocumentSession,
+  static function assemblyJointProperty(session:AssemblyDocumentSurface,
       jointId:String,
       type:AssemblyJointType, limits:AssemblyJointLimits, factor:Float):PropertyDescriptor {
     final options = PropertyDescriptorOptions {category = "Assembly", unit = type == AssemblyJointType.Prismatic
       ? "m" : "rad", step = type == AssemblyJointType.Prismatic ? Math.max(0.0001, factor) : 0.01,
       minimum = limits.lower == null ? null : limits.lower * factor,
       maximum = limits.upper == null ? null : limits.upper * factor,
-      readOnly = session.assemblyDependentJoints.exists(jointId),
+      readOnly = runtimeOf(session).dependentJoints.exists(jointId),
       recordHistory = false, validator = (_, value) -> switch (value) {
         case PropertyValue.Float(number) if (Math.isFinite(number)):
           null;
@@ -151,7 +97,7 @@ class ProjectAssemblyController {
       }
     };
     return PropertyDescriptor("assembly-joint:" + jointId, jointId, PropertyType.Float, () -> {
-      final state = session.assemblyRuntime;
+      final state = runtimeOf(session).runtime;
       if (state == null) throw "Assembly state is no longer available";
       return PropertyValue.Float(state.joint(jointId) * factor);
     }, (_, value) -> {
@@ -168,11 +114,11 @@ class ProjectAssemblyController {
   }
 
   /** Change a tree-joint coordinate as one undoable editor operation. */
-  public static function setAssemblyJointCoordinate(session:ProjectDocumentSession,
+  public static function setAssemblyJointCoordinate(session:AssemblyDocumentSurface,
       jointId:String, value:Float):Bool {
-    final state = session.assemblyRuntime;
+    final state = runtimeOf(session).runtime;
     if (state == null) throw "This project has no editable assembly state";
-    if (session.assemblyDependentJoints.exists(jointId))
+    if (runtimeOf(session).dependentJoints.exists(jointId))
       throw 'Joint "$jointId" is solved from assembly closures and cannot be driven directly';
     if (!Math.isFinite(value)) throw "Joint coordinate must be finite";
     final before = state.record();
@@ -189,20 +135,20 @@ class ProjectAssemblyController {
   }
 
   /** Persist the displayed pose only through this explicit, undoable design edit. */
-  public static function saveCurrentPoseAsInitial(session:ProjectDocumentSession):Bool {
-    final runtime = session.assemblyRuntime;
+  public static function saveCurrentPoseAsInitial(session:AssemblyDocumentSurface):Bool {
+    final runtime = runtimeOf(session).runtime;
     if (runtime == null) throw "This project has no assembly pose";
-    final before = session.initialAssemblyState;
+    final before = runtimeOf(session).initialState;
     final after = runtime.record();
     if (before != null && sameAssemblyState(before, after)) return false;
     return session.document.apply(EditOperation("Save current pose as initial",
-      () -> session.initialAssemblyState = after,
-      () -> session.initialAssemblyState = before));
+      () -> runtimeOf(session).initial = after,
+      () -> runtimeOf(session).initial = before));
   }
 
-  public static function initialJointCoordinate(session:ProjectDocumentSession,
+  public static function initialJointCoordinate(session:AssemblyDocumentSurface,
       id:String, fallback:Float):Float {
-    final state = session.initialAssemblyState;
+    final state = runtimeOf(session).initialState;
     if (state != null) {
       for (joint in state.jointCoordinates) {
         if (joint.joint == id) return joint.value;
@@ -211,17 +157,17 @@ class ProjectAssemblyController {
     return fallback;
   }
 
-  public static function beginAssemblyJointEdit(session:ProjectDocumentSession, jointId:String):ProjectJointEdit {
-    final state = session.assemblyRuntime;
+  public static function beginAssemblyJointEdit(session:AssemblyDocumentSurface, jointId:String):JointEditHandle {
+    final state = runtimeOf(session).runtime;
     if (state == null) throw "This project has no editable assembly state";
-    if (session.assemblyDependentJoints.exists(jointId)) throw "This joint is solved by closures";
+    if (runtimeOf(session).dependentJoints.exists(jointId)) throw "This joint is solved by closures";
     final before = state.record();
     // Validate the coordinate and reject coupling targets before starting the gesture.
     evaluateAssemblyJointCoordinate(session, before, jointId, state.joint(jointId));
-    return ProjectJointEdit(session, jointId, before);
+    return BlueprintJointEdit(session, jointId, before);
   }
 
-  public static function previewJointEdit(session:ProjectDocumentSession,
+  public static function previewJointEdit(session:AssemblyDocumentSurface,
       before:AssemblyStateRecord,
       jointId:String, value:Float):Void applyAssemblyStateRecord(session,
     evaluateAssemblyJointCoordinate(session, before, jointId, value));
@@ -230,9 +176,9 @@ class ProjectAssemblyController {
    * Moves joints as a live device asks (a pendant's wheel): each jog adds its distance, in the joint's display units, to the joint's
    * position, held within its limits. Like dragging a joint it changes the shown pose only; nothing is recorded in the history.
    */
-  public static function applyLiveJogs(session:ProjectDocumentSession,
+  public static function applyLiveJogs(session:AssemblyDocumentSurface,
       jogs:Array<materia.project.LiveDisplay.LiveJog>):Void {
-    final runtime = session.assemblyRuntime;
+    final runtime = runtimeOf(session).runtime;
     final definition = session.projectAssemblyDefinition;
     if (runtime == null || definition == null) return;
     for (jog in jogs) {
@@ -240,7 +186,7 @@ class ProjectAssemblyController {
       for (joint in definition.joints) {
         if (joint.id == jog.joint) found = joint;
       }
-      if (found == null || found.role != Tree || session.assemblyDependentJoints.exists(jog.joint)) continue;
+      if (found == null || found.role != Tree || runtimeOf(session).dependentJoints.exists(jog.joint)) continue;
       final factor = found.type == Prismatic ? session.assemblyUnitMetres() * 1000 : 180 / Math.PI;
       var next = runtime.joint(jog.joint) + jog.delta / factor;
       if (found.limits.lower != null) next = Math.max(next, found.limits.lower);
@@ -253,8 +199,8 @@ class ProjectAssemblyController {
    * Shows the assembly with these joints (by id, in the assembly's units) set, without recording history: a mirror of a
    * machine somewhere else, which the editor follows rather than edits. Joints the assembly does not have are refused.
    */
-  public static function previewAssemblyJoints(session:ProjectDocumentSession, values:Map<String, Float>):Void {
-    final state = session.assemblyRuntime;
+  public static function previewAssemblyJoints(session:AssemblyDocumentSurface, values:Map<String, Float>):Void {
+    final state = runtimeOf(session).runtime;
     final definition = session.projectAssemblyDefinition;
     if (state == null || definition == null) throw "This project has no assembly state to show";
     final candidate = AssemblyState(definition, state.record());
@@ -271,14 +217,14 @@ class ProjectAssemblyController {
    * point follows the targets given to `update`, moving the joints above it and the dependent joints
    * (so closures stay closed). Returns null when nothing can move it.
    */
-  public static function beginAssemblyDrag(session:ProjectDocumentSession,
+  public static function beginAssemblyDrag(session:AssemblyDocumentSurface,
       sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag> {
-    final state = session.assemblyRuntime;
+    final state = runtimeOf(session).runtime;
     final definition = session.projectAssemblyDefinition;
     final occurrence = session.assemblyOccurrenceId(sceneId);
     if (state == null || definition == null || occurrence == null) return null;
     if (worldPoint == null || worldPoint.length != 3) throw "Assembly drag needs a world point";
-    final unit = session.assemblyMetresPerUnit;
+    final unit = runtimeOf(session).unitMetres;
     final pose = state.worldPose(occurrence);
     final local = AssemblyFrames.transformPoint(AssemblyFrames.inverse(pose),
       worldPoint[0] / unit,
@@ -295,28 +241,28 @@ class ProjectAssemblyController {
   }
 
   /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
-  public static function assemblyRevisionCheck(session:ProjectDocumentSession):() -> Bool {
+  public static function assemblyRevisionCheck(session:AssemblyDocumentSurface):() -> Bool {
     final loaded = session.generation;
-    final revision = session.assemblyRevision;
-    return () -> session.generation == loaded && session.assemblyRevision == revision;
+    final revision = runtimeOf(session).revision;
+    return () -> session.generation == loaded && runtimeOf(session).revision == revision;
   }
 
   /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
-  public static function discardAssemblyPreview(session:ProjectDocumentSession):Void {
-    session.assemblyDragPreview = null;
+  public static function discardAssemblyPreview(session:AssemblyDocumentSurface):Void {
+    runtimeOf(session).dragPreview = null;
     final state = session.projectAssemblyState;
-    if (state != null && session.assemblyLocalCentersByDefinition != null) applyAssemblyStateRecord(session, state);
+    if (state != null && runtimeOf(session).centers != null) applyAssemblyStateRecord(session, state);
   }
 
   /**
    * Shows a drag's preview, the configuration `record` with each occurrence at `poseOf(occurrence)`, without recording
    * history.
    */
-  public static function previewAssemblyDrag(session:ProjectDocumentSession,
+  public static function previewAssemblyDrag(session:AssemblyDocumentSurface,
       record:AssemblyStateRecord,
       poseOf:(String) -> AssemblyFrame):Void {
     final definition = session.projectAssemblyDefinition;
-    final centers = session.assemblyLocalCentersByDefinition;
+    final centers = runtimeOf(session).centers;
     if (definition == null || centers == null) {
       throw "Assembly placement data is unavailable";
     }
@@ -331,21 +277,21 @@ class ProjectAssemblyController {
       final world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
         id: session.assemblySceneId(occurrence.id),
-        x: world.x * session.assemblyMetresPerUnit,
-        y: world.y * session.assemblyMetresPerUnit,
-        z: world.z * session.assemblyMetresPerUnit,
+        x: world.x * runtimeOf(session).unitMetres,
+        y: world.y * runtimeOf(session).unitMetres,
+        z: world.z * runtimeOf(session).unitMetres,
         rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       });
     }
-    session.scene.setAssemblyOccurrenceTransforms(transforms);
-    session.assemblyDragPreview = record;
+    sceneOf(session).setAssemblyOccurrenceTransforms(transforms);
+    runtimeOf(session).dragPreview = record;
   }
 
-  public static function finishAssemblyDrag(session:ProjectDocumentSession,
+  public static function finishAssemblyDrag(session:AssemblyDocumentSurface,
       label:String,
       before:AssemblyStateRecord,
       after:Null<AssemblyStateRecord>):Bool {
-    session.assemblyDragPreview = null;
+    runtimeOf(session).dragPreview = null;
     if (after != null) after = springsReleased(session, after);
     if (after == null || sameAssemblyState(before, after)) {
       applyAssemblyStateRecord(session, before);
@@ -365,7 +311,7 @@ class ProjectAssemblyController {
   }
 
   /** `state` with each spring-loaded joint (a momentary button) back at its rest position. */
-  static function springsReleased(session:ProjectDocumentSession, state:AssemblyStateRecord):AssemblyStateRecord {
+  static function springsReleased(session:AssemblyDocumentSurface, state:AssemblyStateRecord):AssemblyStateRecord {
     final definition = session.projectAssemblyDefinition;
     if (definition == null) return state;
     final rests:Map<String, Float> = [];
@@ -385,13 +331,13 @@ class ProjectAssemblyController {
   }
 
   /** Select whether a tree coordinate is driven by the user or solved from loop closures. */
-  public static function setAssemblyJointDependent(session:ProjectDocumentSession,
+  public static function setAssemblyJointDependent(session:AssemblyDocumentSurface,
       jointId:String, dependent:Bool):Bool {
     if (session.projectAssemblyDefinition == null
-      || session.assemblyRuntime == null) {
+      || runtimeOf(session).runtime == null) {
       throw "This project has no editable assembly definition";
     }
-    final wasDependent = session.assemblyDependentJoints.exists(jointId);
+    final wasDependent = runtimeOf(session).dependentJoints.exists(jointId);
     if (wasDependent == dependent) return false;
     final beforeIds = assemblyDependentJointIds(session);
     final afterIds = beforeIds.copy();
@@ -404,30 +350,17 @@ class ProjectAssemblyController {
       () -> applyAssemblyDependentJoints(session, beforeIds)));
   }
 
-  /**
-   * A configuration of the session's assembly at `record`, independent of the one shown. Coordinates change without
-   * the topology, so it shares the shown configuration's compiled model while that is still `definition`'s.
-   */
-  public static function assemblyStateAt(session:ProjectDocumentSession,
-      definition:AssemblyDefinition,
-      record:Null<AssemblyStateRecord>):AssemblyState {
-    final runtime = session.assemblyRuntime;
-    return runtime == null || session.assemblyRuntimeDefinition != definition ? AssemblyState(definition,
-      record) : AssemblyState.fromModel(runtime.model,
-      record);
-  }
-
-  static function evaluateAssemblyJointCoordinate(session:ProjectDocumentSession,
+  static function evaluateAssemblyJointCoordinate(session:AssemblyDocumentSurface,
       stateRecord:AssemblyStateRecord,
       jointId:String, value:Float):AssemblyStateRecord {
     final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
-    final candidate = assemblyStateAt(session, definition, stateRecord);
+    final candidate = runtimeOf(session).stateAt(definition, stateRecord);
     candidate.setJoint(jointId, value);
     return evaluateAssemblyConfigurationState(session, candidate, assemblyDependentJointIds(session));
   }
 
-  static function evaluateAssemblyConfigurationState(session:ProjectDocumentSession,
+  static function evaluateAssemblyConfigurationState(session:AssemblyDocumentSurface,
       candidate:AssemblyState,
       dependentJointIds:Array<String>):AssemblyStateRecord {
     final definition = session.projectAssemblyDefinition;
@@ -442,24 +375,24 @@ class ProjectAssemblyController {
     return candidate.record();
   }
 
-  static function applyAssemblyDependentJoints(session:ProjectDocumentSession,
+  static function applyAssemblyDependentJoints(session:AssemblyDocumentSurface,
       dependentJointIds:Array<String>):Void {
     final definition = session.projectAssemblyDefinition;
     if (definition == null) throw "Assembly definition is unavailable";
     AssemblyDependencies.validate(definition, dependentJointIds);
-    session.assemblyDependentJoints.clear();
-    for (id in dependentJointIds) session.assemblyDependentJoints.set(id, true);
-    session.scene.refreshAssemblyProperties();
+    runtimeOf(session).dependentJoints.clear();
+    for (id in dependentJointIds) runtimeOf(session).dependentJoints.set(id, true);
+    sceneOf(session).refreshAssemblyProperties();
   }
 
-  public static function applyAssemblyStateRecord(session:ProjectDocumentSession,
+  public static function applyAssemblyStateRecord(session:AssemblyDocumentSurface,
       stateRecord:AssemblyStateRecord):Void {
     final definition = session.projectAssemblyDefinition;
-    final centers = session.assemblyLocalCentersByDefinition;
+    final centers = runtimeOf(session).centers;
     if (definition == null || centers == null) {
       throw "Assembly placement data is unavailable";
     }
-    final candidate = assemblyStateAt(session, definition, stateRecord);
+    final candidate = runtimeOf(session).stateAt(definition, stateRecord);
     final transforms:Array<{id:String, x:Float, y:Float, z:Float, rotation:Array<Float>}> = [];
     for (occurrence in definition.occurrences) {
       final center = centers.get(occurrence.definition);
@@ -471,34 +404,31 @@ class ProjectAssemblyController {
       final world = AssemblyFrames.transformPoint(pose, center[0], center[1], center[2]);
       transforms.push({
         id: session.assemblySceneId(occurrence.id),
-        x: world.x * session.assemblyMetresPerUnit,
-        y: world.y * session.assemblyMetresPerUnit,
-        z: world.z * session.assemblyMetresPerUnit,
+        x: world.x * runtimeOf(session).unitMetres,
+        y: world.y * runtimeOf(session).unitMetres,
+        z: world.z * runtimeOf(session).unitMetres,
         rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
       });
     }
     final nextRecord = candidate.record();
-    session.scene.setAssemblyOccurrenceTransforms(transforms);
-    session.assemblyRuntime = candidate;
-    session.assemblyRuntimeDefinition = definition;
-    session.setProjectAssemblyState(nextRecord);
-    session.assemblyRevision++;
+    sceneOf(session).setAssemblyOccurrenceTransforms(transforms);
+    runtimeOf(session).adoptShown(candidate, definition, nextRecord);
   }
 
   /** The dependent joints to save: null when they are what the definition derives, so later source changes apply. */
-  public static function savedDependentJoints(session:ProjectDocumentSession):Null<Array<String>> {
-    final runtime = session.assemblyRuntime;
+  public static function savedDependentJoints(session:AssemblyDocumentSurface):Null<Array<String>> {
+    final runtime = runtimeOf(session).runtime;
     if (session.projectAssemblyDefinition == null || runtime == null) return null;
     final chosen = assemblyDependentJointIds(session);
     return chosen.join(",") == runtime.dependentJoints().join(",") ? null : chosen;
   }
 
-  public static function assemblyDependentJointIds(session:ProjectDocumentSession):Array<String> {
+  public static function assemblyDependentJointIds(session:AssemblyDocumentSurface):Array<String> {
     final result:Array<String> = [];
     final definition = session.projectAssemblyDefinition;
     if (definition == null) return result;
     for (joint in definition.joints) {
-      if (session.assemblyDependentJoints.exists(joint.id)) result.push(joint.id);
+      if (runtimeOf(session).dependentJoints.exists(joint.id)) result.push(joint.id);
     }
     return result;
   }
@@ -533,9 +463,9 @@ private class JointAssemblyDrag implements SceneAssemblyDrag {
   var moved = false;
   var finished = false;
 
-  public function new(final session:ProjectDocumentSession, final drag:AssemblyDrag,
+  public function new(final session:AssemblyDocumentSurface, final drag:AssemblyDrag,
       final before:AssemblyStateRecord, final metresPerUnit:Float) {
-    unchanged = session.assemblyRevisionCheck();
+    unchanged = BlueprintAssemblyKinematics.assemblyRevisionCheck(session);
     currentTarget = grabbedPoint();
   }
 
@@ -545,7 +475,7 @@ private class JointAssemblyDrag implements SceneAssemblyDrag {
     finished = true;
     onTarget = false;
     lastMessage = "The assembly changed during the drag";
-    session.discardAssemblyPreview();
+    BlueprintAssemblyKinematics.discardAssemblyPreview(session);
     return false;
   }
 
@@ -557,7 +487,7 @@ private class JointAssemblyDrag implements SceneAssemblyDrag {
     onTarget = result.status == Following;
     lastMessage = result.message;
     moved = true;
-    session.previewAssemblyDrag(drag.commit(), drag.previewPose);
+    BlueprintAssemblyKinematics.previewAssemblyDrag(session, drag.commit(), drag.previewPose);
   }
 
   public function setFreeDetents(free:Bool):Void drag.snapToDetents = !free;
@@ -576,12 +506,43 @@ private class JointAssemblyDrag implements SceneAssemblyDrag {
   public function commit():Bool {
     if (!live()) return false;
     finished = true;
-    return session.finishAssemblyDrag("Drag " + drag.occurrence, before, moved ? drag.commit() : null);
+    return BlueprintAssemblyKinematics.finishAssemblyDrag(session, "Drag " + drag.occurrence, before,
+      moved ? drag.commit() : null);
   }
 
   public function cancel():Void {
     if (!live()) return;
     finished = true;
-    session.finishAssemblyDrag("Drag " + drag.occurrence, before, null);
+    BlueprintAssemblyKinematics.finishAssemblyDrag(session, "Drag " + drag.occurrence, before, null);
+  }
+}
+
+/** A live coordinate preview which records only the final position on release. */
+private class BlueprintJointEdit implements JointEditHandle {
+  final generation:Int;
+  var finished = false;
+
+  public function new(final session:AssemblyDocumentSurface, final joint:String, final before:AssemblyStateRecord) {
+    generation = session.generation;
+  }
+
+  public function update(value:Float):Void {
+    if (finished || session.generation != generation) return;
+    BlueprintAssemblyKinematics.previewJointEdit(session, before, joint, value);
+  }
+
+  public function commit():Bool {
+    if (finished) return false;
+    finished = true;
+    if (session.generation != generation) return false;
+    return BlueprintAssemblyKinematics.finishAssemblyDrag(session, "Set joint " + joint, before,
+      session.projectAssemblyState);
+  }
+
+  public function cancel():Void {
+    if (finished) return;
+    finished = true;
+    if (session.generation == generation)
+      BlueprintAssemblyKinematics.finishAssemblyDrag(session, "Set joint " + joint, before, null);
   }
 }

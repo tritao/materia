@@ -19,7 +19,6 @@ import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.EditorSimulationHostService.SimulationShellBridge;
 import materia.sim.ui.EditorSimulationHostService.SimulationShellBridgeSlot;
-import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
 import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
@@ -99,13 +98,12 @@ class SimulationEditorExtension implements EditorExtension {
       backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation
     return ApplicationSimulation(SimulationRuntime.createDefaultWorld(), backend, plugins:);
 
-  /** Attaches `SimulationProjectHost` onto `session.extensions` when project bindings are provided. */
+  /** Attaches `SimulationProjectHost` onto the `session.extensions` of an assembly document. */
   public function onSessionInit(session:DocumentSessionSurface):Void {
     final assembly = session as? AssemblyDocumentSurface;
-    final bindings = SimulationProjectBindingsSlot.of(session);
-    if (assembly == null || bindings == null) return;
+    if (assembly == null) return;
     session.extensions.set<SimulationProjectHost>(SimulationHostServices.PROJECT,
-      EditorSimulationProjectHost(assembly, bindings));
+      EditorSimulationProjectHost(assembly));
   }
 
   /**

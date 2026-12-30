@@ -1,10 +1,14 @@
 package materia.sim.blueprint.ui;
 
+import app.core.project.AssemblyDocumentSurface;
 import app.core.project.DocumentSessionSurface;
-import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.project.PresentationSessionHost;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import std.Observable;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
@@ -13,37 +17,31 @@ import materia.project.presentation.PresentationEdits;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.PresentationCopies;
 
-/** Session callbacks backing authored presentation edits and procedure joint evaluation. */
-typedef AssemblyPresentationBindings = {
-  final definition:() -> Null<AssemblyDefinition>;
-  final generated:() -> Null<AssemblyPresentation>;
-  final authored:() -> Null<AuthoredPresentation>;
-  final current:() -> Null<AssemblyPresentation>;
-  final setAuthored:(Null<AuthoredPresentation>) -> Void;
-  final setCurrent:(Null<AssemblyPresentation>) -> Void;
-  final applyEdit:(label:String, apply:() -> Void, undo:() -> Void) -> Void;
-  final runtimeState:() -> Null<AssemblyState>;
-}
+/** Per-session presentation state, authored presentation edits, and isolated procedure pose evaluation. */
+class AssemblyPresentationStore implements PresentationSessionHost implements Observable {
+  public var current(get, never):Null<AssemblyPresentation>;
+  public var authored(get, never):Null<AuthoredPresentation>;
 
-/**
- * Per-session authored presentation persistence and isolated procedure pose evaluation,
- * extracted from `ProjectAssemblyController` / `ProjectDocumentSession`.
- */
-class AssemblyPresentationStore {
-  public static final KEY = ExtensionKey<AssemblyPresentationStore>("assembly.presentation-store",
-    raw -> raw as? AssemblyPresentationStore);
+  var generated:Null<AssemblyPresentation> = null;
+  var edits:Null<AuthoredPresentation> = null;
+  var shown:Null<AssemblyPresentation> = null;
 
-  public function new(final bindings:AssemblyPresentationBindings) {}
-
-  public static function bind(session:DocumentSessionSurface, bindings:AssemblyPresentationBindings):Void
-    session.extensions.set(KEY, AssemblyPresentationStore(bindings));
+  public function new(final session:AssemblyDocumentSurface) {}
 
   public static function of(session:DocumentSessionSurface):AssemblyPresentationStore
-    return session.extensions.get(KEY) ?? throw Exception("Document session is missing AssemblyPresentationStore");
+    return PresentationSessionHosts.of(session) as? AssemblyPresentationStore
+      ?? throw Exception("Document session is missing AssemblyPresentationStore");
+
+  function get_current():Null<AssemblyPresentation> return shown;
+  function get_authored():Null<AuthoredPresentation> return edits;
+
+  public function adoptGenerated(value:Null<AssemblyPresentation>):Void generated = value;
+  public function adoptAuthored(value:Null<AuthoredPresentation>):Void edits = value;
+  public function setCurrent(value:Null<AssemblyPresentation>):Void shown = value;
 
   /** A separate kinematic state for procedure display; the live runtime is never edited. */
   public function jointPoses(overrides:Map<String, Float>):Map<String, AssemblyFrame> {
-    final runtime = bindings.runtimeState();
+    final runtime = AssemblySessionRuntime.find(session)?.runtime;
     if (runtime == null) throw "Procedure requires an assembly runtime";
     final display = AssemblyState.fromModel(runtime.model, runtime.record());
     for (id => value in overrides) display.setJoint(id, value);
@@ -121,20 +119,24 @@ class AssemblyPresentationStore {
 
   function applyAuthored(missingMessage:String, label:String,
       update:(AuthoredPresentation) -> AuthoredPresentation):Void {
-    final definition = bindings.definition();
+    final definition = session.projectAssemblyDefinition;
     if (definition == null) throw missingMessage;
-    final prior = bindings.authored();
+    final prior = edits;
     final cloned:AuthoredPresentation = prior == null ? PresentationEdits.empty(definition.id)
       : PresentationEdits.decode(PresentationEdits.encode(prior));
     final next = update(cloned);
-    final merged = PresentationEdits.merge(definition, bindings.generated(), next);
-    final previous = bindings.current();
-    bindings.applyEdit(label, () -> {
-      bindings.setAuthored(next);
-      bindings.setCurrent(merged);
+    final merged = PresentationEdits.merge(definition, generated, next);
+    final previous = shown;
+    // The history outlives this store when a script reload keeps the document, so entries look the store up.
+    final target = session;
+    _ = target.document.apply(EditOperation(label, () -> {
+      final store = of(target);
+      store.adoptAuthored(next);
+      store.setCurrent(merged);
     }, () -> {
-      bindings.setAuthored(prior);
-      bindings.setCurrent(previous);
-    });
+      final store = of(target);
+      store.adoptAuthored(prior);
+      store.setCurrent(previous);
+    }));
   }
 }

@@ -260,7 +260,7 @@ class ExtrusionLibraryTests {
         400, 350)).length == 0, "Equivalent supplier sections preserve compatible generic nuts and caps");
       session.scene.extrusion.detachExtrusion(child);
       session.scene.extrusion.detachExtrusion(cap);
-      final runtime = session.assemblyRuntime;
+      final runtime = materia.sim.blueprint.ui.AssemblySessionRuntime.of(session).runtime;
       if (runtime == null) throw "Missing frame state";
       final tilted = runtime.record();
       for (root in tilted.rootPoses) {
@@ -269,7 +269,7 @@ class ExtrusionLibraryTests {
             Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
         }
       }
-      session.applyAssemblyStateRecord(tilted);
+      materia.sim.blueprint.ui.BlueprintAssemblyKinematics.applyAssemblyStateRecord(session, tilted);
       final oldRoot = session.scene.extrusion.extrusionPlacement.target("project:post-0-0").pose;
       final origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
       check(ExtrusionFrameEditing.require(session).resizeExtrusionFrame(wrongSeries),

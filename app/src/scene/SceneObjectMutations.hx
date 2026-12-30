@@ -1,6 +1,6 @@
 package app.scene;
 
-import app.project.SceneAssemblyDrag;
+import app.core.project.SceneAssemblyDrag;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import haxeon.ui.editing.EditHistory.EditOperation;

@@ -29,7 +29,7 @@ class BlueprintSessionKit {
 
   public function new(document:AssemblyDocumentSurface, final target:SceneInstallSurface,
       bindings:BlueprintSessionBindings, contributors:SessionContributors) {
-    blueprint = EditorBlueprintOpenHost(target, bindings, contributors);
+    blueprint = EditorBlueprintOpenHost(document, target, bindings, contributors);
     variants = EditorVariantSurface(document, bindings.designProject, contributors);
   }
 

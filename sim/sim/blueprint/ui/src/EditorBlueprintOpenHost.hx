@@ -1,10 +1,12 @@
 package materia.sim.blueprint.ui;
 
+import app.core.project.AssemblyDocumentSurface;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneInstallSurface;
 import app.core.ui.SceneEditSurface;
 import app.persistence.DesignProject;
 import haxeon.ui.editing.EditorDocument;
+import materia.cad.ui.CadSessionSlots;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
@@ -15,18 +17,15 @@ import materia.sim.blueprint.ui.ProjectFamilyDrafts.FamilyProjectSession;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributorMembers;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 
-/** The kernel-backed state of a session that no domain-free contract can name. */
+/** The session state that no domain-free contract can name. */
 typedef BlueprintSessionBindings = {
-  final cache:CompiledBlueprintCache;
   final designProject:() -> Null<DesignProject>;
-  final applyAssembly:(Null<AssemblyDefinition>, Null<AssemblyState>, Null<Map<String, Array<Float>>>, Float,
-    Null<AssemblyPhysicalData>) -> Void;
-  final localCenters:() -> Null<Map<String, Array<Float>>>;
 }
 
 /** Installs blueprint assemblies and overlay documents into one session. */
 class EditorBlueprintOpenHost extends SessionContributorMembers implements BlueprintOpenHost implements FamilyProjectSession {
-  public function new(final target:SceneInstallSurface, final bindings:BlueprintSessionBindings,
+  public function new(final document:AssemblyDocumentSurface, final target:SceneInstallSurface,
+      final bindings:BlueprintSessionBindings,
       contributors:SessionContributors) {
     super(contributors);
   }
@@ -35,7 +34,9 @@ class EditorBlueprintOpenHost extends SessionContributorMembers implements Bluep
     get return target;
   }
 
-  @:borrowed public function blueprintCache():CompiledBlueprintCache return bindings.cache;
+  @:borrowed public function blueprintCache():CompiledBlueprintCache
+    return CadSessionSlots.blueprintCache(target)
+      ?? throw Exception("Document session is missing its blueprint cache");
   public function openProjectPath():Null<String> return bindings.designProject()?.path;
   public function designProject():Null<DesignProject> return bindings.designProject();
   public function isDirty():Bool return target.isDirty();
@@ -46,7 +47,13 @@ class EditorBlueprintOpenHost extends SessionContributorMembers implements Bluep
 
   public function applyBlueprintAssembly(definition:Null<AssemblyDefinition>, state:Null<AssemblyState>,
       centers:Null<Map<String, Array<Float>>>, metresPerUnit:Float,
-      physical:Null<AssemblyPhysicalData>):Void
-    bindings.applyAssembly(definition, state, centers, metresPerUnit, physical);
-  public function assemblyLocalCenters():Null<Map<String, Array<Float>>> return bindings.localCenters();
+      physical:Null<AssemblyPhysicalData>):Void {
+    document.setProjectPhysical(physical);
+    final runtime = AssemblySessionRuntime.of(document);
+    runtime.configureScene(AssemblySessionRuntime.sceneOf(document), definition);
+    runtime.installState(definition, state, centers, metresPerUnit);
+  }
+
+  public function assemblyLocalCenters():Null<Map<String, Array<Float>>>
+    return AssemblySessionRuntime.find(document)?.centers;
 }

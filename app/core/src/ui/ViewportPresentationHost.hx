@@ -1,5 +1,6 @@
 package app.core.ui;
 
+import app.core.project.AssemblyDocumentSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import haxeon.ui.Canvas;
 import haxeon.ui.core.View;
@@ -28,6 +29,15 @@ typedef ViewportPresentationControlActions = {
   @:optional final save:() -> Void;
   @:optional final addStep:() -> Void;
   @:optional final editOffset:() -> Void;
+}
+
+/** What a presentation host needs of the shell to bind and author a document's presentation. */
+typedef PresentationDocumentContext = {
+  /** The document in front; read on each use, so a callback kept by the host follows the open tab. */
+  final document:() -> AssemblyDocumentSurface;
+  final reconfigure:() -> Void;
+  final invalidate:() -> Void;
+  final log:(String) -> Void;
 }
 
 /**
@@ -110,6 +120,21 @@ interface ViewportPresentationHost {
   public function inspectSection(point:Array<Float>, normal:Array<Float>, target:ViewportPresentationTarget):Void;
   public function flipSection(target:ViewportPresentationTarget):Void;
   public function clearSection():Void;
+
+  /**
+   * Shows the context document's presentation. A read-only binding only looks: it takes the document's record on each
+   * call and never authors. Otherwise an unchanged record is left alone and section edits are saved as views.
+   */
+  public function bindDocument(target:ViewportPresentationTarget, context:PresentationDocumentContext,
+      readOnly:Bool):Void;
+  public function editOffset(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void;
+  public function saveView(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void;
+  public function addStep(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void;
+  /** Cuts through object `id` and frames it, keeping the camera to return to. */
+  public function inspectObjectSection(target:ViewportPresentationTarget, id:String,
+      inspectObject:(String) -> Void):Void;
+  public function flipInspectionSection(target:ViewportPresentationTarget):Void;
+  public function closeInspectionSection(target:ViewportPresentationTarget, fitAll:Bool, runFitAll:() -> Void):Void;
 
   public function buildControls(target:ViewportPresentationTarget,
       actions:ViewportPresentationControlActions):ViewportPresentationControlsView;

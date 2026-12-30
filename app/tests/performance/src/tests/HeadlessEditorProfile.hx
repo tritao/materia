@@ -2,6 +2,8 @@ package tests;
 
 import app.EditorApp;
 import app.Present;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
+import materia.sim.blueprint.ui.AssemblySessionRuntime;
 import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
@@ -484,7 +486,7 @@ private typedef InputProbe = {
     }
     final originalPresentation = editor.session.presentation;
     for (cycle in 0...cycles) {
-      editor.session.presentation = null;
+      PresentationSessionHosts.of(editor.session).setCurrent(null);
       editor.invalidateView();
       submit(editor, frame, frames, "camera-no-assembly", cycle);
       final before = cameraText(noAssembly);
@@ -494,15 +496,15 @@ private typedef InputProbe = {
       // Verification deliberately leaves its fresh reference tree mounted. Identity is checked by the normal replay.
       if (editor.ui.verifyRetentionEvery == 0 && cameraText(noAssembly) != before)
         throw "Unchanged inspection camera was rebuilt";
-      editor.session.presentation = {
+      PresentationSessionHosts.of(editor.session).setCurrent({
         schemaVersion: 1, definition: "camera-fixture", defaultView: "", views: [], explode: [], procedures: []
-      };
+      });
       editor.invalidateView();
       submit(editor, frame, frames, "camera-no-host", cycle);
       if (cameraText(noHost) == null || cameraText(noAssembly) != null)
         throw "Inspection camera did not observe the assembly presentation";
     }
-    editor.session.presentation = originalPresentation;
+    PresentationSessionHosts.of(editor.session).setCurrent(originalPresentation);
     // The host services can be exercised without creating a window or submitting GPU work.
     final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
     final cameraEditor = EditorApp(fonts, output + "/camera-workspace.json", null,
@@ -515,8 +517,9 @@ private typedef InputProbe = {
         occurrences: [{id: "box", definition: "block",
           initialPose: materia.assembly.AssemblyFrames.identity()}], joints: []
       };
-      cameraEditor.session.projectAssemblyDefinition = definition;
-      cameraEditor.session.presentation = materia.project.presentation.Presentations.assembled(definition);
+      AssemblySessionRuntime.of(cameraEditor.session).installState(definition, null, null, 1.0);
+      PresentationSessionHosts.of(cameraEditor.session)
+        .setCurrent(materia.project.presentation.Presentations.assembled(definition));
       cameraEditor.switchMode(app.core.ui.EditorMode.Simulate);
       cameraEditor.openInspectionCamera();
       cameraEditor.updatePresentation(0.0);
@@ -545,7 +548,7 @@ private typedef InputProbe = {
         final record = std.wire.JsonWire
           .decode<materia.presentation.AssemblyPresentation>(std.wire.JsonWire.encode(current)).unwrap();
         record.views[0].label = "Camera view " + cycle;
-        cameraEditor.session.presentation = record;
+        PresentationSessionHosts.of(cameraEditor.session).setCurrent(record);
         submit(cameraEditor, frame, frames, "camera-view-label", cycle);
         if (!showsText(cameraEditor, "Camera view " + cycle)) throw "Inspection camera ignored its view label";
         // The fitted Select label records its displayed text after layout; consume that feedback before isolating paint.

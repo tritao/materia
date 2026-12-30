@@ -18,6 +18,9 @@ import app.persistence.ScenePaths;
 import app.core.editor.ObjectKindRegistry;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblyDocumentSurface.JointEditHandle;
+import app.core.project.AssemblySessionHost.AssemblySessionHosts;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
+import app.core.project.SceneAssemblyDrag;
 import app.core.project.SceneInstallSurface;
 import app.core.ui.SceneEditSurface;
 import app.core.project.ProjectEditCoordinator;
@@ -35,17 +38,13 @@ import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.SessionAdapters.SessionSurfaces;
-import materia.cad.modeling.AssemblyState;
 import materia.cad.ui.SceneCadAdapter;
 import materia.cad.parametric.CompiledBlueprintCache;
-import materia.cad.parametric.GeometricConnectors;
-import materia.cad.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
 import materia.project.LiveDisplay.LiveJog;
 import materia.project.RobotMotionTrack;
@@ -57,7 +56,6 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
 import materia.material.MaterialDef;
 import materia.scene.GeometryData;
-import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.SceneObjectData;
 import materia.project.scene.SceneObjectValidator;
@@ -109,38 +107,28 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   }
   /** Optional listener notified after `switchDesignVariant(...)` installs a new variant (or bare root). */
   public var onVariantChanged:Null<(Null<String>) -> Void> = null;
-  internal var initialAssemblyState:Null<AssemblyStateRecord> = null;
-  /** Source definition bound to the runtime; compiled models own a separate snapshot. */
-  internal var assemblyRuntimeDefinition:Null<AssemblyDefinition> = null;
   public private(set) var presentationGeometryFingerprint:String = "";
   public private(set) var navigation:Null<Array<SceneNavigation>> = null;
-  public private(set) var presentation:Null<AssemblyPresentation> = null;
-  internal var generatedPresentation:Null<AssemblyPresentation>;
-  internal var authoredPresentation:Null<AuthoredPresentation>;
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition> = null;
-  public private(set) var projectAssemblyState:Null<AssemblyStateRecord> = null;
-  internal var assemblyDragPreview:Null<AssemblyStateRecord> = null;
+  public var presentation(get, never):Null<AssemblyPresentation>;
+  public var projectAssemblyDefinition(get, never):Null<AssemblyDefinition>;
+  public var projectAssemblyState(get, never):Null<AssemblyStateRecord>;
   /**
    * The joint state the scene shows right now: the state a drag in the scene is previewing, else the recorded one.
    */
-  public var liveAssemblyState:Null<AssemblyStateRecord> {
-    get return assemblyDragPreview ?? projectAssemblyState;
-  }
+  public var liveAssemblyState(get, never):Null<AssemblyStateRecord>;
+  /** The pose saved with the design. */
+  public var initialAssemblyState(get, never):Null<AssemblyStateRecord>;
+
+  function get_presentation():Null<AssemblyPresentation> return PresentationSessionHosts.of(this).current;
+  function get_projectAssemblyDefinition():Null<AssemblyDefinition> return AssemblySessionHosts.of(this).definition;
+  function get_projectAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).state;
+  function get_liveAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).liveState;
+  function get_initialAssemblyState():Null<AssemblyStateRecord> return AssemblySessionHosts.of(this).initialState;
 
   public private(set) var projectPhysical:Null<AssemblyPhysicalData> = null;
-  /** Face descriptors written by the project generator for one assembly definition. */
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>
-    return definitionId == null ? null : assemblyFaceDescriptors.get(definitionId);
-
-  /** Measured planar faces, in the CAD coordinate frame and units of the part. */
-  public function assemblyPlanarFacesFor(definitionId:String):Null<Array<PlanarFaceDescriptor>> {
-    final descriptors = assemblyFaceDescriptorsFor(definitionId);
-    return descriptors == null ? null : GeometricConnectors.planarFaces(descriptors);
-  }
-
   /** Preview centre in assembly CAD units; multiply by assemblyUnitMetres() for scene metres. */
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
-    return assemblyLocalCentersByDefinition?.get(definitionId)?.copy();
+    return AssemblySessionHosts.of(this).previewCenter(definitionId);
 
   public private(set) var customMaterials:Array<MaterialDef> = [];
   public private(set) var robotMotions:Array<RobotMotionTrack> = [];
@@ -150,14 +138,6 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var robotTools:Array<SceneArtifactRobotTool> = [];
   public private(set) var artifactExtensions:Array<SceneArtifactExtension> = [];
   public private(set) var signals:Array<SceneArtifactCellSignal> = [];
-  internal var assemblyRuntime:Null<AssemblyState> = null;
-  internal var assemblyFaceDescriptors:Map<String, String> = Map();
-  internal var assemblyRevision:Int = 0;
-
-  internal var assemblyLocalCentersByDefinition:Null<Map<String, Array<Float>>> = null;
-  internal var assemblyMetresPerUnit:Float = 1.0;
-  internal final assemblyOccurrenceIds:Map<String, Bool> = Map();
-  internal final assemblyDependentJoints:Map<String, Bool> = Map();
   internal var projectBaseline:Null<Array<SceneObjectData>> = null;
   internal var staleProjectEdits:Array<String> = [];
   internal var staleProjectRecord:Null<ProjectSceneRecord> = null;
@@ -178,11 +158,10 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
 
   internal function setPresentationGeometryFingerprint(value:String):Void presentationGeometryFingerprint = value;
   internal function setNavigation(value:Null<Array<SceneNavigation>>):Void navigation = value;
-  internal function setPresentation(value:Null<AssemblyPresentation>):Void presentation = value;
-  internal function setProjectAssemblyDefinition(value:Null<AssemblyDefinition>):Void
-    projectAssemblyDefinition = value;
-  internal function setProjectAssemblyState(value:Null<AssemblyStateRecord>):Void projectAssemblyState = value;
-  internal function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
+  public function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void projectPhysical = value;
+  public function generatedBaseline():Null<Array<SceneObjectData>> return projectBaseline;
+  public function adoptGeneratedBaseline(records:Array<SceneObjectData>):Void projectBaseline = records;
+  public function refreshRecipeScene():Void ProjectPersistence.refreshRecipeScene(this);
   public function reportExternalChange(notice:Null<String>):Void externalChangeNotice = notice;
   public function designProjectPath():Null<String> return designProject?.path;
   public function readVariant(absolute:String):Result<Null<DocumentVariant>, String>
@@ -427,67 +406,37 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public static function projectFile(absolute:String, reference:String):String
     return ScenePaths.referenced(absolute, reference);
 
-  internal function configureAssembly(target:EditorScene, definition:Null<AssemblyDefinition>):Void
-    ProjectAssemblyController.configureAssembly(this, target, definition);
-
-  internal function installAssemblyRuntime(definition:Null<AssemblyDefinition>,
-      state:Null<AssemblyState>,
-      centers:Null<Map<String, Array<Float>>>,
-      metresPerUnit:Float,
-      ?options:ProjectAssemblyController.AssemblyRuntimeOptions):Void
-    ProjectAssemblyController.installAssemblyRuntime(this, definition, state, centers, metresPerUnit, options);
-
   /** Change a tree-joint coordinate as one undoable editor operation. */
   public function setAssemblyJointCoordinate(jointId:String, value:Float):Bool
-    return ProjectAssemblyController.setAssemblyJointCoordinate(this, jointId, value);
+    return AssemblySessionHosts.of(this).setJointCoordinate(jointId, value);
 
   /** Persist the displayed pose only through this explicit, undoable design edit. */
-  public function saveCurrentPoseAsInitial():Bool return ProjectAssemblyController.saveCurrentPoseAsInitial(this);
+  public function saveCurrentPoseAsInitial():Bool return AssemblySessionHosts.of(this).savePoseAsInitial();
 
   public function initialJointCoordinate(id:String, fallback:Float):Float
-    return ProjectAssemblyController.initialJointCoordinate(this, id, fallback);
+    return AssemblySessionHosts.of(this).initialJointCoordinate(id, fallback);
 
   public function beginAssemblyJointEdit(jointId:String):JointEditHandle
-    return ProjectAssemblyController.beginAssemblyJointEdit(this, jointId);
-
-  internal function previewJointEdit(before:AssemblyStateRecord,
-      jointId:String, value:Float):Void ProjectAssemblyController.previewJointEdit(this, before, jointId, value);
+    return AssemblySessionHosts.of(this).beginJointEdit(jointId);
 
   /** Moves joints as a live device asks (a pendant's wheel), changing the shown pose only without history. */
-  public function applyLiveJogs(jogs:Array<LiveJog>):Void ProjectAssemblyController.applyLiveJogs(this, jogs);
+  public function applyLiveJogs(jogs:Array<LiveJog>):Void AssemblySessionHosts.of(this).applyLiveJogs(jogs);
 
-  public function assemblyJointIsDependent(jointId:String):Bool return assemblyDependentJoints.exists(jointId);
+  public function assemblyJointIsDependent(jointId:String):Bool
+    return AssemblySessionHosts.of(this).jointIsDependent(jointId);
 
   /** Metres in one unit of the project's assembly. */
-  public function assemblyUnitMetres():Float return assemblyMetresPerUnit;
-  public function presentationCenters():Null<ReadonlyMap<String, Array<Float>>> return assemblyLocalCentersByDefinition;
+  public function assemblyUnitMetres():Float return AssemblySessionHosts.of(this).unitMetres;
+  public function presentationCenters():Null<ReadonlyMap<String, Array<Float>>>
+    return AssemblySessionHosts.of(this).previewCenters();
 
   /** Shows the assembly with these joints set, without recording history. */
   public function previewAssemblyJoints(values:Map<String, Float>):Void
-    ProjectAssemblyController.previewAssemblyJoints(this, values);
+    AssemblySessionHosts.of(this).previewJoints(values);
 
   /** Starts an IK drag of an assembly occurrence from a world point in metres. */
   public function beginAssemblyDrag(sceneId:String, worldPoint:Array<Float>):Null<SceneAssemblyDrag>
-    return ProjectAssemblyController.beginAssemblyDrag(this, sceneId, worldPoint);
-
-  /** Whether the assembly is still the one seen now: false after any edit, undo, refresh or load. */
-  internal function assemblyRevisionCheck():() -> Bool return ProjectAssemblyController.assemblyRevisionCheck(this);
-
-  /** Drops a drag's preview and shows the recorded configuration again, without recording history. */
-  internal function discardAssemblyPreview():Void ProjectAssemblyController.discardAssemblyPreview(this);
-
-  /** Shows a drag's preview without recording history. */
-  internal function previewAssemblyDrag(record:AssemblyStateRecord,
-      poseOf:(String) -> AssemblyFrame):Void ProjectAssemblyController.previewAssemblyDrag(this, record, poseOf);
-
-  internal function finishAssemblyDrag(label:String,
-      before:AssemblyStateRecord,
-      after:Null<AssemblyStateRecord>):Bool
-    return ProjectAssemblyController.finishAssemblyDrag(this, label, before, after);
-
-  /** Select whether a tree coordinate is driven by the user or solved from loop closures. */
-  public function setAssemblyJointDependent(jointId:String, dependent:Bool):Bool
-    return ProjectAssemblyController.setAssemblyJointDependent(this, jointId, dependent);
+    return AssemblySessionHosts.of(this).beginDrag(sceneId, worldPoint);
 
   /** Publishes a validated candidate without touching the currently running simulation. */
   public function reloadScript():ScriptMaterialization return ProjectSessionLifecycle.reloadScript(this);
@@ -528,18 +477,11 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     final cad = SceneCadAdapter.existing(scene);
     cad?.histories?.clear();
     navigation = null;
-    presentation = null;
-    generatedPresentation = null;
-    authoredPresentation = null;
     presentationGeometryFingerprint = "";
     recipeDocument = null;
     projectBaseline = null;
     staleProjectEdits = [];
     staleProjectRecord = null;
-    projectAssemblyDefinition = null;
-    projectAssemblyState = null;
-    initialAssemblyState = null;
-    assemblyRuntimeDefinition = null;
     customMaterials = [];
     projectPhysical = null;
     robotMotions = [];
@@ -548,17 +490,9 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     signals = [];
     artifactExtensions = [];
     lifecycle.documentReset(this);
-    assemblyRuntime = null;
-    assemblyLocalCentersByDefinition = null;
-    assemblyMetresPerUnit = 1.0;
-    assemblyOccurrenceIds.clear();
-    assemblyDependentJoints.clear();
     path = replacement.file;
     generation++;
   }
-
-  function applyAssemblyStateRecord(stateRecord:AssemblyStateRecord):Void
-    ProjectAssemblyController.applyAssemblyStateRecord(this, stateRecord);
 
   internal function projectSaveData(destination:String):{record:ProjectSceneRecord,
     authored:Array<SceneObjectData>} return ProjectPersistence.projectSaveData(this, destination);

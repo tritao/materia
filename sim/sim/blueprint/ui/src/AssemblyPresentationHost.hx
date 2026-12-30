@@ -1,5 +1,9 @@
 package materia.sim.blueprint.ui;
 
+import app.core.project.AssemblySessionHost.AssemblySessionHosts;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
+import app.core.ui.ViewportPresentationHost.PresentationDocumentContext;
+import materia.sim.blueprint.ui.PresentationAuthoring.PresentationAuthoringContext;
 import app.core.ui.ViewportPresentationHost;
 import app.core.ui.ViewportPresentationHost.ViewportPresentationControlActions;
 import app.core.ui.ViewportPresentationHost.ViewportPresentationControlsView;
@@ -121,6 +125,56 @@ class AssemblyPresentationHost implements ViewportPresentationHost implements Ob
     isCameraDirty = true;
     targetPoint = null;
     return true;
+  }
+
+  public function bindDocument(target:ViewportPresentationTarget, context:PresentationDocumentContext,
+      readOnly:Bool):Void {
+    final session = context.document();
+    final input:AssemblyPresentationInput = {
+      record: PresentationSessionHosts.of(session).current,
+      definition: session.projectAssemblyDefinition,
+      centers: AssemblySessionHosts.of(session).previewCenters(),
+      scale: session.assemblyUnitMetres(),
+      readOnly: readOnly
+    };
+    final bound = controller;
+    if (readOnly || bound == null || !bound.matchesSource(input.record, input.definition)) setPresentation(target,
+      input);
+    if (solveJoints == null || readOnly)
+      solveJoints = overrides -> AssemblyPresentationStore.of(context.document()).jointPoses(overrides);
+    setGeometryFingerprint(session.presentationGeometryFingerprint);
+    if (!readOnly && onSectionEdit == null)
+      onSectionEdit = planes -> PresentationAuthoring.saveView(this, target, authoring(context), planes);
+  }
+
+  public function editOffset(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void
+    PresentationAuthoring.editOffset(this, target, authoring(context));
+
+  public function saveView(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void
+    PresentationAuthoring.saveView(this, target, authoring(context));
+
+  public function addStep(target:ViewportPresentationTarget, context:PresentationDocumentContext):Void
+    PresentationAuthoring.addStep(this, target, authoring(context));
+
+  public function inspectObjectSection(target:ViewportPresentationTarget, id:String,
+      inspectObject:(String) -> Void):Void PresentationAuthoring.inspectSection(this, target, id, inspectObject);
+
+  public function flipInspectionSection(target:ViewportPresentationTarget):Void
+    PresentationAuthoring.flipSection(this, target);
+
+  public function closeInspectionSection(target:ViewportPresentationTarget, fitAll:Bool, runFitAll:() -> Void):Void
+    PresentationAuthoring.closeSection(this, target, fitAll, runFitAll);
+
+  static function authoring(context:PresentationDocumentContext):PresentationAuthoringContext {
+    final session = context.document();
+    return {
+      store: AssemblyPresentationStore.of(session),
+      reconfigure: context.reconfigure,
+      invalidate: context.invalidate,
+      log: context.log,
+      unitMetres: () -> context.document().assemblyUnitMetres(),
+      occurrenceId: id -> context.document().assemblyOccurrenceId(id)
+    };
   }
 
   public function setPresentation(target:ViewportPresentationTarget, input:AssemblyPresentationInput):Void {

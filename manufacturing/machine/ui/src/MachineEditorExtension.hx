@@ -1,5 +1,8 @@
 package materia.machine.ui;
 
+import app.core.project.AssemblyDocumentSurface;
+import app.core.project.AssemblyOccurrenceContributor;
+import app.core.project.AssemblyOccurrenceContributor.AssemblyOccurrenceContributors;
 import app.core.project.DocumentSessionSurface;
 import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindingsSlot;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -44,10 +47,13 @@ class MachineEditorExtension implements EditorExtension {
     .withSettingsContributor(MachiningCommands.defineSettings);
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
+    session.extensions.set<AssemblyOccurrenceContributor>(AssemblyOccurrenceContributors.KEY,
+      ExtrusionOccurrenceContributor(session));
     final bindings = ExtrusionFrameBindingsSlot.of(session);
-    if (bindings != null) {
+    final assembly = session as? AssemblyDocumentSurface;
+    if (bindings != null && assembly != null) {
       session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY,
-        EditorExtrusionFrameSessionHost(session, bindings));
+        EditorExtrusionFrameSessionHost(assembly, bindings));
     }
   }
 

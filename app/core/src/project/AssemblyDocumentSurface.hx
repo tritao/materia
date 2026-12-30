@@ -1,7 +1,11 @@
 package app.core.project;
 
+import app.core.project.ProjectEditCoordinator;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.material.MaterialDef;
+import materia.project.scene.SceneObjectData;
 
 /** An interactive change of one assembly joint, committed or cancelled as a whole. */
 interface JointEditHandle {
@@ -12,7 +16,7 @@ interface JointEditHandle {
 
 /**
  * The assembly data of an open document, and the edits of its joints.
- * Domain-specific machine, robotics, and process state lives in `session.extensions`.
+ * Domain-specific assembly runtime, machine, robotics, and process state lives in `session.extensions`.
  * Implemented directly by `app.project.ProjectDocumentSession` without adapter wrappers.
  */
 interface AssemblyDocumentSurface extends DocumentSessionSurface {
@@ -22,13 +26,26 @@ interface AssemblyDocumentSurface extends DocumentSessionSurface {
   public var activeVariantId:Null<String> {
     get;
   }
-  public private(set) var projectAssemblyDefinition:Null<AssemblyDefinition>;
-  public private(set) var projectAssemblyState:Null<AssemblyStateRecord>;
+  public var projectAssemblyDefinition(get, never):Null<AssemblyDefinition>;
+  public var projectAssemblyState(get, never):Null<AssemblyStateRecord>;
   public var liveAssemblyState:Null<AssemblyStateRecord> {
     get;
   }
 
+  public private(set) var edits:ProjectEditCoordinator;
+  public private(set) var projectPhysical:Null<AssemblyPhysicalData>;
+  public private(set) var customMaterials:Array<MaterialDef>;
+  /** Geometry fingerprint the generator recorded for the presentation. */
+  public private(set) var presentationGeometryFingerprint:String;
+
   public function isDirty():Bool;
+  public function assemblyOccurrenceId(sceneId:String):Null<String>;
+  public function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void;
+  /** The generated records that saving compares the scene with, or null for a document without a generator. */
+  public function generatedBaseline():Null<Array<SceneObjectData>>;
+  public function adoptGeneratedBaseline(records:Array<SceneObjectData>):Void;
+  /** Regenerates the scene from the open recipe document. */
+  public function refreshRecipeScene():Void;
   public function switchDesignVariant(variantId:Null<String>):Result<Void, String>;
   public function hasScriptOwnership():Bool;
   public function assemblyUnitMetres():Float;

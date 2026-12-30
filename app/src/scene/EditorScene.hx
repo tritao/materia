@@ -18,7 +18,8 @@ import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
-import app.project.SceneAssemblyDrag;
+import app.core.project.AssemblySceneSurface;
+import app.core.project.SceneAssemblyDrag;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.RuntimeGeometryParts;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
@@ -48,7 +49,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneAuthoringSurface implements Observable implements std.Disposable {
+class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurface implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -305,6 +306,7 @@ class EditorScene implements SceneAuthoringSurface implements Observable impleme
   public function refreshGenerated(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>,
       ?textures:Map<String, PatternTexture>, selectFirst:Bool = true):Void
     SceneObjectMutations.refreshGenerated(this, data, geometry, textures, selectFirst);
+  public function generatedSceneGeometry():Map<String, GeometryData> return generatedGeometry.copy();
   public function reconcileRecords(data:Array<SceneObjectData>, selectFirst:Bool = true):Void
     SceneObjectMutations.reconcileRecords(this, data, selectFirst);
   internal function replaceObjects(data:Array<SceneObjectData>, selection:String):Void

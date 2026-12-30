@@ -5,7 +5,7 @@ import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.ViewportParameters.InlineNumericEdit;
 import app.core.ui.ViewportParameters.PrecisionDrag;
 import app.core.ui.ViewportParameters.ViewportDraft;
-import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
+import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.viewport.EditorPerspectiveViewport.PerspectivePointer;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.UiEvent;

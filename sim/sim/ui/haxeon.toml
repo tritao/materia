@@ -4,6 +4,7 @@ dependencies = [
   "haxeon-platform-core",
   "haxeon-ui",
   "materia-cad",
+  "materia-cad-ui",
   "materia-component-extensions",
   "materia-human-sim",
   "materia-kinematics",

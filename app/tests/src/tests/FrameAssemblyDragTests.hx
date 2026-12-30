@@ -1,7 +1,7 @@
 package tests;
 
-import app.project.SceneAssemblyDrag;
-import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
+import app.core.project.SceneAssemblyDrag;
+import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import std.collections.ReadonlyArray;
 
 private class DragProbe implements SceneAssemblyDrag {

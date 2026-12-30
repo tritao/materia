@@ -2,8 +2,6 @@ package app.viewport;
 
 import app.EditorAppHost;
 import app.core.ui.EditorStyles;
-import materia.sim.blueprint.ui.AssemblyPresentationHost;
-import materia.sim.blueprint.ui.AssemblyPresentationStore;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -86,18 +84,12 @@ class InspectionCameraPanel implements Observable implements Disposable {
       };
       this.viewport = viewport;
     }
-    final presentationHost = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (presentationHost != null) {
-      presentationHost.setPresentation(viewport, {
-        record: presentation,
-        definition: app.session.projectAssemblyDefinition,
-        centers: app.session.presentationCenters(),
-        scale: app.session.assemblyUnitMetres(),
-        readOnly: true
-      });
-      presentationHost.solveJoints = AssemblyPresentationStore.of(app.session).jointPoses;
-      presentationHost.setGeometryFingerprint(app.session.presentationGeometryFingerprint);
-    }
+    viewport.presentationHost.bindDocument(viewport, {
+      document: () -> app.session,
+      reconfigure: () -> app.invalidateView(),
+      invalidate: () -> app.invalidateView(),
+      log: message -> app.log(message)
+    }, true);
     final frame = app.playback.frameSnapshot();
     // A geometry preview poses the parts as a simulation does, here as in the main viewport.
     final preview = frame?.sourceToken;

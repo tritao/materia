@@ -1,6 +1,10 @@
 package materia.sim.blueprint.ui;
 
 import app.core.project.AssemblyDocumentSurface;
+import app.core.project.AssemblySessionHost;
+import app.core.project.AssemblySessionHost.AssemblySessionHosts;
+import app.core.project.PresentationSessionHost;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneInstallSurface;
 import app.core.workbench.EditorExtension;
@@ -38,13 +42,20 @@ class AssemblyEditorExtension implements EditorExtension {
       .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
       .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
-      .withViewportInputHandler(() -> BlueprintViewportInputHandler());
+      .withViewportInputHandler(() -> BlueprintViewportInputHandler())
+      .withViewportPresentation(() -> AssemblyPresentationHost());
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
     final doc = session as? AssemblyDocumentSurface;
+    if (doc == null) return;
+    // Created once per cleared slot map: these hold the document's assembly and presentation state.
+    _ = session.extensions.getOrCreate(AssemblySessionHosts.KEY,
+      () -> (AssemblySessionRuntime(doc):AssemblySessionHost));
+    _ = session.extensions.getOrCreate(PresentationSessionHosts.KEY,
+      () -> (AssemblyPresentationStore(doc):PresentationSessionHost));
     final target = session as? SceneInstallSurface;
     final bindings = BlueprintSessionKit.bindingsOf(session);
-    if (doc == null || target == null || bindings == null) return;
+    if (target == null || bindings == null) return;
     BlueprintSessionKit(doc, target, bindings, SessionContributors(session)).register();
   }
 

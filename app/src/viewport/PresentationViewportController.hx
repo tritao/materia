@@ -3,11 +3,8 @@ package app.viewport;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
+import app.core.ui.ViewportPresentationHost.PresentationDocumentContext;
 import materia.cad.ui.SceneCadAdapter;
-import materia.sim.blueprint.ui.AssemblyPresentationHost;
-import materia.sim.blueprint.ui.AssemblyPresentationStore;
-import materia.sim.blueprint.ui.PresentationAuthoring;
-import materia.sim.blueprint.ui.PresentationAuthoring.PresentationAuthoringContext;
 import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationEditorExtension;
@@ -21,7 +18,7 @@ private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisi
   public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
 }
 
-/** Presentation viewport wiring, overlay/annotation sync, and delegation to `PresentationAuthoring`. */
+/** Presentation viewport wiring, overlay/annotation sync, and delegation to the viewport's presentation host. */
 class PresentationViewportController {
   /** A new object that would look smaller than this is framed. */
   static inline final MIN_CREATED_PIXELS:Float = 48.0;
@@ -133,13 +130,11 @@ class PresentationViewportController {
     viewport.frameRegion(item.x, item.y, item.z, size);
   }
 
-  static function authoringContext(app:EditorApp):PresentationAuthoringContext return {
-    store: AssemblyPresentationStore.of(app.session),
+  static function documentContext(app:EditorApp):PresentationDocumentContext return {
+    document: () -> app.session,
     reconfigure: () -> configure(app),
     invalidate: () -> app.invalidateView(),
-    log: message -> app.log(message),
-    unitMetres: () -> app.session.assemblyUnitMetres(),
-    occurrenceId: id -> app.session.assemblyOccurrenceId(id)
+    log: message -> app.log(message)
   };
 
   public static function configure(app:EditorApp):Void {
@@ -160,27 +155,7 @@ class PresentationViewportController {
         for (i in 1...handles.length) handles[i].dispose();
       }
     }
-    final presentationHost = AssemblyPresentationHost.of(activeViewport.presentationHost);
-    if (presentationHost != null) {
-      final controller = presentationHost.controller;
-      if (controller == null || !controller.matchesSource(app.session.presentation,
-        app.session.projectAssemblyDefinition)) {
-        presentationHost.setPresentation(activeViewport, {
-          record: app.session.presentation,
-          definition: app.session.projectAssemblyDefinition,
-          centers: app.session.presentationCenters(),
-          scale: app.session.assemblyUnitMetres()
-        });
-      }
-      if (presentationHost.solveJoints == null) {
-        presentationHost.solveJoints = AssemblyPresentationStore.of(app.session).jointPoses;
-      }
-      presentationHost.setGeometryFingerprint(app.session.presentationGeometryFingerprint);
-      if (presentationHost.onSectionEdit == null) {
-        presentationHost.onSectionEdit = planes -> PresentationAuthoring.saveView(presentationHost, activeViewport,
-          authoringContext(app), planes);
-      }
-    }
+    activeViewport.presentationHost.bindDocument(activeViewport, documentContext(app), false);
     if (activeViewport.onContextMenu == null) {
       activeViewport.onContextMenu = (x, y) -> {
         if (app.documents.blocked()) return;
@@ -192,36 +167,23 @@ class PresentationViewportController {
     }
   }
 
-  public static function editOffset(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host != null) PresentationAuthoring.editOffset(host, viewport, authoringContext(app));
-  }
+  public static function editOffset(app:EditorApp, viewport:EditorPerspectiveViewport):Void
+    viewport.presentationHost.editOffset(viewport, documentContext(app));
 
-  public static function saveView(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host != null) PresentationAuthoring.saveView(host, viewport, authoringContext(app));
-  }
+  public static function saveView(app:EditorApp, viewport:EditorPerspectiveViewport):Void
+    viewport.presentationHost.saveView(viewport, documentContext(app));
 
-  public static function addStep(app:EditorApp, viewport:EditorPerspectiveViewport):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host != null) PresentationAuthoring.addStep(host, viewport, authoringContext(app));
-  }
+  public static function addStep(app:EditorApp, viewport:EditorPerspectiveViewport):Void
+    viewport.presentationHost.addStep(viewport, documentContext(app));
 
   /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
-  public static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host == null) throw "Section view needs an open assembly";
-    PresentationAuthoring.inspectSection(host, viewport, id, targetId -> viewport.inspectObject(targetId));
-  }
+  public static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void
+    viewport.presentationHost.inspectObjectSection(viewport, id, targetId -> viewport.inspectObject(targetId));
 
-  public static function flipSection(viewport:EditorPerspectiveViewport):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host != null) PresentationAuthoring.flipSection(host, viewport);
-  }
+  public static function flipSection(viewport:EditorPerspectiveViewport):Void
+    viewport.presentationHost.flipInspectionSection(viewport);
 
   /** Returns to the view and camera from before the inspection. */
-  public static function closeSection(viewport:EditorPerspectiveViewport, fitAll:Bool = false):Void {
-    final host = AssemblyPresentationHost.of(viewport.presentationHost);
-    if (host != null) PresentationAuthoring.closeSection(host, viewport, fitAll, () -> viewport.fitAll());
-  }
+  public static function closeSection(viewport:EditorPerspectiveViewport, fitAll:Bool = false):Void
+    viewport.presentationHost.closeInspectionSection(viewport, fitAll, () -> viewport.fitAll());
 }

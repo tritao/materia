@@ -19,7 +19,7 @@ import app.core.ui.ViewportParameters.ViewportDraft;
 import app.core.ui.ViewportSurface;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
-import app.project.SceneAssemblyDrag.FrameAssemblyDrag;
+import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.scene.EditorScene.EditorSceneObject;
 import app.viewport.ViewportClipPlane.SectionClipState;
 import app.viewport.ViewportNavigationController.BenchmarkInput;
@@ -40,7 +40,6 @@ import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.sim.blueprint.ui.AssemblyPresentationHost;
 import materia.sim.ui.MissionController;
 import materia.sim.ui.MissionOverlayView;
 import std.Observable;
@@ -106,7 +105,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   public function benchmarkOrbitStep(context:haxeon.ui.core.UiContext):Void
     ViewportInputController.benchmarkOrbitStep(this, context);
 
-  public final presentationHost:ViewportPresentationHost = AssemblyPresentationHost();
+  public final presentationHost:ViewportPresentationHost;
   internal var readOnly = false;
   internal var inspectionZoom:Float = 1;
   public var onInspectionZoom:Null<(Float) -> Void> = null;
@@ -277,7 +276,9 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   public function new(public final key:String, @:borrowed internal final scene:EditorScene,
       internal final host:UiHostContext,
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
-    inputHandlers = (plugins ?? BuiltinWorkbenches.defaultBundle()).createViewportInputHandlers();
+    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    inputHandlers = bundle.createViewportInputHandlers();
+    presentationHost = bundle.createViewportPresentation();
     overlays = ViewportOverlays(scene, camera);
     sketchOverlay = ViewportSketchOverlay(SceneCadAdapter.of(scene), camera, host.fonts);
     this.style = style ?? ViewportRenderSurface.defaultStyle();

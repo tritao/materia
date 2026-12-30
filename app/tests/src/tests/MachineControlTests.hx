@@ -39,7 +39,7 @@ import materia.sim.ui.MachineControlPanel;
     check(rejected, message);
   }
   static function topology(session:ProjectDocumentSession):materia.cad.modeling.CompiledAssembly {
-    final state = session.assemblyRuntime;
+    final state = materia.sim.blueprint.ui.AssemblySessionRuntime.of(session).runtime;
     if (state == null) throw "Missing assembly runtime";
     return state.model;
   }

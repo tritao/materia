@@ -8,6 +8,8 @@ import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
 import materia.cad.ui.CadSessionSlots;
+import materia.cad.ui.RecipeInstanceInputs;
+import materia.cad.ui.RecipeInstanceInputs.RecipeInstanceInputSlots;
 
 /** Buildings, sites, and IFC models: the `bim` workbench and their documents. */
 class BimEditorExtension implements EditorExtension {
@@ -24,6 +26,7 @@ class BimEditorExtension implements EditorExtension {
     .withDocumentLifecycle(() -> BimDocumentLifecycle());
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
+    session.extensions.set<RecipeInstanceInputs>(RecipeInstanceInputSlots.KEY, BimRecipeInstanceInputs());
     final target = session as? SceneInstallSurface;
     if (target == null) return;
     final cache = CadSessionSlots.blueprintCache(session);

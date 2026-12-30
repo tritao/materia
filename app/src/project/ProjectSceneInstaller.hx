@@ -1,5 +1,8 @@
 package app.project;
 
+import app.core.project.AssemblySessionHost.AssemblySessionHosts;
+import app.core.project.AssemblySessionHost.PreparedAssembly;
+import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer;
@@ -10,7 +13,6 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
-import materia.cad.modeling.AssemblyState;
 import materia.cad.ui.SceneCadAdapter;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
@@ -51,8 +53,9 @@ class ProjectSceneInstaller {
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
-    session.generatedPresentation = generated.presentation;
-    session.setPresentation(ProjectMaterializer.mergedPresentation(generated, session.authoredPresentation));
+    final presentation = PresentationSessionHosts.of(session);
+    presentation.adoptGenerated(generated.presentation);
+    presentation.setCurrent(ProjectMaterializer.mergedPresentation(generated, presentation.authored));
   }
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
@@ -115,13 +118,11 @@ class ProjectSceneInstaller {
       createdSensors?.dispose();
       throw error;
     }
-    var runtime:Null<AssemblyState> = null;
+    var prepared:Null<PreparedAssembly> = null;
     try {
-      runtime = if (assemblyDefinition == null) null else if (model != null
-        && model.definition == assemblyDefinition) AssemblyState.fromModel(model,
-        assemblyState) else AssemblyState(assemblyDefinition,
-        assemblyState);
-      ProjectAssemblyController.configureAssembly(session, next, assemblyDefinition);
+      final assembly = AssemblySessionHosts.of(session);
+      prepared = assemblyDefinition == null ? null : assembly.prepare(assemblyDefinition, assemblyState, model);
+      assembly.configureScene(next, assemblyDefinition);
     } catch (error:Exception) {
       next.dispose();
       nextSensors?.dispose();
@@ -137,12 +138,14 @@ class ProjectSceneInstaller {
       preserveRuntime: false
     });
     session.setRecipeDocument(nextRecipe);
-    ProjectAssemblyController.installAssemblyRuntime(session,
-      assemblyDefinition,
-      runtime,
-      localCentersByDefinition,
-      metresPerUnit,
-      {faceDescriptors: options?.faceDescriptors});
+    final faceDescriptors = options?.faceDescriptors ?? Map<String, String>();
+    AssemblySessionHosts.of(session).install({
+      definition: assemblyDefinition,
+      prepared: prepared,
+      centers: localCentersByDefinition,
+      metresPerUnit: metresPerUnit,
+      faceDescriptors: faceDescriptors
+    });
     session.setGeneratedSimulationData({
       physical: options?.physical,
       motions: options?.motions,
@@ -194,11 +197,12 @@ class ProjectSceneInstaller {
       createdSensors?.dispose();
       throw error;
     }
-    var runtime:Null<AssemblyState> = null;
+    var prepared:Null<PreparedAssembly> = null;
     try {
-      runtime = generated.assemblyDefinition == null ? null : AssemblyState(generated.assemblyDefinition,
-        stateRecord);
-      ProjectAssemblyController.configureAssembly(session, next, generated.assemblyDefinition);
+      final assembly = AssemblySessionHosts.of(session);
+      final definition = generated.assemblyDefinition;
+      prepared = definition == null ? null : assembly.prepare(definition, stateRecord);
+      assembly.configureScene(next, definition);
     } catch (error:Exception) {
       next?.dispose();
       nextSensors?.dispose();
@@ -217,23 +221,24 @@ class ProjectSceneInstaller {
     session.setProjectReference(opened.reference);
     session.projectBaseline = baseline;
     session.setProjectVariant(generated.projectVariant);
-    session.authoredPresentation = opened.authoredPresentation;
+    PresentationSessionHosts.of(session).adoptAuthored(opened.authoredPresentation);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
-    session.generatedPresentation = generated.presentation;
-    session.setPresentation(opened.content.presentation);
+    final presentation = PresentationSessionHosts.of(session);
+    presentation.adoptGenerated(generated.presentation);
+    presentation.setCurrent(opened.content.presentation);
     session.staleProjectEdits = diagnostics;
     session.staleProjectRecord = diagnostics.length == 0 ? null : project;
-    ProjectAssemblyController.installAssemblyRuntime(session,
-      generated.assemblyDefinition,
-      runtime,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit, {
-        dependentJointIds: opened.dependentJoints,
-        faceDescriptors: generated.faceDescriptorsByDefinition
-      });
+    AssemblySessionHosts.of(session).install({
+      definition: generated.assemblyDefinition,
+      prepared: prepared,
+      centers: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      dependentJointIds: opened.dependentJoints,
+      faceDescriptors: generated.faceDescriptorsByDefinition
+    });
     session.setGeneratedSimulationData({
       physical: generated.physical,
       motions: generated.robotMotions,
@@ -253,12 +258,14 @@ class ProjectSceneInstaller {
       reference:String,
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
-    final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved, session.authoredPresentation,
+    final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved,
+      PresentationSessionHosts.of(session).authored,
       session.customMaterials, session.artifactValidation(), session.sceneObjectValidators());
     final generated = next.generated;
     // Refuse a rebuild that does not fit before the scene changes.
-    final nextState = generated.assemblyDefinition == null
-      ? null : AssemblyState(generated.assemblyDefinition, next.assemblyState);
+    final definition = generated.assemblyDefinition;
+    final prepared = definition == null ? null
+      : AssemblySessionHosts.of(session).prepare(definition, next.assemblyState);
     session.scene.refreshGenerated(next.objects, generated.geometryBySnapshot, generated.patternTexturesBySnapshot);
     // The next refresh compares the scene with this baseline, so the two change together.
     session.projectBaseline = generated.objects;
@@ -266,16 +273,17 @@ class ProjectSceneInstaller {
     session.scene.sourceMap = generated.sourceMap;
     registerGeneratedMetadata(session, generated);
     session.setNavigation(generated.navigation);
-    session.generatedPresentation = generated.presentation;
-    session.setPresentation(next.presentation);
-    ProjectAssemblyController.installAssemblyRuntime(session,
-      generated.assemblyDefinition,
-      nextState,
-      generated.localCentersByDefinition,
-      generated.metresPerUnit, {
-        dependentJointIds: saved.record.assemblyDependentJoints,
-        faceDescriptors: generated.faceDescriptorsByDefinition
-      });
+    final presentation = PresentationSessionHosts.of(session);
+    presentation.adoptGenerated(generated.presentation);
+    presentation.setCurrent(next.presentation);
+    AssemblySessionHosts.of(session).install({
+      definition: definition,
+      prepared: prepared,
+      centers: generated.localCentersByDefinition,
+      metresPerUnit: generated.metresPerUnit,
+      dependentJointIds: saved.record.assemblyDependentJoints,
+      faceDescriptors: generated.faceDescriptorsByDefinition
+    });
   }
 
   public static function installSceneRecords(session:ProjectDocumentSession, records:Array<SceneObjectData>,

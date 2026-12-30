@@ -1,20 +1,10 @@
 package materia.sim.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
-import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.project.SessionContributorStore;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
 import std.Observable;
-
-/** Per-document extension slot storing attached overlay document contributor records. */
-final class SessionContributorStore {
-  public static final DOC_KEY = ExtensionKey<SessionContributorStore>("project.attached-contributors",
-    raw -> raw as? SessionContributorStore);
-
-  public final records:Array<AttachedDocumentRecord>;
-
-  public function new(records:Array<AttachedDocumentRecord>) this.records = records;
-}
 
 /** Minimal host contract for reading/updating attached overlay contributor records on a session. */
 interface SessionContributorHost {

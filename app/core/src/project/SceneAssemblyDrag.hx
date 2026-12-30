@@ -1,10 +1,10 @@
-package app.project;
+package app.core.project;
 
 import std.collections.ReadonlyArray;
 
 /**
- * One IK drag of a joint-driven assembly occurrence, created by the document
- * session for the viewport (see `EditorScene.beginAssemblyDrag`). Points are
+ * One IK drag of a joint-driven assembly occurrence, created by the assembly
+ * session host for the viewport (see `AssemblySessionHost.beginDrag`). Points are
  * world coordinates in metres. Updates preview the pose without recording
  * history; `commit` records one undoable edit and `cancel` restores the
  * starting pose.

@@ -4,9 +4,7 @@ import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
 import app.persistence.SceneCodec.SensorRecordSource;
-import app.project.ProjectAssemblyController;
 import app.project.ProjectDocumentSession;
-import app.project.ProjectPersistence;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
@@ -14,17 +12,13 @@ import materia.cad.parametric.Document;
 import materia.cad.ui.CadSessionSlots;
 import materia.cad.ui.HxonPartProject;
 import materia.cad.ui.SceneCadAdapter;
-import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindings;
 import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindingsSlot;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
-import materia.sim.blueprint.ui.AssemblyPresentationStore;
 import materia.sim.blueprint.ui.BlueprintSessionKit;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindings;
-import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /**
@@ -39,9 +33,6 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 class SessionSurfaces {
   public final contributors:SessionContributors;
   public final machine:EditorMachineDocument;
-  final extrusionFrameBindings:ExtrusionFrameBindings;
-  final simulationBindings:SimulationProjectBindings;
-
   public var simulation:SimulationProjectHost {
     get return session.extensions.get(SimulationHostServices.PROJECT)
       ?? throw Exception("Document session is missing SimulationProjectHost");
@@ -50,41 +41,6 @@ class SessionSurfaces {
   public function new(final session:ProjectDocumentSession) {
     contributors = SessionContributors(session);
     machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
-    extrusionFrameBindings = {
-      edits: () -> session.edits,
-      projectReference: () -> session.projectReference,
-      projectPath: () -> session.path,
-      projectSaveData: destination -> session.projectSaveData(destination),
-      projectBaseline: () -> session.projectBaseline,
-      setProjectBaseline: baseline -> session.projectBaseline = baseline,
-      recipeDocument: () -> session.recipeDocument,
-      setRecipeDocument: recipe -> session.setRecipeDocument(recipe),
-      projectAssemblyDefinition: () -> session.projectAssemblyDefinition,
-      assemblyLocalCenters: () -> session.assemblyLocalCentersByDefinition,
-      assemblyMetresPerUnit: () -> session.assemblyMetresPerUnit,
-      assemblyFaceDescriptors: () -> session.assemblyFaceDescriptors,
-      assemblyRuntime: () -> session.assemblyRuntime,
-      projectPhysical: () -> session.projectPhysical,
-      setProjectPhysical: physical -> session.setProjectPhysical(physical),
-      customMaterials: () -> session.customMaterials,
-      generatedGeometry: () -> session.scene.generatedGeometry,
-      extrusionSceneSurface: () -> session.scene.extrusion,
-      refreshRecipeScene: () -> ProjectPersistence.refreshRecipeScene(session),
-      refreshGenerated: (data, geometry) -> session.scene.refreshGenerated(data, geometry),
-      configureAssembly: definition -> session.configureAssembly(session.scene, definition),
-      installAssemblyRuntime: (definition, state, centers, metresPerUnit, dependentJointIds,
-        faceDescriptors) -> session.installAssemblyRuntime(definition, state, centers, metresPerUnit, {
-          dependentJointIds: dependentJointIds,
-          faceDescriptors: faceDescriptors
-        }),
-      refreshAssemblyProperties: () -> session.scene.refreshAssemblyProperties()
-    };
-    simulationBindings = SimulationProjectBindings(() -> session.projectPhysical,
-      () -> session.customMaterials,
-      contributors.attachedContributorRecords,
-      session.assemblyFaceDescriptorsFor,
-      (definition, record) -> ProjectAssemblyController.assemblyStateAt(session, definition, record),
-      session.assemblyPreviewCenter);
   }
 
   /**
@@ -94,27 +50,11 @@ class SessionSurfaces {
   public function bindExtensionInputs():Void {
     CadSessionSlots.bindBlueprintCache(session, session.sharedBlueprintCache);
     CadSessionSlots.bindMaterials(session, () -> session.customMaterials);
-    BlueprintSessionKit.bindHostBindings(session, {cache: session.sharedBlueprintCache,
-      designProject: () -> session.designProject,
-      applyAssembly: (definition, state, centers, metresPerUnit, physical) -> {
-        session.setProjectPhysical(physical);
-        session.configureAssembly(session.scene, definition);
-        session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
-      },
-        localCenters: () -> session.assemblyLocalCentersByDefinition});
-    ExtrusionFrameBindingsSlot.bind(session, extrusionFrameBindings);
-    SimulationProjectBindingsSlot.bind(session, simulationBindings);
-    AssemblyPresentationStore.bind(session, {
-      definition: () -> session.projectAssemblyDefinition,
-      generated: () -> session.generatedPresentation,
-      authored: () -> session.authoredPresentation,
-      current: () -> session.presentation,
-      setAuthored: next -> session.authoredPresentation = next,
-      setCurrent: next -> session.setPresentation(next),
-      applyEdit: (label, apply,
-        undo) -> session.document.apply(haxeon.ui.editing.EditHistory.EditOperation(label, apply,
-        undo)),
-      runtimeState: () -> session.assemblyRuntime
+    BlueprintSessionKit.bindHostBindings(session, {designProject: () -> session.designProject});
+    ExtrusionFrameBindingsSlot.bind(session, {
+      projectSaveData: destination -> session.projectSaveData(destination),
+      recipeDocument: () -> session.recipeDocument,
+      setRecipeDocument: recipe -> session.setRecipeDocument(recipe)
     });
   }
 

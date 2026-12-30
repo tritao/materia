@@ -17,6 +17,8 @@ import app.core.ui.SceneRenderContributor.SceneRenderContributors;
 import app.core.ui.SceneSurface;
 import app.core.workbench.DocumentLifecycleContributor;
 import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
+import app.core.ui.NoViewportPresentationHost;
+import app.core.ui.ViewportPresentationHost;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
@@ -54,6 +56,7 @@ private struct BundleData {
   public final customFileOpeners:Array<FileDocumentOpener> = [];
   public final defaultFileOpeners:Array<FileDocumentOpener> = [];
   public final viewportInputHandlerFactories:Array<() -> ViewportInputHandler> = [];
+  public final viewportPresentationFactory:Null<() -> ViewportPresentationHost> = null;
   public final launchContributors:Array<LaunchContributor> = [];
   public final settingsContributors:Array<(SettingsRegistry) -> Void> = [];
   public final lifecycleFactories:Array<() -> DocumentLifecycleContributor> = [];
@@ -184,6 +187,10 @@ class EditorPluginBundle {
     return EditorPluginBundle(data.with(viewportInputHandlerFactories: data.viewportInputHandlerFactories
       .concat([factory])));
 
+  /** Return a copy whose viewports show presentations with hosts made by `factory`. */
+  public function withViewportPresentation(escaping factory:() -> ViewportPresentationHost):EditorPluginBundle
+    return EditorPluginBundle(data.with(viewportPresentationFactory: factory));
+
   /** Return a copy with an additional launch contributor appended. */
   public function withLaunchContributor(contributor:LaunchContributor):EditorPluginBundle
     return EditorPluginBundle(data.with(launchContributors: data.launchContributors.concat([contributor])));
@@ -299,6 +306,12 @@ class EditorPluginBundle {
     final registry = ViewportInputHandlers();
     for (factory in data.viewportInputHandlerFactories) registry.register(factory());
     return registry;
+  }
+
+  /** A fresh per-viewport presentation host; one that shows nothing when no extension contributes one. */
+  public function createViewportPresentation():ViewportPresentationHost {
+    final factory = data.viewportPresentationFactory;
+    return factory == null ? NoViewportPresentationHost() : factory();
   }
 
   /** Create a fresh `LaunchContributors` registry from this bundle's launch contributors. */
