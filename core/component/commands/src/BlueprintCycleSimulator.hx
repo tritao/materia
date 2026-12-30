@@ -402,7 +402,7 @@ final class BlueprintCycleSimulator {
         }
       }
       keyframes.push({
-        label: 't-${sampleTime.roundTo(2)}s',
+        label: 't=${std.text.Numbers.fixed(sampleTime, 2)}s',
         poses: poses,
         clashingIds: clashingIds.length > 0 ? clashingIds : null
       });

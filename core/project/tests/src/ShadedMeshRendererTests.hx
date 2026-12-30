@@ -179,7 +179,77 @@ class ShadedMeshRendererTests {
     // dashedSegments, extractCreaseEdges).
     runPrimitiveTests();
 
+    // 6. Multi-frame panel-tiled rendering (software CPU path + shared locked bounds + labels).
+    runPanelFrameTests(boxA);
+
     return assertions;
+  }
+
+  static function runPanelFrameTests(boxA:ShadedMeshItem):Void {
+    final boxMid = makeBox("carriage-mid", [10.0, -10.0, 25.0], [30.0, 10.0, 40.0], 1);
+    final boxEnd = makeBox("carriage-end", [35.0, -10.0, 25.0], [55.0, 10.0, 40.0], 3);
+    final frames:Array<ShadedMeshRenderer.ShadedPanelFrame> = [
+      {label: "t=0.00s", items: [boxA]},
+      {label: "q=50%", items: [boxA, boxMid]},
+      {label: "t=1.20s [CLASH]", items: [boxA, boxEnd]}
+    ];
+
+    final plan = switch ShadedMeshRenderer.resolveFrameGridPlan(frames, {
+      width: 720,
+      height: 240,
+      perspective: true,
+      showAxes: false
+    }) {
+      case Ok(p): p;
+      case Err(msg): throw 'resolveFrameGridPlan failed: $msg';
+    };
+    check(plan.cols == 3 && plan.rows == 1, 'expected 3x1 horizontal strip, got ${plan.cols}x${plan.rows}');
+    check(plan.panels.length == 3, "expected 3 panels");
+    check(plan.panels[0].label == "t=0.00s" && plan.panels[1].label == "q=50%"
+      && plan.panels[2].label == "t=1.20s [CLASH]", "panel labels match frame labels");
+    check(plan.panels[0].ux == plan.panels[1].ux && plan.panels[1].ux == plan.panels[2].ux
+      && plan.panels[0].wy == plan.panels[1].wy && plan.panels[0].wz == plan.panels[2].wz,
+      "all frame panels share identical camera basis");
+    check(approx(plan.maxX, 55.0), 'shared bounds should include frame 2 maxX=55, got ${plan.maxX}');
+    check(plan.triangleCount == 60, 'expected 12+24+24=60 triangles, got ${plan.triangleCount}');
+    check(plan.bodyCount == 5, 'expected 1+2+2=5 bodies, got ${plan.bodyCount}');
+
+    final rendered = switch ShadedMeshRenderer.renderFramesWithBackend(frames, {
+      width: 720,
+      height: 240,
+      backend: "cpu",
+      showAxes: false
+    }) {
+      case Ok(r): r;
+      case Err(msg): throw 'renderFramesWithBackend cpu failed: $msg';
+    };
+    assertValidPng(rendered.png, 720, 240, "3-frame panel strip");
+    check(rendered.views.length == 3 && rendered.views[0] == "t=0.00s" && rendered.views[1] == "q=50%"
+      && rendered.views[2] == "t=1.20s [CLASH]", 'unexpected frame views: ${rendered.views.join(",")}');
+    check(rendered.triangleCount == 60 && rendered.bodyCount == 5, "frame render counts");
+
+    // 5 frames should switch to a 2x3 grid.
+    final fivePlan = switch ShadedMeshRenderer.resolveFrameGridPlan([
+      {label: "f1", items: [boxA]},
+      {label: "f2", items: [boxA]},
+      {label: "f3", items: [boxA]},
+      {label: "f4", items: [boxA]},
+      {label: "f5", items: [boxA]}
+    ], {
+      width: 600,
+      height: 400
+    }) {
+      case Ok(p): p;
+      case Err(msg): throw '5-frame resolveFrameGridPlan failed: $msg';
+    };
+    check(fivePlan.cols == 3 && fivePlan.rows == 2,
+      'expected 3x2 grid for 5 frames, got ${fivePlan.cols}x${fivePlan.rows}');
+
+    check(ShadedMeshRenderer.renderFramesWithBackend([], {backend: "cpu"}).isErr(), "rejects empty frames");
+    check(ShadedMeshRenderer.renderFramesWithBackend(frames, {backend: "gpu"}).isErr(),
+      "gpu mode requires backend");
+    check(ShadedMeshRenderer.renderFramesWithBackend(frames, {backend: "bogus"}).isErr(),
+      "rejects unknown backend");
   }
 
   static function approx(a:Float, b:Float, eps:Float = 1e-6):Bool {

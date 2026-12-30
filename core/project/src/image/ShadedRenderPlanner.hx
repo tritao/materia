@@ -1,6 +1,7 @@
 package materia.image;
 
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedPanelFrame;
 import materia.image.ShadedMeshRenderer.ShadedPanelPlan;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.image.ShadedMeshRenderer.ShadedRenderPlan;
@@ -112,6 +113,50 @@ class ShadedRenderPlanner {
     }, options, totalTriangles, items.length);
   }
 
+  /**
+   * Resolve a panel-grid plan across `frames` using ONE shared world bounding box (locked scale
+   * and framing) and ONE shared camera orientation (`iso` by default, custom `azimuthDeg`/
+   * `elevationDeg`, or the first view in `options.views`). Uses a horizontal strip (1xN) when
+   * `frames.length <= 4`, or 2xceil(N/2) when `frames.length > 4`.
+   */
+  public static function resolveFrameGridPlan(frames:Array<ShadedPanelFrame>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String> {
+    if (frames.length == 0) return Err("No frames to render");
+    var minX = Math.POSITIVE_INFINITY;
+    var minY = Math.POSITIVE_INFINITY;
+    var minZ = Math.POSITIVE_INFINITY;
+    var maxX = Math.NEGATIVE_INFINITY;
+    var maxY = Math.NEGATIVE_INFINITY;
+    var maxZ = Math.NEGATIVE_INFINITY;
+    var anyBounds = false;
+    var totalTriangles = 0;
+    var totalBodies = 0;
+    for (frame in frames) {
+      final fb = computeBounds(frame.items);
+      if (fb != null) {
+        anyBounds = true;
+        if (fb.minX < minX) minX = fb.minX;
+        if (fb.minY < minY) minY = fb.minY;
+        if (fb.minZ < minZ) minZ = fb.minZ;
+        if (fb.maxX > maxX) maxX = fb.maxX;
+        if (fb.maxY > maxY) maxY = fb.maxY;
+        if (fb.maxZ > maxZ) maxZ = fb.maxZ;
+      }
+      for (item in frame.items) totalTriangles += Math.trunc(item.indexCount / 3);
+      totalBodies += frame.items.length;
+    }
+    if (totalBodies == 0) return Err("No mesh geometry to render");
+    if (!anyBounds) return Err("Mesh geometry contains no finite vertices");
+
+    final cam = try resolveFrameCamera(options);
+    final cameras = [for (frame in frames) CameraBasis(frame.label, cam.ux, cam.uy, cam.uz, cam.vx, cam.vy, cam.vz,
+      cam.wx, cam.wy, cam.wz)];
+    final rows = frames.length <= 4 ? 1 : 2;
+    final cols = frames.length <= 4 ? frames.length : Math.ceil(frames.length / 2.0);
+    return buildPlan(SceneBounds(minX, minY, minZ, maxX, maxY, maxZ), cameras, {cols: cols, rows: rows}, options,
+      totalTriangles, totalBodies);
+  }
+
   /** Resolve cameras, section plane, and multi-view panel layout directly from explicit world bounds. */
   public static function resolvePlanForBounds(bounds:{final minX:Float;
   final minY:Float;
@@ -120,6 +165,14 @@ class ShadedRenderPlanner {
   final maxY:Float;
   final maxZ:Float;
   }, ?options:ShadedRenderOptions, triangleCount:Int = 0, bodyCount:Int = 0):Result<ShadedRenderPlan, String> {
+    final cameras = try resolveCameras(options);
+    final sceneBounds = SceneBounds(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
+    return buildPlan(sceneBounds, cameras, computeGrid(cameras.length), options, triangleCount, bodyCount);
+  }
+
+  static function buildPlan(bounds:SceneBounds, cameras:Array<CameraBasis>, grid:{cols:Int, rows:Int},
+      options:Null<ShadedRenderOptions>, triangleCount:Int,
+      bodyCount:Int):Result<ShadedRenderPlan, String> {
     final width = clampInt(options?.width ?? 960, 160, 4096);
     final height = clampInt(options?.height ?? 720, 120, 4096);
     final showEdges = options?.showEdges ?? true;
@@ -129,10 +182,7 @@ class ShadedRenderPlanner {
     final perspective = options?.perspective ?? false;
     final showGrid = options?.showGrid ?? false;
 
-    final cameras = try resolveCameras(options);
-    final sceneBounds = SceneBounds(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
-    final section = try resolveSection(options, sceneBounds);
-    final grid = computeGrid(cameras.length);
+    final section = try resolveSection(options, bounds);
     final cellW = Math.trunc(width / grid.cols);
     final cellH = Math.trunc(height / grid.rows);
 
@@ -267,6 +317,27 @@ class ShadedRenderPlanner {
     final usableH = Math.max(16.0, (box.h - 26) * 0.80);
     final scale = Math.min(usableW / spanU, usableH / spanV);
     return PanelRect(box.x, box.y, box.w, box.h, cx, cy, cz, scale);
+  }
+
+  static function resolveFrameCamera(options:Null<ShadedRenderOptions>):Result<CameraBasis, String> {
+    if (options != null && (options.azimuthDeg != null || options.elevationDeg != null)) {
+      final az = options.azimuthDeg ?? -45.0;
+      final el = options.elevationDeg ?? 35.264;
+      if (!Math.isFinite(az) || !Math.isFinite(el)) {
+        return Err("Camera azimuthDeg and elevationDeg must be finite numbers");
+      }
+      return Ok(orbitCamera(az, el));
+    }
+    final requested = options?.views;
+    if (requested != null && requested.length > 0) {
+      final raw = requested[0];
+      final cam = presetCamera(raw.trim().toLowerCase());
+      if (cam == null) {
+        return Err('Unknown view "$raw" (expected front, back, left, right, top, bottom, iso, iso_back)');
+      }
+      return Ok(cam);
+    }
+    return Ok(presetCamera("iso") ?? orbitCamera(-45.0, 35.264, "ISO"));
   }
 
   static function resolveCameras(options:Null<ShadedRenderOptions>):Result<Array<CameraBasis>, String> {

@@ -2934,8 +2934,9 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   final oneTris = cliOne.field("triangleCount")?.asInteger()?.toInt() ?? 0;
   final stripTris = cliStrip.field("triangleCount")?.asInteger()?.toInt() ?? 0;
   Expect.that(oneTris > 100, "single frame has assembly triangles");
-  Expect.that(stripTris > oneTris * 4, '4-frame filmstrip ($stripTris) exceeds 4x single frame ($oneTris) plus pads');
-  Expect.that(stripTris < oneTris * 4 + 200, '4-frame filmstrip ($stripTris) is ~4x single frame ($oneTris)');
+  Expect.equal(stripTris, oneTris * 4);
+  final stripViews = [for (v in (cliStrip.field("views")?.asList() ?? [])) v.asText() ?? ""];
+  Expect.equal(stripViews.join(","), "q=0%,q=33%,q=67%,q=100%");
   final stripBytes = assertPng(filmstripPng, 960, 320);
   Expect.equal(cliStrip.field("byteSize")?.asInteger()?.toInt() ?? 0, stripBytes);
 

@@ -36,10 +36,21 @@ typedef ShadedRenderOptions = {
   final ?showGrid:Bool;
 }
 
+/** One labeled animation or sweep frame fed into `ShadedMeshRenderer.renderFramesWithBackend`. */
+typedef ShadedPanelFrame = {
+  final label:String;
+  final items:Array<ShadedMeshItem>;
+}
+
 /** Optional accelerated render backend (e.g. headless GPU `SceneRenderer.captureRgba8`). */
 interface ShadedMeshRenderBackend {
   function renderPng(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderResult, String>;
+
+  function renderPanelFrames(frames:Array<ShadedPanelFrame>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
+    return Err("GPU render backend does not implement multi-frame panel rendering");
+  }
 }
 
 /** One resolved camera panel inside a multi-view shaded render layout. */
@@ -152,10 +163,47 @@ class ShadedMeshRenderer {
     };
   }
 
+  /**
+   * Dispatch a multi-frame panel-tiled PNG render according to `options.backend` (`"auto"` tries
+   * `gpuBackend` and falls back to pure-Haxe CPU rasterization; `"gpu"` requires `gpuBackend`;
+   * `"cpu"` forces CPU).
+   */
+  public static function renderFramesWithBackend(frames:Array<ShadedPanelFrame>, ?options:ShadedRenderOptions,
+      ?gpuBackend:ShadedMeshRenderBackend):Result<ShadedRenderResult, String> {
+    final mode = (options?.backend ?? "auto").trim().toLowerCase();
+    return switch mode {
+      case "cpu":
+        renderFramesPng(frames, options);
+      case "gpu":
+        if (gpuBackend == null) Err("GPU render backend is not registered in this host");
+        else gpuBackend.renderPanelFrames(frames, options);
+      case "" | "auto":
+        if (gpuBackend != null) {
+          switch gpuBackend.renderPanelFrames(frames, options) {
+            case Ok(res): Ok(res);
+            case Err(_): renderFramesPng(frames, options);
+          }
+        } else {
+          renderFramesPng(frames, options);
+        }
+      default:
+        Err('Invalid render backend "$mode" (expected auto, gpu, or cpu)');
+    };
+  }
+
   /** Resolve cameras, bounds, section plane, and multi-view panel layout for CPU or GPU backends. */
   public static function resolvePlan(items:Array<ShadedMeshItem>,
       ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String> {
     return ShadedRenderPlanner.resolvePlan(items, options);
+  }
+
+  /**
+   * Resolve a locked-scale multi-frame panel grid plan where every panel shares one camera
+   * orientation and one world bounding box computed across all frames.
+   */
+  public static function resolveFrameGridPlan(frames:Array<ShadedPanelFrame>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderPlan, String> {
+    return ShadedRenderPlanner.resolveFrameGridPlan(frames, options);
   }
 
   /** Resolve cameras, section plane, and multi-view panel layout directly from explicit world bounds. */
@@ -182,6 +230,21 @@ class ShadedMeshRenderer {
       ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
     final plan = try ShadedRenderPlanner.resolvePlan(items, options);
     final png = SoftwareMeshRasterizer.renderSoftware(items, plan);
+    return Ok({
+      png: png,
+      width: plan.width,
+      height: plan.height,
+      views: plan.views,
+      triangleCount: plan.triangleCount,
+      bodyCount: plan.bodyCount
+    });
+  }
+
+  /** Render labeled animation or sweep frames into a locked-scale panel-tiled RGBA PNG image. */
+  public static function renderFramesPng(frames:Array<ShadedPanelFrame>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
+    final plan = try ShadedRenderPlanner.resolveFrameGridPlan(frames, options);
+    final png = SoftwareMeshRasterizer.renderFramesSoftware(frames, plan);
     return Ok({
       png: png,
       width: plan.width,

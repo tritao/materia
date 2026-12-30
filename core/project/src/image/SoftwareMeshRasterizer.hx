@@ -1,6 +1,8 @@
 package materia.image;
 
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
+import materia.image.ShadedMeshRenderer.ShadedPanelFrame;
+import materia.image.ShadedMeshRenderer.ShadedPanelPlan;
 import materia.image.ShadedMeshRenderer.ShadedRenderPlan;
 import materia.image.ShadedRenderCompositor.RenderCanvas;
 import materia.image.ShadedRenderCompositor.RgbColor;
@@ -71,24 +73,29 @@ class SoftwareMeshRasterizer {
     final edgeColor = plan.dark ? RgbColor(215, 224, 236) : RgbColor(30, 38, 48);
 
     for (panelPlan in plan.panels) {
-      final cam = CameraBasis(panelPlan.label, panelPlan.ux, panelPlan.uy, panelPlan.uz, panelPlan.vx, panelPlan.vy,
-        panelPlan.vz, panelPlan.wx, panelPlan.wy, panelPlan.wz);
-      final panel = ShadedRenderPlanner.fitPanel({
-        x: panelPlan.x,
-        y: panelPlan.y,
-        w: panelPlan.w,
-        h: panelPlan.h
-      }, bounds, cam);
+      rasterizePanel(canvas, panelPlan, bounds, items, section, plan, edgeColor);
+    }
 
-      for (item in items) {
-        rasterizeItem(canvas, panel, cam, item, section);
-      }
-      if (plan.showEdges) {
-        for (item in items) {
-          drawItemEdges(canvas, panel, cam, item, section, edgeColor);
-        }
-      }
-      ShadedRenderCompositor.drawPanelDecorations(canvas, panel, cam, section, plan.showAxes, plan.showLabels);
+    ShadedRenderCompositor.drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
+    return pixels;
+  }
+
+  /** Rasterize per-frame mesh lists into their corresponding panel rectangles and return raw RGBA8 pixels. */
+  public static function renderFramesSoftwareRgba(frames:Array<ShadedPanelFrame>, plan:ShadedRenderPlan):Bytes {
+    final pixelCount = plan.width * plan.height;
+    final pixels = Bytes.alloc(pixelCount * 4);
+    final depth = [for (_ in 0...pixelCount) Math.NEGATIVE_INFINITY];
+    final canvas = RenderCanvas(plan.width, plan.height, pixels, depth, plan.dark);
+    ShadedRenderCompositor.fillStudioBackground(canvas);
+
+    final bounds = SceneBounds(plan.minX, plan.minY, plan.minZ, plan.maxX, plan.maxY, plan.maxZ);
+    final sec = plan.section;
+    final section = sec == null ? null : SectionPlane(sec.axis, sec.offset, sec.keepGreater, sec.tag);
+    final edgeColor = plan.dark ? RgbColor(215, 224, 236) : RgbColor(30, 38, 48);
+
+    for (idx in 0...plan.panels.length) {
+      if (idx >= frames.length) break;
+      rasterizePanel(canvas, plan.panels[idx], bounds, frames[idx].items, section, plan, edgeColor);
     }
 
     ShadedRenderCompositor.drawGridDividers(canvas, plan.cols, plan.rows, plan.cellW, plan.cellH);
@@ -98,6 +105,32 @@ class SoftwareMeshRasterizer {
   /** Rasterize `items` according to `plan` and encode the composited RGBA PNG image. */
   public static function renderSoftware(items:Array<ShadedMeshItem>, plan:ShadedRenderPlan):Bytes
     return Png.rgba(plan.width, plan.height, renderSoftwareRgba(items, plan));
+
+  /** Rasterize per-frame mesh lists according to `plan` and encode the composited RGBA PNG image. */
+  public static function renderFramesSoftware(frames:Array<ShadedPanelFrame>, plan:ShadedRenderPlan):Bytes
+    return Png.rgba(plan.width, plan.height, renderFramesSoftwareRgba(frames, plan));
+
+  static function rasterizePanel(canvas:RenderCanvas, panelPlan:ShadedPanelPlan, bounds:SceneBounds,
+      items:Array<ShadedMeshItem>, section:Null<SectionPlane>, plan:ShadedRenderPlan, edgeColor:RgbColor):Void {
+    final cam = CameraBasis(panelPlan.label, panelPlan.ux, panelPlan.uy, panelPlan.uz, panelPlan.vx, panelPlan.vy,
+      panelPlan.vz, panelPlan.wx, panelPlan.wy, panelPlan.wz);
+    final panel = ShadedRenderPlanner.fitPanel({
+      x: panelPlan.x,
+      y: panelPlan.y,
+      w: panelPlan.w,
+      h: panelPlan.h
+    }, bounds, cam);
+
+    for (item in items) {
+      rasterizeItem(canvas, panel, cam, item, section);
+    }
+    if (plan.showEdges) {
+      for (item in items) {
+        drawItemEdges(canvas, panel, cam, item, section, edgeColor);
+      }
+    }
+    ShadedRenderCompositor.drawPanelDecorations(canvas, panel, cam, section, plan.showAxes, plan.showLabels);
+  }
 
   static function rasterizeItem(canvas:RenderCanvas, panel:PanelRect, cam:CameraBasis, item:ShadedMeshItem,
       section:Null<SectionPlane>):Void {

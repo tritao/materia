@@ -6,6 +6,7 @@ import haxeon.gpu.Renderer;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
+import materia.image.ShadedMeshRenderer.ShadedPanelFrame;
 import materia.image.ShadedMeshRenderer.ShadedPanelPlan;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.image.ShadedMeshRenderer.ShadedRenderPlan;
@@ -99,32 +100,95 @@ class HeadlessSceneRenderer implements ShadedMeshRenderBackend implements std.Di
     }
 
     try {
-      final tx = scene.beginTransaction();
-      defer tx.dispose();
-      for (item in items) {
-        final geomData = buildGeometryData(item, plan.showEdges);
-        if (geomData == null) continue;
-        final geom = scene.createGeometry();
-        createdGeoms.push(geom);
-        scene.setGeometryData(geom, geomData);
-
-        final mat = scene.createMaterial();
-        createdMats.push(mat);
-        scene.setMaterialData(mat, MaterialData.opaque(item.r, item.g, item.b)
-          .setMetallic(item.metallic)
-          .setRoughness(item.roughness));
-
-        final node = tx.createNode();
-        tx.setGeometry(node, geom);
-        tx.setMaterial(node, mat);
-      }
-      tx.commit();
+      populateScene(scene, items, plan.showEdges, createdGeoms, createdMats);
       final snapshot = scene.snapshot();
       defer snapshot.dispose();
       return renderSnapshotWithPlan(snapshot, plan);
     } catch (error:Exception) {
       return Err('Headless GPU scene preparation failed: ${error.message}');
     }
+  }
+
+  /** Render distinct labeled frames into a locked-scale panel-tiled PNG reusing one `SceneRenderer`. */
+  public function renderPanelFrames(frames:Array<ShadedPanelFrame>,
+      ?options:ShadedRenderOptions):Result<ShadedRenderResult, String> {
+    final plan = try ShadedMeshRenderer.resolveFrameGridPlan(frames, options);
+    final sr = try ensureRenderer();
+
+    try {
+      final dx = plan.maxX - plan.minX;
+      final dy = plan.maxY - plan.minY;
+      final dz = plan.maxZ - plan.minZ;
+      final sceneDiag = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+
+      final tiles:Array<Bytes> = [];
+      for (idx in 0...plan.panels.length) {
+        if (idx >= frames.length) break;
+        tiles.push(captureFrameTile(sr, frames[idx].items, plan, plan.panels[idx], sceneDiag));
+      }
+
+      final png = ShadedMeshRenderer.compositePanelTiles(plan, tiles);
+      return Ok({
+        png: png,
+        width: plan.width,
+        height: plan.height,
+        views: plan.views,
+        triangleCount: plan.triangleCount,
+        bodyCount: plan.bodyCount
+      });
+    } catch (error:Exception) {
+      resetRenderer();
+      return Err('Headless GPU frame render failed: ${error.message}');
+    }
+  }
+
+  static function populateScene(scene:Scene, items:Array<ShadedMeshItem>, showEdges:Bool,
+      createdGeoms:Array<Geometry>, createdMats:Array<Material>):Void {
+    final tx = scene.beginTransaction();
+    defer tx.dispose();
+    for (item in items) {
+      final geomData = buildGeometryData(item, showEdges);
+      if (geomData == null) continue;
+      final geom = scene.createGeometry();
+      createdGeoms.push(geom);
+      scene.setGeometryData(geom, geomData);
+
+      final mat = scene.createMaterial();
+      createdMats.push(mat);
+      scene.setMaterialData(mat, MaterialData.opaque(item.r, item.g, item.b)
+        .setMetallic(item.metallic)
+        .setRoughness(item.roughness));
+
+      final node = tx.createNode();
+      tx.setGeometry(node, geom);
+      tx.setMaterial(node, mat);
+    }
+    tx.commit();
+  }
+
+  static function captureFrameTile(sr:SceneRenderer, items:Array<ShadedMeshItem>, plan:ShadedRenderPlan,
+      panel:ShadedPanelPlan, sceneDiag:Float):Bytes {
+    final scene = Scene.create();
+    defer scene.dispose();
+
+    final createdGeoms:Array<Geometry> = [];
+    final createdMats:Array<Material> = [];
+    defer {
+      for (g in createdGeoms) g.dispose();
+      for (m in createdMats) m.dispose();
+    }
+
+    populateScene(scene, items, plan.showEdges, createdGeoms, createdMats);
+    final snapshot = scene.snapshot();
+    defer snapshot.dispose();
+
+    final view = buildSceneView(plan, panel, sceneDiag);
+    return sr.captureRgba8(snapshot, view, panel.w, panel.h, {
+      red: 0.0,
+      green: 0.0,
+      blue: 0.0,
+      alpha: 0.0
+    });
   }
 
   /** Render an existing `SceneSnapshot` headlessly into a multi-view or custom-orbit shaded PNG. */

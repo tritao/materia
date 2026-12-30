@@ -324,7 +324,7 @@ final class BlueprintMotionSweep {
         }
       }
       keyframes.push({
-        label: 'frame-${k + 1}',
+        label: 'q=${Math.round(t * 100)}%',
         poses: poses,
         clashingIds: clashingIds.length > 0 ? clashingIds : null
       });
