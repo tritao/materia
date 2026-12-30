@@ -105,6 +105,15 @@ if(NK_BUILD_TESTS)
     set_tests_properties(scene_render_c_api PROPERTIES LABELS "scene;render;abi" TIMEOUT 30)
 
     # Pure-offscreen GPU tests run directly through nkgpu_renderer_create_headless() without Xvfb or OS windows.
+    if(WIN32)
+        add_executable(nativekit_scene_render_clip_tests tests/d3d11_clip.cpp)
+        target_compile_features(nativekit_scene_render_clip_tests PRIVATE cxx_std_20)
+        target_include_directories(nativekit_scene_render_clip_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
+        target_link_libraries(nativekit_scene_render_clip_tests PRIVATE NativeKit::scene_render NativeKit::scene NativeKit::gpu NativeKit::nativekit)
+        add_test(NAME scene_render_clip COMMAND $<TARGET_FILE:nativekit_scene_render_clip_tests>)
+        set_tests_properties(scene_render_clip PROPERTIES LABELS "scene;render;graphics;gpu;headless;d3d11" TIMEOUT 60)
+    endif()
+
     if(WIN32 OR APPLE OR (UNIX AND NOT ANDROID AND NOT EMSCRIPTEN))
         add_executable(nativekit_scene_render_section_tests tests/section_caps.cpp)
         target_compile_features(nativekit_scene_render_section_tests PRIVATE cxx_std_20)

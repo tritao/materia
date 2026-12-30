@@ -160,6 +160,11 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
         (result = nkgpu_pipeline_depth_stencil(pipeline_builder, 1)) != NKGPU_OK ||
         (result = nkgpu_pipeline_cull_mode(pipeline_builder, NKGPU_CULLMODE_NONE, NKGPU_FACEWINDING_CCW)) != NKGPU_OK)
         return set_failure(state, stats, result);
+    // NativeKit defaults to the window format (e.g. BGRA8 on D3D11), not the RGBA8 capture target.
+    if (samples != window_samples &&
+        (result = nkgpu_pipeline_color_target(pipeline_builder, 0, NKGPU_IMAGEFORMAT_RGBA8,
+                                              NKGPU_COLORMASK_RGBA, nullptr)) != NKGPU_OK)
+        return set_failure(state, stats, result);
     if (blended) {
         nkgpu_depth_state depth{};
         depth.enabled = 1;
@@ -329,6 +334,7 @@ bool ensure_stroke_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, s
             return set_failure(state, stats, result);
         return true;
     }
+    // Outside the line layer, strokes and contours draw directly to the native window.
     if ((result = nkgpu_pipeline_depth(pipeline_builder, &depth)) != NKGPU_OK ||
         (result = nkgpu_pipeline_blend(pipeline_builder, &blend)) != NKGPU_OK ||
         (result = nkgpu_pipeline_end(pipeline_builder, &pipeline)) != NKGPU_OK)
