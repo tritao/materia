@@ -86,9 +86,10 @@ The `cam.*` commands are stateless: each reads the documents it names (`path` or
 
 The `cnc.*` and `stock.*` commands check a milling program before it reaches a machine:
 
-1. `cnc.set_tool`, `cnc.set_work_offset`, `cnc.set_home` and `cnc.set_travel` describe the machine; a program's first move
-   comes from its home. `cnc.check_gcode` lists the problems of a program with their lines, and `cnc.open_gcode` opens a
-   valid one.
+1. `cnc.configure_machine` describes the machine: `tools`, `workOffsets`, `home`, and `travel` or `clearTravel`. It
+   changes all of what it is given or nothing, and refuses a machine the open program cannot run on. A program's first move
+   comes from the home. `cnc.check_gcode` lists the problems of a program (`path` or `source`) with their lines, and
+   `cnc.open_gcode` (`path` or `source`) opens a valid one.
 2. `stock.create` starts a block with given corners, or one around the open CAD part.
 3. `stock.cut_program` cuts the open program from it, and reports the volume each tool removed and the lines where a rapid
    move, a shank or a holder went into material.

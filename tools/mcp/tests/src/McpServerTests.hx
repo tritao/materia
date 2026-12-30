@@ -221,8 +221,9 @@ function problem(server:McpProtocol, name:String, args:String):String {
   Expect.near(number(stock, "volume"), 14400, 1);
 
   // The program's zero is the top of the part, so its slot takes 40 by 10 of the 2 on top.
-  _ = call(server, "cnc.set_tool", '{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}');
-  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":10}}');
+  _ = call(server, "cnc.configure_machine",
+    '{"tools":[{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}]}');
+  _ = call(server, "cnc.configure_machine", '{"workOffsets":[{"offset":"G54","origin":{"x":0,"y":0,"z":10}}]}');
   final source = "G21 G90 G17 G54\\nT1 M6\\nS8000 M3\\nG0 X-30 Y0 Z20\\nG0 Z0\\nG1 X30 F600\\nG0 Z20\\nM30";
   _ = call(server, "cnc.open_gcode", '{"source":"$source"}');
   final program = call(server, "project.inspect_session").field("program");
@@ -237,7 +238,7 @@ function problem(server:McpProtocol, name:String, args:String):String {
   Expect.equal(sound.field("gougingLines")?.asList()?.length ?? -1, 0);
 
   // Set 1 too low, the same program cuts into the part, and the comparison names the line that does.
-  _ = call(server, "cnc.set_work_offset", '{"offset":"G54","origin":{"x":0,"y":0,"z":9}}');
+  _ = call(server, "cnc.configure_machine", '{"workOffsets":[{"offset":"G54","origin":{"x":0,"y":0,"z":9}}]}');
   _ = call(server, "stock.reset");
   _ = call(server, "stock.cut_program");
   final gouged = call(server, "stock.compare_part");
@@ -288,7 +289,8 @@ function progressThenAnswer(messages:Array<JsonValue>, token:String, total:Float
   progressThenAnswer(stepped, '"run"', 500, 2);
 
   _ = served(session, [
-    toolCall(3, "cnc.set_tool", '{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}'),
+    toolCall(3, "cnc.configure_machine",
+      '{"tools":[{"number":1,"shape":{"Flat":[{"diameter":10,"fluteLength":20}]}}]}'),
     toolCall(4, "cnc.open_gcode",
       '{"source":"G21 G90 G17 G54\\nT1 M6\\nS8000 M3\\nG0 X-30 Y0 Z20\\nG0 Z8\\nG1 X30 F600\\nG0 Z20\\nM30"}'),
     toolCall(5, "stock.create",

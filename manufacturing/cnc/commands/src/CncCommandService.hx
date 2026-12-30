@@ -88,9 +88,18 @@ import std.rpc.ServiceDispatch;
   public final origin:CncPoint;
 }
 
-@:wire struct SetTravelRequest {
-  /** How far the machine's controlled point can go, in machine coordinates; null for no limit. */
-  public final travel:Null<CncBounds>;
+/** What to change of the machine; what is left out stays as it is. */
+@:wire struct ConfigureMachineRequest {
+  /** Each is added, or replaces the one with its number. */
+  public final tools:Null<Array<CncTool>> = null;
+  /** Where the zero of each listed work offset is. */
+  public final workOffsets:Null<Array<WorkOrigin>> = null;
+  /** The new home, which is 500 above the machine's zero to begin with. The first move of a program comes from there. */
+  public final home:Null<CncPoint> = null;
+  /** How far the machine's controlled point can go, in machine coordinates. */
+  public final travel:Null<CncBounds> = null;
+  /** Lifts the travel limit. Not together with `travel`. */
+  public final clearTravel:Bool = false;
 }
 
 /** What programs are read with: the tools, the work offsets, the home and the limits of a LinuxCNC machine. */
@@ -101,6 +110,14 @@ import std.rpc.ServiceDispatch;
   /** Where the controlled point is when a program starts, and where `G28` and `G30` send it, in machine coordinates. */
   public final home:CncPoint;
   public final travel:Null<CncBounds>;
+}
+
+/** A program to read: a file or its text, one of the two. */
+@:wire struct GcodeInput {
+  /** A LinuxCNC program file to read. */
+  public final path:Null<String> = null;
+  /** The text of a LinuxCNC program. */
+  public final source:Null<String> = null;
 }
 
 @:wire struct GcodeSource {
@@ -129,7 +146,7 @@ import std.rpc.ServiceDispatch;
   public final moves:Int;
   /** The tools it changes to, by number. */
   public final tools:ReadonlyArray<Int>;
-  /** Those of them the machine does not have: `cnc.set_tool` gives it one. */
+  /** Those of them the machine does not have: `cnc.configure_machine` gives it one. */
   public final undefinedTools:ReadonlyArray<Int>;
   /** The work offsets its moves are in. */
   public final workOffsets:ReadonlyArray<WorkOffset>;
@@ -233,29 +250,20 @@ interface CncCommandService {
   @:readOnly @:name("cnc.inspect_machine")
   function inspectMachine():CncMachine;
 
-  /** Adds a tool, or replaces the one with its number. */
-  @:mutating @:name("cnc.set_tool")
-  function setTool(tool:CncTool):Result<CncMachine, CncCommandError>;
+  /**
+   * Sets tools, work offsets, home and travel, all of them or, when the request or the open program cannot take one,
+   * none. A request that changes nothing answers with the machine as it is.
+   */
+  @:mutating @:name("cnc.configure_machine")
+  function configureMachine(request:ConfigureMachineRequest):Result<CncMachine, CncCommandError>;
 
-  /** Places the zero of a work offset in the machine. */
-  @:mutating @:name("cnc.set_work_offset")
-  function setWorkOffset(origin:WorkOrigin):Result<CncMachine, CncCommandError>;
-
-  /** Moves the machine's home, which is 500 above its zero to begin with. The first move of a program comes from there. */
-  @:mutating @:name("cnc.set_home")
-  function setHome(home:CncPoint):Result<CncMachine, CncCommandError>;
-
-  /** Limits how far the machine can go, or lifts the limit. */
-  @:mutating @:name("cnc.set_travel")
-  function setTravel(request:SetTravelRequest):Result<CncMachine, CncCommandError>;
-
-  /** Checks a program on the machine without opening it. */
+  /** Checks a program, from `path` or `source`, on the machine without opening it. */
   @:readOnly @:name("cnc.check_gcode")
-  function checkGcode(request:GcodeSource):GcodeCheck;
+  function checkGcode(request:GcodeInput):Result<GcodeCheck, CncCommandError>;
 
-  /** Opens a program in place of the current one. One with errors is refused. */
+  /** Opens a program, from `path` or `source`, in place of the current one. One with errors is refused. */
   @:mutating @:name("cnc.open_gcode")
-  function openGcode(request:GcodeSource):Result<CncProgramSummary, CncCommandError>;
+  function openGcode(request:GcodeInput):Result<CncProgramSummary, CncCommandError>;
 
   /** Measures the open program and names the tools and work offsets it uses. */
   @:readOnly @:name("cnc.inspect_program")

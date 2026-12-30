@@ -1,6 +1,7 @@
 package materia.cnc.commands;
 
 import materia.cnc.commands.CncCommandService;
+import materia.project.HxonInput;
 import materia.spatial.Vec3;
 import materia.toolpath.geometry.GeometryTools;
 import materia.toolpath.geometry.PathGeometry;
@@ -45,22 +46,25 @@ class CncCommandHandler implements CncCommandService {
 
   public function inspectMachine():CncMachine return machine;
 
-  public function setTool(tool:CncTool):Result<CncMachine, CncCommandError> {
-    final tools = [for (other in machine.tools) if (other.number != tool.number) other];
-    tools.push(tool);
+  public function configureMachine(request:ConfigureMachineRequest):Result<CncMachine, CncCommandError> {
+    if (request.travel != null && request.clearTravel)
+      return Err(CncCommandError("invalid_input", 'Provide either "travel" or "clearTravel", not both'));
+    var tools = [for (tool in machine.tools) tool];
+    for (tool in request.tools ?? []) {
+      tools = tools.filter(other -> other.number != tool.number);
+      tools.push(tool);
+    }
     tools.sort((a, b) -> std.Comparison.compare(a.number, b.number));
-    return change(machine with {tools: tools});
-  }
-
-  public function setWorkOffset(origin:WorkOrigin):Result<CncMachine, CncCommandError>
+    var workOffsets = [for (place in machine.workOffsets) place];
+    for (origin in request.workOffsets ?? [])
+      workOffsets = [for (other in workOffsets) other.offset == origin.offset ? origin : other];
     return change(machine with {
-      workOffsets: [for (other in machine.workOffsets) other.offset == origin.offset ? origin : other]
+      tools: tools,
+      workOffsets: workOffsets,
+      home: request.home ?? machine.home,
+      travel: request.clearTravel ? null : request.travel ?? machine.travel
     });
-
-  public function setHome(home:CncPoint):Result<CncMachine, CncCommandError> return change(machine with {home: home});
-
-  public function setTravel(request:SetTravelRequest):Result<CncMachine, CncCommandError>
-    return change(machine with {travel: request.travel});
+  }
 
   /** Takes on `next` if the open program can be read with it, and leaves everything as it was otherwise. */
   function change(next:CncMachine):Result<CncMachine, CncCommandError> {
@@ -72,18 +76,21 @@ class CncCommandHandler implements CncCommandService {
     return Ok(next);
   }
 
-  public function checkGcode(request:GcodeSource):GcodeCheck return switch compile(request.source, machine) {
-    case Ok(compiled):
-      final valid = firstError(compiled.result) == null;
-      GcodeCheck(valid, [for (found in compiled.result.diagnostics) GcodeProblem(found.severity == Error
-        ? ProblemSeverity.Error : ProblemSeverity.Warning, found.code, found.span.line, found.span.column,
-        found.message)], valid ? summarize(compiled.result.program, machine) : null);
-    case Err(error):
-      GcodeCheck(false, [GcodeProblem(ProblemSeverity.Error, error.code, 1, 1, error.message)], null);
+  public function checkGcode(request:GcodeInput):Result<GcodeCheck, CncCommandError> {
+    final source = try textOf(request);
+    return Ok(switch compile(source, machine) {
+      case Ok(compiled):
+        final valid = firstError(compiled.result) == null;
+        GcodeCheck(valid, [for (found in compiled.result.diagnostics) GcodeProblem(found.severity == Error
+          ? ProblemSeverity.Error : ProblemSeverity.Warning, found.code, found.span.line, found.span.column,
+          found.message)], valid ? summarize(compiled.result.program, machine) : null);
+      case Err(error):
+        GcodeCheck(false, [GcodeProblem(ProblemSeverity.Error, error.code, 1, 1, error.message)], null);
+    });
   }
 
-  public function openGcode(request:GcodeSource):Result<CncProgramSummary, CncCommandError> {
-    final next = try read(request.source, machine);
+  public function openGcode(request:GcodeInput):Result<CncProgramSummary, CncCommandError> {
+    final next = try read(try textOf(request), machine);
     open = next;
     return Ok(summarize(next.program, machine));
   }
@@ -121,6 +128,12 @@ class CncCommandHandler implements CncCommandService {
       });
     return Ok(SavedGcode(path));
   }
+
+  static function textOf(input:GcodeInput):Result<String, CncCommandError>
+    return HxonInput.resolveText(input.path, input.source).mapErr(error -> CncCommandError(switch error {
+      case ReadFailed(_, _): "read_failed";
+      case MissingInput | AmbiguousInput: "invalid_input";
+    }, HxonInput.describeError(error)));
 
   /** The kits' classes throw at what they cannot take. */
   static function attempt<T>(code:String, call:() -> T):Result<T, CncCommandError> {

@@ -1,5 +1,5 @@
 rootPackage = "materia.cnc.commands"
-dependencies = ["materia-cnc", "materia-spatial", "materia-toolpath"]
+dependencies = ["materia-cnc", "materia-project", "materia-spatial", "materia-toolpath"]
 
 [package]
 name = "materia-cnc-commands"
