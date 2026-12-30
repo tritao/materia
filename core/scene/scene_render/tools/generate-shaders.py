@@ -70,8 +70,8 @@ def stage_source(program: str, stage: str) -> str:
             if name == "ao_distance_texture":
                 sampler = "ao_sampler"
                 blocks.append("layout(binding=1) uniform sampler ao_sampler;")
-            source = re.sub(r"\btexture\(" + name + r"\s*,",
-                            f"texture(sampler2D({name}_image, {sampler}),", source)
+            source = re.sub(r"\b(texture|textureLod)\(" + name + r"\s*,",
+                            rf"\1(sampler2D({name}_image, {sampler}),", source)
     if re.search(r"\buniform\s+(?:mat4|vec4|ivec4|sampler2D)\b", source):
         raise RuntimeError(f"unmapped uniforms in {program} {stage}")
     return "\n".join(blocks) + "\n" + source

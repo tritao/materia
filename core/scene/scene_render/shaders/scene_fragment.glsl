@@ -98,7 +98,7 @@ float screen_occlusion(vec3 N) {
             if (sample_pixel == floor(pixel)) continue;
             vec2 uv = (sample_pixel + 0.5) * ao_viewport.xy;
             if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) continue;
-            float sample_distance = texture(ao_distance_texture, uv).r;
+            float sample_distance = textureLod(ao_distance_texture, uv, 0.0).r;
             if (sample_distance > 1.0e29) continue;
             float w = (ao_unproject * vec4(0.0, 0.0, sample_distance, 1.0)).w;
             vec3 delta = (ao_unproject * vec4((uv * 2.0 - 1.0) * w, sample_distance, 1.0)).xyz - world_position;

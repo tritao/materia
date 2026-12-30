@@ -329,12 +329,12 @@ class SceneRenderer implements std.Disposable {
     };
   }
 
-  internal function nativeExecutor():nkscene_render_executor {
+  public function nativeExecutor():nkscene_render_executor {
     ensureLive();
     return executor.borrow();
   }
 
-  internal function nativePlan():nkscene_render_plan {
+  public function nativePlan():nkscene_render_plan {
     ensureLive();
     final plan = planOwner;
     if (plan == null) throw Exception("sceneInteraction requires a compiled render plan");

@@ -32,5 +32,5 @@ class PickResult {
 
   public function depth():Float return picked.get_depth();
 
-  internal function nativeValue():nkscene_render_pick_result return picked;
+  public function nativeValue():nkscene_render_pick_result return picked;
 }

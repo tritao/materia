@@ -35,7 +35,7 @@ uniform vec4 surface_viewport;
 const float NO_SURFACE = 1.0e29;
 
 float distance_at(ivec2 p) {
-    return texture(surface_distance_texture, (vec2(p) + 0.5) / surface_viewport.xy).r;
+    return textureLod(surface_distance_texture, (vec2(p) + 0.5) / surface_viewport.xy, 0.0).r;
 }
 
 // The world position of the surface shown at p; w is 0 where there is none.
@@ -48,13 +48,13 @@ vec4 surface_at(ivec2 p) {
 }
 
 float part_at(ivec2 p) {
-    vec4 c = texture(pick_ids_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+    vec4 c = textureLod(pick_ids_texture, (vec2(p) + 0.5) / surface_viewport.xy, 0.0);
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
 }
 
 // The face shown at p: the subelement id its triangles carry (0 for a cap or an unknown face).
 float face_at(ivec2 p) {
-    vec4 c = texture(pick_faces_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+    vec4 c = textureLod(pick_faces_texture, (vec2(p) + 0.5) / surface_viewport.xy, 0.0);
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
 }
 
@@ -269,6 +269,11 @@ void main() {
     vec4 point_clip = surface_view_projection * vec4(world_position, 1.0);
     float horizontal = length(vec3(surface_view_projection[0][0], surface_view_projection[1][0], surface_view_projection[2][0]));
     float pixel_size = 2.0 * abs(point_clip.w) / max(horizontal * surface_viewport.x, 1e-12);
+    // Precompute derivatives outside the variable-count clip loop for HLSL SM5.
+    vec3 world_dx = dFdx(world_position);
+    vec3 world_dy = dFdy(world_position);
+    // The pixel axis that crosses the line: x for a steep line, y for a shallow one.
+    ivec2 across = abs(dFdx(line_coordinate.x)) < abs(dFdy(line_coordinate.x)) ? ivec2(1, 0) : ivec2(0, 1);
     for (int index = 0; index < 32; ++index) {
         if (index >= int(clip_plane_count.x)) break;
         float distance_to_plane = dot(clip_planes[index].xyz, world_position) + clip_planes[index].w;
@@ -278,14 +283,13 @@ void main() {
         // pixel's world size for edges parallel to the cut (whose plane distance
         // has no screen derivative). This removes clipped surface-edge remnants,
         // not a synthetic cap outline.
-        float footprint = (line_half_width + 1.0) * fwidth(distance_to_plane) + 0.01 * pixel_size;
+        float plane_fwidth = abs(dot(clip_planes[index].xyz, world_dx)) + abs(dot(clip_planes[index].xyz, world_dy));
+        float footprint = (line_half_width + 1.0) * plane_fwidth + 0.01 * pixel_size;
         if (clip_plane_count.y > 0.5) {
             // Contours omit their source plane and clip exactly to the others.
             if (distance_to_plane < 0.0) discard;
         } else if (distance_to_plane <= footprint) discard;
     }
-    // The pixel axis that crosses the line: x for a steep line, y for a shallow one.
-    ivec2 across = abs(dFdx(line_coordinate.x)) < abs(dFdy(line_coordinate.x)) ? ivec2(1, 0) : ivec2(0, 1);
     // Visibility reads the surface buffer many times, so it comes last, for the pixels the line reaches.
     if (coverage <= 0.0) discard;
     bool by_faces = edge_faces.x >= 0.0 && surface_viewport.z < 0.5;

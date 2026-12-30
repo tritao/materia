@@ -116,7 +116,7 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
                                            "occlusion_texture_image_scene_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_texture(shader_builder, 4, 0, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "emissive_texture_image_scene_sampler")) != NKGPU_OK ||
-            (result = nkgpu_shader_texture(shader_builder, 5, 0, NKGPU_SHADERSTAGE_FRAGMENT,
+            (result = nkgpu_shader_texture(shader_builder, 5, 1, NKGPU_SHADERSTAGE_FRAGMENT,
                                            "ao_distance_texture_image_ao_sampler")) != NKGPU_OK ||
             (result = nkgpu_shader_uniform_block(shader_builder, 2, NKGPU_SHADERSTAGE_FRAGMENT,
                                                  sizeof(ClipUniformData))) != NKGPU_OK ||

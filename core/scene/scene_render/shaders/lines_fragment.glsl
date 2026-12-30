@@ -22,8 +22,8 @@ vec2 local_ink() {
         // Average both corners about the centre so the kernel stays symmetric.
         float weight = exp(-dot(offset, offset) / 18.0);
         vec2 ahead = vertex_uv + (offset + 0.5) * line_layer_params.xy, behind = vertex_uv + (offset - 0.5) * line_layer_params.xy;
-        ink += weight * 0.5 * vec2(texture(line_layer, ahead).a + texture(line_layer, behind).a,
-                                   texture(outline_layer, ahead).r + texture(outline_layer, behind).r);
+        ink += weight * 0.5 * vec2(textureLod(line_layer, ahead, 0.0).a + textureLod(line_layer, behind, 0.0).a,
+                                   textureLod(outline_layer, ahead, 0.0).r + textureLod(outline_layer, behind, 0.0).r);
         total += weight;
     }
     return ink / total;
