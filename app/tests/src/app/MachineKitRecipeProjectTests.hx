@@ -8,6 +8,7 @@ import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.ElementId;
 import materia.cad.parametric.InstanceElement;
 import materia.machine.document.MachineKitRecipes;
+import materia.machine.ui.ExtrusionFrameEditing;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import std.collections.ReadonlyArray;
 import std.json.Json;
@@ -289,10 +290,10 @@ class MachineKitRecipeProjectTests {
       }
       final original = target.resolvedToken("designation");
       final originalSize = size();
-      session.surfaces.extrusionFrame.applyRecipeEdit("First bearing",
+      ExtrusionFrameEditing.require(session).applyRecipeEdit("First bearing",
         () -> target.setTypedOverride("designation", "6000"));
       final firstSize = size();
-      session.surfaces.extrusionFrame.applyRecipeEdit("Second bearing",
+      ExtrusionFrameEditing.require(session).applyRecipeEdit("Second bearing",
         () -> target.setTypedOverride("designation", "6001"));
       final secondSize = size();
       check(firstSize > originalSize + 1e-3 && secondSize > firstSize + 1e-3,
@@ -312,7 +313,7 @@ class MachineKitRecipeProjectTests {
 
       // A refused edit keeps the redo entry, so redo must still bring back the second bearing.
       expectFailure(() -> {
-        session.surfaces.extrusionFrame.applyRecipeEdit("Refused bearing",
+        ExtrusionFrameEditing.require(session).applyRecipeEdit("Refused bearing",
           () -> target.setTypedOverride("designation", original));
       }, "a failed edit");
       expectState("6000", firstSize, 1, 1, "after a failed edit");
@@ -358,7 +359,7 @@ class MachineKitRecipeProjectTests {
       check(beforeObject != null, "bearing appears in the generated scene");
       final beforeObjectValue:EditorSceneObject = Present.of(beforeObject);
       final before = beforeObjectValue.meshSnapshot;
-      session.surfaces.extrusionFrame.applyRecipeEdit("Change bearing",
+      ExtrusionFrameEditing.require(session).applyRecipeEdit("Change bearing",
         () -> target.setTypedOverride("designation", "6000"));
       check(target.resolvedToken("designation") == "6000", "app edits the bearing designation");
       final afterObject = session.scene.object("project:bearingB");

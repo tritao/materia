@@ -21,6 +21,7 @@ import materia.bim.ui.ArchitectureSession;
 import materia.machine.ui.CadExtrusionModel;
 import materia.machine.ui.ExtrusionBrowser;
 import materia.machine.ui.ExtrusionEditing;
+import materia.machine.ui.ExtrusionFrameEditing;
 import materia.machine.ui.ExtrusionLibraryPanel;
 import materia.machine.ui.ExtrusionObjectKind;
 import materia.machine.ui.ExtrusionProjectSchedule;
@@ -182,7 +183,7 @@ class ExtrusionLibraryTests {
     final session = app.project.ProjectDocumentSession(false);
     try {
       session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes), source);
-      var settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
+      var settings = ExtrusionFrameEditing.require(session).extrusionFrameSettings();
       check(settings != null && settings.width == 400 && settings.depth == 300,
         "Frame carries whole-design settings");
       session.scene.setName("project:rail-0-0-0", "Named rail");
@@ -204,11 +205,11 @@ class ExtrusionLibraryTests {
       ExtrusionEditing.insertExtrusion(session.scene.extrusion, "cap:I5-1x1", 100, capMount);
       final cap = session.scene.selectedId;
       final proposed = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 350);
-      check(session.surfaces.extrusionFrame.extrusionFrameProblems(proposed).length == 0,
+      check(ExtrusionFrameEditing.require(session).extrusionFrameProblems(proposed).length == 0,
         "Resize preview validates preserved accessories");
-      check(session.surfaces.extrusionFrame.resizeExtrusionFrame(proposed),
+      check(ExtrusionFrameEditing.require(session).resizeExtrusionFrame(proposed),
         "Frame dimensions change as one project edit");
-      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
+      settings = ExtrusionFrameEditing.require(session).extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
         "Resize installs the new parameter set");
       check(session.scene.items().length == 102, "Resize preserves authored accessories");
@@ -226,7 +227,7 @@ class ExtrusionLibraryTests {
       check(namedRail != null && namedRail.label == "Named rail",
         "Resize preserves generated naming overrides");
       check(session.document.undo(), "Whole-frame resize supports undo");
-      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
+      settings = ExtrusionFrameEditing.require(session).extrusionFrameSettings();
       check(settings != null && settings.width == 400, "Undo restores design parameters");
       near(session.scene.extrusion.extrusionPlacement.target("project:post-1-1").pose.x, 390,
         "Undo restores geometry and assembly");
@@ -235,7 +236,7 @@ class ExtrusionLibraryTests {
       session.save(file);
       final restored = app.project.ProjectDocumentSession(false);
       restored.open(file);
-      settings = restored.surfaces.extrusionFrame.extrusionFrameSettings();
+      settings = ExtrusionFrameEditing.require(restored).extrusionFrameSettings();
       check(settings != null && settings.width == 500 && settings.height == 350,
         "Save/reopen regenerates the resized frame rather than the original artifact");
       near(restored.scene.extrusion.extrusionPlacement.target("project:post-1-1").pose.x, 490,
@@ -245,16 +246,16 @@ class ExtrusionLibraryTests {
       restored.dispose();
       final revision = session.document.revision;
       final tooShort = materia.machine.extrusion.ExtrusionFrameBuilder("I5-1x1", 500, 400, 120);
-      check(session.surfaces.extrusionFrame.extrusionFrameProblems(tooShort).length == 1,
+      check(ExtrusionFrameEditing.require(session).extrusionFrameProblems(tooShort).length == 1,
         "Preview identifies an accessory stranded by a shorter post");
       reject(() -> {
-        session.surfaces.extrusionFrame.resizeExtrusionFrame(tooShort);
+        ExtrusionFrameEditing.require(session).resizeExtrusionFrame(tooShort);
       });
       check(session.document.revision == revision, "Invalid resize leaves history untouched");
       final wrongSeries = materia.machine.extrusion.ExtrusionFrameBuilder("I6-1x1", 500, 400, 350);
-      check(session.surfaces.extrusionFrame.extrusionFrameProblems(wrongSeries).length == 2,
+      check(ExtrusionFrameEditing.require(session).extrusionFrameProblems(wrongSeries).length == 2,
         "Profile change previews incompatible nuts and caps");
-      check(session.surfaces.extrusionFrame
+      check(ExtrusionFrameEditing.require(session)
         .extrusionFrameProblems(materia.machine.extrusion.ExtrusionFrameBuilder("MOTEDIS-20x20-I5", 500,
         400, 350)).length == 0, "Equivalent supplier sections preserve compatible generic nuts and caps");
       session.scene.extrusion.detachExtrusion(child);
@@ -271,7 +272,7 @@ class ExtrusionLibraryTests {
       session.applyAssemblyStateRecord(tilted);
       final oldRoot = session.scene.extrusion.extrusionPlacement.target("project:post-0-0").pose;
       final origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
-      check(session.surfaces.extrusionFrame.resizeExtrusionFrame(wrongSeries),
+      check(ExtrusionFrameEditing.require(session).resizeExtrusionFrame(wrongSeries),
         "Profile change rebuilds matching hardware after incompatible accessories detach");
       final newRoot = session.scene.extrusion.extrusionPlacement.target("project:post-0-0").pose;
       final movedOrigin = materia.assembly.AssemblyFrames.transformPoint(newRoot, -15, -15, 0);
@@ -280,7 +281,7 @@ class ExtrusionLibraryTests {
       near(movedOrigin.z, origin.z, "Profile change preserves the rotated frame origin Z");
       check(session.document.undo() && session.document.undo() && session.document.undo() && session.document.undo(),
         "Undo traverses multiple resize operations and attachment edits");
-      settings = session.surfaces.extrusionFrame.extrusionFrameSettings();
+      settings = ExtrusionFrameEditing.require(session).extrusionFrameSettings();
       check(settings != null && settings.width == 400,
         "Earlier frame recipe remains usable through project history");
       check(session.document.redo(), "An earlier frame resize can redo after later resizes are undone");
@@ -335,10 +336,10 @@ class ExtrusionLibraryTests {
     extrusionHost(editor).extrusionBrowser.frameWidth = "500";
     editor.invalidateView();
     clickButton(editor, frame, "Apply to current frame");
-    var settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
+    var settings = ExtrusionFrameEditing.require(editor.session).extrusionFrameSettings();
     check(settings != null && settings.width == 500, "Apply button resizes the current frame");
     editor.commands.execute("editor.undo");
-    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
+    settings = ExtrusionFrameEditing.require(editor.session).extrusionFrameSettings();
     check(settings != null && settings.width == 400 && settings.height == 300,
       "Toolbar undo restores whole-frame dimensions");
     editor.scene.select("project:post-0-0");
@@ -346,10 +347,10 @@ class ExtrusionLibraryTests {
       [for (property in editor.scene.properties()) if (property.label == "Frame width") property][0];
     check(PropertyBinding(widthProperty, editor.scene.context()).apply(PropertyValue.Float(550))
       == PropertyEditResult.Applied, "Inspector dimensions resize the whole frame through project history");
-    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
+    settings = ExtrusionFrameEditing.require(editor.session).extrusionFrameSettings();
     check(settings != null && settings.width == 550, "Inspector edit changes design parameters");
     editor.commands.execute("editor.undo");
-    settings = editor.session.surfaces.extrusionFrame.extrusionFrameSettings();
+    settings = ExtrusionFrameEditing.require(editor.session).extrusionFrameSettings();
     check(settings != null && settings.width == 400, "Inspector resize uses one undo step");
   }
 

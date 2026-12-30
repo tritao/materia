@@ -5,6 +5,7 @@ import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.InstanceElement;
+import materia.machine.ui.ExtrusionFrameEditing;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /**
@@ -76,12 +77,12 @@ class HobberLayoutProjectTests {
     final plate = snapshot(session, OCCURRENCE);
     final rail = snapshot(session, "machine/railXLeft");
 
-    session.surfaces.extrusionFrame.applyRecipeEdit("Carriage thickness",
+    ExtrusionFrameEditing.require(session).applyRecipeEdit("Carriage thickness",
       () -> carriage.setTypedOverride("xCarriageThickness", 25.0));
     check(layout(session).resolved("xCarriageThickness") == 25, "the carriage thickness is edited");
     final thicker = snapshot(session, OCCURRENCE);
     check(thicker != plate, "a thicker carriage is rebuilt");
-    session.surfaces.extrusionFrame.applyRecipeEdit("Bed rail centre",
+    ExtrusionFrameEditing.require(session).applyRecipeEdit("Bed rail centre",
       () -> layout(session).setTypedOverride("bedRailCentre", 230.0));
     check(snapshot(session, "machine/railXLeft") != rail || snapshot(session, OCCURRENCE) != thicker,
       "moving the bed rails restages the machine");
@@ -95,7 +96,7 @@ class HobberLayoutProjectTests {
     final before = snapshot(session, OCCURRENCE);
     var refused:Null<String> = null;
     try {
-      session.surfaces.extrusionFrame.applyRecipeEdit("Bed rail centre",
+      ExtrusionFrameEditing.require(session).applyRecipeEdit("Bed rail centre",
         () -> layout(session).setTypedOverride("bedRailCentre", 400.0));
     } catch (error:Exception) {
       refused = '$error';

@@ -2,20 +2,27 @@ package materia.sim.ui;
 
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.DocumentSessionSurface;
+import app.core.ui.SceneSurface;
+import app.core.ui.SimulationPlaybackHost;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
+import haxeon.platform.event.EventPump;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationRuntime;
+import materia.sim.ui.EditorSimulationHostService.SimulationShellBridge;
 import materia.sim.ui.EditorSimulationHostService.SimulationShellBridgeSlot;
 import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
+import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
 
 /** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
 class SimulationEditorExtension implements EditorExtension {
@@ -101,7 +108,10 @@ class SimulationEditorExtension implements EditorExtension {
       EditorSimulationProjectHost(assembly, bindings));
   }
 
-  /** Ensures per-host simulation state and registers `HOST`/`TRANSPORT` services when the shell bridge is present. */
+  /**
+   * Ensures per-host simulation state and registers `HOST`, `TRANSPORT`, and `PLAYBACK` services
+   * when the simulation runtime and shell bridge are present.
+   */
   public function onHostInit(host:WorkbenchHost):Void {
     final simState = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
     final runtime = host.extensions.get(SimulationHostServices.RUNTIME);
@@ -110,6 +120,42 @@ class SimulationEditorExtension implements EditorExtension {
       final service = EditorSimulationHostService(host, bridge, runtime, simState);
       host.extensions.set<SimulationHostService>(SimulationHostServices.HOST, service);
       host.extensions.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, service);
+      if (!host.extensions.has(HostServices.PLAYBACK)) {
+        final sessionHost = HostSimulationSessionHost(host, bridge, runtime, simState);
+        host.extensions.set<SimulationPlaybackHost>(HostServices.PLAYBACK,
+          SimulationPlaybackAdapter(runtime, simState, sessionHost));
+      }
     }
   }
+}
+
+/** Exposes a `WorkbenchHost` and its `SimulationShellBridge` to `materia.sim.ui.SimulationSessionController`. */
+private class HostSimulationSessionHost implements SimulationSessionHost {
+  public function new(final host:WorkbenchHost,
+      final bridge:SimulationShellBridge,
+      final runtime:ApplicationSimulation,
+      final state:SimulationHostState) {}
+
+  public function workbenchHost():WorkbenchHost return host;
+  @:borrowed public function simulationRuntime():ApplicationSimulation return runtime;
+  public function simulationState():SimulationHostState return state;
+  public function sensorConfiguration():SensorConfiguration return SensorConfiguration.of(host.documentSession);
+  public function simulationScene():SimulationSceneHost
+    return host.sceneSurface.extensions.get(SimulationHostServices.SCENE)
+      ?? throw Exception("Scene is missing SimulationSceneHost");
+  public function simulationProject():SimulationProjectHost
+    return host.documentSession.extensions.get(SimulationHostServices.PROJECT)
+      ?? throw Exception("Document session is missing SimulationProjectHost");
+  public function sceneSurface():SceneSurface return host.sceneSurface;
+  public function documentGeneration():Int return host.documentSession.generation;
+  public function eventPump():Null<EventPump> return bridge.eventPump();
+  public function leaveSimulationMode():Void bridge.leaveSimulationMode();
+  public function closeGeometryPreview(?reason:String):Void bridge.closeGeometryPreview(reason);
+  public function log(message:String):Void host.log(message);
+  public function reportFailure(message:String):Void host.reportFailure(message);
+  public function clearFailure():Void host.clearFailure();
+  public function invalidateView():Void host.invalidateView();
+  public function requestFrame():Void bridge.requestFrame();
+  public function missionFailure():Null<String> return bridge.missionController().status()?.progress?.failure;
+  public function updateWorkbenchFrame():Void host.documentSession.workbenches().updateFrame(host);
 }

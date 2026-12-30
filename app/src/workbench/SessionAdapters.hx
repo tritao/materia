@@ -1,6 +1,5 @@
 package app.workbench;
 
-import app.core.project.ProjectEditCoordinator;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectMaterializer.SavedRecipeReconciler;
@@ -11,19 +10,12 @@ import app.project.ProjectPersistence;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
-import materia.assembly.AssemblyDefinition;
-import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;
 import materia.cad.ui.CadSessionSlots;
 import materia.cad.ui.HxonPartProject;
 import materia.cad.ui.SceneCadAdapter;
-import materia.machine.ui.ExtrusionFrameEditing;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
+import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindings;
+import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindingsSlot;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
 import materia.sim.blueprint.ui.AssemblyPresentationStore;
@@ -34,7 +26,6 @@ import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindings;
 import materia.sim.ui.EditorSimulationProjectHost.SimulationProjectBindingsSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import std.Observable;
 
 /**
  * Per-session domain surface bindings for one `ProjectDocumentSession`.
@@ -47,8 +38,8 @@ import std.Observable;
  */
 class SessionSurfaces {
   public final contributors:SessionContributors;
-  public final extrusionFrame:SessionExtrusionFrameAdapter;
   public final machine:EditorMachineDocument;
+  final extrusionFrameBindings:ExtrusionFrameBindings;
   final simulationBindings:SimulationProjectBindings;
 
   public var simulation:SimulationProjectHost {
@@ -58,8 +49,36 @@ class SessionSurfaces {
 
   public function new(final session:ProjectDocumentSession) {
     contributors = SessionContributors(session);
-    extrusionFrame = SessionExtrusionFrameAdapter(session);
     machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
+    extrusionFrameBindings = {
+      edits: () -> session.edits,
+      projectReference: () -> session.projectReference,
+      projectPath: () -> session.path,
+      projectSaveData: destination -> session.projectSaveData(destination),
+      projectBaseline: () -> session.projectBaseline,
+      setProjectBaseline: baseline -> session.projectBaseline = baseline,
+      recipeDocument: () -> session.recipeDocument,
+      setRecipeDocument: recipe -> session.setRecipeDocument(recipe),
+      projectAssemblyDefinition: () -> session.projectAssemblyDefinition,
+      assemblyLocalCenters: () -> session.assemblyLocalCentersByDefinition,
+      assemblyMetresPerUnit: () -> session.assemblyMetresPerUnit,
+      assemblyFaceDescriptors: () -> session.assemblyFaceDescriptors,
+      assemblyRuntime: () -> session.assemblyRuntime,
+      projectPhysical: () -> session.projectPhysical,
+      setProjectPhysical: physical -> session.setProjectPhysical(physical),
+      customMaterials: () -> session.customMaterials,
+      generatedGeometry: () -> session.scene.generatedGeometry,
+      extrusionSceneSurface: () -> session.scene.extrusion,
+      refreshRecipeScene: () -> ProjectPersistence.refreshRecipeScene(session),
+      refreshGenerated: (data, geometry) -> session.scene.refreshGenerated(data, geometry),
+      configureAssembly: definition -> session.configureAssembly(session.scene, definition),
+      installAssemblyRuntime: (definition, state, centers, metresPerUnit, dependentJointIds,
+        faceDescriptors) -> session.installAssemblyRuntime(definition, state, centers, metresPerUnit, {
+          dependentJointIds: dependentJointIds,
+          faceDescriptors: faceDescriptors
+        }),
+      refreshAssemblyProperties: () -> session.scene.refreshAssemblyProperties()
+    };
     simulationBindings = SimulationProjectBindings(() -> session.projectPhysical,
       () -> session.customMaterials,
       contributors.attachedContributorRecords,
@@ -83,7 +102,7 @@ class SessionSurfaces {
         session.installAssemblyRuntime(definition, state, centers, metresPerUnit);
       },
         localCenters: () -> session.assemblyLocalCentersByDefinition});
-    ExtrusionFrameEditing.bindSession(session, extrusionFrame);
+    ExtrusionFrameBindingsSlot.bind(session, extrusionFrameBindings);
     SimulationProjectBindingsSlot.bind(session, simulationBindings);
     AssemblyPresentationStore.bind(session, {
       definition: () -> session.projectAssemblyDefinition,
@@ -144,96 +163,5 @@ class SessionSurfaces {
       generated);
 
   /** Closes the recipe of a document that is going away, after its scene. */
-  public function closeRecipe(recipe:Null<Document>):Void ExtrusionFrameEditing.forgetAndCloseRecipe(recipe);
-}
-
-/** The generated extrusion frame of the open recipe. */
-class SessionExtrusionFrameAdapter implements ExtrusionFrameSessionSurface implements Observable {
-  final session:ProjectDocumentSession;
-
-  public function new(session:ProjectDocumentSession) this.session = session;
-
-  public var edits:ProjectEditCoordinator {
-    get return session.edits;
-  }
-  public var projectReference:Null<String> {
-    get return session.projectReference;
-  }
-  @:borrowed public var recipeDocument:Null<Document> {
-    get return session.recipeDocument;
-  }
-  public var projectAssemblyDefinition:Null<AssemblyDefinition> {
-    get return session.projectAssemblyDefinition;
-  }
-  public var extrusionSceneSurface:ExtrusionSceneSurface {
-    get return session.scene.extrusion;
-  }
-
-  /** Edit a generated part and rebuild its geometry within the project history. */
-  public function applyRecipeEdit(label:String, change:() -> Void):Bool
-    return ExtrusionFrameEditing.applyRecipeEdit(this, label, change);
-  /** The source CAD frame, before generated preview centring, in millimetres. */
-  public function extrusionTarget(sceneId:String):Null<ExtrusionTarget>
-    return ExtrusionFrameEditing.extrusionTarget(this, sceneId);
-  public function extrusionAssemblyRuntime():Null<AssemblyState> return session.assemblyRuntime;
-  public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
-  public function retainFrameRecipe(recipe:Document):Void {
-    session.extensions.getOrCreate(ExtrusionFrameEditing.DOC_KEY,
-      () -> ExtrusionFrameRecipes(() -> session.recipeDocument)).retain(recipe);
-  }
-  public function refreshRecipeSceneForEdit():Void ProjectPersistence.refreshRecipeScene(session);
-
-  public function extrusionFrameResizeContext():ExtrusionFrameResizeContext {
-    final reference = session.projectReference;
-    if (reference == null) throw "Frame project has no source reference";
-    final saved = session.projectSaveData(session.path ?? reference + ".materia");
-    final baseline = session.projectBaseline;
-    final definitionBefore = session.projectAssemblyDefinition;
-    final centers = session.assemblyLocalCentersByDefinition;
-    final recipeBefore = session.recipeDocument;
-    final runtime = session.assemblyRuntime;
-    final physical = session.projectPhysical;
-    if (baseline == null || definitionBefore == null || centers == null || recipeBefore == null
-      || runtime == null || physical == null) {
-      throw "Frame project snapshot is incomplete";
-    }
-    final before = GeneratedAssemblyScene {
-      objects = baseline,
-      geometryBySnapshot = session.scene.generatedGeometry.copy(),
-      assemblyDefinition = definitionBefore,
-      assemblyState = runtime.record(),
-      localCentersByDefinition = centers,
-      metresPerUnit = session.assemblyMetresPerUnit,
-      physical,
-      recipeDocument = RecipeDocuments.encode(recipeBefore),
-      faceDescriptorsByDefinition = session.assemblyFaceDescriptors
-    };
-    return {
-      saved: saved,
-      before: before,
-      recipeBefore: recipeBefore,
-      runtime: runtime,
-      materials: session.customMaterials
-    };
-  }
-
-  public function applyResizedFrame(payload:ResizedFramePayload):Void {
-    final oldRecipe = session.recipeDocument;
-    try {
-      session.scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
-      session.setRecipeDocument(payload.recipe);
-      session.projectBaseline = payload.evaluated.objects;
-      session.configureAssembly(session.scene, payload.definition);
-      session.installAssemblyRuntime(payload.definition, payload.state, payload.evaluated.localCentersByDefinition,
-        payload.evaluated.metresPerUnit, {
-          dependentJointIds: payload.dependentJointIds,
-          faceDescriptors: payload.evaluated.faceDescriptorsByDefinition
-        });
-      session.setProjectPhysical(payload.evaluated.physical);
-      session.scene.refreshAssemblyProperties();
-    } catch (failure:Exception) {
-      session.setRecipeDocument(oldRecipe);
-      throw failure;
-    }
-  }
+  public function closeRecipe(recipe:Null<Document>):Void RecipeDocuments.forgetAndClose(recipe);
 }

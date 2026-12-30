@@ -2,6 +2,7 @@ package materia.sim.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
+import haxeon.platform.event.EventPump;
 import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
@@ -29,6 +30,8 @@ interface SimulationShellBridge {
   public function scriptOwnership():Null<ScriptOwnershipSurface>;
   public function reloadScript():Void;
   public function refreshScriptMaterialization(message:String):Void;
+  public function eventPump():Null<EventPump>;
+  public function leaveSimulationMode():Void;
   public function requestFrame():Void;
   public function takeLiveDisplayNotices():Array<String>;
   public function hasLiveDisplays():Bool;

@@ -21,6 +21,14 @@ class RecipeDocuments {
     return MachineKitRecipes.decode(text);
   }
 
+  /** Forgets MachineKit recipe caches for `recipe` and closes it when non-null. */
+  public static function forgetAndClose(recipe:Null<Document>):Void {
+    if (recipe != null) {
+      MachineKitRecipes.forget(recipe);
+      recipe.close();
+    }
+  }
+
   /** Carries the edits of a saved recipe over to a freshly generated one. */
   public static function reconcile(freshText:String, savedText:String, diagnostics:Array<String>):{
     text:String,

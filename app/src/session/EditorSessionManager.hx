@@ -179,9 +179,7 @@ class EditorSessionManager {
       app.invalidateView();
     };
     if (activeHost != null) {
-      final gpuHost = activeHost;
-      app.playback.setLaserRendererFactory(() -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId));
-      final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, gpuHost, plugins: app.plugins);
+      final viewport = EditorPerspectiveViewport("scene-perspective", app.scene, activeHost, plugins: app.plugins);
       app.setPerspectiveViewport(viewport);
       viewport.selectionTree = app.treeModel;
       viewport.setSampleCount(app.antialiasing);
@@ -206,6 +204,10 @@ class EditorSessionManager {
     app.updateCommandContext();
 
     app.plugins.notifyHostInit(app);
+    if (activeHost != null) {
+      final gpuHost = activeHost;
+      app.playback.setLaserRendererFactory(() -> materia.scene.SceneRenderer.createBorrowedId(gpuHost.gpuRendererId));
+    }
     app.workspacePanelContents = buildWorkspacePanelContents(app);
     app.session.workbenches().registerPanels(app.workspace, app.workspacePanelContents, app);
     app.workspace.listen(() -> {

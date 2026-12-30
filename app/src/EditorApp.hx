@@ -144,10 +144,10 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var workspacePanelContents:Array<DockPanelContent> = [];
   public final workspacePath:String;
   internal final thumbnails:app.chrome.DocumentThumbnails;
-  public var playback:SimulationPlaybackHost {
-    get return playbackValue;
+  @:borrowed public var playback:SimulationPlaybackHost {
+    get return extensions.get(app.core.workbench.HostServices.PLAYBACK) ?? fallbackPlayback;
   }
-  var playbackValue:SimulationPlaybackHost;
+  final fallbackPlayback:SimulationPlaybackHost = NullSimulationPlaybackHost();
   internal final storage:FileDockWorkspacePersistence;
   internal final workspaceSaves:WorkspaceSaveWorker;
 
@@ -390,7 +390,6 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
     final initialSimulation = EditorHostServices.createSimulation(plugins, hostContext != null);
-    playbackValue = NullSimulationPlaybackHost();
     session = ProjectDocumentSession(demo, plugins);
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
@@ -442,8 +441,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
 
     // Every non-nullable field is now initialized; bind live callbacks and finish setup.
     renderRoot = view;
-    playbackValue = EditorHostServices.attachSimulation(this, initialSimulation);
-    session.beforeReplace = playback.clear;
+    session.beforeReplace = () -> playback.clear();
     onDocumentChanged = documentChanged;
     onCommitDrag = commitActiveDrag;
     onCancelDrag = cancelActiveDrag;
@@ -457,7 +455,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
-    EditorHostServices.register(this);
+    EditorHostServices.register(this, initialSimulation);
     EditorSessionManager.initializeHost(this, {
       deferredProject: initial.deferredProject,
       projectPath: projectPath,
