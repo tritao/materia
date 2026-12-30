@@ -84,19 +84,20 @@ class Example:
     family: str
     arguments: tuple
     source: str = None  # The repository file it opens, when it names one.
+    headless: bool = False
+    variant: str = None
 
 
 def read_catalog():
     browser = BROWSER.read_text(encoding="utf-8")
-    body = re.search(r"function familyId\(.*?switch id \{(.*?)default:", browser, re.S)
-    if body is None:
-        raise ValueError(f"no familyId switch in {BROWSER}")
     families = {}
-    for names, family in re.findall(r'case ([^:]*):\s*"([^"]+)"', body[1]):
-        families.update((name, family) for name in re.findall(r'"([^"]+)"', names))
+    body = re.search(r"function familyId\(.*?switch id \{(.*?)default:", browser, re.S)
+    if body is not None:
+        for names, family in re.findall(r'case ([^:]*):\s*"([^"]+)"', body[1]):
+            families.update((name, family) for name in re.findall(r'"([^"]+)"', names))
 
     source = CATALOG.read_text(encoding="utf-8")
-    entries = re.search(r"entries:Array<ExampleEntry> = \[(.*?)\n  \];", source, re.S)
+    entries = re.search(r"entries:(?:Readonly)?Array<ExampleEntry> = \[(.*?)\n  \];", source, re.S)
     if entries is None:
         raise ValueError(f"no entries in {CATALOG}")
     examples = []
@@ -104,10 +105,16 @@ def read_catalog():
         name = re.search(r'\bid: "([^"]+)"', block)[1]
         kind = re.search(r'\bkind: (\w+)(?:\("([^"]+)"\))?', block)
         variant = re.search(r'\bvariantId: "([^"]+)"', block)
+        variant_id = variant[1] if variant else None
         path = None
-        if kind[1] == "Project":
+        headless = False
+        if kind[1] in ("DocumentProject", "DesignFile"):
             path = kind[2]
-            arguments = [f"--project={ROOT / path}"] + ([f"--variant={variant[1]}"] if variant else [])
+            headless = True
+            arguments = ["materia-mcp", "previews", "--only", name]
+        elif kind[1] == "Project":
+            path = kind[2]
+            arguments = [f"--project={ROOT / path}"] + ([f"--variant={variant_id}"] if variant_id else [])
         else:
             arguments = {"Script": [f"--setup-script={kind[2]}"],
                          "WorkerRackToTable": ["--worker-demo=rack-to-table"],
@@ -116,7 +123,7 @@ def read_catalog():
                 raise ValueError(f"{name}: unknown example kind {kind[1]}")
             # Projects are framed as they open; these are not.
             arguments.append("--frame=scene")
-        examples.append(Example(name, families.get(name, name), tuple(arguments), path))
+        examples.append(Example(name, families.get(name, name), tuple(arguments), path, headless, variant_id))
     if not examples:
         raise ValueError(f"no examples read from {CATALOG}")
     return examples
@@ -347,6 +354,125 @@ def capture(index, name, example, timeout):
     return Outcome(name, "captured", "; ".join(notes), time.monotonic() - started)
 
 
+def find_mcp_command(root=ROOT):
+    """Resolve the command prefix to run `materia-mcp` (prefer prebuilt host binary/bytecode)."""
+    for candidate in (
+        root / "tools/mcp/build/host/materia-mcp",
+        root / "tools/mcp/build/linux/materia-mcp",
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return [str(candidate)]
+    hl = root / "haxeon/out/sdk/bin/hl"
+    main_hl = root / "tools/mcp/build/host/main.hl"
+    if hl.is_file() and os.access(hl, os.X_OK) and main_hl.is_file():
+        return [str(hl), str(main_hl)]
+    return [str(root / "haxeon/scripts/haxeon"), "run", "--project", "tools/mcp", "--"]
+
+
+def build_headless_command(items, backend="auto", command=None, root=ROOT, out_dir=PREVIEWS, size=SIZE):
+    """Build the single batched `materia-mcp previews` command line for `items`."""
+    prefix = list(command) if command is not None else find_mcp_command(root)
+    ids = list(dict.fromkeys(example.id for _, example in items))
+    return [
+        *prefix,
+        "previews",
+        "--out-dir", str(out_dir),
+        "--only", ",".join(ids),
+        "--width", str(size[0]),
+        "--height", str(size[1]),
+        "--backend", backend,
+        "--root", str(root),
+    ]
+
+
+def parse_previews_json(output):
+    """Parse the JSON object emitted by `materia-mcp previews`, skipping any leading build lines."""
+    decoder = json.JSONDecoder()
+    for index, char in enumerate(output):
+        if char != "{":
+            continue
+        try:
+            payload, _ = decoder.raw_decode(output[index:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(payload, dict) and "rendered" in payload:
+            return payload
+    raise ValueError("materia-mcp previews emitted no JSON payload")
+
+
+def capture_headless_batch(items, backend, timeout, command=None):
+    """Render all headless (`DocumentProject`/`DesignFile`) targets in one `materia-mcp previews` call."""
+    if not items:
+        return []
+    PREVIEWS.mkdir(parents=True, exist_ok=True)
+    cmd = build_headless_command(items, backend=backend, command=command)
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    batch_timeout = max(timeout, timeout * len(items))
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(
+            cmd,
+            cwd=ROOT,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=batch_timeout,
+        )
+    except subprocess.TimeoutExpired:
+        elapsed = time.monotonic() - started
+        detail = f"materia-mcp previews timed out after {batch_timeout:g} s"
+        return [Outcome(name, "failed", detail, elapsed, timed_out=True) for name, _ in items]
+    except OSError as error:
+        elapsed = time.monotonic() - started
+        detail = f"failed to launch materia-mcp previews: {error}"
+        return [Outcome(name, "failed", detail, elapsed) for name, _ in items]
+
+    elapsed = time.monotonic() - started
+    per_item = elapsed / max(1, len(items))
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or f"exit {completed.returncode}").strip()
+        tail = " ".join(detail.splitlines()[-3:])[:240]
+        return [Outcome(name, "failed", f"materia-mcp previews exited with {completed.returncode}: {tail}", per_item)
+                for name, _ in items]
+
+    try:
+        payload = parse_previews_json(completed.stdout)
+    except ValueError as error:
+        detail = (completed.stderr or completed.stdout or str(error)).strip()
+        tail = " ".join(detail.splitlines()[-3:])[:240]
+        return [Outcome(name, "failed", f"{error}: {tail}", per_item) for name, _ in items]
+
+    rendered_by_id = {
+        entry.get("id"): entry
+        for entry in (payload.get("rendered") or [])
+        if isinstance(entry, dict) and entry.get("id")
+    }
+    wanted_names = {name for name, _ in items}
+    outcomes = []
+    for name, example in items:
+        info = rendered_by_id.get(example.id)
+        if info is None:
+            outcomes.append(Outcome(name, "failed", f"missing from previews output for {example.id}", per_item))
+            continue
+        written = Path(info.get("outputPath") or (PREVIEWS / f"{example.id}.png"))
+        dest = PREVIEWS / f"{name}.png"
+        if not written.is_file():
+            outcomes.append(Outcome(name, "failed", f"expected preview file missing: {written}", per_item))
+            continue
+        if name != example.id and written != dest:
+            if example.id in wanted_names:
+                shutil.copyfile(written, dest)
+            else:
+                os.replace(written, dest)
+        w = info.get("width", SIZE[0])
+        h = info.get("height", SIZE[1])
+        size_bytes = info.get("byteSize", dest.stat().st_size if dest.is_file() else 0)
+        outcomes.append(Outcome(name, "captured", f"headless {backend} {w}x{h} ({size_bytes} B)", per_item))
+    return outcomes
+
+
 def contact_sheet(names):
     """Every picture with its name, for looking them over."""
     present = [name for name in names if (PREVIEWS / f"{name}.png").is_file()]
@@ -383,6 +509,10 @@ def main():
     parser.add_argument("--retries", type=int, choices=range(0, 6), default=1,
                         help="further tries for examples that ran out of time; what they compiled is cached, so they "
                         "open faster then (default: 1)")
+    parser.add_argument("--headless-only", action="store_true",
+                        help="only capture DocumentProject/DesignFile targets via materia-mcp previews; skip GUI targets")
+    parser.add_argument("--backend", choices=("auto", "gpu", "cpu"), default="auto",
+                        help="render backend forwarded to materia-mcp previews (default: auto)")
     parser.add_argument("--list", action="store_true", help="list the pictures and how each is opened, and stop")
     options = parser.parse_args()
     if options.docs_only and not options.bootstrap_docs:
@@ -393,9 +523,12 @@ def main():
         wanted = targets(examples, only, options.variants)
     except ValueError as error:
         parser.error(str(error))
+    if options.headless_only:
+        wanted = [(name, example) for name, example in wanted if example.headless]
     if options.list:
         for name, example in wanted:
-            print(f"{name:<24} {' '.join(example.arguments)}")
+            mode = "headless" if example.headless else "gui"
+            print(f"{name:<26} [{mode:<8}] {' '.join(example.arguments)}")
         return 0
 
     outcomes = bootstrap(examples, wanted, options.force) if options.bootstrap_docs else []
@@ -403,7 +536,8 @@ def main():
         print(f"{outcome.status} {outcome.name}: {outcome.detail}", flush=True)
     made = {outcome.name for outcome in outcomes if outcome.status == "docs"}
     if not options.docs_only:
-        pending = []
+        pending_headless = []
+        pending_gui = []
         for name, example in wanted:
             if name in made:
                 continue
@@ -413,30 +547,41 @@ def main():
                 continue
             if not options.force and (PREVIEWS / f"{name}.png").is_file():
                 outcomes.append(Outcome(name, "kept"))
+            elif example.headless:
+                pending_headless.append((name, example))
             else:
-                pending.append((name, example))
-        if pending:
+                pending_gui.append((name, example))
+
+        if pending_headless:
+            batch_outcomes = capture_headless_batch(pending_headless, options.backend, options.timeout)
+            for outcome in batch_outcomes:
+                print(f"{outcome.status} {outcome.name} ({outcome.seconds:.0f} s)"
+                      f"{': ' if outcome.detail else ''}{outcome.detail}", flush=True)
+            outcomes += batch_outcomes
+
+        if pending_gui:
             if shutil.which("xvfb-run") is None:
                 parser.error("xvfb-run is required")
             if not os.access(BUILT_APP, os.X_OK):
                 parser.error("the editor is not built; run ./haxeon/scripts/haxeon build --project app")
 
-        def run(item):
-            index, (name, example) = item
-            outcome = capture(index, name, example, options.timeout)
-            print(f"{outcome.status} {name} ({outcome.seconds:.0f} s){': ' if outcome.detail else ''}{outcome.detail}",
-                  flush=True)
-            return outcome
+            def run(item):
+                index, (name, example) = item
+                outcome = capture(index, name, example, options.timeout)
+                print(f"{outcome.status} {name} ({outcome.seconds:.0f} s){': ' if outcome.detail else ''}{outcome.detail}",
+                      flush=True)
+                return outcome
 
-        for attempt in range(options.retries + 1):
-            with ThreadPoolExecutor(max_workers=options.jobs) as pool:
-                results = list(pool.map(run, enumerate(pending)))
-            late = {outcome.name for outcome in results if outcome.timed_out} if attempt < options.retries else set()
-            outcomes += [outcome for outcome in results if outcome.name not in late]
-            pending = [item for item in pending if item[0] in late]
-            if not pending:
-                break
-            print(f"trying again: {', '.join(name for name, _ in pending)}", flush=True)
+            pending = pending_gui
+            for attempt in range(options.retries + 1):
+                with ThreadPoolExecutor(max_workers=options.jobs) as pool:
+                    results = list(pool.map(run, enumerate(pending)))
+                late = {outcome.name for outcome in results if outcome.timed_out} if attempt < options.retries else set()
+                outcomes += [outcome for outcome in results if outcome.name not in late]
+                pending = [item for item in pending if item[0] in late]
+                if not pending:
+                    break
+                print(f"trying again: {', '.join(name for name, _ in pending)}", flush=True)
 
     print()
     for status, title in (("captured", "Captured"), ("docs", "From the docs site"), ("kept", "Already there"),

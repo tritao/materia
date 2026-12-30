@@ -52,18 +52,6 @@ class StartExamplePreview {
   static final pictures = PreviewPictures();
   static final searched = Once<ReadonlyArray<String>>();
 
-  /** Maps catalog entry IDs whose shipped preview filename uses a family slug. */
-  static function previewAlias(id:String):Null<String> {
-    return switch id {
-      case "machine-bench-mill": "bench-mills";
-      case "machine-cobot-arm": "cobots";
-      case "machine-robot-welder": "robot-welding";
-      case "machine-robot-screwdriver": "robot-screwdriving";
-      case "machine-track-arm": "track-welder";
-      default: null;
-    };
-  }
-
   /**
    * The preview of `entry` for a card `cardWidth` wide; `ink` colours a drawing and `border` frames a screenshot. A
    * picture in `thumbnails` of the example's own project, from the user saving it, comes before the shipped one.
@@ -76,12 +64,6 @@ class StartExamplePreview {
       thumbnails:DocumentThumbnails):View {
     var image = savedPicture(entry, thumbnails);
     if (image == null) image = screenshot(entry.id);
-    if (image == null && entry.id.startsWith("machine-"))
-      image = screenshot(entry.id.removePrefix("machine-"));
-    if (image == null) {
-      final alias = previewAlias(entry.id);
-      if (alias != null) image = screenshot(alias);
-    }
     if (image == null) image = screenshot(family.id);
     return image == null ? drawing(family.id, ink, Math.max(1.0, cardWidth - 24.0)) : framed(image, border, cardWidth);
   }
