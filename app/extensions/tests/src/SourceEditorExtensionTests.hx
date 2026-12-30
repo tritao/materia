@@ -79,22 +79,34 @@ private class MockEditorHost implements WorkbenchHost {
   public function invalidateView():Void invalidations++;
 }
 
-@:test function loadTomlEditorExtensionsContributePanelsCommandsAndHotReload():Void {
+@:test function loadTomlEditorExtensionsWithTypedUiDslTargetsAndHotReload():Void {
   final root = Files.workingDirectory().join("app/extensions/tests/build/tmp-editor-extensions");
   _ = Files.removeTree(root);
   _ = Files.createDirectory(root);
 
   final benchDir = root.join("custom-workbench");
   final contribDir = root.join("cad-contributor");
+  final headlessDir = root.join("headless-only");
   _ = Files.createDirectory(benchDir);
   _ = Files.createDirectory(contribDir);
+  _ = Files.createDirectory(headlessDir);
+
+  // Headless-only plugin in the same directory must be skipped by SourceEditorExtensionLoader.
+  _ = Files.writeText(headlessDir.join("plugin.toml"), [
+    'id = "user.headless.only"',
+    'apiVersion = 1',
+    'source = "HeadlessOnly.hx"',
+    'targets = ["headless"]',
+  ].join("\n"));
+  _ = Files.writeText(headlessDir.join("HeadlessOnly.hx"), "function main():Void {}\n");
 
   final benchSourcePath = benchDir.join("CustomWorkbenchExt.hx");
   final benchV1 = [
     'import materia.EditorHost;',
-    'function workbench():String return \'{"id":"custom-wb","title":"Custom WB","domain":"cad","description":"Demo","defaultEnabled":true}\';',
-    'function commands():String return \'[{"id":"custom.inspect","label":"Inspect Selection","handler":"inspectSelection"}]\';',
-    'function panels():String return \'[{"id":"custom-panel","title":"Custom Panel","handler":"renderPanel","region":"right","menuOrder":12}]\';',
+    'import materia.EditorUi;',
+    'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
+    'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection")]);',
+    'function panels():String return EditorUi.panels([EditorUi.panel("custom-panel", "Custom Panel", "renderPanel", "right", 12)]);',
     'function inspectSelection():String {',
     '  final sel = EditorHost.selectedObjectId();',
     '  final extId = EditorHost.extensionId();',
@@ -106,7 +118,7 @@ private class MockEditorHost implements WorkbenchHost {
     '}',
     'function renderPanel():String {',
     '  final sel = EditorHost.selectedObjectId();',
-    '  return \'[{"type":"text","text":"v1-panel"},{"type":"row","label":"Selected","value":"\' + sel + \'"},{"type":"button","label":"Run","command":"custom.inspect"}]\';',
+    '  return EditorUi.panelBuilder().text("v1-panel").row("Selected", sel).button("Run", "custom.inspect").build();',
     '}',
     'function main():Void {}',
   ].join("\n");
@@ -117,19 +129,21 @@ private class MockEditorHost implements WorkbenchHost {
     'apiVersion = 1',
     'displayName = "Custom Workbench"',
     'source = "CustomWorkbenchExt.hx"',
+    'targets = ["editor"]',
   ].join("\n"));
 
   final contribSourcePath = contribDir.join("CadContributorExt.hx");
   _ = Files.writeText(contribSourcePath, [
     'import materia.EditorHost;',
+    'import materia.EditorUi;',
     'function contributeTo():String return "host-cad";',
-    'function commands():String return \'[{"id":"contrib.tag","label":"Tag Selection","handler":"tagSelection"}]\';',
-    'function panels():String return \'[{"id":"contrib-panel","title":"Contrib Panel","handler":"renderContrib","region":"bottom","menuOrder":20}]\';',
+    'function commands():String return EditorUi.commands([EditorUi.command("contrib.tag", "Tag Selection", "tagSelection")]);',
+    'function panels():String return EditorUi.panels([EditorUi.panel("contrib-panel", "Contrib Panel", "renderContrib", "bottom", 20)]);',
     'function tagSelection():String {',
     '  _ = EditorHost.log("contrib:" + EditorHost.extensionId() + ":" + EditorHost.selectedObjectId());',
     '  return "ok";',
     '}',
-    'function renderContrib():String return "contrib-ok";',
+    'function renderContrib():String return EditorUi.panelBuilder().text("contrib-ok").build();',
     'function main():Void {}',
   ].join("\n"));
   _ = Files.writeText(contribDir.join("haxeon.toml"), [
@@ -152,7 +166,7 @@ private class MockEditorHost implements WorkbenchHost {
     for (ext in loaded) ext.dispose();
   }
   Expect.equal(loaded.length, 2);
-  // Dependency order: custom-workbench must precede cad-contributor.
+  // Dependency order: custom-workbench must precede cad-contributor (headless-only skipped).
   Expect.equal(loaded[0].manifest().id, "user.custom.workbench");
   Expect.equal(loaded[1].manifest().id, "user.cad.contributor");
 
@@ -181,11 +195,9 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.copiedText, "part-42");
   Expect.equal(host.invalidations, 1);
   Expect.equal(host.consoleLog.join("|"), "v1:user.custom.workbench:part-42|contrib:user.cad.contributor:part-42");
-  // Strict per-instance token isolation: each extension only received its own logs.
   Expect.equal(loaded[0].logs().join("|"), "v1:user.custom.workbench:part-42");
   Expect.equal(loaded[1].logs().join("|"), "contrib:user.cad.contributor:part-42");
 
-  // Dock panel registration, placements, and structured UI view rendering.
   final contents:Array<DockPanelContent> = [];
   registry.registerPanelDescriptors(host.workspace);
   registry.registerPanels(host.workspace, contents, host);

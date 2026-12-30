@@ -1,5 +1,6 @@
 package materia.extensions.runtime;
 
+import haxeon.plugins.PluginBatchLoader;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.PluginOrder;
 import materia.component.commands.ExtensionCatalog;
@@ -8,10 +9,14 @@ import std.collections.ReadonlyArray;
 import std.fs.Path;
 
 /**
- * Discovers, validates (`apiVersion` + topological `dependsOn`), and loads user-authored `.hx` Materia extensions
- * (both `<dir>/plugin.json` packages and standalone `*.hx` files) into an `ExtensionCatalog`.
+ * Discovers, target-filters (`"headless"`), validates (`apiVersion` + topological `dependsOn`), and loads
+ * user-authored `.hx` Materia extensions (`plugin.toml`, `haxeon.toml [plugin]`, or standalone `*.hx`)
+ * into an `ExtensionCatalog`.
  */
 class SourceExtensionLoader {
+  /** Target identifier matched against manifest `targets` for headless / MCP runtime extensions. */
+  public static inline final TARGET = "headless";
+
   /** Compiles and loads one declarative `PluginManifest` after checking API version compatibility. */
   public static function loadManifest(manifest:PluginManifest,
       ?stdlibPath:String):Result<SourceMateriaExtension, String> {
@@ -29,38 +34,21 @@ class SourceExtensionLoader {
   }
 
   /**
-   * Discovers all manifests at `path` (a single `.hx`, a `plugin.json`, a plugin folder, or a directory of plugins),
-   * validates API versions, topologically orders dependencies BEFORE compiling, and loads them in order.
+   * Discovers manifests at `path` compatible with `"headless"` (skipping editor-only manifests), validates API
+   * versions, topologically orders dependencies BEFORE compiling, and loads them with atomic rollback.
    */
-  public static function loadPath(path:Path,
-      ?stdlibPath:String,
+  public static function loadPath(path:Path, ?stdlibPath:String,
       ?existingCatalog:ExtensionCatalog):Result<Array<SourceMateriaExtension>, String> {
-    final manifests = PluginManifest.discoverPath(path.toString(), SourceExtensionHost.API_VERSION)?;
-    for (manifest in manifests) {
-      if (PluginOrder.checkApiVersion(manifest, SourceExtensionHost.API_VERSION) is Err(err)) return Err(err);
-    }
-    final ordered = switch PluginOrder.resolveManifests(manifests,
-      id -> existingCatalog != null && existingCatalog.has(id)) {
-        case Ok(list): list;
-        case Err(err): return Err(err.describe());
-      };
-    return loadManifests(ordered, stdlibPath);
+    return PluginBatchLoader.loadPath(path.toString(), SourceExtensionHost.API_VERSION,
+      id -> existingCatalog != null && existingCatalog.has(id), manifest -> loadManifest(manifest, stdlibPath),
+      ext -> ext.dispose(), TARGET);
   }
 
   /** Compiles and loads an already-ordered batch of manifests, disposing earlier ones if a later load fails. */
   public static function loadManifests(manifests:ReadonlyArray<PluginManifest>,
       ?stdlibPath:String):Result<Array<SourceMateriaExtension>, String> {
-    final loaded:Array<SourceMateriaExtension> = [];
-    for (manifest in manifests) {
-      switch loadManifest(manifest, stdlibPath) {
-        case Ok(ext):
-          loaded.push(ext);
-        case Err(message):
-          for (existing in loaded) existing.dispose();
-          return Err(message);
-      }
-    }
-    return Ok(loaded);
+    return PluginBatchLoader.loadManifests(manifests, SourceExtensionHost.API_VERSION,
+      manifest -> loadManifest(manifest, stdlibPath), ext -> ext.dispose());
   }
 
   /** Returns `catalog` with every loaded `SourceMateriaExtension` registered in dependency order. */

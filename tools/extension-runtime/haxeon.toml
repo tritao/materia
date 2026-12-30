@@ -1,5 +1,6 @@
 rootPackage = "materia.extensions.runtime"
 dependencies = [
+  "haxeon-plugin-core",
   "haxeon-plugin-host",
   "haxeon-plugins",
   "materia-component-commands",

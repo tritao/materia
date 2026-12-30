@@ -91,6 +91,188 @@
      "doc": "Timing and threading options for `LivePluginReloader`."
     },
     {
+     "name": "ManagedSourcePlugin",
+     "kind": "class",
+     "file": "haxeon/packages/plugins/src/ManagedSourcePlugin.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Owns the complete host-side lifecycle of one live-reloading `.hx` source plugin:\n- Acquires `PluginHostRouter` and registers a unique per-instance token.\n- Compiles and loads `SourcePlugin` with that token automatically bound into `haxeon.PluginRpc`.\n- Manages a `LivePluginReloader` for debounced background recompilation or synchronous refresh.\n- Guarantees atomic rollback on startup failure and orderly teardown on `dispose()`.",
+     "fields": [
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":PluginManifest",
+       "final": true,
+       "doc": "Parsed declarative manifest for this plugin."
+      },
+      {
+       "name": "hostToken",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unique `PluginHostRouter` token permanently bound to this plugin instance."
+      },
+      {
+       "name": "plugin",
+       "kind": "var",
+       "signature": ":SourcePlugin",
+       "final": true,
+       "doc": "Underlying live-reloading `SourcePlugin`."
+      },
+      {
+       "name": "reloader",
+       "kind": "var",
+       "signature": ":LivePluginReloader",
+       "final": true,
+       "doc": "Debounced file watcher and background compiler driving `plugin`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(options:ManagedSourcePluginOptions)",
+       "doc": "Acquires the router, registers a token, compiles `options.manifest`, and attaches a `LivePluginReloader`."
+      },
+      {
+       "name": "updateDispatch",
+       "kind": "method",
+       "signature": "(handler:TokenDispatchHandler):Void",
+       "doc": "Replaces the token-bound host dispatcher without changing the plugin's bound token identity."
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(now:Float, ?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Bool",
+       "doc": "Drives debounced file watching and background reload publication at monotonic timestamp `now` (seconds)."
+      },
+      {
+       "name": "requestRefresh",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Requests an asynchronous background recompile if one is not already running."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "(?beforeSwap:() -> Void, ?afterSwap:() -> Void, ?onRollback:() -> Void):Result<Null<RefreshOutcome>, String>",
+       "doc": "Synchronously re-reads source files and live-patches or reloads the plugin in place."
+      },
+      {
+       "name": "busy",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a background compilation is currently in flight."
+      },
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Current compiled revision running inside this plugin."
+      },
+      {
+       "name": "lastError",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Last compile or reload diagnostic, or `null` when healthy."
+      },
+      {
+       "name": "callOptionalString",
+       "kind": "method",
+       "signature": "(name:String):Null<String>",
+       "doc": "Calls an optional exported `()->String` plugin hook, returning `null` if not exported."
+      },
+      {
+       "name": "mergeDependencies",
+       "kind": "method",
+       "signature": "(manifestDeps:ReadonlyArray<String>, exportedRaw:Null<String>):Array<String>",
+       "static": true,
+       "doc": "Merges declarative manifest `dependsOn` with an optional comma-separated exported dependency list."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes the reloader and loaded module, retires the router token, and releases the bridge owner."
+      }
+     ]
+    },
+    {
+     "name": "ManagedSourcePluginOptions",
+     "kind": "typedef",
+     "file": "haxeon/packages/plugins/src/ManagedSourcePlugin.hx",
+     "fields": [
+      {
+       "name": "dispatch",
+       "kind": "var",
+       "signature": ":TokenDispatchHandler"
+      },
+      {
+       "name": "ffiInterfaces",
+       "kind": "var",
+       "signature": ":Array<PluginFfiInterface>",
+       "optional": true
+      },
+      {
+       "name": "includePluginRpc",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "livePatching",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "manifest",
+       "kind": "var",
+       "signature": ":PluginManifest"
+      },
+      {
+       "name": "reloadOptions",
+       "kind": "var",
+       "signature": ":LiveReloadOptions",
+       "optional": true
+      },
+      {
+       "name": "stdlibPath",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "virtualSources",
+       "kind": "var",
+       "signature": ":Array<VirtualSource>",
+       "optional": true
+      }
+     ],
+     "doc": "Options for creating a `ManagedSourcePlugin` with an isolated token-bound host route and live reloader."
+    },
+    {
+     "name": "PluginBatchLoader",
+     "kind": "class",
+     "file": "haxeon/packages/plugins/src/PluginBatchLoader.hx",
+     "doc": "Shared discovery, target-filtering, API-version checking, pre-compile topological ordering,\nand rollback-safe batch loading for `.hx` source plugins.",
+     "fields": [
+      {
+       "name": "loadPath",
+       "kind": "method",
+       "signature": "<T>(path:String, supportedApiVersion:Int, isLoaded:(String) -> Bool, loadOne:(PluginManifest) -> Result<T, String>, disposeOne:(T) -> Void, ?target:String):Result<Array<T>, String>",
+       "static": true,
+       "doc": "Discovers manifests at `path` (filtering to `target` when non-null), checks `supportedApiVersion`,\ntopologically orders `dependsOn` BEFORE compiling, and loads each item via `loadOne`.\nIf any item fails to load, all earlier loaded items are cleaned up via `disposeOne`."
+      },
+      {
+       "name": "loadManifests",
+       "kind": "method",
+       "signature": "<T>(manifests:ReadonlyArray<PluginManifest>, supportedApiVersion:Int, loadOne:(PluginManifest) -> Result<T, String>, disposeOne:(T) -> Void):Result<Array<T>, String>",
+       "static": true,
+       "doc": "Loads an already-ordered batch of `manifests` after checking `supportedApiVersion`, calling\n`disposeOne` on all previously loaded items if any subsequent manifest fails."
+      }
+     ]
+    },
+    {
      "name": "PluginFfiInterface",
      "kind": "typedef",
      "file": "haxeon/packages/plugins/src/SourcePlugin.hx",

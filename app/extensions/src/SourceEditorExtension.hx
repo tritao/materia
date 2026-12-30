@@ -1,6 +1,5 @@
 package app.extensions;
 
-import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -12,9 +11,9 @@ import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
-import haxeon.plugins.LivePluginReloader;
+import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
+import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
-import haxeon.plugins.SourcePlugin;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -35,6 +34,7 @@ import std.Exception;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 import std.json.JsonValue;
+import std.time.Clock;
 
 /** Declarative command exposed by a runtime `.hx` editor extension. */
 struct SourceEditorCommandSpec {
@@ -63,23 +63,24 @@ struct SourceEditorWorkbenchSpec {
 
 /**
  * Runtime `.hx` plugin implementing Materia's desktop `EditorExtension` contract on top of
- * `haxeon-plugins` (`SourcePlugin` + `LivePluginReloader` + token-strict `PluginHostRouter`).
+ * `ManagedSourcePlugin` (`haxeon-plugins`).
  *
- * Plugins may either:
- * - contribute commands, dock panels, and lifecycle hooks to an existing extensible workbench by exporting
- *   `contributeTo():String` (e.g. `"cad"`, `"assembly"`, `"simulation"`), or
- * - declare their own workbench by exporting `workbench():String` (JSON descriptor) alongside `commands()` / `panels()`.
- *
- * Inside the plugin, `import materia.EditorHost;` provides typed, token-isolated access to the active `WorkbenchHost`.
+ * Inside the plugin:
+ * - `import materia.EditorHost;` provides typed, token-isolated access to the active `WorkbenchHost`.
+ * - `import materia.EditorUi;` provides typed builders (`EditorUi.workbench`, `EditorUi.commands`, `EditorUi.panels`,
+ *   `EditorUi.panelBuilder()`) so plugins never hand-escape JSON strings.
+ * - On desktop frame ticks (`onFrameUpdate`), `autoHotReload` automatically live-patches edited `.hx` sources
+ *   and invalidates the editor view.
  */
 class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Parsed declarative plugin manifest (`plugin.toml`, `haxeon.toml [plugin]`, or standalone `.hx`). */
   public final pluginManifest:PluginManifest;
 
-  final plugin:SourcePlugin;
-  final reloader:LivePluginReloader;
+  /** Whether `onFrameUpdate` polls source timestamps and live-reloads edited `.hx` plugin files automatically. */
+  public var autoHotReload:Bool = true;
+
+  final managed:ManagedSourcePlugin;
   final instanceHost:SourceEditorInstanceHost;
-  final hostToken:String;
   final extensionManifest:EditorExtensionManifest;
   final commandSpecs:Array<SourceEditorCommandSpec>;
   final panelSpecs:Array<SourceEditorPanelSpec>;
@@ -91,10 +92,18 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Compiles and initializes a desktop `.hx` editor extension described by `manifest`. */
   public function new(manifest:PluginManifest, ?stdlibPath:String) {
     pluginManifest = manifest;
-    SourceEditorExtensionHost.acquire();
-    var token = "";
-    var loaded:Null<SourcePlugin> = null;
     final host = SourceEditorInstanceHost(manifest.id, logEntries);
+    final runtime = ManagedSourcePlugin({
+      manifest: manifest,
+      dispatch: (method, payload) -> host.dispatch(method, payload),
+      virtualSources: [
+        {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
+        {path: SourceEditorExtensionHost.UI_DSL_PATH, content: SourceEditorExtensionHost.UI_DSL_SOURCE}
+      ],
+      stdlibPath: stdlibPath,
+      livePatching: true,
+      includePluginRpc: true
+    });
     var id = manifest.id;
     var version = manifest.version;
     var displayName = manifest.displayName;
@@ -104,31 +113,21 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     var parsedWorkbench:Null<SourceEditorWorkbenchSpec> = null;
     var normalizedTarget:Null<String> = null;
     try {
-      token = SourceEditorExtensionHost.register(host);
-      final compiled = SourcePlugin.fromManifest(manifest, [
-        {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()}
-      ], null, stdlibPath, true, true, token);
-      loaded = compiled;
-      id = callOptionalString(compiled, "extensionId") ?? manifest.id;
-      version = callOptionalString(compiled, "extensionVersion") ?? manifest.version;
-      displayName = callOptionalString(compiled, "displayName") ?? manifest.displayName;
-      deps = resolveDependencies(manifest.dependsOn, callOptionalString(compiled, "dependsOn"));
-      final target = callOptionalString(compiled, "contributeTo");
+      id = runtime.callOptionalString("extensionId") ?? manifest.id;
+      version = runtime.callOptionalString("extensionVersion") ?? manifest.version;
+      displayName = runtime.callOptionalString("displayName") ?? manifest.displayName;
+      deps = ManagedSourcePlugin.mergeDependencies(manifest.dependsOn, runtime.callOptionalString("dependsOn"));
+      final target = runtime.callOptionalString("contributeTo");
       normalizedTarget = target != null && !target.trim().isEmpty() ? target.trim() : null;
-      parsedCommands = parseCommands(callOptionalString(compiled, "commands"));
-      parsedPanels = parsePanels(callOptionalString(compiled, "panels"));
-      parsedWorkbench = parseWorkbench(callOptionalString(compiled, "workbench"), id, displayName);
+      parsedCommands = parseCommands(runtime.callOptionalString("commands"));
+      parsedPanels = parsePanels(runtime.callOptionalString("panels"));
+      parsedWorkbench = parseWorkbench(runtime.callOptionalString("workbench"), id, displayName);
     } catch (error:Exception) {
-      loaded?.dispose();
-      if (!token.isEmpty()) SourceEditorExtensionHost.unregister(token);
-      SourceEditorExtensionHost.release();
+      runtime.dispose();
       throw error;
     }
-    final ready = loaded ?? throw Exception('Failed to initialize extension "${manifest.id}"');
     instanceHost = host;
-    hostToken = token;
-    plugin = ready;
-    reloader = LivePluginReloader(ready);
+    managed = runtime;
     extensionManifest = EditorExtensionManifest(id, version, displayName, deps);
     commandSpecs = parsedCommands;
     panelSpecs = parsedPanels;
@@ -180,20 +179,20 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Drives debounced background file watching and hot-reload publication at monotonic timestamp `now` (seconds). */
   public function update(now:Float):Bool {
     if (disposed) return false;
-    return reloader.update(now);
+    return managed.update(now);
   }
 
   /** Synchronously re-reads source files and live-patches or reloads the extension in place. */
   public function refresh():Result<RefreshOutcome, String> {
     if (disposed) return Err("SourceEditorExtension has been disposed");
-    return plugin.refresh();
+    return managed.plugin.refresh();
   }
 
   /** Current compiled revision running inside this extension. */
-  public function revision():Int return plugin.revision;
+  public function revision():Int return managed.revision();
 
   /** Last compile or reload diagnostic, or `null` when healthy. */
-  public function lastError():Null<String> return plugin.lastError;
+  public function lastError():Null<String> return managed.lastError();
 
   /** Messages logged by this extension via `materia.EditorHost.log(...)`. */
   public function logs():ReadonlyArray<String> return logEntries;
@@ -203,14 +202,11 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     if (disposed) return;
     disposed = true;
     instanceHost.activeHost = null;
-    SourceEditorExtensionHost.unregister(hostToken);
-    reloader.dispose();
-    plugin.dispose();
-    SourceEditorExtensionHost.release();
+    managed.dispose();
   }
 
   function buildWorkbench(spec:SourceEditorWorkbenchSpec,
-      added:WorkbenchContributions):DeclaredWorkbench {
+      added:app.core.workbench.WorkbenchContribution.WorkbenchContributions):DeclaredWorkbench {
     final descriptor = WorkbenchDescriptor(spec.id, spec.title, spec.domain, spec.description, spec.defaultEnabled,
       [for (cmd in commandSpecs) cmd.id]);
     final panelDescriptors = [for (panel in panelSpecs) DockPanelDescriptor(panel.id, panel.title, true, true)];
@@ -225,7 +221,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       placements: placements,
       registerPanels: (workspace, contents, host) -> registerPanelsInto(workspace, contents, host),
       onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
-      onFrameUpdate: host -> callOptionalLifecycle("onFrameUpdate", host),
+      onFrameUpdate: host -> handleFrameUpdate(host),
       onDispose: host -> callOptionalLifecycle("onDispose", host)
     });
   }
@@ -240,11 +236,19 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
         host -> DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)), placement));
     }
     return WorkbenchContribution(commandIds: [for (cmd in commandSpecs) cmd.id],
-      registerCommands: (commands, host) -> registerCommandsInto(commands, host),
-      panels:,
+      registerCommands: (commands, host) -> registerCommandsInto(commands, host), panels:,
       onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
-      onFrameUpdate: host -> callOptionalLifecycle("onFrameUpdate", host),
+      onFrameUpdate: host -> handleFrameUpdate(host),
       onDispose: host -> callOptionalLifecycle("onDispose", host));
+  }
+
+  function handleFrameUpdate(host:WorkbenchHost):Void {
+    if (disposed) return;
+    if (autoHotReload && managed.update(Clock.unixTime())) {
+      host.log('Reloaded extension "${extensionManifest.id}" (rev ${managed.revision()})');
+      host.invalidateView();
+    }
+    callOptionalLifecycle("onFrameUpdate", host);
   }
 
   function registerCommandsInto(commands:CommandRegistry, host:WorkbenchHost):Void {
@@ -268,11 +272,11 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     if (disposed) return;
     withBoundHost(host, () -> {
       try {
-        if (plugin.findFunctionId(handlerName) == null) {
+        if (managed.plugin.findFunctionId(handlerName) == null) {
           host.reportFailure('Extension "${extensionManifest.id}" missing handler "$handlerName"');
           return;
         }
-        final result = plugin.callString(handlerName);
+        final result = managed.plugin.callString(handlerName);
         if (result != null && result.startsWith("error:")) {
           host.reportFailure(result.removePrefix("error:"));
         }
@@ -283,10 +287,10 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   }
 
   function callOptionalLifecycle(handlerName:String, host:WorkbenchHost):Void {
-    if (disposed || plugin.findFunctionId(handlerName) == null) return;
+    if (disposed || managed.plugin.findFunctionId(handlerName) == null) return;
     withBoundHost(host, () -> {
       try {
-        _ = plugin.callVoid(handlerName);
+        _ = managed.plugin.callVoid(handlerName);
       } catch (error:Exception) {
         host.log('Extension "${extensionManifest.id}" $handlerName error: ${error.message}');
       }
@@ -298,8 +302,8 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     var raw = "";
     withBoundHost(host, () -> {
       try {
-        if (plugin.findFunctionId(spec.handler) != null) {
-          raw = plugin.callString(spec.handler) ?? "";
+        if (managed.plugin.findFunctionId(spec.handler) != null) {
+          raw = managed.plugin.callString(spec.handler) ?? "";
         }
       } catch (error:Exception) {
         raw = 'Error: ${error.message}';
@@ -366,22 +370,6 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     instanceHost.activeHost = host;
     defer instanceHost.activeHost = prev;
     action();
-  }
-
-  static function callOptionalString(loaded:SourcePlugin, name:String):Null<String> {
-    if (loaded.findFunctionId(name) == null) return null;
-    return loaded.callString(name);
-  }
-
-  static function resolveDependencies(manifestDeps:ReadonlyArray<String>, exportedRaw:Null<String>):Array<String> {
-    final out:Array<String> = manifestDeps.copy();
-    if (exportedRaw != null && !exportedRaw.trim().isEmpty()) {
-      for (part in exportedRaw.split(",")) {
-        final trimmed = part.trim();
-        if (!trimmed.isEmpty() && !out.contains(trimmed)) out.push(trimmed);
-      }
-    }
-    return out;
   }
 
   static function parseCommands(raw:Null<String>):Array<SourceEditorCommandSpec> {

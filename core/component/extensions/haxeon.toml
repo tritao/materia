@@ -1,5 +1,5 @@
 rootPackage = "materia.component.extensions"
-dependencies = ["haxeon-plugin-host", "materia-project-authoring"]
+dependencies = ["haxeon-plugin-core", "materia-project-authoring"]
 
 [package]
 name = "materia-component-extensions"

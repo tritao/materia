@@ -30,8 +30,17 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   // Manifest-backed extension A (`plugin.toml`) depends on extension B (`haxeon.toml` with `[plugin]`).
   final dirA = dir.join("a-dependent");
   final dirB = dir.join("b-base");
+  final dirEditorOnly = dir.join("c-editor-only");
   _ = Files.createDirectory(dirA);
   _ = Files.createDirectory(dirB);
+  _ = Files.createDirectory(dirEditorOnly);
+  _ = Files.writeText(dirEditorOnly.join("plugin.toml"), [
+    'id = "user.editor.only"',
+    'apiVersion = 1',
+    'source = "EditorOnly.hx"',
+    'targets = ["editor"]',
+  ].join("\n"));
+  _ = Files.writeText(dirEditorOnly.join("EditorOnly.hx"), "function main():Void {}\n");
   _ = Files.writeText(dirA.join("plugin.toml"), [
     'id = "user.dependent"',
     'version = "1.0.0"',
