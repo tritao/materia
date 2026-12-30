@@ -649,9 +649,7 @@ class MachineAndWorkbenchJourneys {
     checkExtrusionLock(part, "This document is a single part. Extrusions can be added to scene documents.",
       UsabilitySuite.SKETCH_PANEL_REPEATS);
     suite.closeEditor();
-    final building = UiDriver.openPart(suite.fonts, suite.events, suite.newFolder(), UsabilitySuite.BUILDING, 1600.0,
-      1000.0);
-    suite.open = building;
+    final building = suite.launchPart(UsabilitySuite.BUILDING);
     building.click("Code", AccessibilityRole.Tab);
     checkExtrusionLock(building, "This document is a building. Extrusions can be added to scene documents.");
 

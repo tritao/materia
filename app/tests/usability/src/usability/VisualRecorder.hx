@@ -1,0 +1,682 @@
+package usability;
+
+import haxeon.image.ImageTypes.PixelFormat;
+import haxeon.image.Images;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.FontCollection;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.host.HeadlessUiHost;
+import haxeon.ui.host.UiHostContext;
+import haxeon.ui.theme.Theme;
+import std.bytes.Bytes;
+import std.fs.Files;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonObject.JsonField;
+import std.json.JsonValue;
+import std.process.Child;
+import std.process.Command;
+import std.process.Redirect;
+import usability.UiAudit.UiAuditReport;
+import usability.UiAudit.UiFinding;
+
+/** Visual capture configuration for `UsabilitySuite` (`--visual` and `--video` modes). */
+typedef VisualOptions = {
+  final outputDir:String;
+  final recordVideo:Bool;
+  final darkTheme:Bool;
+  final pixelScale:Float;
+  final fps:Int;
+  final cleanOverlay:Bool;
+}
+
+private typedef RecordedCue = {
+  final startSeconds:Float;
+  final endSeconds:Float;
+  final kind:String;
+  final text:String;
+}
+
+private typedef RecordedStep = {
+  final index:Int;
+  final name:String;
+  final slug:String;
+  final image:String;
+  final meta:String;
+  final width:Int;
+  final height:Int;
+  final findings:Int;
+  final videoTimeSeconds:Float;
+}
+
+private typedef RecordedJourney = {
+  final name:String;
+  final passed:Bool;
+  final error:Null<String>;
+  final durationMs:Int;
+  final video:Null<String>;
+  final captions:Null<String>;
+  final steps:Array<RecordedStep>;
+}
+
+/**
+ * Captures real offscreen GPU screenshots (PNG + structured metadata) and deterministic paced journey videos (MP4 via
+ * piped `ffmpeg`) from `UsabilitySuite` using `HeadlessUiHost` — zero window, zero Xvfb, zero ImageMagick.
+ */
+@:access(usability.UiDriver)
+class VisualRecorder implements std.Disposable {
+  static inline final MAX_GPU_SETTLE_PASSES = 3;
+  static inline final GLIDE_FRAMES = 6;
+  static inline final RIPPLE_FRAMES = 5;
+  static inline final ACTION_HOLD_FRAMES = 3;
+  static inline final STEP_HOLD_FRAMES = 18;
+
+  // 12x18 classic arrow cursor mask: '1' = dark outline, '2' = white fill, '.' = transparent.
+  static final CURSOR_BITMAP:Array<String> = [
+    "1...........",
+    "11..........",
+    "121.........",
+    "1221........",
+    "12221.......",
+    "122221......",
+    "1222221.....",
+    "12222221....",
+    "122222221...",
+    "1222222221..",
+    "12222211111.",
+    "1221221.....",
+    "121.1221....",
+    "11..1221....",
+    "1....1221...",
+    ".....1221...",
+    "......11....",
+    "............"
+  ];
+
+  public final options:VisualOptions;
+  final host:HeadlessUiHost;
+  final journeys:Array<RecordedJourney> = [];
+
+  var currentJourney:String = "";
+  var currentSteps:Array<RecordedStep> = [];
+  var currentCues:Array<RecordedCue> = [];
+  var currentVideoRel:Null<String> = null;
+  var currentCaptionsRel:Null<String> = null;
+  var ffmpeg:Null<Child> = null;
+  var videoWidth:Int = 0;
+  var videoHeight:Int = 0;
+  var videoFramesWritten:Int = 0;
+  var videoFailed:Bool = false;
+
+  var lastRgba:Null<Bytes> = null;
+  var lastWidth:Int = 0;
+  var lastHeight:Int = 0;
+  var videoCanvas:Null<Bytes> = null;
+  var pointerX:Float = 800.0;
+  var pointerY:Float = 500.0;
+  var hasPointer:Bool = false;
+
+  public function new(fonts:FontCollection, events:EventPump, options:VisualOptions) {
+    this.options = options;
+    host = HeadlessUiHost(fonts, events);
+    Files.createDirectory(options.outputDir).unwrap();
+  }
+
+  public function hostContext():UiHostContext return host.context;
+
+  public function theme():Null<Theme> return options.darkTheme ? Theme.dark() : null;
+
+  public function beginJourney(name:String):Void {
+    currentJourney = name;
+    currentSteps = [];
+    currentCues = [];
+    currentVideoRel = null;
+    currentCaptionsRel = null;
+    videoFramesWritten = 0;
+    videoFailed = false;
+    lastRgba = null;
+    lastWidth = 0;
+    lastHeight = 0;
+    hasPointer = false;
+    Files.createDirectory(journeyDir(name)).unwrap();
+  }
+
+  public function endJourney(passed:Bool, error:Null<String>, durationMs:Int):Void {
+    // Hold briefly at the end of a journey video so the last state is easy to read.
+    if (options.recordVideo && ffmpeg != null && lastRgba != null && !videoFailed) {
+      writeRepeated(lastRgba, lastWidth, lastHeight, Math.round(options.fps * 0.5), -1.0, 0);
+    }
+    stopVideo();
+    if (options.recordVideo && currentCues.length > 0) writeCaptions(currentJourney);
+    // Drain any stray frame steps left behind by the closing editor.
+    host.runFrameSteps();
+    journeys.push({
+      name: currentJourney,
+      passed: passed,
+      error: error,
+      durationMs: durationMs,
+      video: currentVideoRel,
+      captions: currentCaptionsRel,
+      steps: currentSteps
+    });
+    writeJourneyManifest(journeys[journeys.length - 1]);
+  }
+
+  /** Renders the live GPU UI + 3D viewports, saves PNG + metadata, and appends video hold frames. */
+  public function captureStep(journey:String, stepName:String, driver:UiDriver, report:UiAuditReport,
+      ?actionableFindings:Array<UiFinding>):Void {
+    if (journey != currentJourney) return;
+    final activeFindings = actionableFindings ?? report.findings;
+    final rendered = renderSettled(driver);
+    final index = currentSteps.length;
+    final prefix = (index < 10 ? "0" : "") + index;
+    final slug = sanitize(stepName);
+    final fileBase = prefix + "-" + slug;
+    final dir = journeyDir(journey);
+    final pngPath = dir + "/" + fileBase + ".png";
+    final metaPath = dir + "/" + fileBase + ".json";
+
+    final encoded = switch Images.encodePng(rendered.rgba, rendered.width, rendered.height, PixelFormat.Rgba8) {
+      case Ok(bytes): bytes;
+      case Err(error): throw Exception('Failed to encode step PNG $pngPath: ${error.describe()}');
+    };
+    Files.write(pngPath, encoded).unwrap();
+
+    final videoTime = currentVideoTime();
+    final metaJson = buildStepMeta(journey, stepName, index, driver, rendered.width, rendered.height,
+      videoTime, report, activeFindings);
+    Files.writeText(metaPath, Json.print(metaJson, "  ") + "\n").unwrap();
+
+    currentSteps.push({
+      index: index,
+      name: stepName,
+      slug: slug,
+      image: journey + "/" + fileBase + ".png",
+      meta: journey + "/" + fileBase + ".json",
+      width: rendered.width,
+      height: rendered.height,
+      findings: activeFindings.length,
+      videoTimeSeconds: videoTime
+    });
+
+    if (options.recordVideo) {
+      ensureVideoStarted(rendered.width, rendered.height);
+      final holdStart = currentVideoTime();
+      writeRepeated(rendered.rgba, rendered.width, rendered.height, STEP_HOLD_FRAMES, -1.0, 0);
+      addCue(holdStart, currentVideoTime(), "step",
+        'Step ${index + 1}: $stepName'
+        + (activeFindings.length > 0 ? ' (${activeFindings.length} audit findings)' : ""));
+    }
+  }
+
+  /** Smoothly glides the synthetic pointer from its last position to `(x, y)` in video mode. */
+  public function onPointerGlide(driver:UiDriver, targetX:Float, targetY:Float):Void {
+    if (!options.recordVideo) return;
+    if (lastRgba == null) renderSettled(driver);
+    final rgba = lastRgba;
+    if (rgba == null) return;
+    ensureVideoStarted(lastWidth, lastHeight);
+    final startX = hasPointer ? pointerX : targetX;
+    final startY = hasPointer ? pointerY : targetY;
+    hasPointer = true;
+    final dist = Math.sqrt((targetX - startX) * (targetX - startX) + (targetY - startY) * (targetY - startY));
+    if (dist > 4.0) {
+      for (i in 1...(GLIDE_FRAMES + 1)) {
+        final t = i / GLIDE_FRAMES;
+        // Smoothstep ease-in-out.
+        final ease = t * t * (3.0 - 2.0 * t);
+        pointerX = startX + (targetX - startX) * ease;
+        pointerY = startY + (targetY - startY) * ease;
+        emitVideoFrame(rgba, lastWidth, lastHeight, -1.0, 0);
+      }
+    } else {
+      pointerX = targetX;
+      pointerY = targetY;
+    }
+  }
+
+  /** Captures the post-click frame and renders an expanding click ripple ring in video mode. */
+  public function onClickComplete(driver:UiDriver, x:Float, y:Float, actionLabel:String = "",
+      clickStyle:Int = 0):Void {
+    if (!options.recordVideo) return;
+    pointerX = x;
+    pointerY = y;
+    hasPointer = true;
+    final startT = currentVideoTime();
+    final rendered = renderSettled(driver);
+    ensureVideoStarted(rendered.width, rendered.height);
+    for (i in 0...RIPPLE_FRAMES) {
+      final progress = (i + 1) / RIPPLE_FRAMES;
+      emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
+    }
+    if (actionLabel != "") addCue(startT, currentVideoTime() + 0.35, "click", actionLabel);
+  }
+
+  /** Captures the resulting frame after a keyboard, typing, scroll, or resize action in video mode. */
+  public function onActionComplete(driver:UiDriver, actionLabel:String = "", kind:String = "action"):Void {
+    if (!options.recordVideo) return;
+    final startT = currentVideoTime();
+    final rendered = renderSettled(driver);
+    ensureVideoStarted(rendered.width, rendered.height);
+    writeRepeated(rendered.rgba, rendered.width, rendered.height, ACTION_HOLD_FRAMES, -1.0, 0);
+    if (actionLabel != "") addCue(startT, currentVideoTime() + 0.45, kind, actionLabel);
+  }
+
+  /** Writes the top-level `manifest.json` summarizing all recorded journeys, steps, and videos. */
+  public function writeManifest():Void {
+    final manifest = JsonValue.Object(JsonObject.of([
+      JsonField("version", JsonValue.Integer(1)),
+      JsonField("theme", JsonValue.Text(options.darkTheme ? "dark" : "light")),
+      JsonField("pixelScale", JsonValue.Number(options.pixelScale)),
+      JsonField("recordVideo", JsonValue.Bool(options.recordVideo)),
+      JsonField("fps", JsonValue.Integer(options.fps)),
+      JsonField("journeys", JsonValue.List([for (entry in journeys) journeyJson(entry)]))
+    ]));
+    Files.writeText(options.outputDir + "/manifest.json", Json.print(manifest, "  ") + "\n").unwrap();
+  }
+
+  public function dispose():Void {
+    stopVideo();
+    host.dispose();
+  }
+
+  // GPU rendering + settle loop
+
+  function renderSettled(driver:UiDriver):{rgba:Bytes, width:Int, height:Int} {
+    final scale = options.pixelScale;
+    final logicalW = driver.frame.width;
+    final logicalH = driver.frame.height;
+    final fbW = Math.max(1.0, Math.round(logicalW * scale)).toInt();
+    final fbH = Math.max(1.0, Math.round(logicalH * scale)).toInt();
+    driver.frame.pixelScale = scale;
+
+    for (_ in 0...MAX_GPU_SETTLE_PASSES) {
+      driver.submit();
+      final queued = host.render(driver.ui, logicalW, logicalH, scale);
+      if (queued == 0) break;
+      host.runFrameSteps();
+    }
+
+    final needed = fbW * fbH * 4;
+    var target = lastRgba;
+    if (target == null || target.length != needed) target = Bytes.alloc(needed);
+    host.readRgba(target);
+    lastRgba = target;
+    lastWidth = fbW;
+    lastHeight = fbH;
+    return {rgba: target, width: fbW, height: fbH};
+  }
+
+  // Video piping via ffmpeg
+
+  function ensureVideoStarted(width:Int, height:Int):Void {
+    if (ffmpeg != null || videoFailed) return;
+    // H.264 yuv420p requires even width and height.
+    videoWidth = width % 2 == 0 ? width : width + 1;
+    videoHeight = height % 2 == 0 ? height : height + 1;
+    videoCanvas = Bytes.alloc(videoWidth * videoHeight * 4);
+    final mp4Rel = currentJourney + "/journey.mp4";
+    final mp4Path = options.outputDir + "/" + mp4Rel;
+    final spawned = Command("ffmpeg")
+      .args([
+        "-y",
+        "-hide_banner",
+        "-loglevel", "error",
+        "-f", "rawvideo",
+        "-pix_fmt", "rgba",
+        "-s", '${videoWidth}x${videoHeight}',
+        "-r", '${options.fps}',
+        "-i", "pipe:0",
+        "-c:v", "libx264",
+        "-preset", "fast",
+        "-crf", "22",
+        "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        mp4Path
+      ])
+      .stdin(Redirect.Pipe)
+      .stdout(Redirect.Discard)
+      .stderr(Redirect.Discard)
+      .spawn();
+    switch spawned {
+      case Ok(child):
+        ffmpeg = child;
+        currentVideoRel = mp4Rel;
+      case Err(error):
+        videoFailed = true;
+        println('VisualRecorder: ffmpeg unavailable ($error); skipping video for $currentJourney');
+    }
+  }
+
+  function stopVideo():Void {
+    final child = ffmpeg;
+    ffmpeg = null;
+    if (child == null) return;
+    final waited = child.wait(60.0);
+    child.dispose();
+    switch waited {
+      case Ok(status) if (!status.succeeded()):
+        println('VisualRecorder: ffmpeg failed for $currentJourney (${status.describe()})');
+        currentVideoRel = null;
+      case Err(error):
+        println('VisualRecorder: ffmpeg wait failed for $currentJourney ($error)');
+        currentVideoRel = null;
+      case _:
+    }
+  }
+
+  function writeRepeated(rgba:Bytes, width:Int, height:Int, count:Int, ripple:Float, clickStyle:Int):Void {
+    for (_ in 0...count) emitVideoFrame(rgba, width, height, ripple, clickStyle);
+  }
+
+  function emitVideoFrame(rgba:Bytes, width:Int, height:Int, rippleProgress:Float, clickStyle:Int):Void {
+    final child = ffmpeg;
+    final canvas = videoCanvas;
+    if (child == null || canvas == null || videoFailed) return;
+    final stdin = child.stdin;
+    if (stdin == null) return;
+
+    final offsetX = width < videoWidth ? ((videoWidth - width) >> 1) : 0;
+    final offsetY = height < videoHeight ? ((videoHeight - height) >> 1) : 0;
+    composeCanvas(canvas, videoWidth, videoHeight, rgba, width, height, offsetX, offsetY);
+
+    if (hasPointer && !options.cleanOverlay) {
+      final px = offsetX + Math.round(pointerX * options.pixelScale);
+      final py = offsetY + Math.round(pointerY * options.pixelScale);
+      if (rippleProgress > 0.0) drawRipple(canvas, videoWidth, videoHeight, px, py, rippleProgress, clickStyle);
+      drawCursor(canvas, videoWidth, videoHeight, px, py);
+    }
+
+    switch stdin.write(canvas) {
+      case Ok(_):
+        videoFramesWritten++;
+      case Err(error):
+        videoFailed = true;
+        println('VisualRecorder: video pipe write failed for $currentJourney ($error)');
+    }
+  }
+
+  static function composeCanvas(dst:Bytes, dstW:Int, dstH:Int, src:Bytes, srcW:Int, srcH:Int,
+      offsetX:Int, offsetY:Int):Void {
+    if (srcW == dstW && srcH == dstH && offsetX == 0 && offsetY == 0) {
+      dst.blit(0, src, 0, src.length);
+      return;
+    }
+    // Fill letterbox background (#181A1F).
+    var i = 0;
+    final total = dstW * dstH * 4;
+    while (i < total) {
+      dst.set(i, 24);
+      dst.set(i + 1, 26);
+      dst.set(i + 2, 31);
+      dst.set(i + 3, 255);
+      i += 4;
+    }
+    final copyW = srcW < dstW ? srcW : dstW;
+    final copyH = srcH < dstH ? srcH : dstH;
+    final rowBytes = copyW * 4;
+    for (y in 0...copyH) {
+      dst.blit(((offsetY + y) * dstW + offsetX) * 4, src, y * srcW * 4, rowBytes);
+    }
+    // Subtle 1px border around resized window frame.
+    if (offsetX > 0 && offsetY > 0) {
+      final left = offsetX - 1;
+      final right = offsetX + copyW;
+      final top = offsetY - 1;
+      final bottom = offsetY + copyH;
+      for (x in left...(right + 1)) {
+        if (x >= 0 && x < dstW) {
+          if (top >= 0 && top < dstH) setPixel(dst, dstW, x, top, 68, 76, 92);
+          if (bottom >= 0 && bottom < dstH) setPixel(dst, dstW, x, bottom, 68, 76, 92);
+        }
+      }
+      for (y in top...(bottom + 1)) {
+        if (y >= 0 && y < dstH) {
+          if (left >= 0 && left < dstW) setPixel(dst, dstW, left, y, 68, 76, 92);
+          if (right >= 0 && right < dstW) setPixel(dst, dstW, right, y, 68, 76, 92);
+        }
+      }
+    }
+  }
+
+  function drawCursor(canvas:Bytes, width:Int, height:Int, px:Int, py:Int):Void {
+    final s = Math.max(1.0, Math.round(options.pixelScale)).toInt();
+    for (row in 0...CURSOR_BITMAP.length) {
+      final line = Bytes.ofString(CURSOR_BITMAP[row]);
+      for (col in 0...line.length) {
+        final ch = line.get(col);
+        if (ch == 46) continue; // '.'
+        final isFill = ch == 50; // '2'
+        final r = isFill ? 255 : 18;
+        final g = isFill ? 255 : 20;
+        final b = isFill ? 255 : 26;
+        for (dy in 0...s) {
+          final y = py + row * s + dy;
+          if (y < 0 || y >= height) continue;
+          for (dx in 0...s) {
+            final x = px + col * s + dx;
+            if (x < 0 || x >= width) continue;
+            setPixel(canvas, width, x, y, r, g, b);
+          }
+        }
+      }
+    }
+  }
+
+  // clickStyle: 0 = left click (blue), 1 = right click (amber), 2 = double click (green double ring)
+  function drawRipple(canvas:Bytes, width:Int, height:Int, cx:Int, cy:Int, progress:Float,
+      clickStyle:Int):Void {
+    final r = clickStyle == 1 ? 245 : (clickStyle == 2 ? 34 : 59);
+    final g = clickStyle == 1 ? 158 : (clickStyle == 2 ? 197 : 130);
+    final b = clickStyle == 1 ? 11 : (clickStyle == 2 ? 94 : 246);
+    drawRing(canvas, width, height, cx, cy, (5.0 + progress * 18.0) * options.pixelScale,
+      2.2 * options.pixelScale, (1.0 - progress * 0.85) * 0.78, r, g, b);
+    if (clickStyle == 2) {
+      drawRing(canvas, width, height, cx, cy, (2.0 + progress * 11.0) * options.pixelScale,
+        1.8 * options.pixelScale, (1.0 - progress * 0.8) * 0.65, r, g, b);
+    }
+  }
+
+  static function drawRing(canvas:Bytes, width:Int, height:Int, cx:Int, cy:Int, radius:Float,
+      thickness:Float, alpha:Float, r:Int, g:Int, b:Int):Void {
+    final minX = Math.max(0.0, Math.floor(cx - radius - thickness - 1)).toInt();
+    final maxX = Math.min(width - 1.0, Math.ceil(cx + radius + thickness + 1)).toInt();
+    final minY = Math.max(0.0, Math.floor(cy - radius - thickness - 1)).toInt();
+    final maxY = Math.min(height - 1.0, Math.ceil(cy + radius + thickness + 1)).toInt();
+    for (y in minY...(maxY + 1)) {
+      final dy = y - cy;
+      for (x in minX...(maxX + 1)) {
+        final dx = x - cx;
+        final dist = Math.sqrt(dx * dx + dy * dy);
+        final delta = Math.abs(dist - radius);
+        if (delta > thickness) continue;
+        final coverage = (1.0 - delta / thickness) * alpha;
+        blendPixel(canvas, width, x, y, r, g, b, coverage);
+      }
+    }
+  }
+
+  static inline function setPixel(canvas:Bytes, width:Int, x:Int, y:Int, r:Int, g:Int, b:Int):Void {
+    final o = (y * width + x) * 4;
+    canvas.set(o, r);
+    canvas.set(o + 1, g);
+    canvas.set(o + 2, b);
+    canvas.set(o + 3, 255);
+  }
+
+  static inline function blendPixel(canvas:Bytes, width:Int, x:Int, y:Int, r:Int, g:Int, b:Int,
+      alpha:Float):Void {
+    final o = (y * width + x) * 4;
+    final inv = 1.0 - alpha;
+    canvas.set(o, Math.round(canvas.get(o) * inv + r * alpha));
+    canvas.set(o + 1, Math.round(canvas.get(o + 1) * inv + g * alpha));
+    canvas.set(o + 2, Math.round(canvas.get(o + 2) * inv + b * alpha));
+    canvas.set(o + 3, 255);
+  }
+
+  // Metadata JSON serialization
+
+  function buildStepMeta(journey:String, stepName:String, index:Int, driver:UiDriver,
+      fbWidth:Int, fbHeight:Int, videoTime:Float, report:UiAuditReport,
+      activeFindings:Array<UiFinding>):JsonValue {
+    final findingList:Array<JsonValue> = [for (finding in activeFindings) findingJson(finding)];
+    final widgets:Array<JsonValue> = [];
+    driver.tree().walk(node -> {
+      final semantics = node.semantics;
+      if (semantics == null || !driver.onScreen(node)) return;
+      final label = semantics.label;
+      if (label == null || label.trim() == "") return;
+      final shown = UiDriver.shownBounds(node, driver.frame);
+      if (shown.width <= 0.0 || shown.height <= 0.0) return;
+      widgets.push(JsonValue.Object(JsonObject.of([
+        JsonField("label", JsonValue.Text(label)),
+        JsonField("role", JsonValue.Text(UiDriver.roleName(semantics.role))),
+        JsonField("interactive", JsonValue.Bool(UiDriver.isInteractive(node))),
+        JsonField("bounds", rectJson(shown.x, shown.y, shown.width, shown.height))
+      ])));
+    });
+    return JsonValue.Object(JsonObject.of([
+      JsonField("journey", JsonValue.Text(journey)),
+      JsonField("step", JsonValue.Text(stepName)),
+      JsonField("index", JsonValue.Integer(index)),
+      JsonField("logicalWidth", JsonValue.Number(driver.frame.width)),
+      JsonField("logicalHeight", JsonValue.Number(driver.frame.height)),
+      JsonField("framebufferWidth", JsonValue.Integer(fbWidth)),
+      JsonField("framebufferHeight", JsonValue.Integer(fbHeight)),
+      JsonField("pixelScale", JsonValue.Number(options.pixelScale)),
+      JsonField("theme", JsonValue.Text(options.darkTheme ? "dark" : "light")),
+      JsonField("videoTimeSeconds", JsonValue.Number(videoTime)),
+      JsonField("controlsAudited", JsonValue.Integer(report.controls)),
+      JsonField("textsAudited", JsonValue.Integer(report.texts)),
+      JsonField("findings", JsonValue.List(findingList)),
+      JsonField("widgets", JsonValue.List(widgets))
+    ]));
+  }
+
+  static function findingJson(finding:UiFinding):JsonValue {
+    return JsonValue.Object(JsonObject.of([
+      JsonField("rule", JsonValue.Text(UiAudit.ruleName(finding.rule))),
+      JsonField("subject", JsonValue.Text(finding.subject)),
+      JsonField("place", JsonValue.Text(finding.place)),
+      JsonField("detail", JsonValue.Text(finding.detail)),
+      JsonField("bounds", rectJson(finding.bounds.x, finding.bounds.y, finding.bounds.width, finding.bounds.height))
+    ]));
+  }
+
+  static function rectJson(x:Float, y:Float, width:Float, height:Float):JsonValue {
+    return JsonValue.Object(JsonObject.of([
+      JsonField("x", JsonValue.Number(x)),
+      JsonField("y", JsonValue.Number(y)),
+      JsonField("width", JsonValue.Number(width)),
+      JsonField("height", JsonValue.Number(height))
+    ]));
+  }
+
+  function writeJourneyManifest(entry:RecordedJourney):Void {
+    Files.writeText(journeyDir(entry.name) + "/journey.json", Json.print(journeyJson(entry), "  ") + "\n").unwrap();
+  }
+
+  static function journeyJson(entry:RecordedJourney):JsonValue {
+    return JsonValue.Object(JsonObject.of([
+      JsonField("name", JsonValue.Text(entry.name)),
+      JsonField("passed", JsonValue.Bool(entry.passed)),
+      JsonField("error", entry.error == null ? JsonValue.Null : JsonValue.Text(entry.error)),
+      JsonField("durationMs", JsonValue.Integer(entry.durationMs)),
+      JsonField("video", entry.video == null ? JsonValue.Null : JsonValue.Text(entry.video)),
+      JsonField("captions", entry.captions == null ? JsonValue.Null : JsonValue.Text(entry.captions)),
+      JsonField("steps", JsonValue.List([for (step in entry.steps) JsonValue.Object(JsonObject.of([
+        JsonField("index", JsonValue.Integer(step.index)),
+        JsonField("name", JsonValue.Text(step.name)),
+        JsonField("slug", JsonValue.Text(step.slug)),
+        JsonField("image", JsonValue.Text(step.image)),
+        JsonField("meta", JsonValue.Text(step.meta)),
+        JsonField("width", JsonValue.Integer(step.width)),
+        JsonField("height", JsonValue.Integer(step.height)),
+        JsonField("findings", JsonValue.Integer(step.findings)),
+        JsonField("videoTimeSeconds", JsonValue.Number(step.videoTimeSeconds))
+      ]))]))
+    ]));
+  }
+
+  function currentVideoTime():Float return options.fps > 0 ? videoFramesWritten / options.fps : 0.0;
+
+  function addCue(startSec:Float, endSec:Float, kind:String, text:String):Void {
+    final s = Math.max(0.0, startSec);
+    final e = Math.max(s + 0.15, endSec);
+    // Avoid overlapping prior cue end time so WebVTT renders cleanly on one line.
+    if (currentCues.length > 0) {
+      final prev = currentCues[currentCues.length - 1];
+      if (prev.endSeconds > s) {
+        currentCues[currentCues.length - 1] = {
+          startSeconds: prev.startSeconds,
+          endSeconds: Math.max(prev.startSeconds + 0.08, s),
+          kind: prev.kind,
+          text: prev.text
+        };
+      }
+    }
+    currentCues.push({startSeconds: s, endSeconds: e, kind: kind, text: text});
+  }
+
+  function writeCaptions(name:String):Void {
+    final lines:Array<String> = ["WEBVTT", ""];
+    for (cue in currentCues) {
+      lines.push(formatVttTime(cue.startSeconds) + " --> " + formatVttTime(cue.endSeconds));
+      lines.push(cue.text);
+      lines.push("");
+    }
+    final rel = name + "/journey.vtt";
+    Files.writeText(options.outputDir + "/" + rel, lines.join("\n")).unwrap();
+    currentCaptionsRel = rel;
+    final events = JsonValue.List([for (cue in currentCues) JsonValue.Object(JsonObject.of([
+      JsonField("startSeconds", JsonValue.Number(cue.startSeconds)),
+      JsonField("endSeconds", JsonValue.Number(cue.endSeconds)),
+      JsonField("kind", JsonValue.Text(cue.kind)),
+      JsonField("text", JsonValue.Text(cue.text))
+    ]))]);
+    Files.writeText(journeyDir(name) + "/events.json", Json.print(events, "  ") + "\n").unwrap();
+  }
+
+  static function formatVttTime(seconds:Float):String {
+    final totalMs:Int = Math.max(0.0, Math.round(seconds * 1000.0)).toInt();
+    final ms:Int = totalMs % 1000;
+    final totalSec:Int = Math.floor(totalMs / 1000.0);
+    final sec:Int = totalSec % 60;
+    final totalMin:Int = Math.floor(totalSec / 60.0);
+    final min:Int = totalMin % 60;
+    final hr:Int = Math.floor(totalMin / 60.0);
+    return pad2(hr) + ":" + pad2(min) + ":" + pad2(sec) + "." + pad3(ms);
+  }
+
+  static function pad2(v:Int):String return (v < 10 ? "0" : "") + v;
+  static function pad3(v:Int):String return (v < 10 ? "00" : (v < 100 ? "0" : "")) + v;
+
+  function journeyDir(name:String):String return options.outputDir + "/" + name;
+
+  static function sanitize(name:String):String {
+    final bytes = Bytes.ofString(name);
+    final chars:Array<String> = [];
+    var prevDash = false;
+    for (i in 0...bytes.length) {
+      final code = bytes.get(i);
+      final isLower = code >= 97 && code <= 122;
+      final isUpper = code >= 65 && code <= 90;
+      final isDigit = code >= 48 && code <= 57;
+      if (isLower || isDigit) {
+        chars.push(String.fromCharCode(code));
+        prevDash = false;
+      } else if (isUpper) {
+        chars.push(String.fromCharCode(code + 32));
+        prevDash = false;
+      } else if (!prevDash && chars.length > 0) {
+        chars.push("-");
+        prevDash = true;
+      }
+    }
+    var out = chars.join("");
+    while (out.endsWith("-")) out = out.removeSuffix("-");
+    return out == "" ? "step" : out;
+  }
+}

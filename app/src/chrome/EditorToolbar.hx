@@ -119,9 +119,10 @@ class EditorToolbar {
     final tiny = compact && availableWidth < toolbarWidth(true);
     // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
     final cramped = tiny && availableWidth < 310.0;
-    final triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
+    final toolPadding = cramped ? 3.0 : padding;
+    final triggerWidth = compact ? (cramped ? 12.0 + 2.0 * toolPadding : toolWidth("", 12.0, 2)) : visibilityWidth;
     labelLayout?.dispose();
-    final toolStyle = LayoutStyle {padding = Insets(padding, 5.0, padding, 5.0), childGap = buttonGap};
+    final toolStyle = LayoutStyle {padding = Insets(toolPadding, 5.0, toolPadding, 5.0), childGap = buttonGap};
 
     final options = Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
       app.chrome.viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,

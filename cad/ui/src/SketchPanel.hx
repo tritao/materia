@@ -64,16 +64,37 @@ class SketchPanel {
     final tokens = host.themeTokens();
     style.background = tokens.surfaceRaised;
     style.radius = haxeon.ui.CornerRadii.all(8.0);
-    final conflict = inConflict(editor);
-    final redundant = isRedundant(editor);
+    final dark = tokens.surface.red < 0.5;
+    final empty = editor.peek().viewPoints().length == 0;
+    final conflict = !empty && inConflict(editor);
+    final redundant = !empty && isRedundant(editor);
+    final constrained = !empty && editor.diagnostic()?.status == "fully-constrained";
+    final under = !empty && editor.diagnostic()?.status == "under-constrained";
+    final statusBg = if (conflict) haxeon.ui.Color.rgba(0.84, 0.22, 0.22, dark ? 0.24 : 0.16)
+      else if (redundant) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, dark ? 0.24 : 0.18)
+      else if (constrained) haxeon.ui.Color.rgba(0.18, 0.74, 0.42, dark ? 0.22 : 0.16)
+      else if (under) haxeon.ui.Color.rgba(0.26, 0.58, 0.96, dark ? 0.22 : 0.14)
+      else null;
     final statusColor = if (conflict) tokens.danger
-      else if (redundant) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, 1.0)
+      else if (redundant) (dark ? haxeon.ui.Color.rgba(0.98, 0.76, 0.24, 1.0) : haxeon.ui.Color.rgba(0.52, 0.27, 0.01, 1.0))
+      else if (constrained) (dark ? haxeon.ui.Color.rgba(0.36, 0.88, 0.56, 1.0) : haxeon.ui.Color.rgba(0.04, 0.38, 0.18, 1.0))
+      else if (under) tokens.accent
       else tokens.textSecondary;
+    final statusBadge:View = if (statusBg == null) {
+      Text(statusText(editor), null, statusColor);
+    } else {
+      final statusPillStyle = LayoutStyle {
+        padding = Insets(8.0, 2.0, 8.0, 2.0),
+        background = statusBg,
+        radius = haxeon.ui.CornerRadii.all(999.0)
+      };
+      Row([Keyed("text", Text(statusText(editor), null, statusColor))], statusPillStyle);
+    };
     final items = [
       Keyed("label", Text(label, null, tokens.textPrimary)),
       Keyed("divider",
         SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
-      Keyed("status", Text(statusText(editor), null, statusColor)),
+      Keyed("status", statusBadge),
       Keyed("apply", apply),
       Keyed("cancel", cancel)
     ];
@@ -120,9 +141,13 @@ class SketchPanel {
   }
 
   /** A tool's button, with its name and key on hover. */
-  static function toolButton(host:WorkbenchHost, name:String, label:String):View {
+  static function toolButton(host:WorkbenchHost, name:String, label:String, compact:Bool = false):View {
     final command = "sketch.tool." + name;
-    return Tooltip(CommandButton(command, host.commands, displayLabel: label),
+    final button = compact
+      ? CommandButton(command, host.commands, style: LayoutStyle {padding = Insets(6.0, 3.0, 6.0, 3.0)},
+        displayLabel: label, classes: [EditorStyles.ToolbarButton])
+      : CommandButton(command, host.commands, displayLabel: label);
+    return Tooltip(button,
       Text(label + host.shortcutHint(command)), placement: TooltipPlacement.Below);
   }
 
@@ -237,8 +262,9 @@ class SketchPanel {
     result.push(sectionHeader(host, folded, onToggleFold, "solver", "SOLVER"));
     final diagnostic = editor.diagnostic();
     final tokens = host.themeTokens();
+    final dark = tokens.surface.red < 0.5;
     final solverStatusColor = if (inConflict(editor)) tokens.danger
-      else if (isRedundant(editor)) haxeon.ui.Color.rgba(0.96, 0.68, 0.14, 1.0)
+      else if (isRedundant(editor)) (dark ? haxeon.ui.Color.rgba(0.98, 0.76, 0.24, 1.0) : haxeon.ui.Color.rgba(0.52, 0.27, 0.01, 1.0))
       else null;
     result.push(Keyed("sketch-status", Text(statusText(editor), null, solverStatusColor)));
     final part = scene.activePart();
@@ -406,28 +432,45 @@ class SketchPanel {
     return ScrollView(Column(items, content), scroll);
   }
 
-  /** The tools most used while drawing, as a strip along the top of the viewport. */
+  /** The tools most used while drawing, as a grouped floating toolbar strip along the top of the viewport. */
   public static function strip(host:WorkbenchHost, scene:CadPartSceneSurface,
       tools:Array<Array<String>>):Null<View> {
     if (!scene.hasActiveSketchEdit()) return null;
     final controller = scene.sketchControllerRef();
+    final tokens = host.themeTokens();
     final style = EditorStyles.actionRowStyle();
     style.wrapMode = LayoutWrapMode.Wrap;
-    style.childGap = 4.0;
+    style.childAlignY = LayoutAlignmentY.Center;
+    style.childGap = 2.0;
     style.rowGap = 4.0;
-    style.width = LayoutAxis.stretch();
+    style.width = LayoutAxis.fit(0.0, Math.max(200.0, host.viewportWidthPx() - 115.0));
+    style.padding = Insets(6.0, 4.0, 6.0, 4.0);
+    style.background = tokens.surfaceRaised;
+    style.radius = haxeon.ui.CornerRadii.all(8.0);
+    final compactStyle = LayoutStyle {padding = Insets(6.0, 3.0, 6.0, 3.0)};
     final buttons:Array<Keyed> = [];
+    final divider = (key:String) -> Keyed("sketch-sep-" + key,
+      SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(14.0)));
+    var lastGroup = "";
     for (name in STRIP_TOOLS) {
       for (tool in tools) {
-        if (tool[0] == name && controller.supportsTool(name))
-          buttons.push(Keyed("sketch-strip-" + name, toolButton(host, name, tool[1])));
+        if (tool[0] == name && controller.supportsTool(name)) {
+          final group = if (name == "select") "select"
+            else if (name == "dimension") "constrain"
+            else tool[2];
+          if (lastGroup != "" && group != lastGroup) buttons.push(divider(name));
+          lastGroup = group;
+          buttons.push(Keyed("sketch-strip-" + name, toolButton(host, name, tool[1], true)));
+        }
       }
     }
     buttons.push(Keyed("sketch-strip-construction",
-      Tooltip(CommandButton("sketch.construction", host.commands, displayLabel: "Construction"),
+      Tooltip(CommandButton("sketch.construction", host.commands, style: compactStyle,
+        displayLabel: "Construction", classes: [EditorStyles.ToolbarButton]),
       Text("Construction" + host.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
     buttons.push(Keyed("sketch-strip-slice",
-      Tooltip(CommandButton("sketch.slice", host.commands, displayLabel: "Slice"),
+      Tooltip(CommandButton("sketch.slice", host.commands, style: compactStyle,
+        displayLabel: "Slice", classes: [EditorStyles.ToolbarButton]),
       Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
     return Row(buttons, style);
   }

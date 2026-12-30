@@ -3,6 +3,7 @@ package usability;
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
+import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
@@ -15,6 +16,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
@@ -23,6 +25,7 @@ import haxeon.ui.widgets.text.Text;
 import usability.UiAudit.UiAuditReport;
 import usability.UiAudit.UiFinding;
 import usability.UiAudit.UiRule;
+import usability.VisualRecorder.VisualOptions;
 
 /** A finding, and the steps of the journeys it was seen in. */
 private class SeenFinding {
@@ -135,23 +138,64 @@ class UsabilitySuite {
   final findings:Map<String, SeenFinding> = Map();
   final findingOrder:Array<String> = [];
   final observations:Array<String> = [];
+  final recorder:Null<VisualRecorder>;
+  final darkTheme:Bool;
   var journey = "";
   var audits = 0;
   var workspaces = 0;
   var open:Null<UiDriver> = null;
 
-  function new(final fonts:FontCollection, final events:EventPump, final directory:String) {}
+  function new(final fonts:FontCollection, final events:EventPump, final directory:String,
+      ?recorder:VisualRecorder, darkTheme:Bool = false) {
+    this.recorder = recorder;
+    this.darkTheme = darkTheme;
+  }
+
+  function theme():Null<Theme> return darkTheme ? Theme.dark() : recorder?.theme();
 
   public static function main():Int {
     final wanted:Array<String> = [];
     var strict = false;
+    var visualDir:Null<String> = null;
+    var recordVideo = false;
+    var darkTheme = false;
+    var cleanOverlay = false;
+    var pixelScale = 1.0;
+    var fps = 30;
     for (argument in std.process.Environment.arguments()) {
       if (argument == "--strict") strict = true;
-      else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
+      else if (argument == "--clean") cleanOverlay = true;
+      else if (argument == "--dark" || argument == "--theme=dark") darkTheme = true;
+      else if (argument == "--light" || argument == "--theme=light") darkTheme = false;
+      else if (argument.startsWith("--visual=")) visualDir = argument.removePrefix("--visual=");
+      else if (argument == "--visual") visualDir = "app/build/usability-visual";
+      else if (argument.startsWith("--video=")) {
+        visualDir = argument.removePrefix("--video=");
+        recordVideo = true;
+      } else if (argument == "--video") {
+        visualDir = "app/build/usability-visual";
+        recordVideo = true;
+      } else if (argument.startsWith("--scale=")) {
+        final parsed = Float.parse(argument.removePrefix("--scale="));
+        switch parsed {
+          case Ok(v) if (v > 0.0 && v <= 4.0): pixelScale = v;
+          case _:
+            println('Invalid --scale value: "$argument"');
+            return 2;
+        }
+      } else if (argument.startsWith("--fps=")) {
+        final parsed = Int.parse(argument.removePrefix("--fps="));
+        switch parsed {
+          case Ok(v) if (v >= 5 && v <= 60): fps = v;
+          case _:
+            println('Invalid --fps value: "$argument"');
+            return 2;
+        }
+      } else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
         wanted.push(argument);
-      }
-      else {
-        println('Unknown argument "$argument"; journeys: ' + [for (journey in journeys) journey.name].join(", "));
+      } else {
+        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --scale=N --fps=N; journeys: '
+          + [for (journey in journeys) journey.name].join(", "));
         return 2;
       }
     }
@@ -161,8 +205,21 @@ class UsabilitySuite {
     fonts.addDefaultFonts();
     final directory = "/tmp/materia-usability-" + std.process.Environment.id();
     std.fs.Files.createDirectory(directory).unwrap();
-    final suite = UsabilitySuite(fonts, runtime.events, directory);
+    final recorder:Null<VisualRecorder> = visualDir == null ? null : VisualRecorder(fonts, runtime.events, {
+      outputDir: visualDir,
+      recordVideo: recordVideo,
+      darkTheme: darkTheme,
+      pixelScale: pixelScale,
+      fps: fps,
+      cleanOverlay: cleanOverlay
+    });
+    final suite = UsabilitySuite(fonts, runtime.events, directory, recorder, darkTheme);
     final failures = suite.run(wanted);
+    if (recorder != null) {
+      recorder.writeManifest();
+      println('Visual capture written to ${recorder.options.outputDir}/manifest.json');
+      recorder.dispose();
+    }
     suite.report();
     fonts.dispose();
     runtime.dispose();
@@ -172,25 +229,30 @@ class UsabilitySuite {
   }
 
   function run(wanted:Array<String>):Int {
-    var failures = attempt("auditRules", auditRules) ? 0 : 1;
+    var failures = attempt("auditRules", auditRules, false) ? 0 : 1;
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
-      if (!attempt(entry.name, () -> entry.run(this))) failures++;
+      if (!attempt(entry.name, () -> entry.run(this), true)) failures++;
     }
     return failures;
   }
 
   /** Runs one journey, so that one failing leaves the others to run. */
-  function attempt(name:String, body:() -> Void):Bool {
+  function attempt(name:String, body:() -> Void, record:Bool):Bool {
     journey = name;
+    if (record) recorder?.beginJourney(name);
     final started = PlatformClock.now();
     var passed = true;
+    var failureText:Null<String> = null;
     try body() catch (error:Exception) {
       passed = false;
+      failureText = '$error';
       println('FAIL $name: $error');
     }
+    final durationMs = Math.round((PlatformClock.now() - started) * 1000);
+    if (record) recorder?.endJourney(passed, failureText, durationMs);
     closeEditor();
-    if (passed) println('ok   $name (' + Math.round((PlatformClock.now() - started) * 1000) + " ms)");
+    if (passed) println('ok   $name ($durationMs ms)');
     return passed;
   }
 
@@ -858,9 +920,14 @@ class UsabilitySuite {
       StackChild("text", Text("Much too long for its box", box(40.0, 20.0), null,
         TextStyleOverride.paragraph(TextWrap.None)), 10.0, 80.0),
       StackChild("first", Button("Same", box(60.0, 24.0)), 10.0, 120.0),
-      StackChild("second", Button("Same", box(60.0, 24.0)), 100.0, 120.0)
+      StackChild("second", Button("Same", box(60.0, 24.0)), 100.0, 120.0),
+      StackChild("faint", Text("Hard to read", {
+        final s = box(140.0, 24.0);
+        s.background = Color.rgba(1.0, 1.0, 1.0, 1.0);
+        s;
+      }, Color.rgba(0.82, 0.82, 0.82, 1.0)), 10.0, 160.0)
     ]));
-    for (rule in [UnlabeledControl, OffscreenControl, ZeroSizeControl, DuplicateLabel])
+    for (rule in [UnlabeledControl, OffscreenControl, ZeroSizeControl, DuplicateLabel, LowContrast])
       check(broken.count(rule) == 1, UiAudit.ruleName(rule) + " is reported once in: " + broken.format());
     check([for (finding in broken.findings) if (finding.rule == TextOverflow
       && finding.subject == 'text "Much too long for its box"') finding].length == 1,
@@ -895,7 +962,8 @@ class UsabilitySuite {
   function launch(?host:UiHostContext, demo:Bool = false):UiDriver {
     final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, null, host, demo);
+    final effectiveHost = recorder != null ? recorder.hostContext() : host;
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, null, effectiveHost, demo, theme(), recorder);
     open = editor;
     step("launch");
     return editor;
@@ -905,7 +973,8 @@ class UsabilitySuite {
   function launchPart(example:String, ?change:(String) -> String):UiDriver {
     final workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    final editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change);
+    final editor = UiDriver.openPart(fonts, events, workspace, example, 1600.0, 1000.0, change,
+      recorder?.hostContext(), theme(), recorder);
     open = editor;
     return editor;
   }
@@ -916,7 +985,9 @@ class UsabilitySuite {
     std.fs.Files.createDirectory(workspace).unwrap();
     final path = workspace + "/mill.mtrg";
     MachineFixture.write(path);
-    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, path,
+      recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events), false,
+      theme(), recorder);
     open = editor;
     editor.waitFor("the machine to open", _ -> editor.visible("MACHINE CONTROL", AccessibilityRole.Text));
     return editor;
@@ -924,7 +995,9 @@ class UsabilitySuite {
 
   /** An editor showing the document at `path`, in a workspace folder of its own. */
   function launchDocument(folder:String, path:String):UiDriver {
-    final editor = UiDriver(fonts, folder, 1600.0, 1000.0, path, UiHostContext.detached(fonts, events));
+    final editor = UiDriver(fonts, folder, 1600.0, 1000.0, path,
+      recorder != null ? recorder.hostContext() : UiHostContext.detached(fonts, events), false,
+      theme(), recorder);
     open = editor;
     return editor;
   }
@@ -1103,8 +1176,11 @@ class UsabilitySuite {
     final editor = open;
     if (editor == null) return;
     audits++;
-    for (finding in UiAudit.inspect(editor.tree(), editor.frame, fonts).findings) {
+    final report = UiAudit.inspect(editor.tree(), editor.frame, fonts);
+    final actionable:Array<UiFinding> = [];
+    for (finding in report.findings) {
       if (repeats != null && finding.rule == DuplicateLabel && repeats.contains(finding.subject)) continue;
+      actionable.push(finding);
       final key = finding.key();
       var seen = findings.get(key);
       if (seen == null) {
@@ -1114,6 +1190,7 @@ class UsabilitySuite {
       }
       seen.steps.push(journey + "/" + name);
     }
+    recorder?.captureStep(journey, name, editor, report, actionable);
   }
 
   /** Audits the frame in each of `PART_WINDOWS`, and leaves the window at the first size. */

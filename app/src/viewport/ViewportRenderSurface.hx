@@ -57,6 +57,7 @@ class ViewportRenderSurface {
   internal var renderedMoving:Bool = false;
   var cameraMovedAt:Float = 0.0;
   var renderedLightingRevision:Int = -1;
+  var renderedDarkBackdrop:Bool = false;
   var renderedSliceRevision:Int = -1;
   var renderedSectionClipRevision:Int = -1;
   var renderedSectionStateRevision:Int = -1;
@@ -96,7 +97,7 @@ class ViewportRenderSurface {
       + vp.matePickRevision + ":" + vp.presentationRevision() + ":" + vp.hoverRevision + ":"
       + vp.orientationCube.revision
       + ":" + vp.overlayLayers.key() + ":orbit:" + vp.orbiting() + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
-      + vp.sampleCountRequested + ":" + vp.collisionRevision;
+      + vp.sampleCountRequested + ":" + vp.collisionRevision + ":dark:" + vp.darkBackdrop;
   }
 
   /** Invalidate only the display list; an unmounted binding needs the owner's ordinary UI rebuild. */
@@ -132,11 +133,13 @@ class ViewportRenderSurface {
     + vp.hoverRevision + ":"
     + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
     + ":light:" + vp.lightingRevision + ":aa:" + vp.sampleCountRequested + ":" + vp.renderedWidth + "x"
-    + vp.renderedHeight + ":grid:" + vp.gridVisible + ":" + vp.gridStep + ":collisions:" + vp.collisionRevision;
+    + vp.renderedHeight + ":grid:" + vp.gridVisible + ":" + vp.gridStep + ":collisions:" + vp.collisionRevision
+    + ":dark:" + vp.darkBackdrop;
 
   /** Build and bind the viewport's custom UI node inside its component scope. */
   public function renderNode(vp:EditorPerspectiveViewport, context:BuildContext, style:LayoutStyle,
       accessibleName:String):ViewRoot {
+    vp.darkBackdrop = context.theme.tokens.surface.red < 0.5;
     final id = context.rootId("perspective");
     final node = context.createNode(id, LayoutVisualKind.Custom, style);
     node.onResolved(geometry -> {
@@ -170,7 +173,7 @@ class ViewportRenderSurface {
       if (!gpuExhausted && !vp.simulationActive)
         vp.overlayLayers.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
       if (!gpuExhausted && !vp.readOnly && !vp.simulationActive)
-        vp.orientationCube.paint(canvas, fonts, vp.camera, bounds.width, bounds.height);
+        vp.orientationCube.paint(canvas, fonts, vp.camera, bounds.width, bounds.height, vp.darkBackdrop);
     });
     ViewportInputController.installNavigation(vp, node);
     return node;
@@ -254,6 +257,7 @@ class ViewportRenderSurface {
     final needsRender = (surface == null && !gpuExhausted) || renderedRevision != displayRevision
       || renderedCameraRevision != vp.camera.revision || restImageDue(vp)
       || renderedLightingRevision != vp.lightingRevision
+      || renderedDarkBackdrop != vp.darkBackdrop
       || renderedSliceRevision != vp.sliceRevision || renderedSectionClipRevision != vp.sectionClip.revision
       || renderedSectionStateRevision != sectionRevision(vp)
       || renderedSampleCount != vp.sampleCountRequested || renderedHoverRevision != vp.hoverRevision
@@ -284,6 +288,7 @@ class ViewportRenderSurface {
       renderedCameraRevision = vp.camera.revision;
       renderedMoving = moving;
       renderedLightingRevision = vp.lightingRevision;
+      renderedDarkBackdrop = vp.darkBackdrop;
       renderedSliceRevision = vp.sliceRevision;
       renderedSectionClipRevision = vp.sectionClip.revision;
       renderedSectionStateRevision = sectionRevision(vp);
@@ -305,7 +310,10 @@ class ViewportRenderSurface {
       0.0,
       0.0,
       geometry.height,
-      [GradientStop(0.0, ViewportBackground.top()), GradientStop(1.0, ViewportBackground.bottom())]);
+      [
+        GradientStop(0.0, ViewportBackground.top(vp.darkBackdrop)),
+        GradientStop(1.0, ViewportBackground.bottom(vp.darkBackdrop))
+      ]);
     if (gpuExhausted) {
       var message = budgetMessage;
       if (message == null) {
@@ -394,8 +402,8 @@ class ViewportRenderSurface {
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
       + (SceneCadAdapter.existing(vp.scene)?.hasActiveSketchEdit() == true) + ":" + vp.hoverRevision + ":"
       + vp.collisionRevision
-      + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":"
-      + vp.previewKey();
+      + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":dark:"
+      + vp.darkBackdrop + ":" + vp.previewKey();
   }
 
   /** Camera motion changes projection and lighting, not the scene's presentation overrides. */
@@ -434,7 +442,8 @@ class ViewportRenderSurface {
         vp.camera.studioDirection(scale * vp.aspect(), 0.0, 0.0),
         vp.camera.studioDirection(0.0, scale, 0.0),
         vp.gridStep,
-        vp.camera.distance);
+        vp.camera.distance,
+        vp.darkBackdrop);
     }
     final look = ViewportLook.preset(vp.lightingPreset);
     final camDirections:Array<Float> = [];

@@ -21,6 +21,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
@@ -73,7 +74,8 @@ private class PartToolsBuilder {
 
     final panel = [
       Keyed("heading", EditorStyles.sectionHeading("PART", host.themeTokens())),
-      Keyed("tree", tree)
+      Keyed("tree", tree),
+      Keyed("part-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), host.themeTokens().border))
     ];
     // Outside the scrolled tools, so that a refused edit is never out of sight.
     if (part.sketchMessage != "") {
@@ -438,6 +440,8 @@ private class PartToolsBuilder {
   }
 
   function appendPartActions():Void {
+    final tokens = host.themeTokens();
+    final subheadStyle = LayoutStyle {padding = Insets(0.0, 4.0, 0.0, 0.0)};
     function extrusion(operation:String, label:String):Keyed {
       final blocked = part.extrusionBlock(operation);
       return Keyed(operation, explained(Button(label, null, () -> {
@@ -445,6 +449,7 @@ private class PartToolsBuilder {
         host.invalidateView();
       }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary), blocked));
     }
+    rows.push(Keyed("features-heading", EditorStyles.sectionHeading("FEATURES", tokens, subheadStyle)));
     rows.push(Keyed("extrude-actions", Row([extrusion("pad", "Pad"),
       extrusion("pocket", "Pocket"),
       keyedButton("open-2d-drawing", "2D Drawing", () -> {
@@ -461,7 +466,7 @@ private class PartToolsBuilder {
       }, enabled));
     }
     if (part.isSheetPart) {
-      rows.push(Keyed("sheet-heading", EditorStyles.sectionHeading("SHEET METAL", host.themeTokens())));
+      rows.push(Keyed("sheet-heading", EditorStyles.sectionHeading("SHEET METAL", tokens, subheadStyle)));
       rows.push(Keyed("sheet-view-actions",
         Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
@@ -491,6 +496,7 @@ private class PartToolsBuilder {
     final ready = scene.canCreateFaceSketch();
     final face = scene.pickedFaceInfo();
     function faceTools():Void {
+      rows.push(Keyed("face-tools-heading", EditorStyles.sectionHeading("FACE TOOLS", tokens, subheadStyle)));
       rows.push(Keyed("face-tools", Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
         scene.createFaceSketch();
         host.invalidateView();
@@ -527,6 +533,8 @@ private class PartToolsBuilder {
     actions("profile-actions", ["sweep", "loft"]);
     actions("patterns", ["linearPattern", "circularPattern"]);
     actions("face-actions", ["shell", "draft"]);
+    rows.push(Keyed("sketches-datums-heading",
+      EditorStyles.sectionHeading("SKETCHES & DATUMS", tokens, subheadStyle)));
     rows.push(Keyed("sketch-planes",
       Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Sketch " + plane, () -> {
         part.beginProfile(plane);
@@ -554,8 +562,9 @@ private class PartToolsBuilder {
     }, enabled)], EditorStyles.actionRowStyle())));
     if (!ready) {
       faceTools();
-      rows.push(keyedText("pick-face", face == null
-        ? "Select a flat face for more tools" : "The picked face is not flat • select a flat one for more tools"));
+      rows.push(Keyed("pick-face", Text(face == null
+        ? "Select a flat face for more tools" : "The picked face is not flat • select a flat one for more tools",
+        null, tokens.textSecondary)));
     }
   }
 }

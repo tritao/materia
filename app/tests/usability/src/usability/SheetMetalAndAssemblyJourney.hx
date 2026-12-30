@@ -395,13 +395,14 @@ class SheetMetalAndAssemblyJourney {
   function press(name:String, role:AccessibilityRole = AccessibilityRole.Button):Void
     _ = editor.clickNode(editor.reveal(name, role));
 
-  /** The same screen in the dark theme, and back in the light one. */
+  /** The same screen in the opposite theme, and back in the starting one. */
   function lookInTheDark(name:String):Void {
+    final initial = editor.app.appearance.dark;
     UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
-    check(editor.app.appearance.dark, "the command turns the dark theme on");
-    audit(name + ", dark");
+    check(editor.app.appearance.dark != initial, "the command toggles the theme");
+    audit(name + (initial ? ", light" : ", dark"));
     UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
-    check(!editor.app.appearance.dark, "the command turns the dark theme off again");
+    check(editor.app.appearance.dark == initial, "the command restores the theme");
   }
 
   function audit(name:String):Void {

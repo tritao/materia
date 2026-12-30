@@ -171,7 +171,10 @@ class PrintingCncExtrusionJourney {
 
   /** The slider goes back in the print, and the transport plays on from there, steps and pauses. */
   function scrubPreview():Void {
-    editor.clickNode(editor.reveal(TIME, AccessibilityRole.Slider));
+    final slider = editor.reveal(TIME, AccessibilityRole.Slider).viewportBounds();
+    editor.clock += UiDriver.CLICK_SPACING;
+    editor.press({x: slider.x + Math.max(8.0, slider.width * 0.12), y: slider.y + slider.height * 0.5}, 0, 0.0);
+    editor.settle();
     editor.waitFor("the scrubbed time", _ -> editor.shows("Geometry paused"));
     checkOffered("Continue preview", true, "a scrubbed preview plays on");
     final scrubbed = previewTime();

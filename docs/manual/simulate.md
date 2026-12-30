@@ -15,6 +15,12 @@ driving it. What gets built, and at which fidelity, is explained in
 
 ## Design and Simulate
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-simulate-running.webp" width="1600" height="1000" alt="Materia in Simulate mode while a MuJoCo physics simulation is running with the Sensors panel" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-simulate-running-dark.webp" width="1600" height="1000" alt="Materia in Simulate mode (dark theme) while a MuJoCo physics simulation is running with the Sensors panel" loading="lazy">
+<figcaption>Simulate layout during an active MuJoCo run, with transport controls, Sensors panel and live status bar.</figcaption>
+</figure>
+
 The editor has two modes, **Design** (Ctrl+1) and **Simulate** (Ctrl+2). They
 are layouts, not states: you can look at the Simulate layout without a
 simulation, and switching back to Design does not stop one. To edit again, press
@@ -31,6 +37,18 @@ A simulation exists from the first Play or Step until Stop. While it exists:
 - saving writes the design state, never the simulated poses.
 
 ## The transport controls
+
+<figure class="manual-figure">
+<video class="manual-clip shot-light" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/design-simulate-loop.webp">
+<source src="/clips/design-simulate-loop.webm" type="video/webm">
+<source src="/clips/design-simulate-loop.mp4" type="video/mp4">
+</video>
+<video class="manual-clip shot-dark" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/design-simulate-loop-dark.webp">
+<source src="/clips/design-simulate-loop-dark.webm" type="video/webm">
+<source src="/clips/design-simulate-loop-dark.mp4" type="video/mp4">
+</video>
+<figcaption>Switching from Design to Simulate, running and pausing physics, and stopping back to Design.</figcaption>
+</figure>
 
 The transport buttons are in the middle of the lower toolbar row. In a
 scene owned by a setup script, the Sensors panel has them too, except Preview.
@@ -104,6 +122,12 @@ backend, and the robot world's state. See
 [The workspace](workspace.md#the-status-bar).
 
 ## Missions and jobs
+
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-machine-control.webp" width="1600" height="1000" alt="A CNC mill project with the scene controls card in the 3D view and Machine Control axis sliders on the right" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-machine-control-dark.webp" width="1600" height="1000" alt="A CNC mill project (dark theme) with the scene controls card in the 3D view and Machine Control axis sliders on the right" loading="lazy">
+<figcaption>A generated machine project showing the draggable scene controls card with mission status and the Machine Control axis sliders.</figcaption>
+</figure>
 
 A project can carry a **mission**: an ordered list of steps for its robots,
 such as picks, places and moves. Projects with a mission show a card in the 3D

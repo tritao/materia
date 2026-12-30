@@ -232,11 +232,14 @@ class FloorPlanOverlays {
         }
       }
     }
+    final dark = t.surface.red < 0.5;
+    final outletInk = dark ? Color.rgba(0.42, 0.74, 1.0, 1) : blue;
+    final lowInk = dark ? Color.rgba(1.0, 0.44, 0.32, 1) : Color.rgba(0.85, 0.22, 0.06, 1);
     for (node in flow.nodes) {
       if (node.next < 0) {
         final x = frame.x(node.point.x);
         final y = frame.y(node.point.y);
-        final ink = node.outlet ? blue : Color.rgba(0.85, 0.22, 0.06, 1);
+        final ink = node.outlet ? outletInk : lowInk;
         canvas.fillRoundedRect(Rect(x - 9, y - 9, 18, 18), 9, ink);
         canvas.fillRoundedRect(Rect(x - 6, y - 6, 12, 12), 6, t.surfaceRaised);
         if (flow.outlets.length + flow.lows.length <= 20) {

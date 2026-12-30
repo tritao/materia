@@ -17,6 +17,7 @@ import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityAction;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
+import haxeon.ui.theme.Theme;
 import materia.cad.ui.SceneCadAdapter;
 
 /**
@@ -47,6 +48,7 @@ import materia.cad.ui.SceneCadAdapter;
   final app:EditorApp;
   /** The context of `app`, which disposes of it. */
   @:borrowed final ui:UiContext;
+  final recorder:Null<VisualRecorder>;
   var clock:Float;
 
   /**
@@ -55,11 +57,12 @@ import materia.cad.ui.SceneCadAdapter;
    * the sample scene, building and telemetry of `materia --demo`.
    */
   public function new(@:borrowed public final fonts:FontCollection, directory:String, width:Float, height:Float,
-      ?document:String, ?host:UiHostContext, demo:Bool = false) {
+      ?document:String, ?host:UiHostContext, demo:Bool = false, ?theme:Theme, ?recorder:VisualRecorder) {
     documentPath = document;
+    this.recorder = recorder;
     frame = LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = EditorApp(fonts, directory + "/workspace.json", null, {
+    app = EditorApp(fonts, directory + "/workspace.json", theme, {
       hostContext: host,
       projectPath: document,
       demo: demo
@@ -72,16 +75,18 @@ import materia.cad.ui.SceneCadAdapter;
 
   /**
    * An editor showing a copy in `directory` of the part `example`, a path from the repository root, so that saving never
-   * touches the example. `change` edits the copy's source before it is opened. The host has no window or GPU: the 3D
-   * panel lays out its toolbar and the part's timeline and takes input, but draws no model.
+   * touches the example. `change` edits the copy's source before it is opened. When `host` is omitted, a detached host
+   * is used (the 3D panel lays out its toolbar and timeline and takes input without drawing a model).
    */
   public static function openPart(fonts:FontCollection, events:EventPump, directory:String, example:String,
-      width:Float, height:Float, ?change:(String) -> String):UiDriver {
+      width:Float, height:Float, ?change:(String) -> String, ?host:UiHostContext, ?theme:Theme,
+      ?recorder:VisualRecorder):UiDriver {
     final source = std.fs.Files.readText(materia.project.scene.RepositoryFiles.resolve(example)).unwrap();
     final folder = std.fs.Files.canonical(directory).unwrap().toString();
     final copy = folder + "/" + std.fs.Path.of(example).name();
     std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();
-    return UiDriver(fonts, directory, width, height, copy, UiHostContext.detached(fonts, events));
+    return UiDriver(fonts, directory, width, height, copy, host ?? UiHostContext.detached(fonts, events), false,
+      theme, recorder);
   }
 
   /**
@@ -106,7 +111,9 @@ import materia.cad.ui.SceneCadAdapter;
   /** Resizes the window and lets the layout settle. */
   public function resize(width:Float, height:Float):RenderNode {
     frame.setViewport(width, height);
-    return settle();
+    final root = settle();
+    recorder?.onActionComplete(this, 'Resize window to ${Math.round(width)}x${Math.round(height)}', "resize");
+    return root;
   }
 
   /** Submits frames until the UI asks for no further build or layout. */
@@ -483,11 +490,15 @@ import materia.cad.ui.SceneCadAdapter;
     return clickNode(require(label, role));
 
   public function doubleClick(label:String, ?role:AccessibilityRole):RenderNode {
-    final at = target(require(label, role));
+    final node = require(label, role);
+    final at = target(node);
+    recorder?.onPointerGlide(this, at.x, at.y);
     clock += CLICK_SPACING;
     press(at, 0, 0.0);
     press(at, 0, 0.1);
-    return settle();
+    final root = settle();
+    recorder?.onClickComplete(this, at.x, at.y, 'Double-click ${describe(node)}', 2);
+    return root;
   }
 
   public function rightClick(label:String, ?role:AccessibilityRole):RenderNode
@@ -495,9 +506,13 @@ import materia.cad.ui.SceneCadAdapter;
 
   /** Rests the pointer over the control, as to read its tooltip. */
   public function hover(label:String, ?role:AccessibilityRole):RenderNode {
-    final at = target(require(label, role));
+    final node = require(label, role);
+    final at = target(node);
+    recorder?.onPointerGlide(this, at.x, at.y);
     ui.pointerMove(at.x, at.y);
-    return settle();
+    final root = settle();
+    recorder?.onActionComplete(this, 'Hover ${describe(node)}', "hover");
+    return root;
   }
 
   public function clickNode(node:RenderNode):RenderNode return pressOnce(node, 0);
@@ -546,14 +561,27 @@ import materia.cad.ui.SceneCadAdapter;
     final held:UiModifier = modifiers ?? UiModifier.empty();
     ui.key(UiEventKind.KeyDown, key, held);
     ui.key(UiEventKind.KeyUp, key, held);
-    return settle();
+    final root = settle();
+    recorder?.onActionComplete(this, 'Key: ${formatShortcut(key, held)}', "key");
+    return root;
   }
 
   /** Types into the focused control. */
   public function typeText(text:String):RenderNode {
     if (ui.focus.focusedId == null) throw 'Typing "$text" goes nowhere: no control has the focus';
     ui.text(UiEventKind.TextInput, text);
-    return settle();
+    final root = settle();
+    recorder?.onActionComplete(this, 'Type "$text"', "type");
+    return root;
+  }
+
+  static function formatShortcut(key:UiKey, modifiers:UiModifier):String {
+    final parts:Array<String> = [];
+    if (modifiers.contains(UiModifier.Control)) parts.push("Ctrl");
+    if (modifiers.contains(UiModifier.Shift)) parts.push("Shift");
+    if (modifiers.contains(UiModifier.Alt)) parts.push("Alt");
+    parts.push('$key');
+    return parts.join("+");
   }
 
   /** Clicks the field named `label` and types `text` over what it holds. */
@@ -657,9 +685,13 @@ import materia.cad.ui.SceneCadAdapter;
 
   function pressOnce(node:RenderNode, button:Int):RenderNode {
     final at = target(node);
+    recorder?.onPointerGlide(this, at.x, at.y);
     clock += CLICK_SPACING;
     press(at, button, 0.0);
-    return settle();
+    final root = settle();
+    final verb = button == 1 ? "Right-click" : "Click";
+    recorder?.onClickComplete(this, at.x, at.y, '$verb ${describe(node)}', button == 1 ? 1 : 0);
+    return root;
   }
 
   /** Moves to the point and presses there, with a frame between the press and the release as in real use. */

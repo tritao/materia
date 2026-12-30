@@ -108,6 +108,12 @@ These are for automated checks and kit development rather than everyday use.
 
 ## The Start page
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-start-page.webp" width="1600" height="1000" alt="The Materia Start page in light mode with new-file starters, category filters and example cards" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-start-page-dark.webp" width="1600" height="1000" alt="The Materia Start page in dark mode with new-file starters, category filters and example cards" loading="lazy">
+<figcaption>The Start page tab beside the 3D view, with new-file templates, category filters and bundled examples.</figcaption>
+</figure>
+
 The Start page is a tab beside the 3D view. It has four parts, top to bottom:
 
 1. **New file**: **Empty scene** (the New command), **New part** (the New part
@@ -125,6 +131,18 @@ The Start page is a tab beside the 3D view. It has four parts, top to bottom:
    build are listed.
 4. **Show this page at startup**: untick it to stop the page opening at
    launch.
+
+<figure class="manual-figure">
+<video class="manual-clip shot-light" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/start-page-discovery.webp">
+<source src="/clips/start-page-discovery.webm" type="video/webm">
+<source src="/clips/start-page-discovery.mp4" type="video/mp4">
+</video>
+<video class="manual-clip shot-dark" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/start-page-discovery-dark.webp">
+<source src="/clips/start-page-discovery-dark.webm" type="video/webm">
+<source src="/clips/start-page-discovery-dark.mp4" type="video/mp4">
+</video>
+<figcaption>Opening the Start page from More, filtering examples by category, and searching.</figcaption>
+</figure>
 
 Click anywhere on an example card to open it. A project example builds in the
 background exactly like `--project`: the Start page shows a spinner, the phase

@@ -1,9 +1,11 @@
 package usability;
 
+import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
 import haxeon.ui.TextLayout;
+import haxeon.ui.TextStyle.FontWeight;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.RenderNode.TextTruncation;
@@ -16,6 +18,7 @@ enum UiRule {
   ZeroSizeControl;
   TextOverflow;
   DuplicateLabel;
+  LowContrast;
 }
 
 /** One thing in a shown frame that would trip a user. */
@@ -98,6 +101,7 @@ class UiAudit {
     case ZeroSizeControl: "zero-size-control";
     case TextOverflow: "text-overflow";
     case DuplicateLabel: "duplicate-label";
+    case LowContrast: "low-contrast";
   }
 
   /** The menu or dialog on top, which paints last; null when none is open. */
@@ -186,6 +190,7 @@ class UiAudit {
     // Text scrolled or clipped entirely away is not on this screen; text squeezed to nothing is.
     if (bounds.width > 0.0 && bounds.height > 0.0 && (shown.width <= 0.0 || shown.height <= 0.0)) return;
     texts++;
+    checkContrast(node);
     if (node.truncation != TextTruncation.None) {
       final resolved = node.resolved;
       if (resolved != null && resolved.shownText != null && resolved.shownText != node.text) ellipsized++;
@@ -217,6 +222,77 @@ class UiAudit {
     final cut = axes.x ? 0.0 : needed.width - Math.max(0.0, shown.width);
     if (cut > TOLERANCE) report(TextOverflow, node, "its container cuts off " + pixels(cut) + " of its width");
   }
+
+  /** Checks WCAG 2.1 contrast of `node.textColor` against the effective composited ancestor background. */
+  function checkContrast(node:RenderNode):Void {
+    final fg = node.textColor;
+    if (fg.alpha < 0.05) return;
+    final chain:Array<RenderNode> = [];
+    var current:Null<RenderNode> = node;
+    while (current != null) {
+      final semantics = current.semantics;
+      if (semantics != null && semantics.states.contains(AccessibilityState.Disabled)) return;
+      chain.unshift(current);
+      current = current.parent;
+    }
+    var bgR = 1.0, bgG = 1.0, bgB = 1.0;
+    var hasBg = false;
+    var overCustom = false;
+    for (ancestor in chain) {
+      if (ancestor.visualKind == LayoutVisualKind.Custom) overCustom = true;
+      final bg = ancestor.style.background;
+      if (bg.alpha > 0.01) {
+        final a = bg.alpha;
+        if (!hasBg && a >= 0.99) {
+          bgR = bg.red;
+          bgG = bg.green;
+          bgB = bg.blue;
+        } else {
+          bgR = bg.red * a + bgR * (1.0 - a);
+          bgG = bg.green * a + bgG * (1.0 - a);
+          bgB = bg.blue * a + bgB * (1.0 - a);
+        }
+        if (a >= 0.85) {
+          hasBg = true;
+          overCustom = false;
+        }
+      }
+    }
+    if (!hasBg || overCustom) return;
+    final fgR = fg.red * fg.alpha + bgR * (1.0 - fg.alpha);
+    final fgG = fg.green * fg.alpha + bgG * (1.0 - fg.alpha);
+    final fgB = fg.blue * fg.alpha + bgB * (1.0 - fg.alpha);
+    final ratio = contrastRatio(luminance(fgR, fgG, fgB), luminance(bgR, bgG, bgB));
+    final size = node.textStyle.fontSize;
+    final bold = node.textStyle.fontWeight == FontWeight.Bold || node.textStyle.fontWeight == FontWeight.SemiBold;
+    final minRatio = (size >= 18.0 || (size >= 14.0 && bold)) ? 3.0 : 4.5;
+    if (ratio < minRatio) {
+      report(LowContrast, node, 'contrast ${ratio.roundTo(2)}:1 is below ${minRatio}:1 '
+        + '(fg ${hexColor(fgR, fgG, fgB)} on bg ${hexColor(bgR, bgG, bgB)})');
+    }
+  }
+
+  static function linearize(c:Float):Float
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+
+  static function luminance(r:Float, g:Float, b:Float):Float
+    return 0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b);
+
+  static function contrastRatio(l1:Float, l2:Float):Float
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+  static function clampByte(v:Float):Int {
+    final n = Math.round(v * 255.0);
+    return n < 0 ? 0 : (n > 255 ? 255 : n);
+  }
+
+  static function hexColor(r:Float, g:Float, b:Float):String
+    return "#" + hexByte(clampByte(r)) + hexByte(clampByte(g)) + hexByte(clampByte(b));
+
+  static final HEX_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"];
+
+  static function hexByte(v:Int):String
+    return HEX_DIGITS[(v >> 4) & 0xf] + HEX_DIGITS[v & 0xf];
 
   function reportDuplicates():Void {
     for (name in names) {

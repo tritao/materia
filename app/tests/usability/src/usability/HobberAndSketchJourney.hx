@@ -375,15 +375,17 @@ class HobberAndSketchJourney {
 
   function press(name:String):Void _ = editor.clickNode(editor.reveal(name, AccessibilityRole.Button));
 
-  /** Audits the screen at every window size in the light theme and in the dark one, and leaves it as it was. */
+  /** Audits the screen at every window size in the starting theme and the opposite one, and leaves it as it was. */
   function everywhere(name:String, ?repeats:Array<String>):Void {
-    for (dark in [false, true]) {
-      if (dark) toggleDark(true);
+    final initial = editor.app.appearance.dark;
+    for (switched in [false, true]) {
+      if (switched) toggleDark(!initial);
+      final label = switched ? (initial ? ", light" : ", dark") : "";
       for (size in WINDOWS)
-        suite.step(name + (dark ? ", dark" : "") + UsabilitySuite.resizePart(editor, size), repeats);
+        suite.step(name + label + UsabilitySuite.resizePart(editor, size), repeats);
       _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
     }
-    toggleDark(false);
+    toggleDark(initial);
   }
 
   function toggleDark(dark:Bool):Void {

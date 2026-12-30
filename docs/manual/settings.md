@@ -12,6 +12,12 @@ are saved as soon as you make them; there is no OK or Cancel.
 
 ## General
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-settings-general.webp" width="1020" height="808" alt="The Editor Settings General tab in light mode" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-settings-general-dark.webp" width="1020" height="808" alt="The Editor Settings General tab in dark mode" loading="lazy">
+<figcaption>Editor Settings › General, with category tree and instant search filter.</figcaption>
+</figure>
+
 The left side is a tree of categories, the right side the selected category's
 settings. **Filter Settings** narrows both to settings whose name or path
 matches; **Advanced Settings** shows settings marked advanced (Materia has none
@@ -44,6 +50,12 @@ cosmetic threads, overlays and theme change these same settings, so what you
 choose there is remembered too.
 
 ## Shortcuts
+
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-settings-shortcuts.webp" width="1020" height="808" alt="The Editor Settings Shortcuts tab in light mode" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-settings-shortcuts-dark.webp" width="1020" height="808" alt="The Editor Settings Shortcuts tab in dark mode" loading="lazy">
+<figcaption>Editor Settings › Shortcuts, listing every command by category with inline rebinding.</figcaption>
+</figure>
 
 The **Shortcuts** tab lists every command, grouped by the first part of its ID
 (Editor, Scene, Sim, Workspace, Assembly, Printer, Start, Console), with its

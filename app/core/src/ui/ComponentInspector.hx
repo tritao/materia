@@ -30,8 +30,12 @@ class ComponentInspector {
     final origin = switch field.source {
       case Authored: "Authored here";
       case Inherited(id): "Inherited from #" + id;
-      case SchemaDefault: "Schema default";
+      case SchemaDefault: "";
     };
+    if (origin == "" && !field.formula) {
+      options.description = null;
+      return options;
+    }
     final fallback = switch field.spec.fallback {
       case null: "";
       case Decimal(n, suffix): " · Default " + n + suffix;
@@ -41,7 +45,8 @@ class ComponentInspector {
       case Nil: " · Default null";
       default: " · Computed default";
     };
-    options.description = origin + (field.formula ? " · Formula" : "") + fallback;
+    final prefix = origin == "" ? "Formula" : origin + (field.formula ? " · Formula" : "");
+    options.description = prefix + fallback;
     return options;
   }
 

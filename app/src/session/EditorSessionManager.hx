@@ -353,7 +353,9 @@ class EditorSessionManager {
         // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
         // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
         final part = cad?.part;
-        if (part == null) app.perspectiveViewport?.enterSketchView(true);
+        // In a scene part, leaving the sketch keeps the flat view so creating a sheet base can tilt to 3/4 cleanly;
+        // in a `.part.hxon` file, a face sketch saves and restores the user's 3D view.
+        if (part == null) app.perspectiveViewport?.lookAtSketch(true);
         else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
           app.perspectiveViewport?.enterSketchView();
       } else {

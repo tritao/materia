@@ -89,3 +89,109 @@
 }
 /* Gallery entries with a screenshot show it at a readable size, not the full column. */
 .gallery-shot { max-width: 30rem; }
+
+/* Manual screenshots and looping workflow clips captured from headless UsabilitySuite runs. */
+@media (min-width: 72rem) {
+	:root {
+		--sl-content-width: 56rem;
+	}
+	.sl-markdown-content > p,
+	.sl-markdown-content > ul,
+	.sl-markdown-content > ol {
+		max-width: 68ch;
+	}
+}
+.manual-figure {
+	margin: 1.5rem 0 1.75rem;
+}
+.manual-figure figcaption {
+	margin-top: 0.5rem;
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+.manual-shot,
+.manual-clip {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 0.6rem;
+	border: 1px solid var(--sl-color-hairline);
+	box-shadow: 0 1rem 2rem -1.25rem rgb(0 0 0 / 0.28);
+	background: var(--sl-color-bg-nav);
+}
+.manual-shot {
+	cursor: zoom-in;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.manual-shot:hover {
+	border-color: var(--sl-color-accent);
+	box-shadow: 0 1.25rem 2.5rem -1.25rem rgb(0 0 0 / 0.36);
+}
+:root[data-theme="dark"] .shot-light { display: none; }
+:root[data-theme="light"] .shot-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .shot-light { display: none; }
+}
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) .shot-dark { display: none; }
+}
+
+/* Native click-to-zoom lightbox for manual screenshots. */
+dialog.manual-lightbox {
+	padding: 0;
+	border: none;
+	background: transparent;
+	max-width: min(96vw, 1640px);
+	max-height: 94vh;
+	margin: auto;
+	overflow: visible;
+}
+dialog.manual-lightbox::backdrop {
+	background: rgb(10 14 22 / 0.84);
+	backdrop-filter: blur(4px);
+}
+.manual-lightbox-frame {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.6rem;
+}
+.manual-lightbox-img {
+	display: block;
+	max-width: min(94vw, 1600px);
+	max-height: 86vh;
+	width: auto;
+	height: auto;
+	border-radius: 0.6rem;
+	border: 1px solid rgb(255 255 255 / 0.16);
+	box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.6);
+	background: #141821;
+}
+.manual-lightbox-caption {
+	margin: 0;
+	color: #e6ebf5;
+	font-size: 0.875rem;
+	text-align: center;
+	max-width: 72ch;
+}
+.manual-lightbox-close {
+	position: absolute;
+	top: -0.75rem;
+	right: -0.75rem;
+	width: 2.1rem;
+	height: 2.1rem;
+	border-radius: 999px;
+	border: 1px solid rgb(255 255 255 / 0.22);
+	background: rgb(20 24 33 / 0.92);
+	color: #f3f6fb;
+	font-size: 1.25rem;
+	line-height: 1;
+	cursor: pointer;
+	display: grid;
+	place-items: center;
+}
+.manual-lightbox-close:hover {
+	background: var(--sl-color-accent);
+	border-color: var(--sl-color-accent);
+}

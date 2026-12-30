@@ -66,9 +66,8 @@ class SketchWorkbench {
           if (sketchCorner != null) hudItems.push(Keyed("sketch-corner", sketchCorner));
           if (sketchStrip != null) hudItems.push(Keyed("sketch-strip", sketchStrip));
           final hudStyle = LayoutStyle {width = LayoutAxis.stretch(), childGap = 6.0};
-          // Half a narrow view stacks the tools past its bottom edge, so there the strip takes all but the
-          // corner the orientation cube is in.
-          final hudWidth = Math.max(Math.max(200.0, availableWidth * 0.5), Math.min(availableWidth - 100.0, 480.0));
+          // Leave clear room for the top-right orientation cube while allowing the grouped tool strip to stay compact.
+          final hudWidth = Math.max(220.0, availableWidth - 115.0);
           return [StackChild("sketch-hud", Column(hudItems, hudStyle), 10.0, 52.0, 2, LayoutAxis.fixed(hudWidth))];
         }
       }

@@ -144,7 +144,7 @@ class CadInspectorSections {
       }
       rows.push(Keyed("sketch-draft-actions", Row([
         Keyed("apply", sceneAction(host, "scene.apply-sketch", "Apply sketch", IconName.Save)),
-        Keyed("cancel", sceneAction(host, "scene.cancel-sketch", "Cancel", IconName.Close))
+        Keyed("cancel", sceneAction(host, "scene.cancel-sketch", "Cancel sketch", IconName.Close))
       ], EditorStyles.actionRowStyle())));
     } else if (scene.canBeginSelectedSketchEdit()) {
       rows.push(Keyed("sketch-edit-action",

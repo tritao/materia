@@ -76,6 +76,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal var collisionRevision:Int = 0;
   internal var lightingRevision:Int = 0;
   internal var lightingPreset:Int = 0;
+  @:unobservable internal var darkBackdrop:Bool = false;
   internal final camera:PerspectiveCamera = PerspectiveCamera();
   internal final overlays:ViewportOverlays;
   /** Kept in `extensions`, which disposes of it. */

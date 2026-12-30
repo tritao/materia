@@ -9,6 +9,12 @@ status: draft
 The editor window has a two-row toolbar at the top, a status bar at the bottom,
 and between them a dock of panels that you can rearrange.
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-scene-editing.webp" width="1600" height="1000" alt="The Materia workspace in Design mode with Hierarchy, 3D viewport, Inspector and Console" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-scene-editing-dark.webp" width="1600" height="1000" alt="The Materia workspace in Design mode (dark theme) with Hierarchy, 3D viewport, Inspector and Console" loading="lazy">
+<figcaption>Design layout: Hierarchy on the left, 3D viewport with Console below in the centre, and Inspector on the right.</figcaption>
+</figure>
+
 ## The toolbar
 
 **Top row (file).** From left to right: **New**, **Open**, **Save**, **Undo**,
@@ -164,6 +170,12 @@ The scene tree, under the heading **SCENE**.
   name**, **Show / hide (Space)**, **Isolate selected**, **Show all**, **Rename
   (F2)**, **Reset name**, **Duplicate**, **Delete** and **Frame selected**.
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-hierarchy-menu.webp" width="920" height="620" alt="The Hierarchy panel with the row context menu open in light mode" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-hierarchy-menu-dark.webp" width="920" height="620" alt="The Hierarchy panel with the row context menu open in dark mode" loading="lazy">
+<figcaption>The Hierarchy row context menu with visibility, isolation, rename and framing actions.</figcaption>
+</figure>
+
 With the tree focused: Up and Down move the selection, Left and Right collapse
 and expand, Home, End, Page Up and Page Down jump, F2 renames, and Space shows
 or hides the selected row.
@@ -191,6 +203,12 @@ What it shows depends on the document:
 
 ### 2D Plan and Code
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-bim-apartment.webp" width="1600" height="1000" alt="A building document open with the 2D Plan beside the 3D view and Building Inspector in light mode" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-bim-apartment-dark.webp" width="1600" height="1000" alt="A building document open with the 2D Plan beside the 3D view and Building Inspector in dark mode" loading="lazy">
+<figcaption>A building document showing the 2D Plan and 3D viewport side by side with live room areas in the Inspector.</figcaption>
+</figure>
+
 Only for buildings. **2D Plan** draws and edits the open floor plan and the other
 drawing views.
 
@@ -205,6 +223,18 @@ line. Ctrl+click a reference to jump to what it names.
 The viewport. See [The 3D viewport](viewport.md).
 
 ### Inspector
+
+<figure class="manual-figure">
+<video class="manual-clip shot-light" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/basic-scene-editing.webp">
+<source src="/clips/basic-scene-editing.webm" type="video/webm">
+<source src="/clips/basic-scene-editing.mp4" type="video/mp4">
+</video>
+<video class="manual-clip shot-dark" autoplay loop muted playsinline controls width="1600" height="1000" poster="/clips/basic-scene-editing-dark.webp">
+<source src="/clips/basic-scene-editing-dark.webm" type="video/webm">
+<source src="/clips/basic-scene-editing-dark.mp4" type="video/mp4">
+</video>
+<figcaption>Adding a scene object, editing its properties in the Inspector, and renaming it in the Hierarchy.</figcaption>
+</figure>
 
 The selected object's properties. With nothing selected it says "Select an
 object to edit its properties."
@@ -221,7 +251,7 @@ object to edit its properties."
   Sketch on face, Extrude, Pocket, Fillet vertical edges, Create sheet base,
   Create edge flange, Export flat DXF and SVG, and the selected face or edge.
   While a sketch is being edited: Add rectangle, Clear sketch, **Apply sketch**
-  and Cancel. When a recompute cannot find a face or edge it used, the
+  and **Cancel sketch**. When a recompute cannot find a face or edge it used, the
   Inspector offers the candidates to choose from. See
   [CAD documents](../concepts/modelling/cad-documents.md).
 - **Parts with mates** say whether they are still free to move and offer

@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "description": "Curated documentation screenshots (light + dark) and looping workflow clips (MP4 + WebM + poster) exported from headless UsabilitySuite captures.",
+  "items": [
+    {
+      "id": "manual/start-page",
+      "kind": "shot",
+      "journey": "startPageDiscovery",
+      "step": "start page",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-start-page.webp"
+    },
+    {
+      "id": "manual/scene-editing",
+      "kind": "shot",
+      "journey": "basicSceneEditing",
+      "step": "object added",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-scene-editing.webp"
+    },
+    {
+      "id": "manual/hierarchy-menu",
+      "kind": "shot",
+      "journey": "hierarchySearchAndVisibility",
+      "step": "row menu",
+      "crop": { "rect": [0, 72, 920, 620] },
+      "width": 920,
+      "quality": 88,
+      "output": "docs/site/public/screens/manual-hierarchy-menu.webp"
+    },
+    {
+      "id": "manual/viewport-visibility",
+      "kind": "shot",
+      "journey": "editorSettingsAndShortcuts",
+      "step": "visibility at 1600x1000",
+      "crop": { "rect": [308, 72, 960, 680] },
+      "width": 960,
+      "quality": 88,
+      "output": "docs/site/public/screens/manual-viewport-visibility.webp"
+    },
+    {
+      "id": "manual/cad-part-viewport",
+      "kind": "shot",
+      "journey": "cadPartInspectAndEdit",
+      "step": "part at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-cad-part-viewport.webp"
+    },
+    {
+      "id": "manual/cad-sketch-hud",
+      "kind": "shot",
+      "journey": "sketchPreservation",
+      "step": "rectangle drawn",
+      "crop": { "rect": [308, 72, 1292, 740] },
+      "width": 1292,
+      "quality": 88,
+      "output": "docs/site/public/screens/manual-cad-sketch-hud.webp"
+    },
+    {
+      "id": "manual/simulate-running",
+      "kind": "shot",
+      "journey": "designSimulateLoop",
+      "step": "running",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-simulate-running.webp"
+    },
+    {
+      "id": "manual/machine-control",
+      "kind": "shot",
+      "journey": "machineControlAndCnc",
+      "step": "machine controls at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-machine-control.webp"
+    },
+    {
+      "id": "manual/settings-general",
+      "kind": "shot",
+      "journey": "editorSettingsAndShortcuts",
+      "step": "general settings at 1600x1000",
+      "crop": { "rect": [290, 96, 1020, 808] },
+      "width": 1020,
+      "quality": 88,
+      "output": "docs/site/public/screens/manual-settings-general.webp"
+    },
+    {
+      "id": "manual/settings-shortcuts",
+      "kind": "shot",
+      "journey": "editorSettingsAndShortcuts",
+      "step": "shortcuts at 1600x1000",
+      "crop": { "rect": [290, 96, 1020, 808] },
+      "width": 1020,
+      "quality": 88,
+      "output": "docs/site/public/screens/manual-settings-shortcuts.webp"
+    },
+    {
+      "id": "manual/bim-first-room",
+      "kind": "shot",
+      "journey": "bimBeginnerWorkflow",
+      "step": "first room at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-bim-first-room.webp"
+    },
+    {
+      "id": "manual/bim-gable-roof",
+      "kind": "shot",
+      "journey": "bimStructureWorkflow",
+      "step": "gable roof at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-bim-gable-roof.webp"
+    },
+    {
+      "id": "manual/bim-apartment",
+      "kind": "shot",
+      "journey": "bimDeliverablesJourney",
+      "step": "apartment at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-bim-apartment.webp"
+    },
+    {
+      "id": "manual/bim-lgs-framing",
+      "kind": "shot",
+      "journey": "bimLgsJourney",
+      "step": "framed wall at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-bim-lgs-framing.webp"
+    },
+    {
+      "id": "clips/start-page-discovery",
+      "kind": "clip",
+      "journey": "startPageDiscovery",
+      "startStep": "more menu",
+      "endStep": "scrolled examples",
+      "posterStep": "start page",
+      "dark": true,
+      "output": "docs/site/public/clips/start-page-discovery.mp4",
+      "webm": "docs/site/public/clips/start-page-discovery.webm",
+      "poster": "docs/site/public/clips/start-page-discovery.webp"
+    },
+    {
+      "id": "clips/basic-scene-editing",
+      "kind": "clip",
+      "journey": "basicSceneEditing",
+      "startStep": "launch",
+      "endStep": "renamed",
+      "posterStep": "object added",
+      "dark": true,
+      "output": "docs/site/public/clips/basic-scene-editing.mp4",
+      "webm": "docs/site/public/clips/basic-scene-editing.webm",
+      "poster": "docs/site/public/clips/basic-scene-editing.webp"
+    },
+    {
+      "id": "clips/design-simulate-loop",
+      "kind": "clip",
+      "journey": "designSimulateLoop",
+      "startStep": "simulate mode",
+      "endStep": "back to design",
+      "posterStep": "running",
+      "dark": true,
+      "output": "docs/site/public/clips/design-simulate-loop.mp4",
+      "webm": "docs/site/public/clips/design-simulate-loop.webm",
+      "poster": "docs/site/public/clips/design-simulate-loop.webp"
+    }
+  ]
+}

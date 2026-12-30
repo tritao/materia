@@ -23,6 +23,20 @@ function conceptGroups() {
 	return groups;
 }
 
+/**
+ * Sidebar items for the Editor manual, read from docs/manual/README.md so the index stays the one
+ * place that orders them (instead of Starlight's alphabetical autogenerate).
+ */
+function manualItems() {
+	const index = readFileSync(new URL("../manual/README.md", import.meta.url), "utf8");
+	const items = [{ label: "Overview", slug: "manual" }];
+	for (const line of index.split("\n")) {
+		const entry = /^- \[([^\]]+)\]\(([^)]+\.md)\)/.exec(line);
+		if (entry) items.push({ label: entry[1], slug: slugOf(`manual/${entry[2]}`) });
+	}
+	return items;
+}
+
 export default defineConfig({
 	// The deployed site (Cloudflare Workers Builds, see README.md); Starlight builds the sitemap from it.
 	site: "https://materia-docs.joao-9f7.workers.dev",
@@ -64,7 +78,7 @@ export default defineConfig({
 					items: [{ label: "Your first machine: a gantry picker", slug: "tutorials/gantry-picker" }],
 				},
 				{ label: "Concepts", items: [{ label: "Overview", slug: "concepts" }, ...conceptGroups()] },
-				{ label: "Editor manual", collapsed: true, items: [{ autogenerate: { directory: "manual" } }] },
+				{ label: "Editor manual", collapsed: true, items: manualItems() },
 				{ label: "API reference", link: "/reference/" },
 				{
 					label: "Project",

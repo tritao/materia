@@ -12,6 +12,12 @@ assembly views, variants or a mission, a
 [scene controls card](simulate.md#the-scene-controls-card) that you can drag to any
 corner.
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-cad-part-viewport.webp" width="1600" height="1000" alt="A parametric CAD part in the 3D viewport with ViewCube, feature edges and 3D dimensions" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-cad-part-viewport-dark.webp" width="1600" height="1000" alt="A parametric CAD part in the 3D viewport (dark theme) with ViewCube, feature edges and 3D dimensions" loading="lazy">
+<figcaption>A CAD part in the 3D viewport with the orientation ViewCube, live 3D dimensions, feature timeline and Inspector.</figcaption>
+</figure>
+
 ## Move the camera
 
 | To | Do |
@@ -95,6 +101,12 @@ draw a rectangle, or drag an existing sketch point to move it; its constraints
 are kept. Escape cancels the current drag. See
 [CAD documents](../concepts/modelling/cad-documents.md).
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-cad-sketch-hud.webp" width="1292" height="740" alt="Active sketch editing in the 3D viewport with the constraint status pill, tool strip and ViewCube" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-cad-sketch-hud-dark.webp" width="1292" height="740" alt="Active sketch editing in the 3D viewport (dark theme) with the constraint status pill, tool strip and ViewCube" loading="lazy">
+<figcaption>Sketch editing HUD in the 3D viewport showing live constraint status, sketch tools and driven dimensions.</figcaption>
+</figure>
+
 ## Add a mate between two faces
 
 1. Run one of **Mate faces: Planar**, **Coaxial**, **Parallel** or
@@ -107,6 +119,12 @@ Escape cancels the pick. The status bar then reports whether the mates are
 satisfied. See [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
 ## The viewport toolbar
+
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-viewport-visibility.webp" width="960" height="680" alt="The 3D viewport toolbar with the Component visibility popover open" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-viewport-visibility-dark.webp" width="960" height="680" alt="The 3D viewport toolbar with the Component visibility popover open in dark mode" loading="lazy">
+<figcaption>The viewport toolbar with the Component visibility popover open for isolating or hiding parts.</figcaption>
+</figure>
 
 From left to right (when there is no room for labels, hover over a button to see
 its name and shortcut):

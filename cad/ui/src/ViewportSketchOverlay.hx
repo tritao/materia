@@ -1,7 +1,6 @@
 package materia.cad.ui;
 
 import app.core.editor.viewport.DrawingSurface;
-import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
@@ -375,35 +374,6 @@ class ViewportSketchOverlay implements std.Disposable {
     if (hudFields.length > 0)
       painter.paintHud(canvas, hudFields, controller.hudFocus(), pointerX, pointerY);
     if (preview != null) paintPreview(canvas, preview, project);
-    paintDofBadge(canvas, sketch, solution, hasConflicting, width, height);
-  }
-
-  function paintDofBadge(canvas:Canvas, sketch:ConstrainedSketch, solution:Null<SolvedSketch>,
-      hasConflicts:Bool, width:Float, height:Float):Void {
-    final summary = computeDofSummary(sketch, solution, hasConflicts);
-    final bg = switch summary.status {
-      case "conflict": Color.rgba(0.45, 0.08, 0.10, 0.92);
-      case "redundant": Color.rgba(0.42, 0.28, 0.04, 0.92);
-      case "constrained": Color.rgba(0.08, 0.30, 0.18, 0.92);
-      default: Color.rgba(0.10, 0.20, 0.36, 0.92);
-    };
-    final border = switch summary.status {
-      case "conflict": CONFLICT_COLOR;
-      case "redundant": REDUNDANT_COLOR;
-      case "constrained": CONSTRAINED_COLOR;
-      default: FREE_COLOR;
-    };
-    hudSurface.beginPaint();
-    final pillW = Math.max(124.0, summary.label.codePointCount() * 6.8 + 18.0);
-    ViewportHandleGizmo.paintReadoutPill(canvas, hudSurface, fonts, {
-      cx: width - pillW * 0.5 - 12.0,
-      cy: 24.0,
-      viewportWidth: width,
-      viewportHeight: height,
-      text: summary.label,
-      bgColor: bg,
-      borderColor: border
-    });
   }
 
   /**

@@ -246,7 +246,7 @@ class ViewportOrientationCube implements std.Disposable {
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
-      height:Float):Void {
+      height:Float, dark:Bool = false):Void {
     if (!visible(width, height)) return;
     surface.beginPaint();
     final cx = centerX(width);
@@ -263,7 +263,8 @@ class ViewportOrientationCube implements std.Disposable {
       if (step == 0) ring.moveTo(px, py) else ring.lineTo(px, py);
     }
     ring.close();
-    canvas.fillTransient(ring.build(), Color.rgba(0.11, 0.13, 0.16, 0.42));
+    canvas.fillTransient(ring.build(),
+      dark ? Color.rgba(0.06, 0.08, 0.11, 0.58) : Color.rgba(0.11, 0.13, 0.16, 0.42));
 
     // Axis triad anchored at the cube's (-1, -1, -1) corner.
     final o = projectPoint(-1.12, -1.12, -1.12, cx, cy, b);
@@ -292,7 +293,9 @@ class ViewportOrientationCube implements std.Disposable {
       final hovered = hoveredId == face.spec.target.id;
       final fill = hovered
         ? Color.rgba(0.27, 0.54, 0.95, 0.96)
-        : Color.rgba(0.86 * face.shade, 0.89 * face.shade, 0.93 * face.shade, 0.92);
+        : (dark
+          ? Color.rgba(0.27 * face.shade, 0.31 * face.shade, 0.38 * face.shade, 0.94)
+          : Color.rgba(0.86 * face.shade, 0.89 * face.shade, 0.93 * face.shade, 0.92));
       canvas.fillTransient(poly.build(), fill);
       final outline = PathBuilder();
       outline.moveTo(pts[0], pts[1]);
@@ -300,14 +303,16 @@ class ViewportOrientationCube implements std.Disposable {
       outline.lineTo(pts[4], pts[5]);
       outline.lineTo(pts[6], pts[7]);
       outline.close();
-      canvas.strokeTransient(outline.build(), Color.rgba(0.18, 0.22, 0.28, 0.85), 1.0);
+      canvas.strokeTransient(outline.build(),
+        dark ? Color.rgba(0.55, 0.62, 0.72, 0.55) : Color.rgba(0.18, 0.22, 0.28, 0.85), 1.0);
       final dot = face.spec.nx * b.bx + face.spec.ny * b.by + face.spec.nz * b.bz;
       if (dot > 0.32) {
         surface.label(canvas, fonts, face.spec.target.label, {
           cx: face.cx,
           cy: face.cy,
           max: 36.0,
-          color: hovered ? Color.rgba(1.0, 1.0, 1.0, 1.0) : Color.rgba(0.13, 0.16, 0.21, 0.95),
+          color: hovered ? Color.rgba(1.0, 1.0, 1.0, 1.0)
+            : (dark ? Color.rgba(0.90, 0.93, 0.98, 0.95) : Color.rgba(0.13, 0.16, 0.21, 0.95)),
           size: 9.0
         });
       }
@@ -319,7 +324,8 @@ class ViewportOrientationCube implements std.Disposable {
     final pill = PathBuilder();
     pill.roundRect(iso.x, iso.y, iso.width, iso.height, 4.0);
     canvas.fillTransient(pill.build(),
-      isoHovered ? Color.rgba(0.27, 0.54, 0.95, 0.96) : Color.rgba(0.14, 0.17, 0.22, 0.78));
+      isoHovered ? Color.rgba(0.27, 0.54, 0.95, 0.96)
+      : (dark ? Color.rgba(0.20, 0.24, 0.31, 0.92) : Color.rgba(0.14, 0.17, 0.22, 0.78)));
     surface.label(canvas, fonts, "ISO", {
       cx: iso.x + iso.width * 0.5,
       cy: iso.y + iso.height * 0.5,
