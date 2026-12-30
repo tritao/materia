@@ -12,6 +12,10 @@ import materia.component.MassBudget;
 import materia.component.MassBudget.BodyMassProps;
 import materia.component.MassBudget.InertiaTensor6;
 import materia.component.commands.BlueprintCommandService;
+import materia.component.commands.BlueprintMotionRender.BlueprintMotionKeyframe;
+import materia.component.commands.BlueprintMotionRender.BlueprintMotionRenderOptions;
+import materia.component.commands.BlueprintMotionRender.BlueprintMotionRenderResult;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.project.authoring.AssemblyMassEvaluator;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -147,7 +151,7 @@ final class BlueprintMotionSweep {
   /** Sweeps `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`. */
   public static function run(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSweepMotionRequest,
-      ?path:String):Result<BlueprintSweepMotionResult, String> {
+      ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSweepMotionResult, String> {
     final solved = try solveTopology(assembly, compiledByOcc);
     final warnings:Array<String> = [];
     final joints = try sweptJoints(solved, request, warnings);
@@ -237,9 +241,95 @@ final class BlueprintMotionSweep {
         joint.prismatic ? "N" : "N*m", coordinates(joints, load.worstQ)));
     }
 
+    var writtenRenderPath:Null<String> = null;
+    final renderOut = request.renderOutputPath;
+    if (renderOut != null) {
+      final frameCount = (request.renderFrames ?? 4).clamp(2, 8);
+      final keyframes = try sampleSweepKeyframes(solved, registry, joints, bodies, allowed, sharedVolumes,
+        frameCount);
+      final renderOpts:BlueprintMotionRenderOptions = {
+        width: request.renderWidth,
+        height: request.renderHeight,
+        perspective: request.perspective,
+        backend: request.backend
+      };
+      _ = try BlueprintMotionRender.renderFilmstripPng(solved, id -> compiledByOcc.get(id), keyframes, renderOut,
+        renderOpts, renderBackend);
+      writtenRenderPath = renderOut;
+    }
+
     return Ok(BlueprintSweepMotionResult("component_assembly", path, dynamicClashes.length == 0, solved.name,
       samples.length, joints.length, envelope?.toBounds(), occurrenceEnvelopes, dynamicClashes, midStroke,
-      actuatorLoads, warnings));
+      actuatorLoads, warnings, writtenRenderPath));
+  }
+
+  /**
+   * Sample `frameCount` (clamped to `2..8`) evenly spaced poses across all bounded driver joints,
+   * highlight any interfering occurrences in alert red, and write a horizontal filmstrip PNG.
+   */
+  public static function renderFilmstrip(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int,
+      ?options:BlueprintMotionRenderOptions,
+      ?renderBackend:ShadedMeshRenderBackend):Result<{
+        render:BlueprintMotionRenderResult,
+        jointCount:Int,
+        clashCount:Int
+      }, String> {
+    final solved = try solveTopology(assembly, compiledByOcc);
+    final warnings:Array<String> = [];
+    final joints = try sweptJoints(solved, BlueprintSweepMotionRequest(), warnings);
+    final bodies = try measure(solved, registry, compiledByOcc);
+    final allowed = allowedVolumes(solved);
+    final sharedVolumes = Map<String, Float>();
+    final clamped = frameCount.clamp(2, 8);
+    final keyframes = try sampleSweepKeyframes(solved, registry, joints, bodies, allowed, sharedVolumes, clamped);
+    var clashCount = 0;
+    for (kf in keyframes) {
+      if (kf.clashingIds != null && kf.clashingIds.length > 0) clashCount++;
+    }
+    final rendered = try BlueprintMotionRender.renderFilmstripPng(solved, id -> compiledByOcc.get(id), keyframes,
+      outputPath, options, renderBackend);
+    return Ok({render: rendered, jointCount: joints.length, clashCount: clashCount});
+  }
+
+  static function sampleSweepKeyframes(assembly:EvaluatedAssembly, registry:ComponentRegistry,
+      joints:Array<SweepJoint>, bodies:Map<String, SweepBody>, allowed:Map<String, Float>,
+      sharedVolumes:Map<String, Float>,
+      frameCount:Int):Result<Array<BlueprintMotionKeyframe>, String> {
+    final ids = [for (occ in assembly.resolved) occ.id];
+    final count = joints.length == 0 ? 1 : frameCount;
+    final keyframes:Array<BlueprintMotionKeyframe> = [];
+    for (k in 0...count) {
+      final t = count <= 1 ? 0.0 : k / (count - 1);
+      final q = [for (joint in joints) joint.min + (joint.max - joint.min) * t];
+      final posed = try assembly.withJointValues(overrides(joints, q), registry);
+      final poses = Map<String, BlueprintPose>();
+      final boxes = Map<String, SweepBox>();
+      for (occ in posed.resolved) {
+        if (!occ.pose.isValid()) return Err('Occurrence #${occ.id} has an invalid pose');
+        poses.set(occ.id, occ.pose);
+        final body = bodies.get(occ.id);
+        if (body != null) boxes.set(occ.id, body.localBounds.posed(occ.pose));
+      }
+      final clashingSet = Map<String, Bool>();
+      final clashingIds:Array<String> = [];
+      for (found in interference(ids, bodies, poses, boxes, allowed, sharedVolumes)) {
+        if (!clashingSet.exists(found.a)) {
+          clashingSet.set(found.a, true);
+          clashingIds.push(found.a);
+        }
+        if (!clashingSet.exists(found.b)) {
+          clashingSet.set(found.b, true);
+          clashingIds.push(found.b);
+        }
+      }
+      keyframes.push({
+        label: 'frame-${k + 1}',
+        poses: poses,
+        clashingIds: clashingIds.length > 0 ? clashingIds : null
+      });
+    }
+    return Ok(keyframes);
   }
 
   /** `assembly` with the mates that wait for compiled port frames solved. */

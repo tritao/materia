@@ -489,6 +489,47 @@ class BlueprintCommandHandler implements BlueprintCommandService {
       result.matches, result.insertedOccurrences, result.warnings, result.source, outputPath));
   }
 
+  /** Evaluate, sweep kinematic joints across `frameCount` poses, and write a horizontal filmstrip PNG. */
+  public function renderSweepFilmstrip(path:String, outputPath:String, frameCount:Int,
+      ?options:BlueprintMotionRender.BlueprintMotionRenderOptions,
+      ?params:Array<BlueprintParamOverride>,
+      ?variant:String):Result<{
+        assembly:String,
+        occurrenceCount:Int,
+        jointCount:Int,
+        clashCount:Int,
+        outputPath:String,
+        width:Int,
+        height:Int,
+        byteSize:Int,
+        views:Array<String>,
+        triangleCount:Int,
+        bodyCount:Int,
+        frameCount:Int
+      }, CommandError> {
+    final loaded = try loadPosable(path, null, null, params, variant);
+    final assembly = loaded.assembly;
+    final ctx = compileAllOccurrences(assembly, loaded.registry);
+    defer ctx.cache.close();
+    if (ctx.compileErrors.length > 0) return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
+    final res = try BlueprintMotionSweep.renderFilmstrip(assembly, loaded.registry, ctx.compiledByOcc, outputPath,
+      frameCount, options, renderBackend).mapErr(msg -> CommandError("sweep_failed", msg));
+    return Ok({
+      assembly: assembly.name,
+      occurrenceCount: assembly.resolved.length,
+      jointCount: res.jointCount,
+      clashCount: res.clashCount,
+      outputPath: outputPath,
+      width: res.render.width,
+      height: res.render.height,
+      byteSize: res.render.byteSize,
+      views: res.render.views,
+      triangleCount: res.render.triangleCount,
+      bodyCount: res.render.bodyCount,
+      frameCount: res.render.frameCount
+    });
+  }
+
   public function sweepMotion(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError> {
     final loaded = try loadPosable(request.path, request.source, request.sourcePath, request.params,
       request.variant);
@@ -497,7 +538,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     defer ctx.cache.close();
     if (ctx.compileErrors.length > 0) return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
     return BlueprintMotionSweep.run(assembly, loaded.registry, ctx.compiledByOcc, request,
-      request.path ?? request.sourcePath).mapErr(msg -> CommandError("sweep_failed", msg));
+      request.path ?? request.sourcePath, renderBackend).mapErr(msg -> CommandError("sweep_failed", msg));
   }
 
   public function simulateCycle(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError> {
@@ -508,7 +549,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
     defer ctx.cache.close();
     if (ctx.compileErrors.length > 0) return Err(CommandError("compile_failed", ctx.compileErrors.join("; ")));
     return BlueprintCycleSimulator.run(assembly, loaded.registry, ctx.compiledByOcc, request,
-      request.path ?? request.sourcePath).mapErr(msg -> CommandError("cycle_failed", msg));
+      request.path ?? request.sourcePath, renderBackend).mapErr(msg -> CommandError("cycle_failed", msg));
   }
 
   // ---- Loading, Registry Discovery & Parameter Overrides ----

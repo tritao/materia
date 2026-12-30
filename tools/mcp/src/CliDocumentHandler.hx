@@ -131,8 +131,17 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
     final opts = try CliJson.parseShadedRenderOptions(args.flags);
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
     final includeRapids = args.flags.exists("rapids");
+    final cutStock = args.flags.exists("cut-stock");
+    var resolutionMm = 1.0;
+    final rawRes = args.flags.get("resolution");
+    if (rawRes != null && rawRes.trim() != "") {
+      switch Float.parse(rawRes) {
+        case Ok(v) if (Math.isFinite(v) && v > 0.0): resolutionMm = v;
+        default: return Err('Invalid --resolution "$rawRes" (expected positive number in mm)');
+      }
+    }
     final built = try CamJobSceneRender.buildItems(args.path, source, session.catalog.partExtensions(),
-      includeRapids);
+      includeRapids, cutStock, resolutionMm);
     final rendered = try ShadedMeshRenderer.renderWithBackend(built.items, opts, session.renderBackend);
     try CliJson.writeBytesFile(outPath, rendered.png);
     return Ok(CliJson.renderResult({
@@ -148,7 +157,8 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
       extras: [
         JsonField("label", Text(built.label)),
         JsonField("operationCount", Integer(built.operationCount)),
-        JsonField("moveCount", Integer(built.moveCount))
+        JsonField("moveCount", Integer(built.moveCount)),
+        JsonField("cutStock", Bool(built.cutStock))
       ]
     }));
   }

@@ -5,6 +5,7 @@ import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
 import materia.component.MassBudget;
 import materia.component.commands.BlueprintCommandService;
+import materia.component.commands.BlueprintMotionRender.BlueprintMotionKeyframe;
 import materia.component.commands.BlueprintMotionSweep.DriverMate;
 import materia.component.commands.BlueprintMotionSweep.LoadRecord;
 import materia.component.commands.BlueprintMotionSweep.PoseLoad;
@@ -12,6 +13,7 @@ import materia.component.commands.BlueprintMotionSweep.SweepBody;
 import materia.component.commands.BlueprintMotionSweep.SweepBox;
 import materia.component.commands.BlueprintMotionSweep.SweepJoint;
 import materia.component.commands.BlueprintMotionSweep.SweepSettings;
+import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 
@@ -220,7 +222,7 @@ final class BlueprintCycleSimulator {
   /** Simulates `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`. */
   public static function run(assembly:EvaluatedAssembly, registry:ComponentRegistry,
       compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSimulateCycleRequest,
-      ?path:String):Result<BlueprintSimulateCycleResult, String> {
+      ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSimulateCycleResult, String> {
     final waypoints = request.waypoints;
     if (waypoints.length < 2) return Err("A cycle needs at least two waypoints");
     final friction = request.frictionCoeff ?? DEFAULT_FRICTION;
@@ -328,12 +330,101 @@ final class BlueprintCycleSimulator {
         joint.peakLoad, thermal, stall));
     }
 
+    var writtenRenderPath:Null<String> = null;
+    final renderOut = request.renderOutputPath;
+    if (renderOut != null) {
+      final frameCount = (request.renderFrames ?? 4).clamp(2, 8);
+      final keyframes = try sampleCycleKeyframes(state, {
+        sweeps: sweeps,
+        moves: moves,
+        targets: targets,
+        waypoints: waypoints,
+        total: total,
+        frameCount: frameCount,
+        checkClashes: request.checkClashes ?? true
+      });
+      _ = try BlueprintMotionRender.renderFilmstripPng(solved, id -> compiledByOcc.get(id), keyframes, renderOut, {
+        width: request.renderWidth,
+        height: request.renderHeight,
+        perspective: request.perspective,
+        backend: request.backend
+      }, renderBackend);
+      writtenRenderPath = renderOut;
+    }
+
     return Ok(BlueprintSimulateCycleResult("component_assembly", path,
       clashes.length == 0 && state.violations.length == 0 && !overloaded, solved.name, total.roundTo(6),
       motionTime.roundTo(6), dwellTime.roundTo(6), (3600.0 / total).roundTo(6),
       bottleneck < 0 ? null : joints[bottleneck].sweep.key,
       bottleneck < 0 ? 0.0 : (100.0 * limitingTime[bottleneck] / motionTime).roundTo(3), state.samples, segments,
-      envelope?.toBounds(), clashes, state.violations, metrics, warnings));
+      envelope?.toBounds(), clashes, state.violations, metrics, warnings, writtenRenderPath));
+  }
+
+  static function sampleCycleKeyframes(state:CycleRun, spec:{final sweeps:Array<SweepJoint>;
+  final moves:Array<Move>;
+  final targets:Array<Array<Float>>;
+  final waypoints:Array<BlueprintCycleWaypoint>;
+  final total:Float;
+  final frameCount:Int;
+  final checkClashes:Bool;
+  }):Result<Array<BlueprintMotionKeyframe>, String> {
+    final assembly = state.assembly;
+    final registry = state.registry;
+    final bodies = state.bodies;
+    final ids = state.ids;
+    final allowed = BlueprintMotionSweep.allowedVolumes(assembly);
+    final sharedVolumes = Map<String, Float>();
+    final keyframes:Array<BlueprintMotionKeyframe> = [];
+    for (k in 0...spec.frameCount) {
+      final sampleTime = spec.frameCount <= 1 ? 0.0 : spec.total * (k / (spec.frameCount - 1));
+      final q = jointValuesAtTime(spec.moves, spec.targets, spec.waypoints, sampleTime);
+      final posed = try assembly.withJointValues(BlueprintMotionSweep.overrides(spec.sweeps, q), registry);
+      final poses = Map<String, BlueprintPose>();
+      final boxes = Map<String, SweepBox>();
+      for (occ in posed.resolved) {
+        if (!occ.pose.isValid()) return Err('Occurrence #${occ.id} has an invalid pose');
+        poses.set(occ.id, occ.pose);
+        final body = bodies.get(occ.id);
+        if (body != null) boxes.set(occ.id, body.localBounds.posed(occ.pose));
+      }
+      final clashingIds:Array<String> = [];
+      if (spec.checkClashes) {
+        final seen = Map<String, Bool>();
+        for (found in BlueprintMotionSweep.interference(ids, bodies, poses, boxes, allowed, sharedVolumes)) {
+          if (!seen.exists(found.a)) {
+            seen.set(found.a, true);
+            clashingIds.push(found.a);
+          }
+          if (!seen.exists(found.b)) {
+            seen.set(found.b, true);
+            clashingIds.push(found.b);
+          }
+        }
+      }
+      keyframes.push({
+        label: 't-${sampleTime.roundTo(2)}s',
+        poses: poses,
+        clashingIds: clashingIds.length > 0 ? clashingIds : null
+      });
+    }
+    return Ok(keyframes);
+  }
+
+  static function jointValuesAtTime(moves:Array<Move>, targets:Array<Array<Float>>,
+      waypoints:Array<BlueprintCycleWaypoint>, targetTime:Float):Array<Float> {
+    var elapsed = waypoints[0].dwellSeconds ?? 0.0;
+    if (targetTime <= elapsed) return targets[0].copy();
+    for (k in 0...moves.length) {
+      final move = moves[k];
+      if (targetTime <= elapsed + move.duration) {
+        final local = targetTime - elapsed;
+        return [for (profile in move.profiles) profile.position(local)];
+      }
+      elapsed += move.duration;
+      elapsed += waypoints[k + 1].dwellSeconds ?? 0.0;
+      if (targetTime <= elapsed) return targets[k + 1].copy();
+    }
+    return targets[targets.length - 1].copy();
   }
 
   static function returnsHome(targets:Array<Array<Float>>):Bool {

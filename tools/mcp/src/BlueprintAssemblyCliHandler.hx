@@ -61,8 +61,46 @@ class BlueprintAssemblyCliHandler implements CliDocumentHandler {
     final outPath = args.flags.get("out") ?? args.flags.get("output");
     if (outPath == null || outPath == "") return Err("render requires --out <preview.png>");
     final opts = try CliJson.parseShadedRenderOptions(args.flags);
-    final expOpts = try CliJson.parseExplodeOptions(args.flags);
     final paramList = args.params.length > 0 ? try BlueprintCommandHandler.parseCliParams(args.params) : null;
+    final rawSweepFrames = args.flags.get("sweep-frames");
+    if (rawSweepFrames != null && rawSweepFrames.trim() != "") {
+      final sweepFrames = switch Int.parse(rawSweepFrames) {
+        case Ok(n) if (n >= 2 && n <= 8): n;
+        default: return Err('Invalid --sweep-frames "$rawSweepFrames" (expected integer 2..8)');
+      };
+      final filmstrip = try session.blueprint.renderSweepFilmstrip(args.path, outPath, sweepFrames, {
+        width: opts.width,
+        height: opts.height,
+        views: opts.views,
+        azimuthDeg: opts.azimuthDeg,
+        elevationDeg: opts.elevationDeg,
+        showEdges: opts.showEdges,
+        showAxes: opts.showAxes,
+        background: opts.background,
+        backend: opts.backend,
+        perspective: opts.perspective,
+        showGrid: opts.showGrid
+      }, paramList, args.flags.get("variant")).mapErr(e -> e.toString());
+      return Ok(CliJson.renderResult({
+        kind: "assembly",
+        path: filmstrip.outputPath,
+        format: "png",
+        width: filmstrip.width,
+        height: filmstrip.height,
+        byteSize: filmstrip.byteSize,
+        views: filmstrip.views,
+        triangleCount: filmstrip.triangleCount,
+        bodyCount: filmstrip.bodyCount,
+        extras: [
+          JsonField("assembly", Text(filmstrip.assembly)),
+          JsonField("occurrenceCount", Integer(filmstrip.occurrenceCount)),
+          JsonField("sweepFrames", Integer(filmstrip.frameCount)),
+          JsonField("jointCount", Integer(filmstrip.jointCount)),
+          JsonField("clashCount", Integer(filmstrip.clashCount))
+        ]
+      }));
+    }
+    final expOpts = try CliJson.parseExplodeOptions(args.flags);
     final res = try session.blueprint.export(BlueprintExportRequest("render_png", outPath, args.path,
       variant: args.flags.get("variant"), params: paramList, width: opts.width, height: opts.height,
       views: opts.views, azimuthDeg: opts.azimuthDeg, elevationDeg: opts.elevationDeg,

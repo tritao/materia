@@ -4,40 +4,59 @@ import materia.cad.Mesh;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartHxonExtension;
 import materia.cam.CamJobCompiler;
+import materia.cam.CamJobCompiler.CamCompiledJob;
 import materia.image.ShadedMeshPrimitives;
 import materia.image.ShadedMeshPrimitives.ShadedMaterialStyle;
 import materia.image.ShadedMeshPrimitives.ShadedSegment3;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.material.MaterialLibrary;
+import materia.stock.Stock;
 import materia.toolpath.geometry.GeometryTools;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.ToolpathOp;
+import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.Path;
 
 /**
  * Pure-data + OCCT converter turning a declarative `machiningJob` `.job.hxon` into shaded
- * `ShadedMeshItem`s (stock block/bar, fixtures, optional referenced CAD part, and compiled 3D
- * toolpaths) for headless GPU/CPU PNG rendering.
+ * `ShadedMeshItem`s (stock block/bar or cut-stock simulation mesh, fixtures, optional referenced
+ * CAD part, and compiled 3D toolpaths) for headless GPU/CPU PNG rendering.
  */
 class CamJobSceneRender {
   static inline final LINEAR_DEFLECTION_MM:Float = 0.25;
   static inline final ANGULAR_DEFLECTION_RAD:Float = 0.5;
 
   public static function buildItems(path:String, source:String,
-      ?partExtensions:Array<PartHxonExtension>, includeRapids:Bool = false):Result<{
+      ?partExtensions:Array<PartHxonExtension>, includeRapids:Bool = false,
+      cutStock:Bool = false, resolutionMm:Float = 1.0):Result<{
         label:String,
         items:Array<ShadedMeshItem>,
         operationCount:Int,
-        moveCount:Int
+        moveCount:Int,
+        cutStock:Bool
       }, String> {
     final absPath = Path.of(path).isAbsolute() ? path : Path.of(path).toString();
     final job = try CamJobVerifier.parseJob(absPath, source);
     final items:Array<ShadedMeshItem> = [];
+    final extensions = partExtensions ?? [];
 
-    // 1. Stock blank: subtle base plate + full-height wireframe cage so interior 3D toolpaths stay visible.
-    for (stockItem in buildStockItems(job)) items.push(stockItem);
+    // 1. Cut-stock simulation mesh when requested, falling back cleanly to the stock base+cage.
+    var precompiled:Null<CamCompiledJob> = null;
+    var cutStockApplied = false;
+    if (cutStock) {
+      final res = (Math.isFinite(resolutionMm) && resolutionMm > 0.0) ? resolutionMm : 1.0;
+      final cutBuilt = buildCutStockItem(job, extensions, res);
+      if (cutBuilt != null) {
+        items.push(cutBuilt.item);
+        precompiled = cutBuilt.compiled;
+        cutStockApplied = true;
+      }
+    }
+    if (!cutStockApplied) {
+      for (stockItem in buildStockItems(job)) items.push(stockItem);
+    }
 
     // 2. Fixtures / clamps across declared setups.
     for (setup in job.setups) {
@@ -54,20 +73,22 @@ class CamJobSceneRender {
       }
     }
 
-    // 3. Optional referenced CAD part (`.part.hxon`).
-    final partRef = job.part;
-    if (partRef != null && partRef.trim() != "") {
-      final baseDir = Path.of(absPath).parent();
-      final resolvedPart = if (Path.of(partRef).isAbsolute()) {
-        partRef;
-      } else if (baseDir != null) {
-        baseDir.join(partRef).toString();
-      } else {
-        partRef;
-      };
-      if (Files.readText(resolvedPart) is Ok(partSrc)) {
-        if (buildPartItem(resolvedPart, partSrc, partExtensions ?? []) is Ok(partItem)) {
-          items.push(partItem);
+    // 3. Optional referenced CAD part (`.part.hxon`); hidden when cut-stock replaces the blank.
+    if (!cutStockApplied) {
+      final partRef = job.part;
+      if (partRef != null && partRef.trim() != "") {
+        final baseDir = Path.of(absPath).parent();
+        final resolvedPart = if (Path.of(partRef).isAbsolute()) {
+          partRef;
+        } else if (baseDir != null) {
+          baseDir.join(partRef).toString();
+        } else {
+          partRef;
+        };
+        if (Files.readText(resolvedPart) is Ok(partSrc)) {
+          if (buildPartItem(resolvedPart, partSrc, extensions) is Ok(partItem)) {
+            items.push(partItem);
+          }
         }
       }
     }
@@ -78,7 +99,10 @@ class CamJobSceneRender {
       Math.sqrt(job.stock.x * job.stock.x + job.stock.y * job.stock.y + job.stock.z * job.stock.z));
     final tubeRadius = Math.max(0.35, stockDiag * 0.0045);
 
-    switch CamJobCompiler.compile(job, {extensions: partExtensions ?? []}) {
+    final compiledResult = precompiled != null
+      ? Ok(precompiled)
+      : CamJobCompiler.compile(job, {extensions: extensions});
+    switch compiledResult {
       case Ok(compiled):
         final cutSegs:Array<ShadedSegment3> = [];
         final plungeSegs:Array<ShadedSegment3> = [];
@@ -117,21 +141,18 @@ class CamJobSceneRender {
       label: job.label,
       items: items,
       operationCount: job.operations.length,
-      moveCount: moveCount
+      moveCount: moveCount,
+      cutStock: cutStockApplied
     });
   }
 
-  static function buildStockItems(job:MachiningJobAttachment):Array<ShadedMeshItem> {
-    final s = job.stock;
-    final ox = s.origin.length > 0 ? s.origin[0] : 0.0;
-    final oy = s.origin.length > 1 ? s.origin[1] : 0.0;
-    final oz = s.origin.length > 2 ? s.origin[2] : 0.0;
+  static function stockStyle(job:MachiningJobAttachment):ShadedMaterialStyle {
     var r = 0.76;
     var g = 0.79;
     var b = 0.83;
     var metallic = 0.65;
     var roughness = 0.42;
-    final mat = MaterialLibrary.resolve(s.material);
+    final mat = MaterialLibrary.resolve(job.stock.material);
     if (mat != null && mat.visual.baseColor.length >= 3) {
       r = mat.visual.baseColor[0];
       g = mat.visual.baseColor[1];
@@ -139,7 +160,70 @@ class CamJobSceneRender {
       metallic = mat.visual.metallic;
       roughness = mat.visual.roughness;
     }
-    final style:ShadedMaterialStyle = {r: r, g: g, b: b, metallic: metallic, roughness: roughness};
+    return {r: r, g: g, b: b, metallic: metallic, roughness: roughness};
+  }
+
+  static function buildCutStockItem(job:MachiningJobAttachment, extensions:Array<PartHxonExtension>,
+      resolutionMm:Float):Null<{
+        item:ShadedMeshItem,
+        compiled:CamCompiledJob
+      }> {
+    final plan = switch CamJobVerifier.plan(job, {extensions: extensions}) {
+      case Ok(p): p;
+      case Err(_): return null;
+    };
+    final cells = switch CamJobVerifier.lattice(plan, resolutionMm * 0.001) {
+      case Ok(c): c;
+      case Err(_): return null;
+    };
+    try {
+      final stock = Stock.box(cells, plan.low.x, plan.low.y, plan.low.z, plan.high.x, plan.high.y, plan.high.z);
+      defer stock.dispose();
+      _ = stock.cut(plan.moves);
+      final mesh = stock.contour(0, 0, stock.tilesX(), stock.tilesY());
+      if (mesh.vertexCount <= 0 || mesh.triangleCount <= 0) return null;
+
+      final origin = plan.compiled.setup.workOrigin;
+      final verts = Bytes.alloc(mesh.vertexCount * 24);
+      final norms = Bytes.alloc(mesh.vertexCount * 24);
+      for (v in 0...mesh.vertexCount) {
+        final sOff = v * 12;
+        final dOff = v * 24;
+        verts.setDouble(dOff, (origin.x + mesh.positions.getFloat(sOff)) * 1000.0);
+        verts.setDouble(dOff + 8, (origin.y + mesh.positions.getFloat(sOff + 4)) * 1000.0);
+        verts.setDouble(dOff + 16, (origin.z + mesh.positions.getFloat(sOff + 8)) * 1000.0);
+        norms.setDouble(dOff, mesh.normals.getFloat(sOff));
+        norms.setDouble(dOff + 8, mesh.normals.getFloat(sOff + 4));
+        norms.setDouble(dOff + 16, mesh.normals.getFloat(sOff + 8));
+      }
+      final edgeSegments = ShadedMeshPrimitives.extractCreaseEdges(verts, mesh.indices, mesh.triangleCount);
+      final style = stockStyle(job);
+      final item:ShadedMeshItem = {
+        label: 'cut-stock:${job.stock.label}',
+        vertices: verts,
+        normals: norms,
+        indices: mesh.indices,
+        edgeSegments: edgeSegments,
+        vertexCount: mesh.vertexCount,
+        indexCount: mesh.triangleCount * 3,
+        r: style.r,
+        g: style.g,
+        b: style.b,
+        metallic: style.metallic,
+        roughness: style.roughness
+      };
+      return {item: item, compiled: plan.compiled};
+    } catch (_:Exception) {
+      return null;
+    }
+  }
+
+  static function buildStockItems(job:MachiningJobAttachment):Array<ShadedMeshItem> {
+    final s = job.stock;
+    final ox = s.origin.length > 0 ? s.origin[0] : 0.0;
+    final oy = s.origin.length > 1 ? s.origin[1] : 0.0;
+    final oz = s.origin.length > 2 ? s.origin[2] : 0.0;
+    final style = stockStyle(job);
     final dia = s.diameter;
     final barLen = s.length;
     if (dia != null && dia > 0.0 && barLen != null && barLen > 0.0) {

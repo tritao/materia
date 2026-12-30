@@ -535,6 +535,18 @@ import std.rpc.ServiceDispatch;
   /** Default 0.15. */
   @:min(0) public final frictionCoeff:Null<Float> = null;
   public final jointRanges:Null<Array<BlueprintJointRange>> = null;
+  /** Optional path to write a multi-keyframe horizontal filmstrip PNG of the motion sweep. */
+  @:minLength(1) public final renderOutputPath:Null<String> = null;
+  /** Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048). */
+  @:min(160) @:max(4096) public final renderWidth:Null<Int> = null;
+  /** Filmstrip PNG height in pixels (default 480). */
+  @:min(120) @:max(4096) public final renderHeight:Null<Int> = null;
+  /** Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4). */
+  public final renderFrames:Null<Int> = null;
+  /** Use a 35 deg perspective camera for the filmstrip PNG (default false). */
+  public final perspective:Null<Bool> = null;
+  /** Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`). */
+  @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
 }
 
 /** Result of `blueprint.sweep_motion`. */
@@ -553,6 +565,8 @@ import std.rpc.ServiceDispatch;
   public final midStrokeClashCount:Int;
   public final actuatorLoads:Array<BlueprintActuatorLoadInfo>;
   public final warnings:Array<String>;
+  /** Written filmstrip PNG path when `renderOutputPath` was requested. */
+  public final renderOutputPath:Null<String> = null;
 }
 
 /** One stop of a `blueprint.simulate_cycle` cycle. */
@@ -599,6 +613,18 @@ import std.rpc.ServiceDispatch;
   @:min(2) @:max(4096) public final maxSamples:Null<Int> = null;
   /** Default true. */
   public final checkClashes:Null<Bool> = null;
+  /** Optional path to write a multi-keyframe horizontal filmstrip PNG of the simulated cycle. */
+  @:minLength(1) public final renderOutputPath:Null<String> = null;
+  /** Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048). */
+  @:min(160) @:max(4096) public final renderWidth:Null<Int> = null;
+  /** Filmstrip PNG height in pixels (default 480). */
+  @:min(120) @:max(4096) public final renderHeight:Null<Int> = null;
+  /** Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4). */
+  public final renderFrames:Null<Int> = null;
+  /** Use a 35 deg perspective camera for the filmstrip PNG (default false). */
+  public final perspective:Null<Bool> = null;
+  /** Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`). */
+  @:pattern("^(auto|gpu|cpu)$") public final backend:Null<String> = null;
 }
 
 /** One point-to-point move of a cycle. */
@@ -678,6 +704,8 @@ import std.rpc.ServiceDispatch;
   public final limitViolations:Array<BlueprintLimitViolation>;
   public final actuatorMetrics:Array<BlueprintActuatorCycleMetrics>;
   public final warnings:Array<String>;
+  /** Written filmstrip PNG path when `renderOutputPath` was requested. */
+  public final renderOutputPath:Null<String> = null;
 }
 
 /** Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`. */

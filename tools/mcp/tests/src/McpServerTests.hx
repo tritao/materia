@@ -2824,3 +2824,130 @@ private class PolicyExtension implements materia.component.commands.ExtensionCat
   final jobBytes = assertPng(jobPng, 320, 240);
   Expect.equal(cliJob.field("byteSize")?.asInteger()?.toInt() ?? 0, jobBytes);
 }
+
+@:test function shadedPngRenderCutStockAndMotionFilmstrip():Void {
+  final tmp = TempDir.create().unwrap();
+  defer tmp.dispose();
+  final dir = tmp.path.toString();
+
+  function assertPng(path:String, expectedW:Int, expectedH:Int):Int {
+    final bytes = Files.read(path).unwrap();
+    Expect.that(bytes.length > 64, 'PNG "$path" should be non-empty');
+    Expect.equal(bytes.get(0), 0x89);
+    Expect.equal(bytes.get(1), 0x50);
+    Expect.equal(bytes.get(2), 0x4E);
+    Expect.equal(bytes.get(3), 0x47);
+    final w = ((bytes.get(16) & 0xFF) << 24) | ((bytes.get(17) & 0xFF) << 16)
+      | ((bytes.get(18) & 0xFF) << 8) | (bytes.get(19) & 0xFF);
+    final h = ((bytes.get(20) & 0xFF) << 24) | ((bytes.get(21) & 0xFF) << 16)
+      | ((bytes.get(22) & 0xFF) << 8) | (bytes.get(23) & 0xFF);
+    Expect.equal(w, expectedW);
+    Expect.equal(h, expectedH);
+    return bytes.length;
+  }
+
+  // 1. CLI `render` on `.job.hxon` with `--cut-stock` runs materia-stock simulation and overlays 3D toolpath.
+  final jobPath = repoFile("machines/cnc-router/jobs/mount-plate.job.hxon");
+  final jobUncutPng = '$dir/mount-plate-uncut.png';
+  final jobCutPng = '$dir/mount-plate-cut.png';
+  final cliUncut = Json.parse(MateriaCli.execute([
+    "render",
+    jobPath,
+    "--out",
+    jobUncutPng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  final cliCut = Json.parse(MateriaCli.execute([
+    "render",
+    jobPath,
+    "--out",
+    jobCutPng,
+    "--cut-stock",
+    "--resolution",
+    "1.0",
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliCut.field("kind")?.asText() ?? "", "machining-job");
+  Expect.equal(cliCut.field("cutStock")?.asBool() ?? false, true);
+  Expect.equal(cliUncut.field("cutStock")?.asBool() ?? true, false);
+  final cutTris = cliCut.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  final uncutTris = cliUncut.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  Expect.that(cutTris > uncutTris, 'cut-stock mesh ($cutTris) should have more triangles than cage ($uncutTris)');
+  final cutBytes = assertPng(jobCutPng, 320, 240);
+  Expect.equal(cliCut.field("byteSize")?.asInteger()?.toInt() ?? 0, cutBytes);
+
+  // 2. CLI `render` on `.assembly.hxon` with `--sweep-frames 4` renders 4-keyframe filmstrip (~4x triangles).
+  final asmPath = repoFile("machines/xyz-stage/xyz-stage.assembly.hxon");
+  final oneFramePng = '$dir/xyz-one.png';
+  final filmstripPng = '$dir/xyz-sweep-4.png';
+  final cliOne = Json.parse(MateriaCli.execute([
+    "render",
+    asmPath,
+    "--out",
+    oneFramePng,
+    "--width",
+    "320",
+    "--height",
+    "240",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  final cliStrip = Json.parse(MateriaCli.execute([
+    "render",
+    asmPath,
+    "--out",
+    filmstripPng,
+    "--sweep-frames",
+    "4",
+    "--width",
+    "960",
+    "--height",
+    "320",
+    "--views",
+    "iso",
+    "--perspective",
+    "--backend",
+    "gpu"
+  ]).unwrap()).unwrap();
+  Expect.equal(cliStrip.field("kind")?.asText() ?? "", "assembly");
+  Expect.equal(cliStrip.field("sweepFrames")?.asInteger()?.toInt() ?? 0, 4);
+  Expect.that((cliStrip.field("jointCount")?.asInteger()?.toInt() ?? 0) >= 2, "xyz-stage has kinematic joints");
+  final oneTris = cliOne.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  final stripTris = cliStrip.field("triangleCount")?.asInteger()?.toInt() ?? 0;
+  Expect.that(oneTris > 100, "single frame has assembly triangles");
+  Expect.that(stripTris > oneTris * 4, '4-frame filmstrip ($stripTris) exceeds 4x single frame ($oneTris) plus pads');
+  Expect.that(stripTris < oneTris * 4 + 200, '4-frame filmstrip ($stripTris) is ~4x single frame ($oneTris)');
+  final stripBytes = assertPng(filmstripPng, 960, 320);
+  Expect.equal(cliStrip.field("byteSize")?.asInteger()?.toInt() ?? 0, stripBytes);
+
+  // 3. MCP `blueprint.sweep_motion` with `renderOutputPath` writes a valid filmstrip PNG.
+  final session = McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  final mcpStripPng = '$dir/xyz-mcp-sweep.png';
+  final mcpRes = call(server, "blueprint.sweep_motion",
+    '{"path":${jsonText(asmPath)},"stepsPerJoint":3,"renderOutputPath":${jsonText(mcpStripPng)},'
+    + '"renderFrames":3,"renderWidth":640,"renderHeight":240,"perspective":true,"backend":"gpu"}');
+  Expect.equal(mcpRes.field("renderOutputPath")?.asText() ?? "", mcpStripPng);
+  Expect.that((mcpRes.field("jointCount")?.asInteger()?.toInt() ?? 0) >= 2, "MCP sweep reports joints");
+  _ = assertPng(mcpStripPng, 640, 240);
+}
