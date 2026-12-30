@@ -2,12 +2,22 @@ package materia.bim.core;
 
 import std.collections.ReadonlyArray;
 
+/** Closed unit kind for one cabinet slot within a straight wall-hosted `CabinetRun`. */
+enum CabinetSlotKind:String {
+  Base = "base";
+  Drawer = "drawer";
+  Sink = "sink";
+  Hob = "hob";
+  Tall = "tall";
+  Wall = "wall";
+}
+
 /** One typed cabinet slot within a straight wall-hosted cabinet run. */
 struct CabinetSlot implements Equatable {
   public final id:String;
   public final label:String;
-  /** Unit type: `"base"`, `"drawer"`, `"sink"`, `"hob"`, `"tall"`, or `"wall"`. */
-  public final kind:String = "base";
+  /** Typed unit kind within the cabinet run. */
+  public final kind:CabinetSlotKind = CabinetSlotKind.Base;
   public final widthMm:Int = 600;
   public final drawers:Int = 0;
   public final shelves:Int = 1;
@@ -37,7 +47,7 @@ struct CabinetRun {
   /** Resolved ordered slots for this run: explicit `slots` copy, or `count` uniform default slots. */
   public function resolvedSlots():Array<CabinetSlot> {
     if (slots.length > 0) return [for (s in slots) s];
-    final defaultKind = isWallRun() ? "wall" : "base";
+    final defaultKind = isWallRun() ? CabinetSlotKind.Wall : CabinetSlotKind.Base;
     final prefix = label != "" ? label : id;
     return [
       for (i in 0...count) CabinetSlot('$id/slot_${i + 1}', '$prefix #${i + 1}', defaultKind,
@@ -65,9 +75,9 @@ struct CabinetRun {
   }
 
   /** Nominal vertical height in millimetres for one cabinet slot `kind`. */
-  public static function slotHeightMm(kind:String):Int return switch kind {
-    case "tall": TALL_HEIGHT_MM;
-    case "wall": WALL_HEIGHT_MM;
-    default: BASE_HEIGHT_MM;
+  public static function slotHeightMm(kind:CabinetSlotKind):Int return switch kind {
+    case Tall: TALL_HEIGHT_MM;
+    case Wall: WALL_HEIGHT_MM;
+    case Base | Drawer | Sink | Hob: BASE_HEIGHT_MM;
   };
 }

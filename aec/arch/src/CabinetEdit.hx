@@ -2,6 +2,7 @@ package materia.arch;
 
 import materia.bim.core.CabinetRun;
 import materia.bim.core.CabinetRun.CabinetSlot;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import std.document.StructureEdit;
@@ -65,17 +66,14 @@ class CabinetEdit {
     return plan.resolveBinding(try plan.binding.restructure([Insert(wallBlock, text)]));
   }
 
-  /** Changes the unit `kind` (`"base"`, `"drawer"`, `"sink"`, `"hob"`, `"tall"`, or `"wall"`) of an authored slot. */
-  public static function setUnitKind(plan:Plan, unitId:String, kind:String):Result<Plan, String> {
-    switch kind {
-      case "base" | "drawer" | "sink" | "hob" | "tall" | "wall":
-      default: return Err('Unknown cabinet unit kind "$kind"');
-    }
+  /** Changes the unit `kind` of an authored cabinet slot. */
+  public static function setUnitKind(plan:Plan, unitId:String, kind:CabinetSlotKind):Result<Plan, String> {
     final hosted = try findSlot(plan, unitId);
-    if (hosted.run.isWallRun() && kind != "wall") return Err("Wall cabinet runs only hold wall units");
-    if (!hosted.run.isWallRun() && kind == "wall") return Err("Base cabinet runs cannot hold wall units");
+    if (hosted.run.isWallRun() && kind != CabinetSlotKind.Wall) return Err("Wall cabinet runs only hold wall units");
+    if (!hosted.run.isWallRun() && kind == CabinetSlotKind.Wall)
+      return Err("Base cabinet runs cannot hold wall units");
     if (hosted.slot.kind == kind) return Ok(plan);
-    final next = try Authoring.setProperty(plan, unitId, "kind", Text(kind));
+    final next = try Authoring.setProperty(plan, unitId, "kind", Text(kind.rawValue));
     return validateRunPlacement(next, hosted.run.id);
   }
 

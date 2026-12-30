@@ -5,6 +5,8 @@ import materia.arch.ConstructionContext.LevelWallContext;
 import materia.arch.ConstructionContext.MaterialLinks;
 import materia.bim.core.Assembly;
 import materia.bim.core.Boundary;
+import materia.bim.core.CabinetRun.CabinetSlot;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.Opening;
 import materia.bim.core.Wall;
 
@@ -256,7 +258,7 @@ internal class ConstructionWalls {
       return Err('$prefix #$runId side must be positive or negative');
     if (spec.isWall && spec.elevationMm <= 0) return Err('Wall run #$runId needs a positive elevation');
     if (spec.units.length == 0 && spec.count < 1) return Err('$prefix #$runId needs at least one cabinet');
-    final slots:Array<materia.bim.core.CabinetRun.CabinetSlot> = [];
+    final slots:Array<CabinetSlot> = [];
     for (u in spec.units) {
       final unitId = try Plan.identity(u.header);
       final widthMm = try Plan.mm(u.width, unitId, true);
@@ -266,17 +268,18 @@ internal class ConstructionWalls {
         return Err('Cabinet unit #$unitId drawers and shelves cannot be negative');
       final block = document.byId(unitId);
       final explicitKind = block != null && (block.field("kind") != null || block.inherited("kind") != null);
-      final kind = spec.isWall && !explicitKind ? "wall" : u.kind;
-      switch kind {
-        case "base" | "drawer" | "sink" | "hob" | "tall" | "wall":
-        default: return Err('Cabinet unit #$unitId has unknown kind "$kind"');
-      }
-      if (spec.isWall && kind != "wall")
+      final kind:CabinetSlotKind = if (spec.isWall && !explicitKind) {
+        CabinetSlotKind.Wall;
+      } else {
+        final parsed = CabinetSlotKind.fromRaw(u.kind);
+        if (parsed == null) return Err('Cabinet unit #$unitId has unknown kind "${u.kind}"');
+        parsed;
+      };
+      if (spec.isWall && kind != CabinetSlotKind.Wall)
         return Err('Wall run #$runId unit #$unitId must have kind "wall"');
-      if (!spec.isWall && kind == "wall")
+      if (!spec.isWall && kind == CabinetSlotKind.Wall)
         return Err('Base run #$runId unit #$unitId cannot have kind "wall"');
-      slots.push(materia.bim.core.CabinetRun.CabinetSlot(unitId, u.header.labels[0], kind, widthMm, u.drawers,
-        u.shelves));
+      slots.push(CabinetSlot(unitId, u.header.labels[0], kind, widthMm, u.drawers, u.shelves));
     }
     final resolvedCount = slots.length > 0 ? slots.length : spec.count;
     return Ok(materia.bim.core.CabinetRun(runId, spec.header.labels[0], try Plan.mm(spec.along, runId), resolvedCount,

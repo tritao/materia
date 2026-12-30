@@ -568,32 +568,34 @@ class FloorPlanOverlays {
               canvas.fillRect(w.vertical ? Rect(x, sy + sdy - 0.5, dx, 1) : Rect(sx - 0.5, y, 1, dy), line);
             }
             if (sdx >= 10 && sdy >= 10) {
-              if (slot.kind == "sink") {
-                final insetX = sdx * 0.18;
-                final insetY = sdy * 0.2;
-                canvas.drawRectBorder(Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2), 1, line);
-              } else if (slot.kind == "hob") {
-                final insetX = sdx * 0.16;
-                final insetY = sdy * 0.18;
-                final hobRect = Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2);
-                canvas.drawRectBorder(hobRect, 1, line);
-                final r = Math.min(hobRect.width, hobRect.height) * 0.14;
-                if (r >= 1.5) {
-                  for (bx in [0.3, 0.7]) {
-                    for (by in [0.3, 0.7]) {
-                      canvas.fillRoundedRect(Rect(hobRect.x + hobRect.width * bx - r,
-                        hobRect.y + hobRect.height * by - r, r * 2, r * 2),
-                        r, line);
+              switch slot.kind {
+                case Sink:
+                  final insetX = sdx * 0.18;
+                  final insetY = sdy * 0.2;
+                  canvas.drawRectBorder(Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2), 1, line);
+                case Hob:
+                  final insetX = sdx * 0.16;
+                  final insetY = sdy * 0.18;
+                  final hobRect = Rect(sx + insetX, sy + insetY, sdx - insetX * 2, sdy - insetY * 2);
+                  canvas.drawRectBorder(hobRect, 1, line);
+                  final r = Math.min(hobRect.width, hobRect.height) * 0.14;
+                  if (r >= 1.5) {
+                    for (bx in [0.3, 0.7]) {
+                      for (by in [0.3, 0.7]) {
+                        canvas.fillRoundedRect(Rect(hobRect.x + hobRect.width * bx - r,
+                          hobRect.y + hobRect.height * by - r, r * 2, r * 2),
+                          r, line);
+                      }
                     }
                   }
-                }
-              } else if (slot.kind == "tall") {
-                final cross = PathBuilder();
-                cross.moveTo(sx, sy);
-                cross.lineTo(sx + sdx, sy + sdy);
-                cross.moveTo(sx + sdx, sy);
-                cross.lineTo(sx, sy + sdy);
-                canvas.strokeTransient(cross.build(), line, 1);
+                case Tall:
+                  final cross = PathBuilder();
+                  cross.moveTo(sx, sy);
+                  cross.lineTo(sx + sdx, sy + sdy);
+                  cross.moveTo(sx + sdx, sy);
+                  cross.lineTo(sx, sy + sdy);
+                  canvas.strokeTransient(cross.build(), line, 1);
+                case Base | Drawer | Wall:
               }
             }
           }

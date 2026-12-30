@@ -3,6 +3,7 @@ package materia.bim.ui;
 import haxeon.ui.hxon.HxonSchemaInspector;
 import materia.arch.CabinetEdit;
 import materia.arch.Plan;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -437,7 +438,7 @@ class ArchitectureElementInspector {
     };
     ArchitectureInspector.reading(result, '$prefix.units', "Units", unitSummary, group);
     if (run.slots.length > 0) {
-      final mix = [for (s in run.slots) '${s.kind} ${s.widthMm}mm'].join(", ");
+      final mix = [for (s in run.slots) '${s.kind.rawValue} ${s.widthMm}mm'].join(", ");
       ArchitectureInspector.reading(result, '$prefix.mix', "Unit mix", mix, group);
     }
     ArchitectureInspector.reading(result, '$prefix.panels', "Cut panels", '${view.panelCount}', group);
@@ -498,25 +499,28 @@ class ArchitectureElementInspector {
           recordHistory = false,
           readOnly = state.draft != state.accepted,
           options = [
-            PropertyOption("base", "Base"),
-            PropertyOption("drawer", "Drawer"),
-            PropertyOption("sink", "Sink"),
-            PropertyOption("hob", "Hob"),
-            PropertyOption("tall", "Tall")
+            PropertyOption(CabinetSlotKind.Base.rawValue, "Base"),
+            PropertyOption(CabinetSlotKind.Drawer.rawValue, "Drawer"),
+            PropertyOption(CabinetSlotKind.Sink.rawValue, "Sink"),
+            PropertyOption(CabinetSlotKind.Hob.rawValue, "Hob"),
+            PropertyOption(CabinetSlotKind.Tall.rawValue, "Tall")
           ],
           commit = (_, value, _) -> {
             if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the wall again");
             return switch value {
-              case Enum(k): state.create(CabinetEdit.setUnitKind(plan, slot.id, k))
-                ? Applied : Rejected(state.message);
+              case Enum(k):
+                final parsed = CabinetSlotKind.fromRaw(k);
+                if (parsed == null) Rejected('Unknown cabinet unit kind "$k"');
+                else state.create(CabinetEdit.setUnitKind(plan, slot.id, parsed)) ? Applied : Rejected(state.message);
               default: Rejected("Choose a cabinet unit kind");
             };
           }
         };
         result.push(PropertyDescriptor('cabinet.unit.${slot.id}.kind', "Unit kind", PropertyType.Enum,
-          () -> PropertyValue.Enum(slot.kind), (_, _) -> {}, kindOpts));
+          () -> PropertyValue.Enum(slot.kind.rawValue), (_, _) -> {}, kindOpts));
       } else {
-        ArchitectureInspector.reading(result, 'cabinet.unit.${slot.id}.kind', "Unit kind", slot.kind, slotGroup);
+        ArchitectureInspector.reading(result, 'cabinet.unit.${slot.id}.kind', "Unit kind", slot.kind.rawValue,
+          slotGroup);
       }
       final widthOpts = PropertyDescriptorOptions {category = slotGroup,
         unit = "mm",

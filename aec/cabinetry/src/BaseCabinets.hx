@@ -2,6 +2,7 @@ package materia.cabinetry;
 
 import materia.bim.core.Building;
 import materia.bim.core.CabinetRun;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallContribution;
@@ -117,20 +118,26 @@ class BaseCabinets implements WallContribution {
     var along = start;
     for (i in 0...slots.length) {
       final slot = slots[i];
-      final isWall = run.isWallRun() || slot.kind == "wall";
-      final modelKind = if (isWall) "wall_unit" else switch slot.kind {
-        case "sink": "sink_base";
-        case "hob": "hob_base";
-        case "tall": "tall";
-        default: "base";
+      final effectiveKind = run.isWallRun() ? CabinetSlotKind.Wall : slot.kind;
+      final isWall = effectiveKind == CabinetSlotKind.Wall;
+      final modelKind = switch effectiveKind {
+        case Wall: "wall_unit";
+        case Sink: "sink_base";
+        case Hob: "hob_base";
+        case Tall: "tall";
+        case Base | Drawer: "base";
       };
       final depthMm = isWall ? 320.0 : CabinetModel.STANDARD_DEPTH_MM;
-      final totalHeightMm = CabinetRun.slotHeightMm(isWall ? "wall" : slot.kind) * 1.0;
+      final totalHeightMm = CabinetRun.slotHeightMm(effectiveKind) * 1.0;
       final plinthMm = isWall ? 0.0 : CabinetModel.STANDARD_TOE_MM;
       final carcassHeightMm = isWall ? totalHeightMm : totalHeightMm - plinthMm;
+      final hasShelves = slot.shelves > 0 && switch effectiveKind {
+        case Sink | Drawer: false;
+        case Base | Hob | Tall | Wall: true;
+      };
       final spec = CabinetSpec(modelKind, slot.widthMm * 1.0, depthMm, carcassHeightMm, plinthMm,
         CabinetModel.MODULAR_PLINTH_RECESS_MM, CabinetModel.PANEL_THICKNESS_MM, CabinetModel.BACK_THICKNESS_MM,
-        "slab", facing, false, slot.shelves > 0 && slot.kind != "sink" && slot.kind != "drawer", true,
+        "slab", facing, false, hasShelves, true,
         isWall ? run.elevationMm * 1.0 : CabinetModel.WALL_UNIT_ELEVATION_MM);
       final plan = CabinetModel.plan(spec);
       final id = run.id + "/cabinet/" + (i + 1);

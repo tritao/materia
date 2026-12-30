@@ -1,6 +1,7 @@
 package materia.arch;
 
 import materia.bim.core.CabinetRun;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.Opening;
 import materia.bim.core.Space;
 import materia.bim.core.Storey;
@@ -29,7 +30,7 @@ struct CabinetFootprint {
 struct CabinetSlotFootprint {
   public final id:String;
   public final label:String;
-  public final kind:String;
+  public final kind:CabinetSlotKind;
   public final widthMm:Int;
   public final elevationMm:Int;
   public final overhead:Bool;

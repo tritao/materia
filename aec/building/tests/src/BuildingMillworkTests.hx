@@ -1,4 +1,5 @@
 import materia.arch.Plan;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.building.BuildingBudget;
 import materia.building.BuildingMillwork;
 import materia.building.BuildingWarnings;
@@ -457,6 +458,13 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
 
 @:test function fullKitchenMultiUnitRunProducesCutoutsTallBreakWallBracketsCncAndMepAudit():Void {
   final plan = Plan.load(fullKitchenSource).unwrap();
+  final wall = plan.levels[0].walls[0];
+  final baseRun = wall.cabinetRun ?? throw Exception("Missing base run");
+  Expect.equal(baseRun.slots[0].kind, CabinetSlotKind.Drawer);
+  Expect.equal(baseRun.slots[1].kind, CabinetSlotKind.Sink);
+  Expect.equal(baseRun.slots[2].kind, CabinetSlotKind.Hob);
+  Expect.equal(baseRun.slots[3].kind, CabinetSlotKind.Tall);
+  Expect.equal(wall.wallCabinetRuns[0].slots[0].kind, CabinetSlotKind.Wall);
   final report = BuildingMillwork.analyze(plan);
 
   Expect.that(report.hasMillwork());

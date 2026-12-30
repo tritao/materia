@@ -3,6 +3,7 @@ import materia.arch.CabinetEdit;
 import materia.arch.Plan;
 import materia.arch.PlanDrawing;
 import materia.bim.core.CabinetRun;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.cabinetry.BaseCabinets;
 import std.expression.Value;
 import std.test.Expect;
@@ -137,9 +138,15 @@ function refusal(result:Result<Plan, String>):String return switch result {
   Expect.equal(baseRun.spanMm(), 2600);
   Expect.equal(baseRun.maxHeightMm(), 2100);
   Expect.that(!baseRun.isWallRun());
-  Expect.equal([for (s in baseRun.slots) '${s.kind}:${s.widthMm}'].join(","),
+  Expect.equal(baseRun.slots[0].kind, CabinetSlotKind.Drawer);
+  Expect.equal(baseRun.slots[1].kind, CabinetSlotKind.Sink);
+  Expect.equal(baseRun.slots[2].kind, CabinetSlotKind.Hob);
+  Expect.equal(baseRun.slots[3].kind, CabinetSlotKind.Tall);
+  Expect.equal([for (s in baseRun.slots) '${s.kind.rawValue}:${s.widthMm}'].join(","),
     "drawer:600,sink:800,hob:600,tall:600");
   Expect.equal(baseRun.slots[0].drawers, 3);
+  Expect.that(CabinetSlotKind.fromRaw("drawer") == CabinetSlotKind.Drawer);
+  Expect.that(CabinetSlotKind.fromRaw("unknown") == null);
 
   Expect.equal(wall.wallCabinetRuns.length, 1);
   Expect.equal(wall.allCabinetRuns().length, 2);
@@ -152,7 +159,7 @@ function refusal(result:Result<Plan, String>):String return switch result {
   Expect.equal(wallRun.spanMm(), 1400);
   Expect.equal(wallRun.maxHeightMm(), 720);
   for (s in wallRun.slots) {
-    Expect.equal(s.kind, "wall");
+    Expect.equal(s.kind, CabinetSlotKind.Wall);
     Expect.equal(s.widthMm, 700);
     Expect.equal(s.shelves, 2);
   }
@@ -165,7 +172,7 @@ function refusal(result:Result<Plan, String>):String return switch result {
   Expect.equal(baseBox.north, 610.0);
   final baseSlots = PlanDrawing.cabinetSlots(wall, baseRun);
   Expect.equal(baseSlots.length, 4);
-  Expect.equal(baseSlots[1].kind, "sink");
+  Expect.equal(baseSlots[1].kind, CabinetSlotKind.Sink);
   Expect.equal(baseSlots[1].footprint.west, 800.0);
   Expect.equal(baseSlots[1].footprint.east, 1600.0);
 
@@ -212,15 +219,15 @@ function refusal(result:Result<Plan, String>):String return switch result {
   final full = exampleFullKitchen();
   final widened = CabinetEdit.setUnitWidth(full, "u1", 800).unwrap();
   Expect.equal(widened.levels[0].walls[0].cabinetRun?.spanMm() ?? 0, 2800);
-  final retyped = CabinetEdit.setUnitKind(widened, "u1", "base").unwrap();
+  final retyped = CabinetEdit.setUnitKind(widened, "u1", CabinetSlotKind.Base).unwrap();
   final retypedRun = retyped.levels[0].walls[0].cabinetRun ?? throw Exception("Missing retyped run");
-  Expect.equal(retypedRun.slots[0].kind, "base");
+  Expect.equal(retypedRun.slots[0].kind, CabinetSlotKind.Base);
 
   // Validation refusals for out-of-range width, wall kind on baseRun, and exceeding wall length.
   Expect.that(CabinetEdit.setUnitWidth(full, "u1", 150).isErr());
   Expect.that(CabinetEdit.setUnitWidth(full, "u1", 1300).isErr());
-  Expect.that(CabinetEdit.setUnitKind(full, "u1", "wall").isErr());
-  Expect.that(CabinetEdit.setUnitKind(full, "uw1", "base").isErr());
+  Expect.that(CabinetEdit.setUnitKind(full, "u1", CabinetSlotKind.Wall).isErr());
+  Expect.that(CabinetEdit.setUnitKind(full, "uw1", CabinetSlotKind.Base).isErr());
   // Widening u1 from 600 -> 1200 pushes total end to 200 + 3200 = 3400 > 3200 wall length.
   Expect.that(CabinetEdit.setUnitWidth(full, "u1", 1200).isErr());
 }

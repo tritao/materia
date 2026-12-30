@@ -1,6 +1,7 @@
 import materia.bim.core.Assembly;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.CabinetRun.CabinetSlot;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.Layer;
 import materia.bim.core.Opening;
 import materia.bim.core.ServiceBox;
@@ -375,14 +376,14 @@ function buildSampleKitchenUnits():Array<MillworkUnit> {
 @:test function baseCabinetsProjectsMixedSlotsAndElevatedWallRuns():Void {
   final asm = Assembly("e1", "Wall", 100.0, [Layer("e11", "Core", 100.0)]);
   final baseRun = CabinetRun("c1", "Kitchen base run", 200, 4, true, [
-    CabinetSlot("u1", "3-Drawer Base", "drawer", 600, 3, 0),
-    CabinetSlot("u2", "Sink Base", "sink", 800, 0, 0),
-    CabinetSlot("u3", "Hob Base", "hob", 600, 0, 1),
-    CabinetSlot("u4", "Fridge Tower", "tall", 600, 0, 4)
+    CabinetSlot("u1", "3-Drawer Base", CabinetSlotKind.Drawer, 600, 3, 0),
+    CabinetSlot("u2", "Sink Base", CabinetSlotKind.Sink, 800, 0, 0),
+    CabinetSlot("u3", "Hob Base", CabinetSlotKind.Hob, 600, 0, 1),
+    CabinetSlot("u4", "Fridge Tower", CabinetSlotKind.Tall, 600, 0, 4)
   ], 0);
   final wallRun = CabinetRun("w1", "Kitchen upper run", 200, 2, true, [
-    CabinetSlot("uw1", "Upper Left", "wall", 700, 0, 2),
-    CabinetSlot("uw2", "Upper Right", "wall", 700, 0, 2)
+    CabinetSlot("uw1", "Upper Left", CabinetSlotKind.Wall, 700, 0, 2),
+    CabinetSlot("uw2", "Upper Right", CabinetSlotKind.Wall, 700, 0, 2)
   ], 1500);
   // Low window at [1700, 2100] with sill 850, height 550 (top 1400 mm) clears both hob base [0, 720] and wallRun [1500, 2220].
   final lowWin = Opening("win1", "Window", "window", 1700, 400, 550, 850, 0, 0);

@@ -6,6 +6,7 @@ import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceLayout.ServiceRoutes;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.CabinetRun.CabinetSlot;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.FootprintPart;
 import materia.bim.core.Space;
 import materia.bim.core.Storey;
@@ -543,15 +544,12 @@ class BuildingMillwork {
       final spans:Array<{startIdx:Int, endIdx:Int}> = [];
       var idx = 0;
       while (idx < placedSlots.length) {
-        final kind = placedSlots[idx].slot.kind;
-        if (kind == "tall" || kind == "wall") {
+        if (!isCountertopSlot(placedSlots[idx].slot.kind)) {
           idx++;
           continue;
         }
         final startIdx = idx;
-        while (idx + 1 < placedSlots.length) {
-          final nextKind = placedSlots[idx + 1].slot.kind;
-          if (nextKind == "tall" || nextKind == "wall") break;
+        while (idx + 1 < placedSlots.length && isCountertopSlot(placedSlots[idx + 1].slot.kind)) {
           idx++;
         }
         spans.push({startIdx: startIdx, endIdx: idx});
@@ -570,9 +568,9 @@ class BuildingMillwork {
         for (j in span.startIdx...(span.endIdx + 1)) {
           final entry = placedSlots[j];
           final cutKind = switch entry.slot.kind {
-            case "sink": "sink";
-            case "hob": "hob";
-            default: "";
+            case Sink: "sink";
+            case Hob: "hob";
+            case Base | Drawer | Tall | Wall: "";
           };
           if (cutKind == "") continue;
           final relStart = entry.offsetAlong - spanOffset;
@@ -611,18 +609,25 @@ class BuildingMillwork {
     return DerivedWallCabinetRun(outUnits, outPlaced, outOrigins);
   }
 
+  static function isCountertopSlot(kind:CabinetSlotKind):Bool return switch kind {
+    case Base | Drawer | Sink | Hob: true;
+    case Tall | Wall: false;
+  };
+
   static function buildRunSlotUnit(unitId:String, unitLabel:String, slot:CabinetSlot, run:CabinetRun, facing:String,
       kindOverride:Null<MillworkKind>, legacyCabPlan:Null<CabinetPlan>):MillworkUnit {
     final width = slot.widthMm * 1.0;
-    if (run.isWallRun() || slot.kind == "wall") {
-      final wallSpec = WallCabinetSpec(unitId, label: unitLabel, widthMm: width,
-        mountElevationMm: run.elevationMm * 1.0, shelfCount: slot.shelves);
-      if (CabinetUnits.wallCabinet(wallSpec) is Ok(built)) return built;
-    }
-    if (slot.kind == "tall") {
-      final tallSpec = TallCabinetSpec(unitId, label: unitLabel, widthMm: width,
-        adjustableShelfCount: slot.shelves > 1 ? slot.shelves : 4, niches: []);
-      if (CabinetUnits.tallCabinet(tallSpec) is Ok(built)) return built;
+    final effectiveKind = run.isWallRun() ? CabinetSlotKind.Wall : slot.kind;
+    switch effectiveKind {
+      case Wall:
+        final wallSpec = WallCabinetSpec(unitId, label: unitLabel, widthMm: width,
+          mountElevationMm: run.elevationMm * 1.0, shelfCount: slot.shelves);
+        if (CabinetUnits.wallCabinet(wallSpec) is Ok(built)) return built;
+      case Tall:
+        final tallSpec = TallCabinetSpec(unitId, label: unitLabel, widthMm: width,
+          adjustableShelfCount: slot.shelves > 1 ? slot.shelves : 4, niches: []);
+        if (CabinetUnits.tallCabinet(tallSpec) is Ok(built)) return built;
+      case Base | Drawer | Sink | Hob:
     }
     if (legacyCabPlan != null) {
       if (kindOverride == DrawerBase) {
@@ -633,11 +638,11 @@ class BuildingMillwork {
       }
       return CabinetUnits.fromCabinetPlan(unitId, unitLabel, legacyCabPlan);
     }
-    final baseKind:MillworkKind = switch slot.kind {
-      case "drawer": DrawerBase;
-      case "sink": SinkBase;
-      case "hob": HobBase;
-      default: Base;
+    final baseKind:MillworkKind = switch effectiveKind {
+      case Drawer: DrawerBase;
+      case Sink: SinkBase;
+      case Hob: HobBase;
+      case Base | Tall | Wall: Base;
     };
     final drawers = if (baseKind != DrawerBase) 0 else if (slot.drawers > 0) slot.drawers else 3;
     final baseSpec = BaseCabinetSpec(unitId, label: unitLabel, kind: baseKind, widthMm: width,

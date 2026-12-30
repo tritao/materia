@@ -7,6 +7,7 @@ import materia.bim.ui.CabinetToolState;
 import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.arch.Authoring;
 import materia.arch.Plan;
+import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.bim.core.QuantitySchedule;
 import materia.cabinetry.BaseCabinets;
 import materia.assembly.AssemblyFrames;
@@ -193,8 +194,11 @@ function at(panel:CabinetPanel, x:Float, y:Float, z:Float):Bool {
   final storey = plan.levels[0];
   final wall = storey.walls[0];
   final baseRun = wall.cabinetRun ?? throw Exception("Missing base run");
+  Expect.equal(baseRun.slots[0].kind, CabinetSlotKind.Drawer);
+  Expect.equal(baseRun.slots[3].kind, CabinetSlotKind.Tall);
   Expect.equal(wall.wallCabinetRuns.length, 1);
   final wallRun = wall.wallCabinetRuns[0];
+  Expect.equal(wallRun.slots[0].kind, CabinetSlotKind.Wall);
 
   final baseView = CabinetRunView(storey, wall, baseRun, 1, 0, CabinetRunOptions(plan, SheetCuttingMode.CncRouter));
   // 4 floor units + 1 continuous worktop over drawer/sink/hob (broken before tall tower).
