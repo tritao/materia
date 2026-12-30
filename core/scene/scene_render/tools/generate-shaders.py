@@ -70,8 +70,8 @@ def stage_source(program: str, stage: str) -> str:
             if name == "ao_distance_texture":
                 sampler = "ao_sampler"
                 blocks.append("layout(binding=1) uniform sampler ao_sampler;")
-            source = re.sub(r"\btexture\(" + name + r"\s*,",
-                            f"texture(sampler2D({name}_image, {sampler}),", source)
+            source = re.sub(r"\b(texture|textureLod)\(" + name + r"\s*,",
+                            rf"\1(sampler2D({name}_image, {sampler}),", source)
     if re.search(r"\buniform\s+(?:mat4|vec4|ivec4|sampler2D)\b", source):
         raise RuntimeError(f"unmapped uniforms in {program} {stage}")
     return "\n".join(blocks) + "\n" + source
@@ -95,7 +95,10 @@ def generate(shdc: str, validator: str) -> bytes:
     with tempfile.TemporaryDirectory(prefix="scene-shaders-") as temporary:
         directory = Path(temporary)
         for program in PROGRAMS:
-            source = (f"@vs {program}_vs\n{stage_source(program, 'vertex')}\n@end\n"
+            # Scene matrices use GL clip depth. Convert only the final raster position,
+            # not the coordinates used for visibility, reconstruction or CPU picking.
+            options = "@hlsl_options fixup_clipspace\n" if program in ("scene", "stroke", "pick") else ""
+            source = (f"@vs {program}_vs\n{options}{stage_source(program, 'vertex')}\n@end\n"
                       f"@fs {program}_fs\n{stage_source(program, 'fragment')}\n@end\n"
                       f"@program {program} {program}_vs {program}_fs\n")
             input_file = directory / f"{program}.glsl"

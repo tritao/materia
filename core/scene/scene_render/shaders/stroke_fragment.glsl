@@ -34,8 +34,23 @@ uniform vec4 surface_viewport;
 // The distance of an empty pixel is farther than any surface's.
 const float NO_SURFACE = 1.0e29;
 
+#if defined(SOKOL_HLSL)
+// Pixel p is projected Y-up. Convert only texture addresses, not the NDC in surface_at.
+// These targets have no mips. Explicit LOD avoids implicit derivatives in divergent
+// visibility loops, which otherwise force FXC to unroll the nested neighbourhood scans.
+vec2 surface_uv(ivec2 p) {
+    vec2 uv = (vec2(p) + 0.5) / surface_viewport.xy;
+    uv.y = 1.0 - uv.y;
+    return uv;
+}
+#endif
+
 float distance_at(ivec2 p) {
+#if defined(SOKOL_HLSL)
+    return textureLod(surface_distance_texture, surface_uv(p), 0.0).r;
+#else
     return texture(surface_distance_texture, (vec2(p) + 0.5) / surface_viewport.xy).r;
+#endif
 }
 
 // The world position of the surface shown at p; w is 0 where there is none.
@@ -48,13 +63,21 @@ vec4 surface_at(ivec2 p) {
 }
 
 float part_at(ivec2 p) {
+#if defined(SOKOL_HLSL)
+    vec4 c = textureLod(pick_ids_texture, surface_uv(p), 0.0);
+#else
     vec4 c = texture(pick_ids_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+#endif
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
 }
 
 // The face shown at p: the subelement id its triangles carry (0 for a cap or an unknown face).
 float face_at(ivec2 p) {
+#if defined(SOKOL_HLSL)
+    vec4 c = textureLod(pick_faces_texture, surface_uv(p), 0.0);
+#else
     vec4 c = texture(pick_faces_texture, (vec2(p) + 0.5) / surface_viewport.xy);
+#endif
     return floor(c.r * 255.0 + 0.5) + 256.0 * floor(c.g * 255.0 + 0.5) + 65536.0 * floor(c.b * 255.0 + 0.5);
 }
 

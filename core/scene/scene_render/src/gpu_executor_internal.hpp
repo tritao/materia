@@ -242,10 +242,15 @@ inline std::uint32_t decode_pick_id(const std::array<std::uint8_t, 4> &pixel) {
 }
 
 
-constexpr std::uint32_t line_layer_samples = 0;
+// Capture passes use their actual sample count (>= 1). The window and line layer
+// use distinct keys because their color attachments differ even at one sample.
+constexpr std::uint32_t window_samples = 0;
+constexpr std::uint32_t line_layer_samples = UINT32_MAX;
 constexpr float line_density_limit = 0.3f;
 
 inline std::size_t pipeline_slot(std::uint32_t samples) {
+    if (samples == window_samples)
+        return 3;
     return samples == line_layer_samples ? 2 : samples > 1 ? 1 : 0;
 }
 
@@ -433,9 +438,8 @@ struct GpuExecutorState {
     nkgpu_renderer renderer{};
     nkgpu_shader shader{};
     nkgpu_sampler ao_sampler{};
-    /* Slot 0 draws single-sample passes, slot 1 the multisampled capture pass; slot 2 holds only the line layer's stroke
-       pipeline. */
-    std::array<PassPipelines, 3> pipelines{};
+    /* Single-sample capture, MSAA capture, line layer, and the native window, respectively. */
+    std::array<PassPipelines, 4> pipelines{};
     nkgpu_shader stroke_shader{};
     /* The line layer: strokes and contours drawn apart from the scene, so the composite can limit their density. */
     nkgpu_image line_layer{};

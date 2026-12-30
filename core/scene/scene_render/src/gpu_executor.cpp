@@ -255,7 +255,7 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         return stats;
     }
     prepare_display_detail(*state_, plan, snapshot, false);
-    if (!ensure_surface_pipelines(*state_, snapshot, 1, stats))
+    if (!ensure_surface_pipelines(*state_, snapshot, window_samples, stats))
         return stats;
     // Strokes and contours take their visibility from the visible-surface prepass.
     if (frame_has_lines(*state_, plan)) {
@@ -266,12 +266,12 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         }
         state_->surface_buffer_ready = true;
         // Pipelines cannot be made inside the pass. This one draws straight to the window: there is no layer to limit.
-        if (!ensure_stroke_pipeline(*state_, stats, 1, true))
+        if (!ensure_stroke_pipeline(*state_, stats, window_samples, true))
             return stats;
     }
 
-    if(!prepare_caps_pass(*state_,plan,snapshot,state_->viewport_width,state_->viewport_height,1,false,stats) ||
-       !prepare_contours_pass(*state_,plan,snapshot,1,stats))return stats;
+    if(!prepare_caps_pass(*state_,plan,snapshot,state_->viewport_width,state_->viewport_height,window_samples,false,stats) ||
+       !prepare_contours_pass(*state_,plan,snapshot,window_samples,stats))return stats;
     auto result = nkgpu_begin_frame(state_->renderer);
     if (result != NKGPU_OK) {
         set_failure(*state_, stats, result);
@@ -280,17 +280,17 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
     const auto clip_data = clip_uniform_data(plan);
     auto lighting_data = lighting_uniform_data(plan, snapshot);
     set_lighting_camera(lighting_data, plan);
-    result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, 1, stats);
+    result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, window_samples, stats);
     if (result != NKGPU_OK) {
         set_failure(*state_, stats, result);
         (void)nkgpu_end_frame(state_->renderer);
         return stats;
     }
-    if (!draw_stroke_batches(*state_, plan, snapshot, 1, stats)) {
+    if (!draw_stroke_batches(*state_, plan, snapshot, window_samples, stats)) {
         (void)nkgpu_end_frame(state_->renderer);
         return stats;
     }
-    if(!draw_contours_pass(*state_,plan,snapshot,1,stats)) {
+    if(!draw_contours_pass(*state_,plan,snapshot,window_samples,stats)) {
         (void)nkgpu_end_frame(state_->renderer);return stats;
     }
     result = nkgpu_end_frame(state_->renderer);

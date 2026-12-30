@@ -98,9 +98,17 @@ float screen_occlusion(vec3 N) {
             if (sample_pixel == floor(pixel)) continue;
             vec2 uv = (sample_pixel + 0.5) * ao_viewport.xy;
             if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) continue;
+#if defined(SOKOL_HLSL)
+            float sample_distance = textureLod(ao_distance_texture, uv, 0.0).r;
+#else
             float sample_distance = texture(ao_distance_texture, uv).r;
+#endif
             if (sample_distance > 1.0e29) continue;
             float w = (ao_unproject * vec4(0.0, 0.0, sample_distance, 1.0)).w;
+#if defined(SOKOL_HLSL)
+            // gl_FragCoord and the AO texture agree on top-left; unprojection needs Y-up.
+            uv.y = 1.0 - uv.y;
+#endif
             vec3 delta = (ao_unproject * vec4((uv * 2.0 - 1.0) * w, sample_distance, 1.0)).xyz - world_position;
             float distance_to_sample = length(delta);
             if (distance_to_sample < 1.0e-6 || distance_to_sample >= ao_params.x) continue;
