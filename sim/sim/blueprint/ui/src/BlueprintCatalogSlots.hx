@@ -17,7 +17,7 @@ class BlueprintCatalogSlots {
   public static final KEY = ExtensionKey<BlueprintCatalogRef>("blueprint.extension-catalog",
     raw -> raw as? BlueprintCatalogRef);
 
-  public static function bind(session:DocumentSessionSurface, @:escaping create:() -> ExtensionCatalog):Void
+  public static function bind(session:DocumentSessionSurface, escaping create:() -> ExtensionCatalog):Void
     session.extensions.set(KEY, BlueprintCatalogRef(create));
 
   /** The catalog bound to `session`, or an empty one. */

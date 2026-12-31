@@ -21,6 +21,7 @@ import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import materia.cad.ui.SceneCadAdapter;
 
 private typedef ShortcutHint = {
   final key:String;
@@ -33,14 +34,11 @@ private typedef ShortcutHint = {
  * Adapts the number of visible hints to `availableWidth` so narrow viewports never clip.
  */
 class ViewportShortcutStrip {
-  static final KeyTextStyle = TextStyleOverride.combine(
-    TextStyleOverride.text(Length.px(11.0)),
+  static final KeyTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0)),
     TextStyleOverride.paragraph(TextWrap.None));
-  static final LabelTextStyle = TextStyleOverride.combine(
-    TextStyleOverride.text(Length.px(11.5)),
+  static final LabelTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.5)),
     TextStyleOverride.paragraph(TextWrap.None));
-  static final ModeTextStyle = TextStyleOverride.combine(
-    TextStyleOverride.text(Length.px(11.0)),
+  static final ModeTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0)),
     TextStyleOverride.paragraph(TextWrap.None));
 
   public static function build(app:EditorApp, availableWidth:Float):Null<View> {
@@ -49,10 +47,10 @@ class ViewportShortcutStrip {
 
     final tokens = app.appearance.theme.tokens;
     final vp = app.perspectiveViewport;
-    final sketching = app.scene.cad.hasActiveSketchEdit();
+    final sketching = SceneCadAdapter.existing(app.scene)?.hasActiveSketchEdit() ?? false;
     final mating = vp != null && vp.matePickMessage() != null;
     final moving = vp != null && (vp.assemblyDragMessage() != null || vp.presentationOffsetEditing());
-    final simulating = app.simulation.isActive();
+    final simulating = app.playback.isActive();
 
     var modeLabel:Null<String> = null;
     var modeDot:Null<Color> = null;
@@ -85,7 +83,7 @@ class ViewportShortcutStrip {
         {key: "Scroll", action: "Zoom"}
       ];
     } else if (simulating) {
-      final running = app.simulation.isRunning();
+      final running = app.playback.isRunning();
       modeLabel = running ? "Running" : "Paused";
       modeDot = running ? tokens.success : tokens.warning;
       [
@@ -151,14 +149,20 @@ class ViewportShortcutStrip {
     return Column([
       Keyed("divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
       Keyed("strip", strip)
-    ], LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.fit()});
+    ], LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit()
+    });
   }
 
   static function modeBadge(label:String, dotColor:Color, tokens:ThemeTokens):View {
     return Row([
       Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), dotColor, 3.0)),
       Keyed("text", Text(label, null, tokens.textPrimary, ModeTextStyle, TextRole.Caption))
-    ], LayoutStyle {childGap = 6.0, childAlignY = LayoutAlignmentY.Center});
+    ], LayoutStyle {
+      childGap = 6.0,
+      childAlignY = LayoutAlignmentY.Center
+    });
   }
 
   static function hintItem(key:String, action:String, tokens:ThemeTokens):View {
@@ -173,6 +177,9 @@ class ViewportShortcutStrip {
         Keyed("k", Text(key, null, tokens.textPrimary, KeyTextStyle, TextRole.Caption))
       ], keyStyle)),
       Keyed("action", Text(action, null, tokens.textSecondary, LabelTextStyle, TextRole.Caption))
-    ], LayoutStyle {childGap = 5.0, childAlignY = LayoutAlignmentY.Center});
+    ], LayoutStyle {
+      childGap = 5.0,
+      childAlignY = LayoutAlignmentY.Center
+    });
   }
 }

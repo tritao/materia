@@ -328,6 +328,13 @@ private class CadObjectKind implements CadObjectKindProvider {
 private class CadPropertyFields {
   public static function plateProperty(scene:CadObjectSceneSurface, id:String, name:String, label:String, signed:Bool,
       prefix:String):PropertyDescriptor {
+    final inlineAxis:Null<String> = if (!signed) {
+      null;
+    } else if (name == CadPlateModel.HOLE_X) {
+      "X";
+    } else {
+      "Y";
+    };
     final options = PropertyDescriptorOptions {recordHistory = false,
       category = "Geometry",
       unit = "m",
@@ -335,7 +342,7 @@ private class CadPropertyFields {
       minimum = signed ? -1000000.0 : 0.000001,
       maximum = 1000000.0,
       inlineGroup = signed ? "Hole position" : null,
-      inlineAxis = signed ? (name == CadPlateModel.HOLE_X ? "X" : "Y") : null,
+      inlineAxis,
       validator = (_, value) -> {
         final number:Null<Float> = switch value {
           case Float(v): v;
@@ -528,13 +535,13 @@ private class CadPropertyFields {
         false, () -> sketchPoint(scene, objectId, pointId).x, value -> editSketchDraft(scene, sketch -> {
           final current = sketchPoint(scene, objectId, pointId);
           sketch.replacePoint(SketchPoint(pointId, value, current.y));
-        }), group, "X"));
+        }), {group: group, axis: "X"}));
       result.push(sketchDraftNumberProperty(prefix + "sketch-point-" + pointId + "-y",
         "Point " + pointId + " Y", authored.units,
         false, () -> sketchPoint(scene, objectId, pointId).y, value -> editSketchDraft(scene, sketch -> {
           final current = sketchPoint(scene, objectId, pointId);
           sketch.replacePoint(SketchPoint(pointId, current.x, value));
-        }), group, "Y"));
+        }), {group: group, axis: "Y"}));
     }
     for (constraint in authored.constraints()) {
       if (!SketchConstraint.isDimension(constraint.kind)) continue;
@@ -593,15 +600,15 @@ private class CadPropertyFields {
   /** A sketch draft number; without `write` it is read-only. */
   static function sketchDraftNumberProperty(key:String, label:String, unit:String, positive:Bool,
       escaping read:() -> Float, escaping write:Null<(Float) -> Void>,
-      ?inlineGroup:String, ?inlineAxis:String):PropertyDescriptor {
+      ?inlineSlot:{final group:String, final axis:String}):PropertyDescriptor {
     final options = PropertyDescriptorOptions {category = "Sketch draft",
       recordHistory = false,
       readOnly = write == null,
       unit,
       minimum = positive ? 0.000001 : null,
       step = 0.1,
-      inlineGroup,
-      inlineAxis,
+      inlineGroup = inlineSlot?.group,
+      inlineAxis = inlineSlot?.axis,
       validator = (_, value) -> {
         final number:Null<Float> = switch value {
           case PropertyValue.Float(next): next;

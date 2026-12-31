@@ -3191,6 +3191,225 @@
    "name": "materia.sim.blueprint",
    "types": [
     {
+     "name": "BlueprintFastenerMatch",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/BlueprintFastenerPopulator.hx",
+     "doc": "One screw chosen for a stack of coaxial holes.",
+     "fields": [
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Thread size, `M5`."
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Screw length under the head, mm."
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The occurrences whose holes the screw passes, from the head."
+      },
+      {
+       "name": "through",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True for clearance holes only, which a nut closes."
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`shcs`, `hex` or `countersunk`."
+      },
+      {
+       "name": "parametricMate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when the fastener is mated to the holes rather than placed in world coordinates."
+      },
+      {
+       "name": "designation",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(size:String, length:Float, occurrences:Array<String>, through:Bool, headStyle:String, parametricMate:Bool)",
+       "doc": "One screw chosen for a stack of coaxial holes."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFastenerOptions",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/BlueprintFastenerPopulator.hx",
+     "doc": "Which parts of the fastener stack to add beside the screw.",
+     "fields": [
+      {
+       "name": "includeWashers",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A flat washer under the head, and under the nut."
+      },
+      {
+       "name": "includeNuts",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A hex nut on a stack of clearance holes only."
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The head on a flat face: `auto` or `shcs`, `hex`, `countersunk`. A counterbore or countersink decides by itself."
+      },
+      {
+       "name": "parametricMates",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Mate the fasteners to the hole faces, so that they follow edits, instead of writing world coordinates."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(includeWashers:Bool = false, includeNuts:Bool = true, headStyle:String = \"auto\", parametricMates:Bool = true)",
+       "doc": "Which parts of the fastener stack to add beside the screw."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFastenerPlan",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/BlueprintFastenerPopulator.hx",
+     "doc": "What `BlueprintFastenerPopulator` found and wrote.",
+     "fields": [
+      {
+       "name": "matches",
+       "kind": "var",
+       "signature": ":Array<BlueprintFastenerMatch>",
+       "final": true
+      },
+      {
+       "name": "insertedOccurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Ids of the occurrences added: screws, washers and nuts."
+      },
+      {
+       "name": "skippedExisting",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Hole stacks that already held a fastener."
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "updatedSource",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "`4x M5x16, 2x M6x25`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(matches:Array<BlueprintFastenerMatch>, insertedOccurrences:Array<String>, skippedExisting:Int, warnings:Array<String>, updatedSource:String)",
+       "doc": "What `BlueprintFastenerPopulator` found and wrote."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFastenerPopulator",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/BlueprintFastenerPopulator.hx",
+     "doc": "Finds coaxial holes across the occurrences of an assembly and adds the ISO screw, washer and nut that fasten them, as\n`component` blocks mated to the hole faces (or placed in world coordinates). A threaded face fixes the size of its\nhole; a counterbore or countersink fixes the screw head. The components are those of `StandardFastenerBlueprints`; to\nopen the edited `.assembly.hxon` elsewhere, its registry needs them too (`StandardFastenersExtension` adds them).",
+     "fields": [
+      {
+       "name": "SCREW_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WASHER_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NUT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HEX_BOLT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COUNTERSUNK_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "static": true,
+       "doc": "`StandardFastenerBlueprints.register`: add the components the plan writes to `registry`; safe to call again."
+      },
+      {
+       "name": "populateSource",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, ?options:BlueprintFastenerOptions):Result<BlueprintFastenerPlan, String>",
+       "static": true,
+       "doc": "Open and compile `source`, then `plan` it. Every solid made here is closed before the call returns."
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, assembly:EvaluatedAssembly, compiled:Map<String, CompiledBlueprint>, ?options:BlueprintFastenerOptions):Result<BlueprintFastenerPlan, String>",
+       "static": true,
+       "doc": "Plan the fasteners of `assembly`, whose `source` this is, and write them into it. `compiled` holds the solid of each\noccurrence in its own frame, by occurrence id; the solids are borrowed."
+      }
+     ]
+    },
+    {
      "name": "BlueprintGeometryCache",
      "kind": "class",
      "file": "sim/sim/blueprint/src/BlueprintSimulationBridge.hx",
@@ -3494,6 +3713,96 @@
        "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String):Result<BlueprintMjcfExportSummary, String>"
       }
      ]
+    },
+    {
+     "name": "StandardFastenerBlueprints",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/StandardFastenerBlueprints.hx",
+     "doc": "The ISO screw, bolt, washer and nut components: pure data with native geometry, sized from `IsoFastenerCatalog`, so an\nassembly that uses them compiles with no external solid provider.\n\nA screw is drawn at tap drill (core) diameter, so a seated screw does not register as a clash with its tapped hole.",
+     "fields": [
+      {
+       "name": "SCREW_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WASHER_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "NUT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HEX_BOLT_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "COUNTERSUNK_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "static": true,
+       "doc": "Add the screw, bolt, washer and nut components to `registry`; safe to call again."
+      }
+     ]
+    },
+    {
+     "name": "StandardFastenersExtension",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/StandardFastenerBlueprints.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes the ISO standard fastener components to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "doc": "Register blueprint component descriptors contributed by this extension into `registry`."
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "Optional domain-specific capabilities contributed by this extension."
+      }
+     ]
     }
    ]
   },
@@ -3644,7 +3953,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?catalog:() -> ExtensionCatalog)",
+       "doc": "`catalog` supplies the domain extensions whose blueprints and document kinds assemblies can use. Without it,\nonly the blueprints found in the project are available."
       },
       {
        "name": "manifest",
@@ -4435,7 +4745,7 @@
       {
        "name": "meshItemsForPath",
        "kind": "method",
-       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
+       "signature": "(path:String, catalog:ExtensionCatalog):Null<Array<ShadedMeshItem>>",
        "static": true
       }
      ]
@@ -4630,7 +4940,7 @@
       {
        "name": "buildBlueprintRegistry",
        "kind": "method",
-       "signature": "(absolute:Null<String>, projectPath:Null<String>, ?assemblySource:String):Result<{assetStore:AssetStore, registry:ComponentRegistry}, String>",
+       "signature": "(catalog:ExtensionCatalog, absolute:Null<String>, projectPath:Null<String>, ?assemblySource:String):Result<{assetStore:AssetStore, registry:ComponentRegistry}, String>",
        "static": true
       }
      ]
@@ -5214,9 +5524,9 @@
       {
        "name": "registerBuiltinBlueprints",
        "kind": "method",
-       "signature": "(registry:ComponentRegistry, ?catalog:ExtensionCatalog):Result<Array<String>, String>",
+       "signature": "(registry:ComponentRegistry, catalog:ExtensionCatalog):Result<Array<String>, String>",
        "static": true,
-       "doc": "Register all built-in blueprint descriptors from `catalog` (defaulting to `MateriaExtensions.createBuiltin()`)."
+       "doc": "Register all built-in blueprint descriptors from `catalog`."
       },
       {
        "name": "defaultHostInputs",
@@ -6102,6 +6412,53 @@
       }
      ],
      "doc": "Structured result metadata returned by `BlueprintAssemblyExporter.exportBundle`."
+    },
+    {
+     "name": "BlueprintCatalogRef",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/BlueprintCatalogSlots.hx",
+     "doc": "Non-disposable holder for the `ExtensionCatalog` factory of one session.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "var",
+       "signature": ":() -> ExtensionCatalog",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(create:() -> ExtensionCatalog)"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCatalogSlots",
+     "kind": "class",
+     "file": "sim/sim/blueprint/ui/src/BlueprintCatalogSlots.hx",
+     "doc": "The `ExtensionCatalog` a session opens blueprints and overlay documents with. The composition root injects it\nthrough `AssemblyEditorExtension`, so this package does not name the domains that fill it.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<BlueprintCatalogRef>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "bind",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, create:() -> ExtensionCatalog):Void",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):ExtensionCatalog",
+       "static": true,
+       "doc": "The catalog bound to `session`, or an empty one."
+      }
+     ]
     },
     {
      "name": "BlueprintCatalogSource",
@@ -7057,21 +7414,21 @@
       {
        "name": "documentKindOpeners",
        "kind": "method",
-       "signature": "(?catalog:ExtensionCatalog):Array<HxonDocumentOpener>",
+       "signature": "(catalog:ExtensionCatalog):Array<HxonDocumentOpener>",
        "static": true,
        "doc": "Build HXON opener adapters for all `DocumentKindContribution`s registered in `catalog`."
       },
       {
        "name": "findDocumentKind",
        "kind": "method",
-       "signature": "(rootKind:String, ?path:String, ?catalog:ExtensionCatalog):Null<DocumentKindContribution>",
+       "signature": "(catalog:ExtensionCatalog, rootKind:String, ?path:String):Null<DocumentKindContribution>",
        "static": true,
        "doc": "Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`."
       },
       {
        "name": "resolveAttachment",
        "kind": "method",
-       "signature": "(path:String, ?kind:String, ?source:String, ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord",
+       "signature": "(catalog:ExtensionCatalog, path:String, ?kind:String, ?source:String, ?assembly:EvaluatedAssembly):AttachedDocumentRecord",
        "static": true,
        "doc": "Validate an overlay document and build its optional typed runtime attachment capability\nthrough `ExtensionCatalog.resolveDocumentKind` in one shared path used by both project\nvariants and direct overlay opens."
       }
