@@ -499,6 +499,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     final prev = instanceHost.activeHost;
     instanceHost.activeHost = host;
     defer instanceHost.activeHost = prev;
+    defer instanceHost.cancelPendingSceneEditBatch();
     action();
   }
 }

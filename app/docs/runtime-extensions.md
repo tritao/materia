@@ -64,10 +64,10 @@ Because `app/examples/extensions` contains both `scene-inspector` (`targets = ["
 Desktop extensions receive the generated `materia.EditorHost` virtual SDK surface (plus `haxeon.ui` widgets):
 - `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost`, undoable `SceneEditSurface`, and host-registered domain services (`HostServices.DOMAIN_SERVICES`). Capabilities are **fail-closed by default** (least privilege): omitting `capabilities` or setting `capabilities = []` permits only benign logging/status/discovery RPCs, while privileged RPCs require explicit entries in `manifest.capabilities`:
   - `scene.read`: `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`, `selectedObjectId()`, `objectMetadata(id, key)`
-  - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, plus undo-safe scene mutations routed through `WorkbenchHost.runSceneEdit(...)` (`createObject(kind, label, x, y, z)`, `duplicateObject(id)`, `renameObject(id, label)`, `setObjectTransform(id, x, y, z)`, `setObjectDimensions(id, width, height, depth)`, `setObjectVisibility(id, visible)`, `setObjectColor(id, red, green, blue)`, `setObjectMetadata(id, key, value)`, `deleteObject(id)`)
+  - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, undo-safe scene mutations routed through `WorkbenchHost.runSceneEdit(...)` (`createObject(kind, label, x, y, z)`, `duplicateObject(id)`, `renameObject(id, label)`, `setObjectTransform(id, x, y, z)`, `setObjectDimensions(id, width, height, depth)`, `setObjectVisibility(id, visible)`, `setObjectColor(id, red, green, blue)`, `setObjectMetadata(id, key, value)`, `deleteObject(id)`), plus atomic staged undo batches (`beginSceneEditBatch(label)`, `commitSceneEditBatch()`, `cancelSceneEditBatch()`, auto-rolled back on error)
   - `commands.execute`: `executeCommand(commandId)`
   - `clipboard.write`: `copyToClipboard(text)`
-  - `<domain>.service` (e.g. `cad.service`, `aec.service`, `project.service`): calling built-in domain RPC services via `EditorHost.callService(method, argsJson)` (matching headless MCP service names and capabilities; other unmapped mutating services require `write`, or `*` for all)
+  - `<domain>.service` (resolved automatically for any dotted `<domain>.*` method such as `cad.*`, `aec.*`, `arch.*`, `project.*`, `simulation.*`): calling built-in domain RPC services via `EditorHost.callService(method, argsJson)` (with `cad.*` bridged live to the active desktop `.part.hxon` tab when `path`/`source` is omitted; other unmapped mutating services require `write`, or `*` for all)
   - Always allowed: `documentLabel()`, `isDocumentBlocked()`, `availableDomainServices()`, `log(message)`, `reportFailure(message)`, `clearFailure()`, `invalidateView()`, `extensionId()`
 - Panels use only standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)`, decoded by `PluginUiSchema`, and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
 
@@ -122,7 +122,7 @@ Capability checks are always enforced (fail-closed by default) for both typed ho
 
 - `extensionId()`, `commandInputJson()`, and `log(message)` are always available.
 - `currentPartSource()` requires `part.read`.
-- Attached MCP methods with a `cad.`, `aec.`, `project.`, `document.`, `part.`, `scene.`, or `robotics.` prefix require the corresponding domain capability. For example, `cad.inspect` requires `cad.service` even for a read-only call.
+- Any attached MCP method with a `<domain>.<action>` prefix (e.g. `cad.*`, `aec.*`, `arch.*`, `blueprint.*`, `cam.*`, `cnc.*`, `project.*`, `simulation.*`) automatically requires `<domain>.service` even for read-only calls.
 - Other attached methods require `write` unless marked `@:readOnly`. The wildcard `*` grants all capabilities.
 
 Both user-directory loaders skip extensions with missing dependencies and report the affected IDs. Unrelated extensions still load.

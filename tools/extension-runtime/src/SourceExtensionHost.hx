@@ -97,10 +97,6 @@ class SourceExtensionHost {
   public static function buildCapabilityPolicy(granted:ReadonlyArray<String>):PluginCapabilityPolicy {
     final methods = Map<String, String>();
     methods.set("currentPartSource", "part.read");
-    final prefixes = Map<String, String>();
-    for (domain in ["cad", "aec", "project", "document", "part", "scene", "robotics"]) {
-      prefixes.set('$domain.', '$domain.service');
-    }
-    return PluginCapabilityPolicy(granted, methods, true, prefixes);
+    return PluginCapabilityPolicy(granted, methods, true, null, ".service");
   }
 }

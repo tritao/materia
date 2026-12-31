@@ -76,10 +76,17 @@
        "doc": "Optional method prefixes (e.g. \"cad.\") mapped to capabilities. The longest matching prefix wins."
       },
       {
+       "name": "domainCapabilitySuffix",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional suffix appended to the `<domain>` prefix of dotted methods (`\"<domain>.<action>\"`) when neither\n`methodCapabilities` nor `prefixCapabilities` matched (for example `\".service\"` maps `\"arch.check\"` to\n`\"arch.service\"` automatically without maintaining a hardcoded domain list)."
+      },
+      {
        "name": "requiredCapability",
        "kind": "method",
        "signature": "(method:String):Null<String>",
-       "doc": "Looks up an exact method requirement first, then any prefix requirement."
+       "doc": "Looks up an exact method requirement first, then any prefix requirement, then any dotted domain suffix."
       },
       {
        "name": "check",
@@ -96,7 +103,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(granted:ReadonlyArray<String>, methodCapabilities:Map<String, String>, enforceReadOnly:Bool = false, prefixCapabilities:Null<Map<String, String>> = null)",
+       "signature": "(granted:ReadonlyArray<String>, methodCapabilities:Map<String, String>, enforceReadOnly:Bool = false, prefixCapabilities:Null<Map<String, String>> = null, domainCapabilitySuffix:Null<String> = null)",
        "doc": "Capability policy enforced by `PluginHostRouter.dispatchServiceChecked` for one plugin instance.\nCombines declarative `PluginManifest.capabilities` with per-method capability requirements and\noptional `@:readOnly` enforcement at the single host RPC boundary."
       }
      ]

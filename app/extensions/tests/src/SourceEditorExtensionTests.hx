@@ -997,36 +997,9 @@ private class MockEditableSceneSurface implements SceneEditSurface {
   }
 
   static function cloneList(list:Array<SceneObjectData>):Array<SceneObjectData>
-    return [for (record in list) cloneOne(record)];
+    return [for (record in list) record.clone()];
 
-  static function cloneOne(source:SceneObjectData):SceneObjectData {
-    return SceneObjectData {
-      id = source.id,
-      label = source.label,
-      type = source.type,
-      x = source.x,
-      y = source.y,
-      z = source.z,
-      width = source.width,
-      height = source.height,
-      depth = source.depth,
-      collisionEnabled = source.collisionEnabled,
-      dynamicBody = source.dynamicBody,
-      mass = source.mass,
-      red = source.red,
-      green = source.green,
-      blue = source.blue,
-      appearance = source.appearance,
-      materialId = source.materialId,
-      visible = source.visible,
-      hiddenBy = source.hiddenBy?.copy(),
-      rotation = source.rotation?.copy(),
-      cadGraph = source.cadGraph,
-      meshSnapshot = source.meshSnapshot,
-      sketchDraft = source.sketchDraft,
-      extensions = SceneObjectData.copyExtensions(source.extensions)
-    };
-  }
+  static function cloneOne(source:SceneObjectData):SceneObjectData return source.clone();
 }
 
 @:service
@@ -1037,6 +1010,10 @@ private interface MockDomainCadService {
 
   @:name("aec.check_tag")
   function checkTag(tag:String):Result<String, String>;
+
+  @:readOnly
+  @:name("fea.solve")
+  function solveFea(mesh:String):Result<String, String>;
 }
 
 private class MockDomainCadHandler implements MockDomainCadService {
@@ -1045,6 +1022,8 @@ private class MockDomainCadHandler implements MockDomainCadService {
   public function ping(tag:String):Result<String, String> return Ok('cad-pong:$tag');
 
   public function checkTag(tag:String):Result<String, String> return Ok('aec-ok:$tag');
+
+  public function solveFea(mesh:String):Result<String, String> return Ok('fea-solved:$mesh');
 }
 
 private class MockDomainServicesRegistry implements DomainServicesHost {
@@ -1160,7 +1139,7 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   Expect.equal(summaryLog.contains("id=rectangle-1"), true);
   Expect.equal(summaryLog.contains("dup=rectangle-2"), true);
   Expect.equal(summaryLog.contains("meta=machined"), true);
-  Expect.equal(summaryLog.contains("services=aec.check_tag,cad.ping"), true);
+  Expect.equal(summaryLog.contains("services=aec.check_tag,cad.ping,fea.solve"), true);
   Expect.equal(summaryLog.contains("cad-pong:plate"), true);
 
   // Undo/Redo walks back and reapplies every edit cleanly.
@@ -1184,4 +1163,128 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   Expect.equal(loaded[0].executeCommand("test.author.workflow", host), true);
   Expect.equal(scene.undoStack.length, editsBeforeLock);
   Expect.equal((host.lastFailureMessage() ?? "").contains("Scene cannot be edited"), true);
+}
+
+@:test function stagedSceneEditBatchCommitsSingleUndoStepAndRollsBackOnError():Void {
+  final root = Files.workingDirectory().join("build/tmp-scene-edit-batch");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final extDir = root.join("batch-ext");
+  _ = Files.createDirectory(extDir);
+  _ = Files.writeText(extDir.join("plugin.toml"), [
+    'id = "test.scene.batch"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Batch.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.read", "scene.write"]',
+    '[[commands]]',
+    'id = "test.batch.commit"',
+    'label = "Build Array"',
+    'handler = "buildArray"',
+    '[[commands]]',
+    'id = "test.batch.cancel"',
+    'label = "Cancel Draft"',
+    'handler = "cancelDraft"',
+    '[[commands]]',
+    'id = "test.batch.abort"',
+    'label = "Abort Mid-Batch"',
+    'handler = "abortMidBatch"',
+    '[[commands]]',
+    'id = "test.batch.denied-fea"',
+    'label = "Denied FEA"',
+    'handler = "deniedFea"'
+  ].join("\n"));
+  _ = Files.writeText(extDir.join("Batch.hx"), [
+    'import materia.EditorHost;',
+    'function buildArray():String {',
+    '  _ = EditorHost.beginSceneEditBatch("Build Mounting Array");',
+    '  final a = EditorHost.createObject("rectangle", "Mount A", 0.0, 0.0, 0.0);',
+    '  _ = EditorHost.setObjectDimensions(a, 1.0, 0.5, 0.2);',
+    '  _ = EditorHost.setObjectMetadata(a, "group", "mounts");',
+    '  final b = EditorHost.createObject("rectangle", "Mount B", 2.0, 0.0, 0.0);',
+    '  _ = EditorHost.setObjectColor(b, 0.1, 0.8, 0.2);',
+    '  final stagedCount = EditorHost.sceneObjectCount();',
+    '  final stagedTag = EditorHost.objectMetadata(a, "group") ?? "";',
+    '  final committed = EditorHost.commitSceneEditBatch();',
+    '  _ = EditorHost.log("staged=" + stagedCount + "|tag=" + stagedTag + "|committed=" + committed);',
+    '  return "ok";',
+    '}',
+    'function cancelDraft():String {',
+    '  _ = EditorHost.beginSceneEditBatch("Scratch");',
+    '  _ = EditorHost.createObject("rectangle", "Temp", 5.0, 0.0, 0.0);',
+    '  _ = EditorHost.cancelSceneEditBatch();',
+    '  return "ok";',
+    '}',
+    'function abortMidBatch():String {',
+    '  _ = EditorHost.beginSceneEditBatch("Failing Batch");',
+    '  _ = EditorHost.createObject("rectangle", "Orphan", 9.0, 0.0, 0.0);',
+    '  _ = EditorHost.renameObject("missing-id", "Boom");',
+    '  return "ok";',
+    '}',
+    'function deniedFea():String {',
+    '  _ = EditorHost.callService("fea.solve", "{\\"mesh\\":\\"beam\\"}");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPath(extDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(batch-ext) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+
+  final scene = MockEditableSceneSurface([]);
+  defer scene.extensions.dispose();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+
+  final domainRegistry = MockDomainServicesRegistry();
+  final domainHandler = MockDomainCadHandler();
+  domainRegistry.registerDomain("mock", () -> ServiceDispatch.of<MockDomainCadService>(domainHandler));
+  host.extensions.set<DomainServicesHost>(HostServices.DOMAIN_SERVICES, domainRegistry);
+
+  // 1. Staged batch commits multiple creates and property edits as ONE single undo step.
+  Expect.equal(loaded[0].executeCommand("test.batch.commit", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(scene.sceneItems().length, 2);
+  Expect.equal(scene.undoStack.length, 1);
+  Expect.equal(scene.undoStack[0].label, "Build Mounting Array");
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "staged=2|tag=mounts|committed=true");
+
+  // Single undo removes both objects; single redo restores both with metadata & color.
+  Expect.equal(scene.undo(), true);
+  Expect.equal(scene.sceneItems().length, 0);
+  Expect.equal(scene.redo(), true);
+  Expect.equal(scene.sceneItems().length, 2);
+  Expect.equal(scene.objectRecord("rectangle-1")?.extension("group") ?? "", "mounts");
+  Expect.equal(scene.objectRecord("rectangle-2")?.green ?? 0.0, 0.8);
+
+  // 2. Explicit cancel leaves scene and undo stack untouched.
+  Expect.equal(loaded[0].executeCommand("test.batch.cancel", host), true);
+  Expect.equal(scene.sceneItems().length, 2);
+  Expect.equal(scene.undoStack.length, 1);
+
+  // 3. Failure mid-batch auto-cancels the batch on callback exit so no staged state leaks.
+  Expect.equal(loaded[0].executeCommand("test.batch.abort", host), true);
+  Expect.equal(scene.sceneItems().length, 2);
+  Expect.equal(scene.undoStack.length, 1);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("missing-id"), true);
+
+  // Subsequent batch starts cleanly without "already active" error.
+  host.failures.truncate(0);
+  Expect.equal(loaded[0].executeCommand("test.batch.cancel", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+
+  // 4. Unlisted dotted domain ("fea.solve" even though @:readOnly) fails closed requiring "fea.service".
+  Expect.equal(loaded[0].executeCommand("test.batch.denied-fea", host), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("fea.service"), true);
 }

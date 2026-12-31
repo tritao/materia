@@ -150,12 +150,14 @@ private class ConfirmationDialogHost implements ConfirmationDialogService {
 /** Collects typed domain `@:service` tables contributed by built-in workbenches for runtime desktop extensions. */
 private class DomainServicesRegistry implements DomainServicesHost {
   final contributors:Array<{domain:String, build:() -> Array<ServiceMethodInfo>}> = [];
+  var cachedMethods:Null<Array<ServiceMethodInfo>> = null;
 
   public function new() {}
 
   public function registerDomain(domain:String, escaping build:() -> Array<ServiceMethodInfo>):Void {
     final key = domain.trim();
     if (key.isEmpty()) return;
+    cachedMethods = null;
     for (i in 0...contributors.length) {
       if (contributors[i].domain == key) {
         contributors[i] = {domain: key, build: build};
@@ -166,10 +168,13 @@ private class DomainServicesRegistry implements DomainServicesHost {
   }
 
   public function methods():Array<ServiceMethodInfo> {
+    final cached = cachedMethods;
+    if (cached != null) return cached;
     final out:Array<ServiceMethodInfo> = [];
     for (entry in contributors) {
       for (method in entry.build()) out.push(method);
     }
+    cachedMethods = out;
     return out;
   }
 

@@ -28,6 +28,16 @@ struct EditorSceneObjectSummary {
   public final visible:Bool;
 }
 
+private class PendingSceneEditBatch {
+  public var selection:String;
+  public var dirty:Bool = false;
+
+  public function new(public final label:String, public final scene:SceneSurface,
+      public final editScene:SceneEditSurface, public final records:Array<SceneObjectData>, initialSelection:String) {
+    selection = initialSelection;
+  }
+}
+
 /** Typed desktop editor host RPC contract exposed to runtime `.hx` `EditorExtension` plugins. */
 @:service
 interface EditorExtensionHostService {
@@ -74,6 +84,15 @@ interface EditorExtensionHostService {
 
   /** Clears active viewport object highlights and requests a redraw. */
   function clearHighlights():Result<Bool, String>;
+
+  /** Begins staging subsequent scene mutations in memory to commit as one undoable edit under `label`. */
+  function beginSceneEditBatch(label:String):Result<Bool, String>;
+
+  /** Commits the active scene edit batch as a single undoable scene edit; returns `false` if nothing changed. */
+  function commitSceneEditBatch():Result<Bool, String>;
+
+  /** Discards the active scene edit batch without modifying the scene or undo history. */
+  function cancelSceneEditBatch():Result<Bool, String>;
 
   /** Creates a new object of registered `kind` at `(x, y, z)` inside an undoable scene edit and returns its ID. */
   function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String>;
@@ -138,11 +157,17 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
   final capabilityPolicy:PluginCapabilityPolicy;
+  var pendingBatch:Null<PendingSceneEditBatch> = null;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
     capabilityPolicy = SourceEditorExtensionHost.buildCapabilityPolicy(capabilities ?? []);
     coreMethods = ServiceDispatch.of<EditorExtensionHostService>(this);
+  }
+
+  /** Discards any uncommitted scene edit batch when a plugin callback exits or throws. */
+  public function cancelPendingSceneEditBatch():Void {
+    pendingBatch = null;
   }
 
   public function log(message:String):Result<Bool, String> {
@@ -169,22 +194,35 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   }
 
   public function selectedObjectId():Result<String, String> {
+    final batch = pendingBatch;
+    if (batch != null) return Ok(batch.selection);
     final host = activeHost;
     return Ok(host?.selectedTreeKey() ?? "");
   }
 
   public function sceneObjectCount():Result<Int, String> {
+    final batch = pendingBatch;
+    if (batch != null) return Ok(batch.records.length);
     final scene = resolveScene();
     return Ok(scene == null ? 0 : scene.sceneItems().length);
   }
 
   public function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String> {
+    final batch = pendingBatch;
+    if (batch != null) return Ok([for (record in batch.records) summarizeRecord(record)]);
     final scene = resolveScene();
     if (scene == null) return Ok([]);
     return Ok([for (item in scene.sceneItems()) summarize(item)]);
   }
 
   public function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String> {
+    final batch = pendingBatch;
+    if (batch != null) {
+      for (record in batch.records) {
+        if (record.id == id) return Ok(summarizeRecord(record));
+      }
+      return Ok(null);
+    }
     final scene = resolveScene();
     if (scene == null) return Ok(null);
     final found = scene.sceneObject(id);
@@ -192,10 +230,17 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   }
 
   public function objectMetadata(id:String, key:String):Result<Null<String>, String> {
-    final scene = resolveScene();
-    if (scene == null) return Ok(null);
     final trimmedKey = key.trim();
     if (trimmedKey.isEmpty()) return Err("Metadata key cannot be empty");
+    final batch = pendingBatch;
+    if (batch != null) {
+      for (record in batch.records) {
+        if (record.id == id) return Ok(record.extension(trimmedKey));
+      }
+      return Ok(null);
+    }
+    final scene = resolveScene();
+    if (scene == null) return Ok(null);
     final found = scene.sceneObject(id);
     if (found != null) return Ok(found.extensions?.get(trimmedKey));
     final editScene = scene as? SceneEditSurface;
@@ -203,6 +248,12 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   }
 
   public function selectObject(id:String):Result<Bool, String> {
+    final batch = pendingBatch;
+    if (batch != null) {
+      if (!batch.records.any(record -> record.id == id)) return Ok(false);
+      batch.selection = id;
+      return Ok(true);
+    }
     final scene = resolveScene();
     if (scene == null) return Ok(false);
     final selected = scene.select(id);
@@ -226,6 +277,36 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     return Ok(true);
   }
 
+  public function beginSceneEditBatch(label:String):Result<Bool, String> {
+    if (pendingBatch != null) return Err("A scene edit batch is already active");
+    final trimmed = label.trim();
+    if (trimmed.isEmpty()) return Err("Scene edit batch label cannot be empty");
+    final editable = try resolveEditableScene();
+    final snapshot = [for (record in editable.scene.records()) record.clone()];
+    pendingBatch = PendingSceneEditBatch(trimmed, editable.scene, editable.editScene, snapshot,
+      editable.scene.selectedId);
+    return Ok(true);
+  }
+
+  public function commitSceneEditBatch():Result<Bool, String> {
+    final batch = pendingBatch;
+    if (batch == null) return Err("No scene edit batch is active");
+    pendingBatch = null;
+    if (!batch.dirty) return Ok(false);
+    final host = activeHost;
+    if (host == null) return Err("No active editor host is bound");
+    if (host.isDocumentBlocked() || !host.canEditObjects()) return Err("Scene cannot be edited right now");
+    final cost = Math.max(DEFAULT_UNDO_COST, batch.records.length * 512).toInt();
+    return runUndoableEdit(host, batch.label,
+      () -> batch.editScene.replaceRecordsWithUndo(batch.label, batch.records, batch.selection, cost));
+  }
+
+  public function cancelSceneEditBatch():Result<Bool, String> {
+    final hadBatch = pendingBatch != null;
+    pendingBatch = null;
+    return Ok(hadBatch);
+  }
+
   public function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String> {
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) {
       return Err("Object coordinates must be finite numbers");
@@ -242,6 +323,13 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     record.x = x;
     record.y = y;
     record.z = z;
+    final batch = pendingBatch;
+    if (batch != null) {
+      batch.records.push(record);
+      batch.selection = id;
+      batch.dirty = true;
+      return Ok(id);
+    }
     final editLabel = 'Create ${record.label}';
     _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, record));
     return Ok(id);
@@ -250,13 +338,20 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   public function duplicateObject(id:String):Result<String, String> {
     final editable = try resolveEditableScene();
     if (!editable.editScene.canCreate()) return Err("Scene cannot add new objects right now");
-    final source = findRecord(editable.scene, editable.editScene, id);
+    final batch = pendingBatch;
+    final source = batch != null ? findInList(batch.records, id) : findRecord(editable.scene, editable.editScene, id);
     if (source == null) return Err('Scene object "$id" not found');
     final prefix = source.type.trim().isEmpty() ? "object" : source.type.trim();
     final newId = editable.editScene.allocateSceneId(prefix);
-    final copy = cloneRecord(source, newId);
+    final copy = source.clone(newId);
     copy.label = source.label + " copy";
     copy.x = source.x + Math.max(0.25, Math.abs(source.width) + 0.05);
+    if (batch != null) {
+      batch.records.push(copy);
+      batch.selection = newId;
+      batch.dirty = true;
+      return Ok(newId);
+    }
     final editLabel = 'Duplicate ${source.label}';
     _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, copy));
     return Ok(newId);
@@ -327,6 +422,21 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   }
 
   public function deleteObject(id:String):Result<Bool, String> {
+    final batch = pendingBatch;
+    if (batch != null) {
+      var index = -1;
+      for (i in 0...batch.records.length) {
+        if (batch.records[i].id == id) {
+          index = i;
+          break;
+        }
+      }
+      if (index < 0) return Err('Scene object "$id" not found');
+      batch.records.splice(index, 1);
+      if (batch.selection == id) batch.selection = "";
+      batch.dirty = true;
+      return Ok(true);
+    }
     final editable = try resolveEditableScene();
     final records = editable.scene.records();
     final remaining:Array<SceneObjectData> = [];
@@ -427,15 +537,17 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   function mutateRecord(editLabel:String, id:String,
       mutate:(SceneObjectData) -> Result<Void, String>):Result<Bool, String> {
+    final batch = pendingBatch;
+    if (batch != null) {
+      final target = findInList(batch.records, id);
+      if (target == null) return Err('Scene object "$id" not found');
+      _ = try mutate(target);
+      batch.dirty = true;
+      return Ok(true);
+    }
     final editable = try resolveEditableScene();
     final records = editable.scene.records();
-    var target:Null<SceneObjectData> = null;
-    for (record in records) {
-      if (record.id == id) {
-        target = record;
-        break;
-      }
-    }
+    final target = findInList(records, id);
     if (target == null) return Err('Scene object "$id" not found');
     _ = try mutate(target);
     return runUndoableEdit(editable.host, editLabel,
@@ -461,47 +573,27 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     return Ok(true);
   }
 
-  static function findRecord(scene:SceneSurface, editScene:SceneEditSurface, id:String):Null<SceneObjectData> {
-    final direct = editScene.objectRecord(id);
-    if (direct != null) return direct;
-    for (record in scene.records()) {
+  static function findInList(records:Array<SceneObjectData>, id:String):Null<SceneObjectData> {
+    for (record in records) {
       if (record.id == id) return record;
     }
     return null;
   }
 
-  static function cloneRecord(source:SceneObjectData, newId:String):SceneObjectData {
-    return SceneObjectData {
-      id = newId,
-      label = source.label,
-      type = source.type,
-      x = source.x,
-      y = source.y,
-      z = source.z,
-      width = source.width,
-      height = source.height,
-      depth = source.depth,
-      collisionEnabled = source.collisionEnabled,
-      dynamicBody = source.dynamicBody,
-      mass = source.mass,
-      red = source.red,
-      green = source.green,
-      blue = source.blue,
-      appearance = source.appearance,
-      materialId = source.materialId,
-      visible = source.visible,
-      hiddenBy = source.hiddenBy?.copy(),
-      rotation = source.rotation?.copy(),
-      cadGraph = source.cadGraph,
-      meshSnapshot = source.meshSnapshot,
-      sketchDraft = source.sketchDraft,
-      extensions = SceneObjectData.copyExtensions(source.extensions)
-    };
+  static function findRecord(scene:SceneSurface, editScene:SceneEditSurface, id:String):Null<SceneObjectData> {
+    final direct = editScene.objectRecord(id);
+    if (direct != null) return direct;
+    return findInList(scene.records(), id);
   }
 
   static function summarize(item:SceneItemView):EditorSceneObjectSummary {
     return EditorSceneObjectSummary(item.id, item.label, item.kind, item.x, item.y, item.z, item.width, item.height,
       item.depth, item.visible);
+  }
+
+  static function summarizeRecord(record:SceneObjectData):EditorSceneObjectSummary {
+    return EditorSceneObjectSummary(record.id, record.label, record.type, record.x, record.y, record.z, record.width,
+      record.height, record.depth, record.visible);
   }
 }
 
@@ -541,6 +633,9 @@ class SourceEditorExtensionHost {
     methodCaps.set("selectObject", "scene.write");
     methodCaps.set("highlightObjects", "scene.write");
     methodCaps.set("clearHighlights", "scene.write");
+    methodCaps.set("beginSceneEditBatch", "scene.write");
+    methodCaps.set("commitSceneEditBatch", "scene.write");
+    methodCaps.set("cancelSceneEditBatch", "scene.write");
     methodCaps.set("createObject", "scene.write");
     methodCaps.set("duplicateObject", "scene.write");
     methodCaps.set("renameObject", "scene.write");
@@ -552,24 +647,6 @@ class SourceEditorExtensionHost {
     methodCaps.set("deleteObject", "scene.write");
     methodCaps.set("executeCommand", "commands.execute");
     methodCaps.set("copyToClipboard", "clipboard.write");
-    final prefixes = Map<String, String>();
-    for (domain in [
-      "cad",
-      "aec",
-      "arch",
-      "blueprint",
-      "project",
-      "document",
-      "part",
-      "scene",
-      "robotics",
-      "cam",
-      "cnc",
-      "stock",
-      "simulation"
-    ]) {
-      prefixes.set('$domain.', '$domain.service');
-    }
-    return PluginCapabilityPolicy(granted, methodCaps, true, prefixes);
+    return PluginCapabilityPolicy(granted, methodCaps, true, null, ".service");
   }
 }

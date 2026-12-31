@@ -20,6 +20,12 @@ interface MockSessionCommands {
   @:mutating @:name("cad.create_box")
   function createBox():Result<Bool, String>;
 
+  @:readOnly @:name("arch.check_plan")
+  function checkPlan():Result<Bool, String>;
+
+  @:readOnly @:name("simulation.step")
+  function stepSimulation():Result<Bool, String>;
+
   @:mutating
   function reset():Result<Bool, String>;
 }
@@ -28,6 +34,10 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   public function new() {}
 
   public function createBox():Result<Bool, String> return Ok(true);
+
+  public function checkPlan():Result<Bool, String> return Ok(true);
+
+  public function stepSimulation():Result<Bool, String> return Ok(true);
 
   public function reset():Result<Bool, String> return Ok(true);
 
@@ -193,11 +203,14 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   final services = ServiceDispatch.of<MockSessionCommands>(MockSessionCommandsImpl());
   final reader = SourceExtensionInstanceHost("reader", [], ["part.read"]);
   final cad = SourceExtensionInstanceHost("cad", [], ["cad.service"]);
+  final arch = SourceExtensionInstanceHost("arch", [], ["arch.service"]);
   reader.hostServices = services;
   cad.hostServices = services;
+  arch.hostServices = services;
   Expect.equal(reader.dispatch("currentPartSource", "{}"), '""');
   Expect.equal(reader.dispatch("log", '{"message":"ok"}'), "true");
   Expect.equal(cad.dispatch("cad.create_box", "{}"), "true");
+  Expect.equal(arch.dispatch("arch.check_plan", "{}"), "true");
   function expectDenied(host:SourceExtensionInstanceHost, method:String, capability:String):Void {
     var message = "";
     try {
@@ -209,6 +222,9 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   }
   expectDenied(cad, "currentPartSource", "part.read");
   expectDenied(reader, "cad.create_box", "cad.service");
+  expectDenied(reader, "arch.check_plan", "arch.service");
+  expectDenied(reader, "simulation.step", "simulation.service");
+  expectDenied(arch, "simulation.step", "simulation.service");
   expectDenied(reader, "reset", "write");
   final empty = SourceExtensionInstanceHost("empty", [], []);
   final omitted = SourceExtensionInstanceHost("omitted", []);
@@ -220,6 +236,8 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
     Expect.equal(host.dispatch("extensionId", "{}"), '"${host == empty ? "empty" : "omitted"}"');
     expectDenied(host, "currentPartSource", "part.read");
     expectDenied(host, "cad.create_box", "cad.service");
+    expectDenied(host, "arch.check_plan", "arch.service");
+    expectDenied(host, "simulation.step", "simulation.service");
     expectDenied(host, "reset", "write");
   }
 }

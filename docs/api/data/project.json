@@ -20700,6 +20700,12 @@
        "signature": "()"
       },
       {
+       "name": "clone",
+       "kind": "method",
+       "signature": "(?newId:String):SceneObjectData",
+       "doc": "Returns a deep copy of this scene record, optionally under `newId`."
+      },
+      {
        "name": "extension",
        "kind": "method",
        "signature": "(key:String):Null<String>",

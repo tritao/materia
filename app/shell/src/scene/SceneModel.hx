@@ -118,29 +118,12 @@ class SceneModel {
     final id = allocateId(owner);
     final cadGraph = owner.isCadKind(source.type)
       ? SceneModelingSurfaces.of(owner).savedModel(source.id) : source.cadGraph;
-    data.push(SceneObjectData {
-      id,
-      label = source.label + " copy",
-      type = source.type,
-      x = Math.min(1000000, source.x + 0.25),
-      y = Math.min(1000000, source.y + 0.25),
-      z = source.z,
-      width = source.width,
-      height = source.height,
-      red = source.red,
-      green = source.green,
-      blue = source.blue,
-      appearance = source.appearance,
-      visible = source.visible,
-      depth = source.depth,
-      collisionEnabled = source.collisionEnabled,
-      dynamicBody = source.dynamicBody,
-      mass = source.mass,
-      cadGraph,
-      meshSnapshot = source.meshSnapshot,
-      rotation = source.rotation,
-      extensions = SceneObjectData.copyExtensions(source.extensions)
-    });
+    final copy = source.clone(id);
+    copy.label = source.label + " copy";
+    copy.x = Math.min(1000000, source.x + 0.25);
+    copy.y = Math.min(1000000, source.y + 0.25);
+    copy.cadGraph = cadGraph;
+    data.push(copy);
     return changeObjects(owner, "Duplicate object", data, id);
   }
 

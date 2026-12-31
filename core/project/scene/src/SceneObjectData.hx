@@ -33,6 +33,36 @@ class SceneObjectData {
 
   public function new() {}
 
+  /** Returns a deep copy of this scene record, optionally under `newId`. */
+  public function clone(?newId:String):SceneObjectData {
+    return SceneObjectData {
+      id = newId ?? id,
+      label,
+      type,
+      x,
+      y,
+      z,
+      width,
+      height,
+      depth,
+      collisionEnabled,
+      dynamicBody,
+      mass,
+      red,
+      green,
+      blue,
+      appearance,
+      materialId,
+      visible,
+      hiddenBy = hiddenBy?.copy(),
+      rotation = rotation?.copy(),
+      cadGraph,
+      meshSnapshot,
+      sketchDraft,
+      extensions = SceneObjectData.copyExtensions(extensions)
+    };
+  }
+
   /** Returns the string value stored under `key`, or `null` when absent. */
   public function extension(key:String):Null<String> return extensions?.get(key);
 

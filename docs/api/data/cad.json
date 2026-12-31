@@ -62560,6 +62560,88 @@
      ]
     },
     {
+     "name": "DesktopCadCommandBridge",
+     "kind": "class",
+     "file": "cad/ui/src/DesktopCadCommandBridge.hx",
+     "implements": [
+      "CadCommandService"
+     ],
+     "doc": "Bridges `CadCommandService` (`cad.*` RPCs) to the desktop editor's currently active `.part.hxon` tab.\n\n- Stateless calls (`cad.validate_hxon`, or `inspect`/`edit_face`/`set_material`/`export` given an explicit\n`path` or `source`) run against a short-lived `CadCommandHandler` that is disposed immediately.\n- Stateful calls targeting the open desktop part run copy-on-write on the active `HxonPartProject`'s source\nand commit any resulting `.part.hxon` update back through `HxonPartProject.applySource(...)` inside\n`WorkbenchHost.runSceneEdit(...)` so the 3D viewport, timeline, code editor, and Undo/Redo stack stay in sync.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost)"
+      },
+      {
+       "name": "openHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonInput):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Opens and evaluates a `.part.hxon` parametric part from a filesystem `path` or inline `source`."
+      },
+      {
+       "name": "validateHxon",
+       "kind": "method",
+       "signature": "(request:CadHxonInput):Result<CadHxonValidation, CadCommandError>",
+       "doc": "Statelessly parses and OCCT-evaluates a `.part.hxon` from `path` or `source` without changing the open session."
+      },
+      {
+       "name": "readHxon",
+       "kind": "method",
+       "signature": "():Result<CadHxonSource, CadCommandError>",
+       "doc": "Returns the `.part.hxon` source of the open parametric part."
+      },
+      {
+       "name": "saveDocument",
+       "kind": "method",
+       "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the open `.part.hxon` document to disk."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<CadHxonSummary, CadCommandError>",
+       "doc": "Takes back the last change to the open `.part.hxon` document."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<CadHxonSummary, CadCommandError>",
+       "doc": "Repeats the change last undone on the open `.part.hxon` document."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(request:InspectRequest):Result<PartInspection, CadCommandError>",
+       "doc": "Reports the summary, bounds, mass, topology, faces, bodies, feature face counts or fast-preview check of a part\nin one call. Give `path` or `source` to read a part without opening it."
+      },
+      {
+       "name": "editHxonField",
+       "kind": "method",
+       "signature": "(request:EditHxonFieldRequest):Result<CadHxonSummary, CadCommandError>",
+       "doc": "Updates a field on block `#blockId` in `.part.hxon`, preserving comments/formulas, with atomic rollback on failure."
+      },
+      {
+       "name": "editFace",
+       "kind": "method",
+       "signature": "(request:EditFaceRequest):Result<EditFaceResult, CadCommandError>",
+       "doc": "Edits faces or edges: pushes or pulls a face, sketches its offset outline, stretches or deletes faces, or fillets\nwith a shaped radius. Edits the open part as one undo step, or the part given by `path` or `source`."
+      },
+      {
+       "name": "setMaterial",
+       "kind": "method",
+       "signature": "(request:SetMaterialRequest):Result<SetMaterialResult, CadCommandError>",
+       "doc": "Sets the material of the part or of one body, validated against the material library."
+      },
+      {
+       "name": "export",
+       "kind": "method",
+       "signature": "(request:CadExportRequest):Result<CadExportResult, CadCommandError>",
+       "doc": "Writes the open part, or one given by `path` or `source`, as `step`, `stl`, `flat_dxf` or `flat_svg`\n(sheet-metal flat pattern), `svg_views` (4-view wireframe orthographic SVG), or `png_views` (shaded multi-angle PNG)."
+      }
+     ]
+    },
+    {
      "name": "DraggableAnnotationRef",
      "kind": "enum",
      "file": "cad/ui/src/MechanicalDrawingSession.hx",
