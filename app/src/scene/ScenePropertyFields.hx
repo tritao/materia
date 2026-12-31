@@ -8,7 +8,13 @@ import haxeon.ui.properties.PropertyValue;
 /** Generic inspector fields of scene objects, each bound to a stable object id. */
 class ScenePropertyFields {
   public static function positionProperty(scene:EditorScene, id:String, axis:Int, prefix:String):PropertyDescriptor {
-    final settings = PropertyDescriptorOptions {category = "Transform", unit = "m", step = 0.1};
+    final settings = PropertyDescriptorOptions {
+      category = "Transform",
+      unit = "m",
+      step = 0.1,
+      inlineGroup = "Position",
+      inlineAxis = axis == 0 ? "X" : "Y"
+    };
     return PropertyDescriptor(prefix + (axis == 0 ? "position-x" : "position-y"),
       axis == 0 ? "Position X" : "Position Y", PropertyType.Float,
       () -> PropertyValue.Float(axis == 0 ? scene.requiredObject(id).x : scene.requiredObject(id).y), (_,
@@ -28,7 +34,10 @@ class ScenePropertyFields {
     final settings = PropertyDescriptorOptions {category = "Geometry",
       recordHistory = !scene.isCadKind(scene.requiredObject(id).kind), unit = "m", minimum = 0.000001,
       maximum = 1000000.0,
-      step = 0.1, validator = (_, value) -> {
+      step = 0.1,
+      inlineGroup = "Size",
+      inlineAxis = ["W", "H", "D"][axis],
+      validator = (_, value) -> {
         final number:Null<Float> = switch (value) {
           case PropertyValue.Float(next):
             next;

@@ -9,6 +9,7 @@ import app.viewport.PresentationViewportController;
 import app.viewport.SceneControlsCard;
 import app.viewport.ViewportOrientationCube;
 import app.viewport.ViewportOrientationCube.ViewportOrientationCubeWidget;
+import app.viewport.ViewportShortcutStrip;
 import materia.cad.ui.CadRenderContributor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -54,6 +55,8 @@ class EditorToolbar {
     viewportRows.push(Keyed("divider", divider));
     viewportRows.push(Keyed("canvas", SizedBox(canvas, LayoutAxis.grow(), LayoutAxis.grow())));
     for (footer in workbenches.collectViewportFooters(app)) viewportRows.push(footer);
+    final shortcutStrip = ViewportShortcutStrip.build(app, availableWidth);
+    if (shortcutStrip != null) viewportRows.push(Keyed("viewport-shortcuts", shortcutStrip));
     return Column(viewportRows, EditorStyles.fillStyle());
   }
 
