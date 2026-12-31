@@ -1,0 +1,11 @@
+rootPackage = "materia.machine.welding.ui"
+dependencies = [
+  "app-core",
+  "materia-machine-process-welding",
+  "materia-machine-sim-runtime",
+  "materia-sim-runtime",
+  "materia-sim-ui",
+]
+
+[package]
+name = "materia-welding-ui"

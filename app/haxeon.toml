@@ -26,6 +26,7 @@ dependencies = [
   "materia-machine-pressbrake-ui",
   "materia-machine-printing-ui",
   "materia-screwdriving-ui",
+  "materia-welding-ui",
 ]
 
 [package]

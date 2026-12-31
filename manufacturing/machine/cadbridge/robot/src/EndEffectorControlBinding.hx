@@ -1,4 +1,4 @@
-package materia.cadbridge;
+package materia.cadbridge.robot;
 
 /** Digital process channel bound to an actuator inlet in a coupled configuration. */
 enum EndEffectorControlBinding {

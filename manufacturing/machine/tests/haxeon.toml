@@ -40,7 +40,6 @@ dependencies = [
   "materia-machine-press-brake-testing",
   "materia-machine-pressbrake",
   "materia-machine-printing",
-  "materia-machine-process",
   "materia-machine-process-cnc",
   "materia-machine-process-pressbrake",
   "materia-machine-process-session",
@@ -62,6 +61,9 @@ dependencies = [
   "materia-stock",
   "materia-toolpath",
   "materia-toolpath-motion",
+  "materia-cadbridge-robot",
+  "materia-machine-process-assembly",
+  "materia-machine-process-screwdriving",
 ]
 
 [package]

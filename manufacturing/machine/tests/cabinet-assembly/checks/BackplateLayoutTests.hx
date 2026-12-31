@@ -66,7 +66,7 @@ class BackplateLayoutTests {
         final design:materia.machine.robotics.EndEffectorSet = provider.set ?? throw Exception("Missing set");
         final now = std.Int64.ofInt(0);
         final lock = materia.robot.tool.SimulatedChangerLock("gripper", "backplate-tools");
-        final bundle = materia.cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact",
+        final bundle = materia.cadbridge.robot.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact",
           "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
         bundle.transaction.begin("terminals", now, "backplate-tools");
@@ -76,7 +76,7 @@ class BackplateLayoutTests {
         lock.attachTool("terminals", now);
         bundle.transaction.confirmAttached(now);
         bundle.transaction.confirmLocked(now);
-        final expected:materia.cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle =
+        final expected:materia.cadbridge.robot.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle =
           bundle.tools.get("terminals")
           ?? throw Exception("Missing tool terminals");
         check(bundle.selection.active() == expected.runtime,

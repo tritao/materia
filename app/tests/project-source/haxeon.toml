@@ -4,6 +4,7 @@ entry = "app.ProjectSourceTests"
 name = "project-source-tests"
 
 [dependencies]
+materia-cadbridge-robot = "workspace"
 materia-process-screwdriving = "workspace"
 materia-process-screwdriving-session = "workspace"
 app = "workspace"

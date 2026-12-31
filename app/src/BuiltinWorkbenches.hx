@@ -18,6 +18,7 @@ import materia.machine.pressbrake.ui.PressBrakeEditorExtension;
 import materia.machine.printing.ui.PrintingEditorExtension;
 import materia.machine.printing.ui.PrintJobCapability;
 import materia.machine.screwdriving.ui.ScrewdrivingEditorExtension;
+import materia.machine.welding.ui.WeldingEditorExtension;
 import materia.human.ui.HumanLaunchContributor;
 import materia.project.scene.ScriptOwnershipRecord;
 import haxeon.ui.editing.EditorDocument;
@@ -81,6 +82,7 @@ class BuiltinWorkbenches {
         // The processes, in the order their simulation sessions and domain contributors start.
         PressBrakeEditorExtension(),
         ScrewdrivingEditorExtension(),
+        WeldingEditorExtension(),
         PrintingEditorExtension(),
         FoamEditorExtension(),
         BimEditorExtension(),

@@ -16991,6 +16991,13 @@
      ]
     },
     {
+     "name": "ContactSequenceFactory",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionCellServices.hx",
+     "alias": "(SceneContactWork, ProbeMotionPlanner, () -> Array<Float>, Null<String>, Null<String>, Transform3) -> ContactRegistrationSequence",
+     "doc": "Builds the contact registration sequence of a CAD work frame for `MissionCellServices.contactSequence`."
+    },
+    {
      "name": "DeclarativeMissionJob",
      "kind": "class",
      "file": "robotics/process/session/src/DeclarativeMissionPlayer.hx",
@@ -17542,7 +17549,7 @@
       {
        "name": "contactSequence",
        "kind": "var",
-       "signature": ":(SceneContactWork, ProbeMotionPlanner, () -> Array<Float>, Null<String>, Null<String>, Transform3) -> ContactRegistrationSequence"
+       "signature": ":ContactSequenceFactory"
       }
      ],
      "doc": "What a mission needs from the kits that model the cell: its collision capture and the contact\nregistration sequence of a weld-seam work frame. The application supplies both."

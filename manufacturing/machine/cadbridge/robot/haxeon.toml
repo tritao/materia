@@ -1,0 +1,20 @@
+rootPackage = "materia.cadbridge.robot"
+dependencies = [
+  "materia-cad",
+  "materia-cadbridge",
+  "materia-machine",
+  "materia-machine-component",
+  "materia-machine-fluid",
+  "materia-machine-robotics",
+  "materia-machine-screwdriving",
+  "materia-machine-welding",
+  "materia-process",
+  "materia-process-screwdriving",
+  "materia-project",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-sensor-laser",
+]
+
+[package]
+name = "materia-cadbridge-robot"

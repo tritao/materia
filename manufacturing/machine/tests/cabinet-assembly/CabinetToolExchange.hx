@@ -42,7 +42,7 @@ typedef CabinetExchangeAssets = {
 class CabinetToolExchange implements std.Disposable {
   public final planner:CabinetPathPlanner;
   public final cell:KinematicCell;
-  public final runtime:materia.cadbridge.EndEffectorRuntimeBridge.EndEffectorChangerRuntimeBundle;
+  public final runtime:materia.cadbridge.robot.EndEffectorRuntimeBridge.EndEffectorChangerRuntimeBundle;
   public private(set) var active:Null<String> = "gripper";
   final lock:SimulatedChangerLock;
   final driverRoot = "arm/tool/tool/half";
@@ -229,7 +229,8 @@ class CabinetToolExchange implements std.Disposable {
     collar = [for (piece in facet.hulls) [for (v in piece) v * 0.001]];
     cell = KinematicCell(NativeCollisionWorld(), 0.001);
     lock = SimulatedChangerLock("gripper", "cabinet-exchange");
-    runtime = materia.cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(assets.design, "contact", "gripper",
+    runtime = materia.cadbridge.robot.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(assets.design, "contact",
+      "gripper",
       Int64.fromFloat(cell.timeSeconds * 1e9), Int64.ofInt(100000000), null, lock);
     try {
       for (part in assets.main) {

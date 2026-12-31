@@ -11,7 +11,6 @@ dependencies = [
   "materia-machine-control",
   "materia-machine-fluid",
   "materia-machine-machine-tending-testing",
-  "materia-machine-process",
   "materia-machine-robotics",
   "materia-machine-screwdriving",
   "materia-material",
@@ -21,6 +20,9 @@ dependencies = [
   "materia-robot-autonomy",
   "materia-robot-core",
   "materia-spatial",
+  "materia-cadbridge-robot",
+  "materia-machine-process-assembly",
+  "materia-machine-process-screwdriving",
 ]
 
 [package]

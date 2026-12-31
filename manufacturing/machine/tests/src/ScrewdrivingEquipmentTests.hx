@@ -1,7 +1,7 @@
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import materia.cadbridge.EndEffectorRuntimeBridge;
 import materia.cadbridge.robot.EndEffectorControls;
+import materia.cadbridge.robot.EndEffectorRuntimeBridge;
 import materia.cadbridge.robot.RobotScene;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.robotics.EndEffectorSet;

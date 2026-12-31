@@ -1,8 +1,8 @@
 package tests;
 
 import eoat.EndEffectorExample;
-import materia.cadbridge.EndEffectorControlBinding;
-import materia.cadbridge.EndEffectorRuntimeBridge;
+import materia.cadbridge.robot.EndEffectorControlBinding;
+import materia.cadbridge.robot.EndEffectorRuntimeBridge;
 import materia.machine.fluid.pneumatic.SuctionCup;
 import materia.machine.fluid.pneumatic.VacuumControlValve;
 import materia.machine.fluid.pneumatic.VacuumGenerator;

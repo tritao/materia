@@ -102,9 +102,9 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-building-ui", "materia-framing-ui", "materia-sim-blueprint-presentation-ui"],
   # L9: Cell/motion/human simulation integration
-  ["materia-human-sim", "materia-process-screwdriving-session", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
+  ["materia-human-sim", "materia-process-screwdriving-session", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime", "materia-cadbridge-robot", "materia-machine-process-assembly", "materia-machine-process-screwdriving", "materia-machine-process-welding"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "materia-machine-foam-ui", "materia-machine-pressbrake-ui", "materia-machine-printing-ui", "materia-screwdriving-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "materia-machine-foam-ui", "materia-machine-pressbrake-ui", "materia-machine-printing-ui", "materia-screwdriving-ui", "materia-welding-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -199,6 +199,12 @@ materia-machine-ui = [
   "materia-machine-pressbrake-ui",
   "materia-machine-printing-ui",
   "materia-screwdriving-ui",
+  "materia-welding-ui",
+  "materia-machine-screwdriving",
+  "materia-process-screwdriving-session",
+  "materia-machine-process-screwdriving",
+  "materia-machine-welding",
+  "materia-machine-process-welding",
 ]
 # The simulation workbench names no process: each contributes its SimulationDomainContributor to it.
 materia-machine-sim-ui = [
@@ -215,6 +221,12 @@ materia-machine-sim-ui = [
   "materia-machine-pressbrake-ui",
   "materia-machine-printing-ui",
   "materia-screwdriving-ui",
+  "materia-welding-ui",
+  "materia-machine-screwdriving",
+  "materia-process-screwdriving-session",
+  "materia-machine-process-screwdriving",
+  "materia-machine-welding",
+  "materia-machine-process-welding",
 ]
 # The extrusion editor models framing, not running machines: the enclosure guard and other simulation controls are
 # materia-machine-sim-ui's, and the program hands it the artifact composition (ExtrusionArtifacts).
@@ -249,6 +261,10 @@ materia-robot-recording = ["materia-sim*", "materia-vision*"]
 materia-robot-autonomy = ["materia-sim*"]
 materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
+# The generic cell runtime, simulation and machine workbench stack names no process: screwdriving and welding
+# compose onto them (materia-screwdriving-ui, materia-welding-ui).
+materia-machine-process = ["materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
+materia-machine-sim-runtime = ["materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
 
 [layering.forbid-transitive]
 # The reusable cell, mission and tool session kernel names no manufacturing process: fastening and bending
@@ -283,7 +299,12 @@ materia-mcp-server = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "si
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 materia-robot-core = ["materia-sim*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
 # Machine UI stays transitively free of AEC packages (cabinetry CNC bridge lives in materia-cabinetry-ui).
-materia-machine-ui = ["aec/**"]
+materia-machine-ui = ["aec/**", "materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
+materia-machine-sim-ui = ["materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
+# The generic cell runtime, simulation and machine workbench stack names no process: screwdriving and welding
+# compose onto them (materia-screwdriving-ui, materia-welding-ui).
+materia-machine-process = ["materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
+materia-machine-sim-runtime = ["materia-machine-screwdriving", "materia-process-screwdriving", "materia-process-screwdriving-session", "materia-machine-process-screwdriving", "materia-machine-welding", "materia-machine-process-welding"]
 
 [lint]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.

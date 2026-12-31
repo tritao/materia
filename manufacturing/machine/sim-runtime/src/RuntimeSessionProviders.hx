@@ -5,6 +5,7 @@ import materia.component.extensions.ExtensionCapability;
 import materia.machine.process.MissionCellAdapters;
 import materia.machine.process.SimulatedMobilePower;
 import materia.machine.process.perception.LaserProfileSessionProvider;
+import materia.process.session.MissionCellServices.ContactSequenceFactory;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.RobotSessionBuild;
 import materia.scene.SceneRenderer;
@@ -23,12 +24,25 @@ private final class AttachedContributorsSlot {
   public static function wrap(value:Array<AttachedDocumentRecord>):Any return AttachedContributorsSlot(value);
 }
 
+private final class ContactSequenceSlot {
+  public final value:ContactSequenceFactory;
+
+  public function new(escaping value:ContactSequenceFactory) this.value = value;
+
+  public static function wrap(escaping value:ContactSequenceFactory):Any return ContactSequenceSlot(value);
+}
+
 /** Populates typed domain `SessionKey`s from the host scene and project before providers run. */
 class RuntimeSessionProviders {
   /** Typed overlay document attachments active on the open project session (e.g. `.job.hxon`). */
   public static final ATTACHED_CONTRIBUTORS =
     SessionKey<Array<AttachedDocumentRecord>>("materia.machine.sim.runtime.attachedContributors",
     raw -> (raw as? AttachedContributorsSlot)?.value, AttachedContributorsSlot.wrap);
+
+  /** The CAD contact selection a domain contributor installs for missions that find their work. */
+  public static final CONTACT_SEQUENCE =
+    SessionKey<ContactSequenceFactory>("materia.machine.sim.runtime.contactSequence",
+    raw -> (raw as? ContactSequenceSlot)?.value, ContactSequenceSlot.wrap);
 
   /** The first runtime capability attached to `document` that `extract` accepts. */
   public static function attachment<T>(document:SimulationProjectHost,
@@ -62,7 +76,7 @@ class RuntimeSessionProviders {
         source.capture(now, renderer, scene.renderSnapshot(), cameraWorld, view, context);
       });
     }
-    build.put(MissionSessionProvider.SERVICES, MissionCellAdapters.services);
+    build.put(MissionSessionProvider.SERVICES, MissionCellAdapters.services(build.get(CONTACT_SEQUENCE)));
     build.put(MissionSessionProvider.POWER,
       (energy, mobileBase, robot, robotIndex, welder) -> SimulatedMobilePower(energy,
       mobileBase,

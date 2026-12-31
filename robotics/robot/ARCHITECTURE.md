@@ -1163,7 +1163,7 @@ or seat is when the skill starts, in the map frame, and the robot's place comes
 from localization. The skill reads the outcome on the vacuum sensor, as a real
 cell does, or trusts the program when the tool has no sensor.
 
-`materia.cadbridge.EndEffectorVacuumFeedback` is a deterministic simulation producer
+`materia.cadbridge.robot.EndEffectorVacuumFeedback` is a deterministic simulation producer
 for one suction cup with a dedicated collision piece. After each physics step,
 it reads that piece's contact distances and feeds the selected tool's pressure
 sensor adapter. `EndEffectorRuntimeBridge.addVacuumSensorToBlueprint` authors its
@@ -1180,7 +1180,7 @@ merged into another collision piece need a richer model and are rejected.
 The test uses distance rather than the contact's `active` force flag because
 MuJoCo cannot apply force between a fixed obstacle and a kinematic flange.
 
-`materia.cadbridge.EndEffectorRuntimeBridge` builds a `ToolRuntime` from a selected
+`materia.cadbridge.robot.EndEffectorRuntimeBridge` builds a `ToolRuntime` from a selected
 `EndEffectorSet` configuration and working frame. Each explicit control binding
 names a digital output channel and its actuator inlet in the coupled assembly;
 the bridge checks the inlet's role, service kind, and upstream supply before

@@ -15,9 +15,12 @@ typedef MissionCellServices = {
   final cellCollision:(controller:String, root:Transform3, ignored:Array<String>) -> CellCollisionCapture;
 
   /** The registration sequence that measures `job`'s work frame around `nominalRootWork`. */
-  final contactSequence:(job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>,
-    toolOccurrence:Null<String>, toolMember:Null<String>, nominalRootWork:Transform3) -> ContactRegistrationSequence;
+  final contactSequence:ContactSequenceFactory;
 }
+
+/** Builds the contact registration sequence of a CAD work frame for `MissionCellServices.contactSequence`. */
+typedef ContactSequenceFactory = (job:SceneContactWork, planner:ProbeMotionPlanner, positions:() -> Array<Float>,
+  toolOccurrence:Null<String>, toolMember:Null<String>, nominalRootWork:Transform3) -> ContactRegistrationSequence;
 
 /** A mobile robot's battery as a mission reads and charges it. */
 interface MissionPower {

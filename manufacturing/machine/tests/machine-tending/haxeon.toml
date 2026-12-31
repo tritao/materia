@@ -19,6 +19,7 @@ dependencies = [
   "materia-project",
   "materia-project-presentation",
   "materia-robot",
+  "materia-cadbridge-robot",
 ]
 
 [package]

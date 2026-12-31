@@ -77,7 +77,7 @@ class ToolSetPlanningTests {
         final design:materia.machine.robotics.EndEffectorSet = provider.set ?? throw Exception("Missing set");
         final now = std.Int64.ofInt(0);
         final lock = materia.robot.tool.SimulatedChangerLock("gripper", "cabinet-tools");
-        final bundle = materia.cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact",
+        final bundle = materia.cadbridge.robot.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact",
           "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
         bundle.transaction.begin("driver", now, "cabinet-tools");
@@ -87,7 +87,8 @@ class ToolSetPlanningTests {
         lock.attachTool("driver", now);
         bundle.transaction.confirmAttached(now);
         bundle.transaction.confirmLocked(now);
-        final expected:materia.cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = bundle.tools.get("driver")
+        final expected:materia.cadbridge.robot.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle =
+          bundle.tools.get("driver")
           ?? throw Exception("Missing tool driver");
         check(bundle.selection.active() == expected.runtime,
           "The shared changer transaction must select the actual CAD driver's runtime");

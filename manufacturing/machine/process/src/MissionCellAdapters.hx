@@ -1,9 +1,12 @@
 package materia.machine.process;
 
 import materia.cadbridge.CellCollisionSnapshot;
-import materia.machine.process.welding.WeldContactSelection;
+import materia.process.ProbeMotionPlanner;
+import materia.process.perception.ContactRegistrationSequence;
 import materia.process.session.CellCollisionCapture;
 import materia.process.session.MissionCellServices;
+import materia.process.session.MissionCellServices.ContactSequenceFactory;
+import materia.project.SceneContactRegistration.SceneContactWork;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
 import materia.robot.manipulation.KinematicGroup;
@@ -11,15 +14,19 @@ import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import materia.spatial.Transform3;
 
-/** The CAD bridge's cell snapshot and MachineKit's weld contact selection, as missions use them. */
+/** The CAD bridge's cell snapshot, with the contact selection the application supplies, as missions use them. */
 class MissionCellAdapters {
-  public static final services:MissionCellServices = {
-    cellCollision: (controller, root,
-      ignored) -> CellCollisionSnapshotCapture(CellCollisionSnapshot(controller, root, ignored)),
-    contactSequence: (job, planner, positions, toolOccurrence, toolMember,
-      nominalRootWork) -> WeldContactSelection(job,
-      planner, positions, toolOccurrence, toolMember).sequence(nominalRootWork)
-  };
+  public static function services(contactSequence:Null<ContactSequenceFactory>):MissionCellServices
+    return {
+      cellCollision: (controller, root,
+        ignored) -> CellCollisionSnapshotCapture(CellCollisionSnapshot(controller, root, ignored)),
+      contactSequence: contactSequence ?? missingContactSequence
+    };
+
+  static function missingContactSequence(job:SceneContactWork, planner:ProbeMotionPlanner,
+      positions:() -> Array<Float>, toolOccurrence:Null<String>, toolMember:Null<String>,
+      nominalRootWork:Transform3):ContactRegistrationSequence
+    throw "No contact selection is installed for CAD work frames; the welding extension supplies it";
 }
 
 /** A `CellCollisionSnapshot` behind `CellCollisionCapture`; tests read the snapshot's hulls. */
