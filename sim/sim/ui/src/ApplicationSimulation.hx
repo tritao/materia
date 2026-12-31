@@ -33,7 +33,7 @@ class ApplicationSimulation extends SimulationRuntime implements SimulationContr
   public static inline final MUJOCO:Int = SimulationRuntime.MUJOCO;
 
   public function new(world:RuntimeWorld, backend:Int = DETERMINISTIC, ?plugins:EditorPluginBundle) {
-    super(world, backend);
+    super(world, backend, plugins == null ? [] : WorkbenchSessionProviders.domains(plugins.createWorkbenches()));
     defaultProviders = () -> plugins == null ? [] : WorkbenchSessionProviders.collect(plugins.createWorkbenches());
   }
 

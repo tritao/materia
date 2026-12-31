@@ -6,10 +6,7 @@ import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
-import materia.human.sim.WorkerSceneTargets.WorkerTargetBounds;
-import materia.human.sim.WorkforceScene;
 import materia.material.MaterialDef;
-import materia.process.foam.WireCutJob;
 import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionProvider;
 import materia.process.session.SessionRuntimeGeometry;
@@ -33,6 +30,7 @@ import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import materia.toolpath.motion.CncJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
+import std.collections.ReadonlyArray;
 
 /** Pre-resolved robot configuration passed into a simulation rebuild. */
 typedef PreparedRobotModel = {
@@ -50,7 +48,7 @@ interface SimulationRobotSource {
 }
 
 /** The scene a simulation is built from, images through its sensors and publishes runtime geometry to. */
-interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, WorkerTargetBounds {
+interface SimulationSceneHost extends SessionRuntimeGeometry {
   /** Changes only when simulation-consumed scene content changes. */
   public var environmentRevision:Int {
     get;
@@ -65,6 +63,7 @@ interface SimulationSceneHost extends SessionRuntimeGeometry, WorkforceScene, Wo
   public function hasCollisionBody(id:String):Bool;
   /** Convex hull of CAD part `id`, in metres. */
   public function cadCollisionHull(id:String):CollisionHullResult;
+  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>;
   public function setWorkerVisualsVisible(visible:Bool):Void;
 
   public function prepareFrame(cosmeticThreads:Bool = true):Void;
@@ -87,10 +86,8 @@ interface PrintJobCarrier extends ExtensionCapability {
   public function printJobValue():SceneArtifactPrinting;
 }
 
-/** Runtime capability carrier exposing a `WireCutJob` to `SimulationProjectHost`. */
-interface WireCutJobCarrier extends ExtensionCapability {
-  public function wireCutJobValue():WireCutJob;
-}
+/** Marker retained for generated job capabilities. The composition root supplies the typed reader. */
+interface WireCutJobCarrier extends ExtensionCapability {}
 
 /** The project a simulation runs: its assembly, machine data, jobs and process providers. */
 interface SimulationProjectHost {
@@ -163,13 +160,7 @@ interface SimulationProjectHost {
     return null;
   }
 
-  public function wireCutJob():Null<WireCutJob> {
-    for (record in attachedContributorRecords()) {
-      final carrier = record.payload as? WireCutJobCarrier;
-      if (carrier != null) return carrier.wireCutJobValue();
-    }
-    return null;
-  }
+  public function domains():ReadonlyArray<SimulationDomainContributor> return [];
 
   /** The project as session members see it. */
   public function sessionBuildContext():SessionBuildContext return ProjectSessionBuildContext(this);

@@ -52,7 +52,7 @@ class WireCutEnvironment {
     final scale = physical.metresPerUnit;
     for (occurrence in flat.occurrences) {
       final isStock = stocks.exists(occurrence.id);
-      final record = project.wireSceneObjectFlags(project.assemblySceneId(occurrence.id));
+      final record = project.objectFlags(project.assemblySceneId(occurrence.id));
       if (record == null) throw 'Wire preflight has no scene occurrence "${occurrence.id}"';
       if (isStock && (!stationary(occurrence.id) || record.dynamicBody))
         throw 'Wire stock "${occurrence.id}" requires a fixed setup';

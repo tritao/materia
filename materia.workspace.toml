@@ -111,6 +111,15 @@ layers = [
 applicationOnly = ["materia-robot"]
 
 [layering.forbid]
+materia-sim-runtime = [
+  "materia-cad-sheetmetal-ir",
+  "materia-human-sim",
+  "materia-jobs",
+  "materia-machine-process-foam",
+  "materia-machine-process-pressbrake",
+  "materia-process-foam",
+  "materia-process-screwdriving",
+]
 # Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
 app = [
   "materia-bim",
@@ -189,6 +198,12 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+materia-sim-runtime = [
+  "materia-human-sim",
+  "materia-jobs",
+  "materia-machine-process-foam",
+  "materia-machine-process-pressbrake",
+]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.

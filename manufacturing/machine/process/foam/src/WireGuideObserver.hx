@@ -1,14 +1,14 @@
 package materia.machine.process.foam;
 
-import materia.cad.modeling.AssemblyState;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.toolpath.foam.SceneWireCutting;
+import materia.cad.modeling.AssemblyState;
 import materia.motion.kinematics.WireSetKinematics;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.SimulationAssemblyParts;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationPresentationSnapshot;
+import materia.toolpath.foam.SceneWireCutting;
 
 private typedef GuideSeat = {
   final part:AssemblyPart;
@@ -32,7 +32,7 @@ class WireGuideObserver {
     if (definition == null || physical == null) throw "Physical wire guides need their CAD assembly";
     final placement = AssemblyState(definition, project.projectAssemblyState);
     final coordinates = [for (axis in job.axes) placement.joint(axis) * physical.metresPerUnit];
-    final parts = SimulationAssemblyParts(simulation, [robot], [], project.wireSessionBuildContext());
+    final parts = SimulationAssemblyParts(simulation, [robot], [], project.sessionBuildContext());
     for (w in 0...job.wires.length) {
       final wire = job.wires[w];
       final expected = geometry.wires[w].guides(coordinates);

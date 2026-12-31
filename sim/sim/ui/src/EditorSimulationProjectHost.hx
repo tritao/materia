@@ -95,5 +95,6 @@ class EditorSimulationProjectHost implements SimulationProjectHost {
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
     return AssemblySessionHosts.of(session).previewCenter(definitionId);
 
+  public function domains():std.collections.ReadonlyArray<materia.sim.runtime.SimulationDomainContributor> return WorkbenchSessionProviders.domains(session.workbenches());
   public function sessionProviders() return WorkbenchSessionProviders.collect(session.workbenches());
 }

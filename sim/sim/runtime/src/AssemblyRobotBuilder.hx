@@ -1,41 +1,39 @@
 package materia.sim.runtime;
 
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
-import materia.process.WeldingArtifact;
-import materia.process.screwdriving.ScrewdrivingArtifact;
-import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import RobotKitRuntime;
-import materia.cadbridge.AssemblySimulationBridge;
-import materia.sim.blueprint.BlueprintSimulationBridge;
-import materia.machine.process.SimulationContactSurfaces;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact.SceneArtifactCellController;
-import materia.project.SceneArtifact.SceneArtifactPlace;
+import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.process.SimulationContactSurfaces;
 import materia.material.MaterialLibrary;
+import materia.process.WeldingArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.MissionPlayer;
+import materia.project.SceneArtifact.SceneArtifactCellController;
+import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.scene.ProjectSceneId;
 import materia.project.scene.SceneObjectData;
 import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.model.CollisionApproximation;
-import materia.robot.model.CollisionShape.ShapeContact;
 import materia.robot.model.RobotModel;
-import materia.robot.model.Transmission;
-import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeBlueprint.RobotRuntimeLinkShape;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationClosure;
+import materia.sim.blueprint.BlueprintSimulationBridge;
+import materia.sim.runtime.SimulationDomainContributor.ProcessDevice;
+import materia.sim.runtime.SimulationDomainContributor.ProcessHeater;
+import materia.sim.runtime.SimulationDomainContributor.SimulationProcessContributor;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.toolpath.motion.PrintProgramPlayer;
-import materia.toolpath.motion.WireCutConfiguration;
+import std.collections.ReadonlyArray;
 
 /**
  * Builds the project's assembly as one simulated robot: a link per rigid body, with its parts' mass,
@@ -155,7 +153,8 @@ class AssemblyRobotBuilder {
       assembly:AssemblyDefinition,
       ?control:SceneArtifactCellController,
       ?floating:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationSubtree,
-      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord):{
+      ?savedState:materia.assembly.AssemblyDefinition.AssemblyStateRecord,
+      ?processes:Array<SimulationProcessContributor>):{
         converted:materia.cadbridge.AssemblySimulationBridge.AssemblySimulationModel,
         warnings:Array<String>,
         unowned:Map<String, Bool>,
@@ -170,10 +169,9 @@ class AssemblyRobotBuilder {
     // Process stock must retain its own body: baking it into the machine's
     // fixed root would leave the original full-solid collider after a cut.
     // Its authored motion remains the environment object's reset description.
-    final cuttingJob = session.wireCutJob();
-    if (cuttingJob != null) {
-      for (source in cuttingJob.stockSources) free.set(source.occurrence, true);
-    }
+    final contributors = processes
+      ?? [for (domain in session.domains()) if (domain is SimulationProcessContributor) domain];
+    for (process in contributors) process.freeStock(session, free);
     final unowned = floating == null ? unownedOccurrences(session, assembly, free) : free;
     final sceneParts = Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
@@ -242,7 +240,8 @@ class AssemblyRobotBuilder {
     session:SimulationProjectHost,
     assembly:AssemblyDefinition,
     options:{final supportsClosures:Bool;
-  final revision:Int;
+  ?domains:ReadonlyArray<SimulationDomainContributor>,
+    final revision:Int;
   final robotIndex:Int;
   ?channels:Array<ProcessChannelDeclaration>,
     ?virtualWelder:Bool,
@@ -265,7 +264,9 @@ class AssemblyRobotBuilder {
     final program = floating == null ? ownerProgram : null;
     final localToolsOnly = control != null || floating != null
       || (ownerProgram != null && ownerProgram.toolChanger != null);
-    final data = modelData(scene, session, assembly, control, floating, savedState);
+    final processes =
+      [for (domain in (options.domains ?? session.domains())) if (domain is SimulationProcessContributor) domain];
+    final data = modelData(scene, session, assembly, control, floating, savedState, processes);
     final converted = data.converted;
     final warnings = data.warnings;
     final unowned = data.unowned;
@@ -382,8 +383,8 @@ class AssemblyRobotBuilder {
           throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
         }
       } else {
-        final kind = if (tool.kind == "screwdriver") materia.robot.tool.ScrewdriverContract.SENSOR_KIND
-          else if (tool.kind == "torch") materia.process.tool.WeldSensor.KIND else "tool_vacuum_kpa";
+        var kind = tool.kind == "torch" ? materia.process.tool.WeldSensor.KIND : "tool_vacuum_kpa";
+        for (process in processes) kind = process.sensorKind(tool) ?? kind;
         final sensor = converted.model.addSensor(materia.robot.model.Sensor(sensorId, kind, 0.0, sensorId));
         final mount = converted.model.addFrame(materia.robot.model.Frame(sensorId + " mount",
           converted.model.links[carrier.link]));
@@ -415,14 +416,19 @@ class AssemblyRobotBuilder {
         sensor.frame = mount;
       }
     }
-    final loadedWire = floating == null ? session.wireCutJob() : null;
-    var wireJob = loadedWire?.specification;
-    if (wireJob != null && control != null && wireJob.program.controllerId != control.id) wireJob = null;
-    final wireConfig = wireJob == null ? null : WireCutConfiguration(wireJob);
-    if (wireConfig != null && wireJob != null) {
-      final carrier = converted.partLinks.get(wireJob.supply.mount);
-      final setup = wireConfig.newHeaterSetup();
-      if (carrier == null) throw "Wire supply is not in its controller's assembly";
+    var heater:Null<ProcessHeater> = null;
+    if (floating == null) {
+      for (process in processes) {
+        final supplied = process.heater(session, control?.id);
+        if (supplied == null) continue;
+        if (heater != null) throw "Multiple processes supply the controller heater";
+        heater = supplied;
+      }
+    }
+    if (heater != null) {
+      final carrier = converted.partLinks.get(heater.mount);
+      final setup = heater.setup;
+      if (carrier == null) throw "Heater supply is not in its controller's assembly";
       final sensor = converted.model.addSensor(materia.robot.model.Sensor(setup.sensorId,
         materia.robot.tool.HeaterSensor.KIND, 0.0, setup.sensorId));
       final mount = converted.model.addFrame(materia.robot.model.Frame(setup.sensorId + " mount",
@@ -515,15 +521,13 @@ class AssemblyRobotBuilder {
         if (!missionFrames.exists(name)) missionFrames.set(name, mountFrame(name, at));
       }
       for (step in program.steps) {
-        if (step.kind == "moveJoints" || step.kind == "moveVia" || step.kind == "bend") {
+        if (step.kind == "moveJoints" || step.kind == "moveVia" || processes.any(process -> process.mountedStep(step)))
+          {
           final at = step.at;
           if (at == null) throw 'Mission step "${step.kind}" has no mounted arm frame';
           missionFrame(at);
         }
-        // Regrip transfers use the selected tool's primary TCP even when no separate moveVia step names it.
-        final regrip = SheetBendingArtifact.regrip(step);
-        final bend = SheetBendingArtifact.bend(step);
-        if ((regrip != null && regrip.approach != null) || (bend != null && bend.clampApproach != null)) {
+        if (processes.any(process -> process.needsToolFrame(step))) {
           for (tool in session.robotTools) {
             if ((step.tool == null || tool.channel == step.tool)
               && toolFrames.exists(tool.contact.occurrence)) {
@@ -552,23 +556,10 @@ class AssemblyRobotBuilder {
       device.actuators = binding.virtualActuators();
       device.baud = PrintProgramPlayer.LINK_BAUD;
       extruder = PrintProgramPlayer.extruderOnDevice(binding, printJob.extruder);
-    } else if (wireJob != null) {
-      final controllerSpec = wireJob.program.controller;
-      if (controllerSpec == null) throw "Wire job needs its controller step rate";
+    } else if (heater != null || (machine != null && machine.virtualDevice == true)) {
       final binding = materia.robot.device.DeviceBinding.bind(robotModel,
         materia.robot.device.DeviceLayout.withSwitchInputs(robotModel),
-        controllerSpec.stepTickHz);
-      robotModel = binding.model;
-      virtualBinding = binding;
-      device = materia.robot.runtime.VirtualDeviceOptions();
-      device.actuators = binding.virtualActuators();
-      device.inputs = binding.virtualInputs();
-      device.baud = PROGRAM_LINK_BAUD;
-    } else if (machine != null && machine.virtualDevice == true) {
-      // Each home or limit switch is read by the board beside its motor, as on the machine.
-      final binding = materia.robot.device.DeviceBinding.bind(robotModel,
-        materia.robot.device.DeviceLayout.withSwitchInputs(robotModel),
-        40000);
+        heater == null ? 40000 : heater.stepTickHz());
       robotModel = binding.model;
       virtualBinding = binding;
       device = materia.robot.runtime.VirtualDeviceOptions();
@@ -576,8 +567,8 @@ class AssemblyRobotBuilder {
       device.inputs = binding.virtualInputs();
       device.baud = PROGRAM_LINK_BAUD;
     }
-    if (wireJob != null || (machine != null
-      && (machine.program != null || machine.pressBrake != null))) {
+    if (heater != null || (machine != null
+      && (machine.program != null || processes.any(process -> process.materializeLimits(session))))) {
       robotModel.materializeLimits(true);
     }
     if (virtualWelder || virtualNutrunner) {
@@ -645,22 +636,7 @@ class AssemblyRobotBuilder {
     // go off on any stop. A declaration made above that disagrees with the tool is refused.
     for (tool in session.robotTools) {
       if (localToolsOnly && converted.partLinks.get(tool.contact.occurrence) == null) continue;
-      final driver = ScrewdrivingArtifact.screwdriver(tool);
-      if (driver != null) {
-        for (name in [driver.feedJoint, driver.spindleJoint]) {
-          var index = -1;
-          for (i in 0...robotModel.joints.length) {
-            if (robotModel.joints[i].id == name) index = i;
-          }
-          if (index < 0) throw 'Screwdriver process joint "$name" is absent';
-          blueprint.processModelJoints.push(index);
-        }
-        blueprint.addTool(materia.robot.tool.ScrewdriverChannels(tool.channel,
-          driver.directionChannel,
-          driver.programChannel,
-          driver.vacuumChannel));
-        continue;
-      }
+      if (processes.any(process -> process.bindTool(tool, robotModel, blueprint))) continue;
       final welder = WeldingArtifact.torch(tool);
       blueprint.addTool(if (welder != null) materia.process.tool.WeldChannels(tool.channel,
         welder.wireSpeedChannel,
@@ -671,12 +647,12 @@ class AssemblyRobotBuilder {
     if (printJob != null && device != null) {
       if (extruder == null) throw "Print job extruder is missing";
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
-      for (heater in printJob.heaters) blueprint.addTool(materia.robot.tool.HeaterChannels(heater.target, heater.fan));
+      for (item in printJob.heaters) blueprint.addTool(materia.robot.tool.HeaterChannels(item.target, item.fan));
       materia.robot.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
-    if (wireConfig != null && device != null) {
-      heaterSetups = [wireConfig.newHeaterSetup()];
-      blueprint.addTool(wireConfig.heaterChannels);
+    if (heater != null && device != null) {
+      heaterSetups = [heater.setup];
+      blueprint.addTool(heater.channels);
       materia.robot.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (control != null && floating == null) {
@@ -711,29 +687,13 @@ class AssemblyRobotBuilder {
         {arc: torch.channel, wireSpeed: welding.wireSpeedChannel, voltage: welding.voltageChannel},
         welding.efficiency);
     }
-    if (virtualNutrunner
-      && (!localToolsOnly || [for (tool in session.robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null
-      && converted.partLinks.exists(tool.contact.occurrence)) tool].length > 0)) {
-      if (virtualWelder) throw "One virtual controller cannot have welding and nutrunner profiles together";
-      final drivers = [for (tool in session.robotTools) if (ScrewdrivingArtifact.screwdriver(tool) != null
-        && (!localToolsOnly || converted.partLinks.exists(tool.contact.occurrence))) tool];
-      if (drivers.length != 1 || device == null) throw "A virtual nutrunner needs exactly one screwdriver";
-      final tool = drivers[0];
-      final driver = ScrewdrivingArtifact.screwdriver(tool);
-      if (driver == null) throw "Virtual nutrunner capability is missing";
-      // Process-owned axes are measured in the physical load, not emulated arm servo commands.
-      device.actuators = [for (actuator in device.actuators)
-        if (!blueprint.processModelJoints.contains(actuator.jointIndex)) actuator];
-      materia.process.screwdriving.simulation.VirtualNutrunnerSupply.configure(device,
-        blueprint,
-        {
-          start: tool.channel,
-          direction: driver.directionChannel,
-          program: driver.programChannel,
-          vacuum: driver.vacuumChannel
-        },
-        materia.process.screwdriving.ScrewdriverFrames.MAXIMUM_SILENCE);
-    }
+    final processDevice:ProcessDevice = {
+      tools: [for (tool in session.robotTools) if (!localToolsOnly
+        || converted.partLinks.exists(tool.contact.occurrence)) tool],
+      localOnly: localToolsOnly, blueprint: blueprint, device: device, virtualNutrunner: virtualNutrunner,
+      virtualWelder: virtualWelder
+    };
+    for (process in processes) process.configureDevice(processDevice);
     // A mobile robot stands at its origin on the floor; its root link is framed there.
     final origin = floating != null ? null : session.mobileBase?.origin;
     final position = if (floating != null) [
@@ -858,7 +818,7 @@ class AssemblyRobotBuilder {
         center: [for (coordinate in center) coordinate * physical.metresPerUnit]
       });
     }
-    final heaters = printJob == null && wireConfig == null ? null : materia.robot.simulation.VirtualHeaters(candidate,
+    final heaters = printJob == null && heater == null ? null : materia.robot.simulation.VirtualHeaters(candidate,
       runtime,
       robotIndex,
       heaterSetups);

@@ -5,27 +5,15 @@ import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SessionBuild;
 import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
 import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
 import materia.process.session.SessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.session.SimulationAssemblyParts.SimulationPartCarrier;
 import materia.robot.simulation.SimulatedSuctionPayload;
 
-private final class SheetStocksSlot {
-  public final value:Array<SimulatedSheetStock>;
-
-  public function new(value:Array<SimulatedSheetStock>) this.value = value;
-}
-
 /** Publishes physical sheet-metal stock bodies, suction payloads, part carriers, and press-bending adapters. */
 class SheetStockSessionProvider implements SessionProvider {
   public static inline final ID = "sheet-stocks";
-  /** Physical sheet stocks constructed during environment build before tool and mission assembly. */
-  public static final STOCKS = SessionKey<Array<SimulatedSheetStock>>("sheets.stocks",
-    raw -> (raw as? SheetStocksSlot)?.value, value -> SheetStocksSlot(value));
-
   public function new() {}
 
   public function id():String return ID;
@@ -50,13 +38,12 @@ class SheetStockSessionProvider implements SessionProvider {
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
 
   public function environmentBuilt(build:SessionBuild):Void {
-    final created = build.get(STOCKS);
-    if (created == null || created.length == 0) return;
+    final created = [for (member in build.membersOf(ID)) if (member is SimulatedSheetStock) member];
+    if (created.length == 0) return;
     final payloads = Map<String, SimulatedSuctionPayload>();
     final carriers = Map<String, SimulationPartCarrier>();
     final sheetsById = Map<String, SimulatedSheet>();
     for (item in created) {
-      build.add(ID, item, SessionOrder.SHEETS);
       payloads.set(item.id, SheetSuctionPayload(item.sheet));
       carriers.set(item.id, SheetStockCarrier(build.simulation, item));
       sheetsById.set(item.id, item.sheet);

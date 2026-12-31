@@ -38,7 +38,7 @@ class HumanEditorExtension implements EditorExtension {
     ],
     registerCommands: HumanWorkerCommands.register,
     kinds: [workerKind],
-    capabilities: [SessionProviderCapability([WorkforceSessionProvider()])],
+    capabilities: [SessionProviderCapability([WorkforceSessionProvider()], [HumanSimulationContributor()])],
     onFrameUpdate: host -> {
       final service = host.extensions.get(SimulationHostServices.HOST);
       if (service != null && service.advanceRuntimePreview(CharacterPreviewStep(host))) {

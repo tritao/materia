@@ -1,38 +1,18 @@
 package materia.sim.runtime;
 
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
-import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
-import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
-import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.collision.native.NativeCollisionWorld;
-import materia.human.sim.WorkforceSessionProvider;
-import materia.machine.process.AssemblyToolRuntimes;
-import materia.machine.process.BeltVisuals;
-import materia.machine.process.CableChainVisuals;
-import materia.machine.process.SimulationContactSurfaces;
-import materia.machine.process.pressbrake.SheetStockSessionProvider;
-import materia.machine.process.pressbrake.SimulatedSheetStock;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
-import std.collections.ReadonlyArray;
 import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact.SceneArtifactCellController;
-import materia.cad.sheetmetal.ir.SceneArtifactSheet;
+import materia.collision.native.NativeCollisionWorld;
+import materia.machine.process.AssemblyToolRuntimes;
+import materia.machine.process.BeltVisuals;
+import materia.machine.process.CableChainVisuals;
+import materia.machine.process.SimulationContactSurfaces;
 import materia.motion.event.EventValue;
-import materia.scene.SceneRenderer;
-import materia.sim.MotionType;
-import materia.sim.SimContactFilter;
-import materia.sim.SimInertialProperties;
-import materia.sim.SimObject;
-import materia.sim.SimSession;
-import materia.sim.SimShape;
-import materia.sim.SimWorldOptions;
-import materia.sim.SimulationFidelity;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.CellSignals;
@@ -40,8 +20,8 @@ import materia.process.session.CellSignals.CellSignalInputOverride;
 import materia.process.session.MissionPlayer.FloorObstacle;
 import materia.process.session.ServoGravityFeedforward;
 import materia.process.session.SessionBuild;
-import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionBuild.SessionEntry;
+import materia.process.session.SessionBuildContext;
 import materia.process.session.SessionCapabilities.SessionTimestep;
 import materia.process.session.SessionController;
 import materia.process.session.SessionOrder;
@@ -51,6 +31,7 @@ import materia.process.session.SimulatedTools;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.simulation.SimulatedWelder;
 import materia.process.simulation.SimulationWelderSupply;
+import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.SceneObjectData;
 import materia.robot.autonomy.mobile.MobileBase;
@@ -67,8 +48,22 @@ import materia.robot.simulation.SimulatedRobotZoneAdapter;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
+import materia.scene.SceneRenderer;
+import materia.sim.MotionType;
+import materia.sim.SimContactFilter;
+import materia.sim.SimInertialProperties;
+import materia.sim.SimObject;
+import materia.sim.SimSession;
+import materia.sim.SimShape;
+import materia.sim.SimWorldOptions;
+import materia.sim.SimulationFidelity;
+import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.spatial.Transform3;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Geometry-centred part frame, prepared once for the active simulation configuration. */
 internal typedef AssemblyVisual = {
@@ -81,6 +76,7 @@ internal typedef AssemblyVisual = {
 /** Inputs required to compile a candidate simulation before swapping it onto the live world. */
 internal typedef SimulationBuildInput = {
   var host:SimulationRuntime;
+  var domains:ReadonlyArray<SimulationDomainContributor>;
   var robots:SimulationRobotSource;
   var scene:SimulationSceneHost;
   var session:Null<SimulationProjectHost>;
@@ -119,10 +115,8 @@ internal class BuiltSimulationCandidate {
   public final assemblyParts:Array<AssemblyVisual>;
   public final warnings:Array<String>;
   public final build:SessionBuild;
-  public final sheets:Array<SimulatedSheetStock>;
-  public final sheetsRegistered:Bool;
 
-  public function new(state:CandidateBuildState) {
+  public function new(state:CandidateBuildState, public final domains:ReadonlyArray<SimulationDomainContributor>) {
     final readySpace = state.space ?? throw Exception("Simulation candidate missing space");
     final readySimulation = state.simulation ?? throw Exception("Simulation candidate missing simulation");
     final readyBuild = state.build ?? throw Exception("Simulation candidate missing session build");
@@ -142,15 +136,10 @@ internal class BuiltSimulationCandidate {
     this.assemblyParts = state.assemblyParts;
     this.warnings = state.warnings;
     this.build = readyBuild;
-    this.sheets = state.sheets;
-    this.sheetsRegistered = state.sheetsRegistered;
   }
 
   /** Releases all native and session resources owned by an uninstalled candidate. */
   public function disposeOnFailure():Void {
-    if (!sheetsRegistered) {
-      for (stock in sheets) stock.dispose();
-    }
     SimulationEnvironmentBuilder.retire(build.members(), SessionOrder.FAILED_BUILD);
     cameras?.dispose();
     SimulationEnvironmentBuilder.releaseSpace(space, simulation);
@@ -171,8 +160,6 @@ private class CandidateBuildState {
   public var fluidSupplies:Null<SimulatedFluidSupplies> = null;
   public var cameras:Null<SimulatedCameras> = null;
   public final objects:Array<{id:String, object:SimObject}> = [];
-  public final sheets:Array<SimulatedSheetStock> = [];
-  public var sheetsRegistered:Bool = false;
   public final assemblyParts:Array<AssemblyVisual> = [];
   public final warnings:Array<String> = [];
   public final beltVisuals:Array<BeltVisuals> = [];
@@ -184,7 +171,7 @@ private class CandidateBuildState {
   public final byController:Map<String, AssemblyRobot> = Map();
   public final indexByController:Map<String, Int> = Map();
   public final heldBoxes:Array<FloorObstacle> = [];
-  public final pendingSheets:Array<{record:SceneArtifactSheet, object:SceneObjectData}> = [];
+  public final pendingBodies:Array<{id:String, create:SimulationDomainContributor.BodyFactory}> = [];
 
   public function new(public var timestep:Float) {}
 
@@ -199,9 +186,6 @@ private class CandidateBuildState {
     try closeTopology() catch (_:Exception) {
       // The original build failure is what is reported.
     }
-    if (!sheetsRegistered) {
-      for (stock in sheets) stock.dispose();
-    }
     if (build != null) SimulationEnvironmentBuilder.retire(build.members(), SessionOrder.FAILED_BUILD);
     cameras?.dispose();
     SimulationEnvironmentBuilder.releaseSpace(space, simulation);
@@ -214,18 +198,14 @@ private class CandidateBuildState {
  * auxiliary observers, and fidelity preview-block diagnostics for `SimulationRuntime`.
  */
 internal class SimulationEnvironmentBuilder {
-  /**
-   * Compound cut surfaces can legitimately generate tens of thousands of
-   * contacts. Keep their solver workspace explicit and bounded.
-   */
-  static inline final WIRE_SOLVER_WORKSPACE_BYTES = 256 * 1024 * 1024;
   public static inline final SIGNALS_ID = "signals";
   public static inline final TOOL_RUNTIMES_ID = "tool-runtimes";
 
   /** Whether the scene and project session can be compiled on a background worker thread. */
-  public static function supportsBackgroundBuild(scene:SimulationSceneHost, ?session:SimulationProjectHost):Bool {
-    for (record in scene.records()) {
-      if (record.type == "human-worker") return false;
+  public static function supportsBackgroundBuild(scene:SimulationSceneHost, session:Null<SimulationProjectHost>,
+      domains:ReadonlyArray<SimulationDomainContributor>):Bool {
+    for (domain in domains) {
+      if (domain.actorProvider(scene) != null) return false;
     }
     if (session != null) {
       for (sensor in session.robotSensors) {
@@ -249,9 +229,9 @@ internal class SimulationEnvironmentBuilder {
     final missions = session.missions;
     final machine = session.machineMotion;
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
-      || session.cncJob() != null || SheetBendingArtifact.sheets(session.artifactExtensions).length > 0
+      || session.cncJob() != null || session.domains().any(domain -> domain.blocksPreview(session))
       || session.robotMotions.length > 0
-      || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
+      || (machine != null && (machine.program != null || machine.digitalProgram != null
       || machine.hobbing != null))) {
       return "it cannot replay coordinated, sheet or non-print programs";
     }
@@ -376,12 +356,10 @@ internal class SimulationEnvironmentBuilder {
         control.phase("Building controllers");
       }
       final models = input.preparedModels ?? input.robots.robotModels();
-      var hasWorkers = false;
-      for (record in input.scene.records()) {
-        if (record.type == "human-worker") {
-          hasWorkers = true;
-          break;
-        }
+      final actors:Array<String> = [];
+      for (domain in input.domains) {
+        final provider = domain.actorProvider(input.scene);
+        if (provider != null) actors.push(provider);
       }
       final assembly = session?.projectAssemblyDefinition;
       final missions = session?.missions;
@@ -391,7 +369,7 @@ internal class SimulationEnvironmentBuilder {
       }
       final buildContext = session?.sessionBuildContext();
       final restContactGroup = Int64.ofInt(1); // This session contains one generated assembly.
-      if (models.length == 0 && assembly == null && input.participants.length == 0 && !hasWorkers) {
+      if (models.length == 0 && assembly == null && input.participants.length == 0 && actors.length == 0) {
         throw "Nothing to simulate";
       }
       for (configured in models) {
@@ -405,7 +383,7 @@ internal class SimulationEnvironmentBuilder {
           if (rate != null) state.timestep = rate;
         }
       }
-      final solver = solverOptions(input.backend, input.fidelity, input.session);
+      final solver = solverOptions(input);
       final createdSpace = SimulationSpace.create(input.backend, state.timestep, 1, solver);
       state.space = createdSpace;
       final candidate = Simulation.inSpace(createdSpace);
@@ -431,6 +409,7 @@ internal class SimulationEnvironmentBuilder {
       final plant = candidate;
       final plantPoses = () -> SimulationPresentationCollector.capturePlantPoses(plant, state.assemblyParts,
         state.objects);
+      for (domain in input.domains) domain.prepare(build, input.scene, session);
       RuntimeSessionProviders.prepare(build, input.scene, input.session, input.laserRendererFactory, plantPoses);
       // The robots, the environment and the programs' contact exclusions all join this batch.
       createdSpace.session.beginTopologyUpdate();
@@ -441,39 +420,32 @@ internal class SimulationEnvironmentBuilder {
         addToolChangerRobots(input, state, build, restContactGroup);
       }
       buildEnvironmentObjects(input, state, createdSpace.session, restContactGroup);
-      attachSheetStockAndTools(input, state, build, buildContext, providers);
+      attachBodiesAndTools(input, state, build, providers);
       attachStepObservers(input, state, createdSpace.session, candidate);
       for (provider in providers) {
-        // People are actors, and creating an actor is a topology batch of its own.
-        if (hasWorkers && provider.id() == WorkforceSessionProvider.ID) state.closeTopology();
+        // Actor providers open their own topology batches.
+        if (actors.contains(provider.id())) state.closeTopology();
         provider.sessionBuilt(build);
       }
       state.closeTopology();
       for (warning in build.warnings) state.warnings.push(warning);
-      return BuiltSimulationCandidate(state);
+      return BuiltSimulationCandidate(state, input.domains);
     } catch (failure:Exception) {
       state.disposeOnError();
       throw failure;
     }
   }
 
-  static function solverOptions(backend:Int, fidelity:SimulationFidelity,
-      session:Null<SimulationProjectHost>):Null<SimWorldOptions> {
-    if (backend != SimulationRuntime.MUJOCO) return null;
-    // Compound wire-cut surfaces can legitimately generate thousands of
-    // contacts on curved/twisted offcuts; the dual no-slip pass allocates an
-    // O(nefc^2) dense AR matrix, whereas primal Newton stays O(nefc) within
-    // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
-    // mechanical cutting load.
-    final cutsWire = session != null && session.wireCutJob() != null;
-    if (cutsWire) {
-      return {
-        fidelity: fidelity,
-        arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES,
-        noslipIterations: 0
-      };
+  static function solverOptions(input:SimulationBuildInput):Null<SimWorldOptions> {
+    if (input.backend != SimulationRuntime.MUJOCO) return null;
+    final project = input.session;
+    if (project != null) {
+      for (domain in input.domains) {
+        final options = domain.solver(project, input.fidelity);
+        if (options != null) return options;
+      }
     }
-    return {fidelity: fidelity};
+    return {fidelity: input.fidelity};
   }
 
   static function createSignalBus(session:SimulationProjectHost, simSession:SimSession,
@@ -567,6 +539,7 @@ internal class SimulationEnvironmentBuilder {
         input.scene,
         session,
         state.toolRuntimes?.partition?.armDefinition ?? assembly, {
+          domains: input.domains,
           supportsClosures: input.backend == SimulationRuntime.MUJOCO,
           revision: input.appliedRevision + 1,
           robotIndex: robotIndex,
@@ -631,6 +604,7 @@ internal class SimulationEnvironmentBuilder {
         input.scene,
         session,
         entry.source.definition, {
+          domains: input.domains,
           supportsClosures: input.backend == SimulationRuntime.MUJOCO,
           revision: input.appliedRevision + 1,
           robotIndex: robotIndex,
@@ -676,16 +650,17 @@ internal class SimulationEnvironmentBuilder {
       if ((object.collisionEnabled || object.dynamicBody) && !assemblyOwned.exists(object.id)
         && input.scene.hasCollisionBody(object.id)) {
         input.control?.throwIfCancelled();
-        final authoredSheets = session == null ? [] : [
-          for (stock in SheetBendingArtifact.sheets(session.artifactExtensions))
-            if (object.id == session.assemblySceneId(stock.occurrence)) stock
-        ];
-        if (authoredSheets.length > 0) {
-          if (authoredSheets.length != 1) throw "Physical sheet stock has duplicate scene records";
-          // Sheet stock builds its bodies in its own topology batches, after this one closes.
-          state.pendingSheets.push({record: authoredSheets[0], object: object});
-          continue;
+        var claimed = false;
+        if (session != null) {
+          for (domain in input.domains) {
+            final create = domain.body(session, object);
+            if (create == null) continue;
+            if (claimed) throw 'Multiple simulation domains claimed "${object.id}"';
+            state.pendingBodies.push({id: object.id, create: create});
+            claimed = true;
+          }
         }
+        if (claimed) continue;
         addEnvironmentBody(input, state, simSession, object, restContactGroup);
       }
     }
@@ -778,23 +753,15 @@ internal class SimulationEnvironmentBuilder {
     return derived.vertices;
   }
 
-  static function attachSheetStockAndTools(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
-      buildContext:Null<SessionBuildContext>, providers:Array<SessionProvider>):Void {
+  static function attachBodiesAndTools(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
+      providers:Array<SessionProvider>):Void {
     final createdSpace = state.space;
     final candidate = state.simulation;
     if (createdSpace == null || candidate == null) return;
-    // Sheet stock and mounted tools read the compiled bodies and edit the topology in batches of their own, so they
-    // need this one closed.
-    if (state.pendingSheets.length > 0 || state.toolRuntimes != null) state.closeTopology();
+    if (state.pendingBodies.length > 0 || state.toolRuntimes != null) state.closeTopology();
     final session = input.session;
-    if (session != null && buildContext != null && state.pendingSheets.length > 0) {
-      for (pending in state.pendingSheets) {
-        final stock = SimulatedSheetStock(pending.record, pending.object, buildContext, createdSpace.session,
-          input.scene);
-        state.sheets.push(stock);
-        state.objects.push({id: pending.object.id, object: stock.sheet.root});
-      }
-      build.put(SheetStockSessionProvider.STOCKS, state.sheets);
+    for (pending in state.pendingBodies) {
+      state.objects.push({id: pending.id, object: pending.create(build)});
     }
     final toolRuntimes = state.toolRuntimes;
     final assembly = session?.projectAssemblyDefinition;
@@ -832,7 +799,6 @@ internal class SimulationEnvironmentBuilder {
     }
     for (provider in providers) {
       provider.environmentBuilt(build);
-      if (provider.id() == SheetStockSessionProvider.ID) state.sheetsRegistered = true;
     }
     attachSensorAdapters(state, candidate, candidateTools);
   }

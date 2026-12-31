@@ -5,8 +5,8 @@ import materia.human.job.HumanJobTargets;
 import materia.project.scene.SceneObjectData;
 
 /** Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes. */
-interface WorkerTargetBounds {
-  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>;
+typedef WorkerTargetBounds = {
+  function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>;
 }
 
 /** Resolves document object IDs to the boxes used by HumanKit jobs. */

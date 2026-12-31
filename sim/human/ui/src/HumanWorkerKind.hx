@@ -19,7 +19,6 @@ import materia.human.job.HumanJobSpec.HumanJobStep;
 import materia.human.sim.WorkerObjectData;
 import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkerSceneTargets;
-import materia.human.sim.WorkerSceneTargets.WorkerTargetBounds;
 import materia.human.sim.WorkerVisual;
 import materia.project.JsonText;
 import materia.project.scene.RepositoryFiles;
@@ -30,7 +29,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** The CAD part bounds of a scene, as a worker's job targets read them. */
-private class ScenePartBounds implements WorkerTargetBounds {
+private class ScenePartBounds {
   public function new(final scene:SceneEditSurface) {}
 
   public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>

@@ -2,7 +2,6 @@ package materia.sim.runtime;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
-import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.process.preview.KinematicPreview;
 import materia.process.session.AssemblyRobot;
 import materia.robot.device.DeviceBinding;
@@ -78,12 +77,12 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     final machine = project.machineMotion;
     // Belt/contact metadata is not an independently executing program.
     final independentProgram = machine != null
-      && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
+      && (machine.program != null || machine.digitalProgram != null
       || machine.hobbing != null);
     final missions = project.missions;
     if (project.controllers.length > 1 || (missions != null && missions.length > 0)
       || project.mobileBase != null || project.cncJob() != null
-      || SheetBendingArtifact.sheets(project.artifactExtensions).length > 0
+      || project.domains().any(domain -> domain.blocksPreview(project))
       || independentProgram
       || project.robotMotions.length > 0) {
       throw "Coordinated, sheet, or non-print programs need their own explicit geometry preview adapter";

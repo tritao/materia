@@ -1,24 +1,8 @@
-package materia.sim.runtime;
+package materia.sim.ui;
 
-import materia.component.extensions.ExtensionCapability;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;
-import materia.jobs.PressBrakeJobExtension.PressBrakeJobAttachment;
 import materia.jobs.PrintJobExtension.PrintJobAttachment;
-import materia.jobs.WireCutJobExtension.WireCutJobAttachment;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutAxis;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutPath;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutStock;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWaypoint;
-import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWire;
-import materia.machine.process.foam.WireCutProjectSource;
-import materia.machine.process.foam.WireCutSessionProvider;
-import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeAxis;
-import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeBend;
-import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
-import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
-import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;
@@ -26,7 +10,10 @@ import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SessionBuild;
+import materia.sim.runtime.RuntimeSessionProviders;
+import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.toolpath.motion.CncSessionProvider;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncAxis;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncJob;
@@ -42,16 +29,17 @@ import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintMove;
 import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintRegion;
 import materia.toolpath.motion.PrintSessionProvider;
 
-/** Translates attached runtime capabilities (declarative `.job.hxon` and programmatic jobs) into Play Mode session keys. */
-class DeclarativeJobBridge {
-  /** Populate domain Play Mode session inputs solely from `document.attachedContributors` capabilities. */
-  public static function populate(build:SessionBuild, document:SimulationProjectHost):Void {
+class DeclarativeJobBridge implements SimulationDomainContributor {
+  public function new() {}
+
+  public function prepare(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void {
+    if (document == null) return;
     final cncJob = document.cncJob();
     if (cncJob != null) {
       build.put(CncSessionProvider.JOB, cncJob);
       build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
     } else {
-      final machining = attachment(document, cap -> cap as? MachiningJobAttachment);
+      final machining = RuntimeSessionProviders.attachment(document, cap -> cap as? MachiningJobAttachment);
       if (machining != null) {
         // A job that leaves values to CAM has no authored motion to play.
         if (toCncJob(machining) is Ok(job)) {
@@ -65,43 +53,16 @@ class DeclarativeJobBridge {
     if (printJob != null) {
       build.put(PrintSessionProvider.JOB, printJob);
     } else {
-      final printAtt = attachment(document, cap -> cap as? PrintJobAttachment);
+      final printAtt = RuntimeSessionProviders.attachment(document, cap -> cap as? PrintJobAttachment);
       if (printAtt != null) {
         build.put(PrintSessionProvider.DECLARATIVE_JOB, toPrintJob(printAtt));
       }
     }
 
-    final wireJob = document.wireCutJob();
-    if (wireJob != null) {
-      build.put(WireCutSessionProvider.JOB, wireJob);
-      build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
-    } else {
-      final wireAtt = attachment(document, cap -> cap as? WireCutJobAttachment);
-      if (wireAtt != null) {
-        build.put(WireCutSessionProvider.DECLARATIVE_JOB, toWireCutJob(wireAtt));
-        build.put(WireCutSessionProvider.PROJECT, (ProjectWireCutSource(document):WireCutProjectSource));
-      }
-    }
-
-    final missionAtt = attachment(document, cap -> cap as? MissionJobAttachment);
+    final missionAtt = RuntimeSessionProviders.attachment(document, cap -> cap as? MissionJobAttachment);
     if (missionAtt != null) {
       build.put(MissionSessionProvider.DECLARATIVE_JOB, toMissionJob(missionAtt));
     }
-
-    final pressAtt = attachment(document, cap -> cap as? PressBrakeJobAttachment);
-    if (pressAtt != null) {
-      build.put(PressBrakeSessionProvider.DECLARATIVE_JOB, toPressBrakeJob(pressAtt));
-    }
-  }
-
-  /** The first runtime capability attached to `document` that `extract` accepts. */
-  static function attachment<T>(document:SimulationProjectHost, extract:(ExtensionCapability) -> Null<T>):Null<T> {
-    for (record in document.attachedContributorRecords()) {
-      final payload = record.payload;
-      final matched = payload == null ? null : extract(payload);
-      if (matched != null) return matched;
-    }
-    return null;
   }
 
   public static function toCncJob(attachment:MachiningJobAttachment):Result<DeclarativeCncJob, String> {
@@ -135,19 +96,6 @@ class DeclarativeJobBridge {
       ]);
   }
 
-  public static function toWireCutJob(attachment:WireCutJobAttachment):DeclarativeWireCutJob {
-    return DeclarativeWireCutJob(attachment.label, [
-      for (a in attachment.axes) DeclarativeWireCutAxis(a.name, a.joint, a.stage)
-    ], DeclarativeWireCutStock(attachment.stock.label, attachment.stock.material, attachment.stock.x,
-      attachment.stock.y, attachment.stock.span, attachment.stock.origin.copy()),
-      DeclarativeWireCutWire(attachment.wire.label, attachment.wire.diameter, attachment.wire.temperature,
-      attachment.wire.kerf, attachment.wire.feedrate), [
-        for (c in attachment.cuts) DeclarativeWireCutPath(c.id, c.label, [
-          for (wp in c.waypoints) DeclarativeWireCutWaypoint(wp.id, wp.left.copy(), wp.right.copy())
-        ])
-      ]);
-  }
-
   public static function toMissionJob(attachment:MissionJobAttachment):DeclarativeMissionJob {
     return DeclarativeMissionJob(attachment.label, [
       for (j in attachment.joints) DeclarativeMissionJoint(j.name, j.joint, j.stage, j.kind)
@@ -158,17 +106,6 @@ class DeclarativeJobBridge {
         for (s in attachment.steps) DeclarativeMissionStep(s.id, s.label, s.kind, s.pose?.copy(), [
           for (t in s.jointTargets) DeclarativeMissionJointTarget(t.axis, t.value)
         ], s.speedMmS, s.durationS, s.torqueNm, s.toolActive)
-      ]);
-  }
-
-  public static function toPressBrakeJob(attachment:PressBrakeJobAttachment):DeclarativePressBrakeJob {
-    return DeclarativePressBrakeJob(attachment.label, [
-      for (a in attachment.axes) DeclarativePressBrakeAxis(a.name, a.joint, a.stage)
-    ], DeclarativePressBrakeSheet(attachment.sheet.label, attachment.sheet.material, attachment.sheet.thicknessMm,
-      attachment.sheet.widthMm, attachment.sheet.lengthMm, attachment.sheet.tensileMpa), [
-        for (b in attachment.bends) DeclarativePressBrakeBend(b.id, b.label, b.angleDeg, b.bendLengthMm,
-          b.vDieOpeningMm, b.punchRadiusMm, b.backgaugeXMm, b.backgaugeRMm, b.ramStrokeMm, b.bendSpeedMmS,
-          b.dwellS, b.requiredTonnageT)
       ]);
   }
 }

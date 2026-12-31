@@ -5,7 +5,6 @@ import materia.cad.sheetmetal.SheetDefinitionCodec;
 import materia.cad.sheetmetal.ir.SceneArtifactSheet;
 import materia.process.session.FlatMesh;
 import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionMember;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.process.session.SimulationAssemblyParts.NativePartFixture;
 import materia.process.session.SimulationAssemblyParts.SimulationPartCarrier;
@@ -19,8 +18,11 @@ import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 
 /** Authored stock keeps one scene identity and native root while its physical wall bodies change. */
-class SimulatedSheetStock implements SessionMember {
+class SimulatedSheetStock implements materia.sim.runtime.SimulationDomainContributor.GeometryPresentation {
   public final id:String;
+  public var geometryId:String {
+    get return id;
+  }
   public final sheet:SimulatedSheet;
   final visualOffset:Transform3;
   final previewCentre:Vec3;
@@ -192,7 +194,6 @@ class SimulatedSheetStock implements SessionMember {
 
 /** Physical sheet stock carrier: its wall and bend bodies change on springback, so every query resolves them afresh. */
 class SheetStockCarrier extends NativePartFixture implements SimulationPartCarrier {
-
   public function new(simulation:Simulation, final stock:SimulatedSheetStock) {
     super(simulation, null, stock.sheet.root);
   }

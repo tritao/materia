@@ -32,13 +32,11 @@ import materia.robot.autonomy.mobile.MobileBase;
 import materia.robot.core.Robot;
 import materia.robot.core.RobotId;
 import materia.robot.core.RobotStatus;
-import materia.robot.core.SensorFrame;
 import materia.robot.core.StopMode;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulatedFluidSupplies;
 import materia.robot.simulation.SimulatedRobotZoneAdapter;
 import materia.robot.simulation.Simulation;
-import materia.robot.simulation.SimulationPresentationSnapshot;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.robot.world.WorldSnapshot;
@@ -208,7 +206,11 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
   var participantRevision:Int = 0;
   var appliedParticipantRevision:Int = -1;
 
-  public function new(world:RobotWorld, backend:Int = DETERMINISTIC) {
+  final defaults:ReadonlyArray<SimulationDomainContributor>;
+  var domains:ReadonlyArray<SimulationDomainContributor> = [];
+
+  public function new(world:RobotWorld, backend:Int = DETERMINISTIC, ?contributors:Array<SimulationDomainContributor>) {
+    defaults = contributors == null ? [] : contributors.copy();
     this.world = world;
     this.backend = DETERMINISTIC;
     setBackend(backend);
@@ -326,6 +328,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     try {
       final candidate = SimulationEnvironmentBuilder.buildCandidate({
         host: this,
+        domains: session == null ? defaults : session.domains(),
         robots: robots,
         scene: scene,
         session: session,
@@ -384,6 +387,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     for (participant in participants) participant.join(candidate.space.session);
     pumpStamp = -1.0;
     timestep = candidate.timestep;
+    domains = candidate.domains;
     simulation = candidate.simulation;
     virtualDevicePrepared = false;
     space = candidate.space;
@@ -423,7 +427,9 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     collisionWarnings = candidate.warnings;
     presentAssemblyPhysics = running;
     presentationEpoch++;
-    if (publishVisuals) scene.setWorkerVisualsVisible(false);
+    if (publishVisuals) {
+      for (domain in domains) domain.showAuthored(scene, false);
+    }
     SimulationEnvironmentBuilder.retire(previousEntries, SessionOrder.REPLACE_AFTER_VISUALS);
     SimulationEnvironmentBuilder.releaseSpace(previousSpace, previousSimulation);
     for (zone in previousZones) zone.dispose();
@@ -432,11 +438,12 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
 
   /** Custom participants, character visuals, and GPU laser profilers retain their owner-thread lifecycle. */
   public function supportsBackgroundBuild(scene:SimulationSceneHost, ?session:SimulationProjectHost):Bool
-    return participants.length == 0 && SimulationEnvironmentBuilder.supportsBackgroundBuild(scene, session);
+    return participants.length == 0 && SimulationEnvironmentBuilder.supportsBackgroundBuild(scene, session,
+      session == null ? defaults : session.domains());
 
   /** Prepare in a separate world, preserving the live simulation until installation. */
   public function preparationTarget():SimulationRuntime {
-    final target = SimulationRuntime(RobotWorld(), backend);
+    final target = SimulationRuntime(RobotWorld(), backend, [for (domain in defaults) domain]);
     target.setTimestep(timestep);
     target.setFidelity(fidelity);
     target.appliedRevision = appliedRevision;
@@ -480,6 +487,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     fidelity = prepared.fidelity;
     appliedFidelity = prepared.appliedFidelity;
     space = prepared.space;
+    domains = prepared.domains;
     simulation = prepared.simulation;
     simulatedIds = prepared.simulatedIds;
     ownedRobots = prepared.ownedRobots;
@@ -514,7 +522,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     error = null;
     presentationEpoch++;
     refreshMembers();
-    scene.setWorkerVisualsVisible(false);
+    for (domain in domains) domain.showAuthored(scene, false);
     prepared.space = null;
     prepared.simulation = null;
     prepared.simulatedIds = [];
@@ -956,7 +964,7 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
 
   function captureOwnerSnapshot():RuntimePresentationSnapshot {
     return SimulationPresentationCollector.capture({
-      members: this,
+      members: members,
       world: world,
       space: space,
       simulation: simulation,
@@ -1027,7 +1035,11 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     cableChainVisuals = [];
     SimulationEnvironmentBuilder.retire(entries, SessionOrder.CLEAR_AFTER, releases);
     entries = [];
-    visualsScene?.setWorkerVisualsVisible(true);
+    final authored = visualsScene;
+    if (authored != null) {
+      for (domain in domains) domain.showAuthored(authored, true);
+    }
+    domains = [];
     visualsScene = null;
     mobile = null;
     refreshMembers();

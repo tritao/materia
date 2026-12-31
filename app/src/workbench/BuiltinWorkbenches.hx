@@ -7,16 +7,17 @@ import app.core.editor.viewport.ViewportXrayInput;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.Workbench;
 import app.core.workbench.WorkbenchRegistry;
+import hobber.ui.HobberEditorExtension;
 import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BimEditorExtension;
 import materia.cabinetry.ui.CabinetryCncExtension;
 import materia.cad.ui.CadEditorExtension;
 import materia.extensions.MateriaExtensions;
 import materia.framing.ui.FramingEditorExtension;
-import hobber.ui.HobberEditorExtension;
 import materia.human.ui.HumanEditorExtension;
 import materia.machine.ui.MachineEditorExtension;
 import materia.machine.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
+import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
 import materia.sim.ui.SimulationEditorExtension;
 
@@ -36,7 +37,7 @@ class BuiltinWorkbenches {
         CadEditorExtension(),
         AssemblyEditorExtension(MateriaExtensions.createBuiltin),
         MachineEditorExtension(),
-        SimulationEditorExtension(),
+        SimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),
         FramingEditorExtension(),
         EnclosureGuardEditorExtension(),

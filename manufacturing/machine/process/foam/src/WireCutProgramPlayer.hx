@@ -3,8 +3,6 @@ package materia.machine.process.foam;
 import materia.cad.modeling.AssemblyState;
 import materia.cnc.CncCompiler;
 import materia.machine.process.foam.WireCuttingStock.WireStockPose;
-import materia.toolpath.foam.SceneWireCutting;
-import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.motion.axis.MotionAxisBlueprint;
 import materia.motion.event.EventValue;
 import materia.motion.program.MotionProgram;
@@ -16,8 +14,6 @@ import materia.motion.robot.PlanCheck;
 import materia.motion.robot.PlanCheck.PlanCheckOptions;
 import materia.motion.robot.StepperSlip;
 import materia.motion.robot.WireAxisKinematics;
-import materia.sim.SimFrame;
-import materia.sim.SimSession;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireHeating;
 import materia.process.foam.WireSupplyPlant;
@@ -27,9 +23,11 @@ import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.EncoderMonitor;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationPresentationSnapshot;
+import materia.sim.SimFrame;
+import materia.sim.SimSession;
 import materia.spatial.Vec3;
-import std.Int64;
-import std.time.Clock;
+import materia.toolpath.foam.SceneWireCutting;
+import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.toolpath.motion.ToolpathLoweringResult;
 import materia.toolpath.motion.ToolpathMotion;
 import materia.toolpath.motion.ToolpathMotionBinding;
@@ -45,13 +43,16 @@ import materia.toolpath.path.ToolpathOp;
 import materia.toolpath.path.ToolpathProgram;
 import materia.toolpath.setup.Fixture;
 import materia.toolpath.setup.Setup;
+import std.Int64;
+import std.time.Clock;
 
 /**
  * Executes the same complete timed plans certified against installed springs,
  * stock, fixtures and heat phases. Startup uses certified paired tower motion;
  * heated stock removal follows the separately observed physical guide seats.
  */
-class WireCutProgramPlayer extends ToolpathPlayer {
+class WireCutProgramPlayer extends ToolpathPlayer implements materia.sim
+  .runtime.SimulationDomainContributor.MaterialPresentation {
   public final configuration:WireCutConfiguration;
   public private(set) var plant:WireSupplyPlant;
   public private(set) var certifiedPlanCount:Int = 0;
@@ -238,10 +239,10 @@ class WireCutProgramPlayer extends ToolpathPlayer {
       throw error;
     }
     offcuts = materialBodies;
-    wireVisuals = WireVisuals(project.wireRuntimeGeometry(), [for (wire in job.wires) wire.id],
+    wireVisuals = WireVisuals(project.runtimeGeometry(), [for (wire in job.wires) wire.id],
       [for (wire in job.wires) wire.diameter], job.supply.ambient,
       Math.max(job.supply.nominalCelsius, job.heatTransfer.cuttingOnsetCelsius));
-    stockVisuals = WireStockVisuals(project.wireRuntimeGeometry());
+    stockVisuals = WireStockVisuals(project.runtimeGeometry());
   }
 
   /**
@@ -549,11 +550,9 @@ class WireCutProgramPlayer extends ToolpathPlayer {
 }
 
 private class BindingRef {
-
   public function new(public var value:ToolpathMotionBinding) {}
 }
 
 private class InputRef {
-
   public function new(public var fn:(String) -> Null<EventValue>) {}
 }

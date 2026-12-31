@@ -2,6 +2,7 @@ rootPackage = "materia.machine.process.foam"
 dependencies = [
   "materia-cad",
   "materia-cnc",
+  "materia-jobs",
   "materia-motion",
   "materia-motion-robot",
   "materia-process-foam",
@@ -13,6 +14,7 @@ dependencies = [
   "materia-robot-sim",
   "materia-scene",
   "materia-sim",
+  "materia-sim-runtime",
   "materia-spatial",
   "materia-stock",
   "materia-toolpath",

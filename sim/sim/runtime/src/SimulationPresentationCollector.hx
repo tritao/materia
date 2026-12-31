@@ -2,14 +2,9 @@ package materia.sim.runtime;
 
 import materia.machine.process.BeltVisuals;
 import materia.machine.process.CableChainVisuals;
-import materia.machine.process.foam.WireCutSessionProvider;
-import materia.machine.process.pressbrake.SheetStockPresentation;
-import materia.machine.process.pressbrake.SheetStockSessionProvider;
-import materia.machine.process.pressbrake.SimulatedSheetStock;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
 import materia.process.session.SessionMember;
-import materia.process.session.SessionMembers;
 import materia.robot.core.Robot;
 import materia.robot.core.SensorFrame;
 import materia.robot.simulation.Simulation;
@@ -19,15 +14,18 @@ import materia.robot.world.RobotWorld;
 import materia.sim.SimFrame;
 import materia.sim.SimObject;
 import materia.sim.SimulationFidelity;
+import materia.sim.runtime.RuntimePresentationSnapshot.GeometryOverlay;
 import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
 import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.sim.runtime.SimulationDomainContributor.GeometryPresentation;
+import materia.sim.runtime.SimulationDomainContributor.MaterialPresentation;
 import materia.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
 
 /** Live simulation state sampled when assembling a single UI presentation snapshot. */
 internal typedef PresentationCaptureInput = {
-  var members:SessionMembers;
+  var members:Array<SessionMember>;
   var world:RobotWorld;
   var space:Null<SimulationSpace>;
   var simulation:Null<Simulation>;
@@ -50,23 +48,27 @@ internal typedef PresentationCaptureInput = {
 
 /**
  * Samples physics poses, robot links, sensor frames, assembly part transforms, belt/cable-chain visuals,
- * and sheet stock overlays into `RuntimePresentationSnapshot` values.
+ * and geometry overlays into `RuntimePresentationSnapshot` values.
  */
 internal class SimulationPresentationCollector {
   /** Captures one coherent physics and sensor presentation frame on the simulation owner thread. */
   public static function capture(input:PresentationCaptureInput):RuntimePresentationSnapshot {
     final active = input.space;
     final robotsInSession = input.simulation;
-    final wire = WireCutSessionProvider.player(input.members);
+    final materials = [for (member in input.members) if (member is MaterialPresentation) member];
     // Preview snapshots may publish the last buffered material slabs. Match
     // their geometry/mass before capturing any of the bodies they split.
-    if (active != null && wire != null) wire.prepareMaterialPreview();
+    if (active != null) {
+      for (material in materials) material.prepareMaterialPreview();
+    }
     final frame = active?.session?.capture();
     final physics = frame == null || robotsInSession == null ? null : robotsInSession.presentFrame(frame);
     try {
       for (visual in input.beltVisuals) visual.present(physics);
       for (visual in input.cableChainVisuals) visual.present(physics);
-      if (wire != null && physics != null && frame != null) wire.preparePresentation(physics, frame);
+      if (physics != null && frame != null) {
+        for (material in materials) material.preparePresentation(physics, frame);
+      }
     } catch (error:Exception) {
       physics?.dispose();
       frame?.dispose();
@@ -81,17 +83,17 @@ internal class SimulationPresentationCollector {
       throw error;
     }
     final robots = buildRobotVisuals(input.simulatedIds, input.simulatedLinks, robotSensorFrames, physics);
-    final sheetStocks = SheetStockSessionProvider.stocks(input.members);
+    final geometry = [for (member in input.members) if (member is GeometryPresentation) member];
     var orderedEnvironment:Array<SimulationPoseVisual>;
     try {
-      orderedEnvironment = buildEnvironmentVisuals(input, frame, sheetStocks, robots);
+      orderedEnvironment = buildEnvironmentVisuals(input, frame, geometry, robots);
     } catch (error:Exception) {
       physics?.dispose();
       throw error;
     }
-    var sheets:Array<SheetStockPresentation>;
+    var overlays:Array<GeometryOverlay>;
     try {
-      sheets = [for (stock in sheetStocks) stock.capturePresentation()];
+      overlays = [for (stock in geometry) stock.capturePresentation()];
     } catch (error:Exception) {
       physics?.dispose();
       throw error;
@@ -101,7 +103,7 @@ internal class SimulationPresentationCollector {
       robots,
       orderedEnvironment,
       actualFidelity,
-      {presentationEpoch: input.presentationEpoch, sheets: sheets});
+      {presentationEpoch: input.presentationEpoch, overlays: overlays});
   }
 
   /**
@@ -158,9 +160,9 @@ internal class SimulationPresentationCollector {
   public static function presentMembers(members:Array<SessionMember>, presentAssemblyPhysics:Bool,
       ?frame:RuntimePresentationSnapshot):Void {
     for (member in members) {
-      if (frame != null && (member is SimulatedSheetStock)) {
-        final snapshots = [for (sheet in frame.sheets) if (sheet.id == member.id) sheet];
-        if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
+      if (frame != null && (member is GeometryPresentation)) {
+        final snapshots = [for (overlay in frame.overlays) if (overlay.id == member.geometryId) overlay];
+        if (snapshots.length != 1) throw "Playback frame lost its geometry presentation";
         member.presentSnapshot(snapshots[0]);
       } else if ((member is SessionPhysicsPresentation)) {
         member.presentPhysics(presentAssemblyPhysics);
@@ -240,13 +242,13 @@ internal class SimulationPresentationCollector {
   }
 
   static function buildEnvironmentVisuals(input:PresentationCaptureInput, frame:Null<SimFrame>,
-      sheetStocks:Array<SimulatedSheetStock>, robots:Array<SimulationRobotVisual>):Array<SimulationPoseVisual> {
+      geometry:Array<GeometryPresentation>, robots:Array<SimulationRobotVisual>):Array<SimulationPoseVisual> {
     final orderedEnvironment:Array<SimulationPoseVisual> = [];
     if (frame != null) {
       defer frame.dispose();
       for (object in input.simulatedObjects) {
         final pose = frame.objectPose(object.object);
-        final stocks = [for (stock in sheetStocks) if (stock.id == object.id) stock];
+        final stocks = [for (stock in geometry) if (stock.geometryId == object.id) stock];
         final visual = stocks.length == 1 ? stocks[0].visualPose(pose) : {
           position: [pose.x, pose.y, pose.z],
           rotation: [pose.qx, pose.qy, pose.qz, pose.qw]

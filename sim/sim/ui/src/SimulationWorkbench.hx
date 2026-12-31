@@ -1,7 +1,5 @@
 package materia.sim.ui;
 
-import materia.sim.ui.SensorPanel.SensorPanelHosts;
-import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
@@ -29,8 +27,11 @@ import materia.process.session.MissionSessionProvider;
 import materia.process.session.RobotMotionSessionProvider;
 import materia.process.session.SessionMembers;
 import materia.process.session.SimulatedToolsSessionProvider;
+import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.ui.MachineCapabilities.MachineControlCapability;
 import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
+import materia.sim.ui.MachineControlPanel.MachineControlHosts;
+import materia.sim.ui.SensorPanel.SensorPanelHosts;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Tracks per-host runtime diagnostics reported by `SimulationWorkbench.onFrameUpdate`. */
@@ -62,7 +63,8 @@ class SimulationWorkbench {
   public static function laserFailure(members:SessionMembers):Null<String>
     return LaserProfileSessionProvider.host(members)?.failure;
 
-  public static function create(?contributed:WorkbenchContributions):Workbench {
+  public static function create(?contributed:WorkbenchContributions,
+      ?domains:Array<SimulationDomainContributor>):Workbench {
     var telemetry:Null<TelemetryPanel> = null;
     final sensorPanel = SensorPanel();
     final controls = contributed?.capabilitiesMatching(cap -> cap as? MachineControlCapability) ?? [];
@@ -97,7 +99,7 @@ class SimulationWorkbench {
           SimulatedToolsSessionProvider(),
           MissionSessionProvider(),
           LaserProfileSessionProvider()
-        ])
+        ], domains)
       ],
       panels: [
         DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),

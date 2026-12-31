@@ -14,6 +14,10 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
+import materia.machine.process.foam.WireCutContributor;
+import materia.machine.process.foam.WireCutContributor.WireJobReader;
+import materia.machine.process.pressbrake.PressBrakeContributor;
+import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationRuntime;
@@ -82,13 +86,18 @@ class SimulationEditorExtension implements EditorExtension {
     registry.define(COLLISION_NEAR, PropertyType.Float, PropertyValue.Float(10.0), near);
   }
 
-  public function new() {}
+  final domains:Array<SimulationDomainContributor>;
+
+  public function new(?readWireJob:WireJobReader) {
+    domains = [DeclarativeJobBridge(), PressBrakeContributor(), ScrewdrivingContributor()];
+    if (readWireJob != null) domains.push(WireCutContributor(readWireJob));
+  }
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.sim.ui", displayName: "Simulation");
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("simulation",
-    contributed -> SimulationWorkbench.create(contributed))
+    contributed -> SimulationWorkbench.create(contributed, domains))
     .withLaunchContributor(RobotLaunchContributor())
     .withSettingsContributor(defineSettings)
     .withDocumentLifecycle(() -> SensorDocumentLifecycle());

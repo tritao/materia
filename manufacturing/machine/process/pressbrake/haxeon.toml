@@ -3,6 +3,7 @@ dependencies = [
   "materia-cad",
   "materia-cad-sheetmetal",
   "materia-cad-sheetmetal-ir",
+  "materia-jobs",
   "materia-machine-pressbrake",
   "materia-machine-process-session",
   "materia-material",
@@ -18,6 +19,7 @@ dependencies = [
   "materia-robot-sim",
   "materia-scene",
   "materia-sim",
+  "materia-sim-runtime",
   "materia-spatial",
 ]
 
