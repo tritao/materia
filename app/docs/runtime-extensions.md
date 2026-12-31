@@ -111,13 +111,13 @@ readOnly = true
 handler = "summarizePart"
 ```
 
-Each `[[commands]]` table needs a `name`. The `handler` defaults to that name, `doc` to an empty string, and `readOnly` to `false`. A non-empty TOML command list takes precedence over the optional `.hx` export `commands()`. The domain comes from `commandDomain`, then `commandDomain()`, then the extension ID. The loader checks every handler before registration and reports missing exports by name.
+Each `[[commands]]` table needs a `name`. The `handler` defaults to that name, `doc` to an empty string, and `readOnly` to `false`. For headless extensions, `plugin.toml` (or `haxeon.toml [plugin]`) is the single source of truth for `id`, `version`, `displayName`, `dependsOn`, `commandDomain` (defaulting to `id`), and `[[commands]]`; runtime `.hx` exports for those fields are ignored. The loader checks every handler before registration and reports missing exports by name.
 
 [PartSummaryExtension.hx](../examples/extensions/part-summary/PartSummaryExtension.hx) imports `materia.ExtensionHost` and implements `summarizePart()`. It reads the active source, logs the counts, and returns JSON with the extension ID, lines, and bytes.
 
 ### Headless host capabilities
 
-A non-empty `capabilities` list activates checks for both typed host calls and `ExtensionHost.callService(method, argsJson)`. As on desktop, omitting the list or leaving it empty keeps unrestricted access for existing extensions.
+Capability checks are always enforced (fail-closed by default) for both typed host calls and `ExtensionHost.callService(method, argsJson)`. Omitting `capabilities` or setting `capabilities = []` grants no privileged capabilities:
 
 - `extensionId()`, `commandInputJson()`, and `log(message)` are always available.
 - `currentPartSource()` requires `part.read`.

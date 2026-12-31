@@ -41,12 +41,11 @@ class SourceExtensionInstanceHost implements MateriaExtensionHostService {
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
 
-  final capabilityPolicy:Null<PluginCapabilityPolicy>;
+  final capabilityPolicy:PluginCapabilityPolicy;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
-    capabilityPolicy = capabilities != null && capabilities.length > 0
-      ? SourceExtensionHost.buildCapabilityPolicy(capabilities) : null;
+    capabilityPolicy = SourceExtensionHost.buildCapabilityPolicy(capabilities ?? []);
     coreMethods = ServiceDispatch.of<MateriaExtensionHostService>(this);
   }
 
@@ -67,9 +66,7 @@ class SourceExtensionInstanceHost implements MateriaExtensionHostService {
   /** Dispatches `method` against `MateriaExtensionHostService` first, then any attached `hostServices` (`McpSession`). */
   public function dispatch(method:String, payload:String):String {
     final methods = coreMethods.any(candidate -> candidate.name == method) ? coreMethods : hostServices;
-    final policy = capabilityPolicy;
-    return policy == null ? PluginHostRouter.dispatchService(methods, method, payload)
-      : PluginHostRouter.dispatchServiceChecked(methods, method, payload, policy);
+    return PluginHostRouter.dispatchServiceChecked(methods, method, payload, capabilityPolicy);
   }
 }
 
@@ -96,7 +93,7 @@ class SourceExtensionHost {
     }, methods);
   }
 
-  /** Restricts session access when the extension declares capabilities. */
+  /** Builds the capability policy enforced for every extension instance (fail-closed when `granted` is empty). */
   public static function buildCapabilityPolicy(granted:ReadonlyArray<String>):PluginCapabilityPolicy {
     final methods = Map<String, String>();
     methods.set("currentPartSource", "part.read");

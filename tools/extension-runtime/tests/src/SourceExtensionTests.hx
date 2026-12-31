@@ -60,11 +60,13 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
     'displayName = "Dependent Ext"',
     'source = "DepExt.hx"',
     'dependsOn = ["user.demo"]',
+    'commandDomain = "dep"',
+    '[[commands]]',
+    'name = "dep.whoami"',
+    'handler = "whoami"',
   ].join("\n"));
   _ = Files.writeText(dirA.join("DepExt.hx"), [
     "import materia.ExtensionHost;",
-    'function commandDomain():String return "dep";',
-    'function commands():String return \'[{"name":"dep.whoami","handler":"whoami"}]\';',
     'function whoami():String return \'{"id":"\' + ExtensionHost.extensionId() + \'"}\';',
     "function main():Void {}",
   ].join("\n"));
@@ -77,6 +79,11 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
     "apiVersion = 1",
     'displayName = "Demo Extension"',
     'source = "DemoExtension.hx"',
+    'commandDomain = "demo"',
+    "[[plugin.commands]]",
+    'name = "demo.bump"',
+    'doc = "Increment counter"',
+    'handler = "bump"',
   ].join("\n"));
   final sourcePath = dirB.join("DemoExtension.hx");
   final v1 = [
@@ -84,8 +91,6 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
     "class ExtState {",
     "  public static var counter:Int = 0;",
     "}",
-    'function commandDomain():String return "demo";',
-    'function commands():String return \'[{"name":"demo.bump","doc":"Increment counter","handler":"bump"}]\';',
     "function stateVersion():Int return 1;",
     'function saveState():String return "" + ExtState.counter;',
     "function restoreState(s:String):Void { ExtState.counter = switch Int.parse(s) { case Ok(v): v; case Err(_): 0; }; }",
@@ -205,18 +210,116 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   expectDenied(cad, "currentPartSource", "part.read");
   expectDenied(reader, "cad.create_box", "cad.service");
   expectDenied(reader, "reset", "write");
-  final legacy = SourceExtensionInstanceHost("legacy", [], []);
-  legacy.hostServices = services;
-  Expect.equal(legacy.dispatch("reset", "{}"), "true");
+  final empty = SourceExtensionInstanceHost("empty", [], []);
+  final omitted = SourceExtensionInstanceHost("omitted", []);
+  empty.hostServices = services;
+  omitted.hostServices = services;
+  for (host in [empty, omitted]) {
+    Expect.equal(host.dispatch("log", '{"message":"ok"}'), "true");
+    Expect.equal(host.dispatch("commandInputJson", "{}"), '"{}"');
+    Expect.equal(host.dispatch("extensionId", "{}"), '"${host == empty ? "empty" : "omitted"}"');
+    expectDenied(host, "currentPartSource", "part.read");
+    expectDenied(host, "cad.create_box", "cad.service");
+    expectDenied(host, "reset", "write");
+  }
 }
 
-@:test function tomlCommandsTakePrecedenceAndValidateHandlers():Void {
+@:test function omittedCapabilitiesFailClosedInLoadedExtensions():Void {
+  final dir = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-fail-closed");
+  _ = Files.removeTree(dir);
+  _ = Files.createDirectory(dir);
+  defer _ = Files.removeTree(dir);
+
+  final omittedDir = dir.join("omitted");
+  final emptyDir = dir.join("empty");
+  _ = Files.createDirectory(omittedDir);
+  _ = Files.createDirectory(emptyDir);
+  final sourceBody = [
+    "import materia.ExtensionHost;",
+    'function probeAllowed():String {',
+    '  _ = ExtensionHost.log("hello");',
+    '  return \'{"id":"\' + ExtensionHost.extensionId() + \'","input":\' + ExtensionHost.commandInputJson() + \'}\';',
+    '}',
+    'function probePart():String return ExtensionHost.currentPartSource();',
+    'function probeCad():String return ExtensionHost.callService("cad.create_box", "{}");',
+    "function main():Void {}",
+  ].join("\n");
+  _ = Files.writeText(omittedDir.join("plugin.toml"), [
+    'id = "test.omitted-caps"',
+    'apiVersion = 1',
+    'source = "Probe.hx"',
+    'commandDomain = "probe"',
+    '[[commands]]',
+    'name = "probe.allowed"',
+    'handler = "probeAllowed"',
+    '[[commands]]',
+    'name = "probe.part"',
+    'handler = "probePart"',
+    '[[commands]]',
+    'name = "probe.cad"',
+    'handler = "probeCad"',
+  ].join("\n"));
+  _ = Files.writeText(omittedDir.join("Probe.hx"), sourceBody);
+  _ = Files.writeText(emptyDir.join("plugin.toml"), [
+    'id = "test.empty-caps"',
+    'apiVersion = 1',
+    'source = "Probe.hx"',
+    'capabilities = []',
+    'commandDomain = "probe"',
+    '[[commands]]',
+    'name = "probe.allowed"',
+    'handler = "probeAllowed"',
+    '[[commands]]',
+    'name = "probe.part"',
+    'handler = "probePart"',
+    '[[commands]]',
+    'name = "probe.cad"',
+    'handler = "probeCad"',
+  ].join("\n"));
+  _ = Files.writeText(emptyDir.join("Probe.hx"), sourceBody);
+
+  final services = ServiceDispatch.of<MockSessionCommands>(MockSessionCommandsImpl());
+  final loaded = SourceExtensionLoader.loadPath(dir).unwrap();
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  Expect.equal(loaded.length, 2);
+  final input = JsonValue.Object(JsonObject.of([JsonField("k", JsonValue.Text("v"))]));
+  for (ext in loaded) {
+    ext.setHostServices(services);
+    switch ext.invokeCommand("probe.allowed", input) {
+      case Ok(val):
+        final obj = val.asObject();
+        Expect.equal(obj?.string("id") ?? "", ext.id());
+        Expect.equal(obj?.object("input")?.string("k") ?? "", "v");
+      case Err(err):
+        Expect.fail('probe.allowed failed for ${ext.id()}: ${err.describe()}');
+    }
+    Expect.equal(ext.logs().length, 1);
+    switch ext.invokeCommand("probe.part", input) {
+      case Err(err):
+        Expect.equal(err.describe().contains("part.read") && err.describe().contains("currentPartSource"), true);
+      case Ok(val):
+        Expect.fail('expected currentPartSource denial for ${ext.id()}, got $val');
+    }
+    switch ext.invokeCommand("probe.cad", input) {
+      case Err(err):
+        Expect.equal(err.describe().contains("cad.service") && err.describe().contains("cad.create_box"), true);
+      case Ok(val):
+        Expect.fail('expected cad.create_box denial for ${ext.id()}, got $val');
+    }
+  }
+}
+
+@:test function tomlCommandsAreAuthoritativeAndValidateHandlers():Void {
   final dir = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-command-manifest");
   _ = Files.removeTree(dir);
   _ = Files.createDirectory(dir);
   defer _ = Files.removeTree(dir);
   _ = Files.writeText(dir.join("plugin.toml"), [
     'id = "test.commands"',
+    'version = "2.3.4"',
+    'displayName = "TOML Commands"',
     'apiVersion = 1',
     'source = "Commands.hx"',
     'commandDomain = "test"',
@@ -232,6 +335,10 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
       Expect.fail("Missing handler was accepted");
   }
   _ = Files.writeText(source, [
+    'function extensionId():String return "ignored.id";',
+    'function extensionVersion():String return "9.9.9";',
+    'function displayName():String return "Ignored Name";',
+    'function dependsOn():String return "ignored.dep";',
     'function commandDomain():String return "ignored";',
     'function commands():String return "invalid";',
     'function ping():String return "ok";',
@@ -239,6 +346,10 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   ].join("\n"));
   final loaded = SourceExtensionLoader.loadPath(dir).unwrap();
   defer loaded[0].dispose();
+  Expect.equal(loaded[0].id(), "test.commands");
+  Expect.equal(loaded[0].manifest().version, "2.3.4");
+  Expect.equal(loaded[0].manifest().displayName, "TOML Commands");
+  Expect.equal(loaded[0].manifest().dependsOn.length, 0);
   final domain = loaded[0].commandDomains()[0];
   Expect.equal(domain.name, "test");
   final method = domain.build()[0];
@@ -305,11 +416,13 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
     'displayName = "Good Headless Ext"',
     'source = "Good.hx"',
     'targets = ["headless"]',
+    'commandDomain = "good"',
+    '[[commands]]',
+    'name = "good.ping"',
+    'handler = "ping"',
   ].join("\n"));
   _ = Files.writeText(goodDir.join("Good.hx"), [
     "import materia.ExtensionHost;",
-    'function commandDomain():String return "good";',
-    'function commands():String return \'[{"name":"good.ping","handler":"ping"}]\';',
     'function ping():String return \'{"ok":true,"id":"\' + ExtensionHost.extensionId() + \'"}\';',
     "function main():Void {}",
   ].join("\n"));

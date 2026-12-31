@@ -59,20 +59,15 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
       livePatching: true,
       includePluginRpc: true
     });
-    var id = manifest.id;
-    var version = manifest.version;
-    var displayName = manifest.displayName;
-    var deps:Array<String> = [];
-    var domain = manifest.id;
-    var parsedCommands:Array<SourceExtensionCommandSpec> = [];
+    final id = manifest.id;
+    final version = manifest.version;
+    final displayName = manifest.displayName;
+    final deps = manifest.dependsOn;
+    final domain = manifest.hostString("commandDomain") ?? manifest.id;
+    final parsedCommands:Array<SourceExtensionCommandSpec> = [];
     try {
-      id = runtime.callOptionalString("extensionId") ?? manifest.id;
-      version = runtime.callOptionalString("extensionVersion") ?? manifest.version;
-      displayName = runtime.callOptionalString("displayName") ?? manifest.displayName;
-      deps = ManagedSourcePlugin.mergeDependencies(manifest.dependsOn, runtime.callOptionalString("dependsOn"));
-      domain = manifest.hostString("commandDomain") ?? runtime.callOptionalString("commandDomain") ?? id;
       final commands = manifest.hostArray("commands");
-      if (commands != null && commands.length > 0) {
+      if (commands != null) {
         for (entry in commands) {
           if (entry is Table(tbl)) {
             final name = (tbl.string("name") ?? "").trim();
@@ -85,8 +80,6 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
             throw Exception("Headless commands must be an array of tables");
           }
         }
-      } else {
-        parsedCommands = parseCommands(runtime.callOptionalString("commands"));
       }
       if (runtime.validateHandlers([for (command in parsedCommands) command.handler]) is Err(err)) throw Exception(err);
     } catch (error:Exception) {
@@ -199,30 +192,5 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
     } catch (error:Exception) {
       return Err(HandlerError(error.message));
     }
-  }
-
-  static function parseCommands(raw:Null<String>):Array<SourceExtensionCommandSpec> {
-    if (raw == null || raw.trim().isEmpty()) return [];
-    final parsed:JsonValue = switch Json.parse(raw) {
-      case Ok(value): value;
-      case Err(error): throw Exception('Invalid extension commands JSON: $error');
-    };
-    final items:Array<JsonValue> = switch parsed {
-      case List(values): values;
-      default: throw Exception("Extension commands() must return a JSON array");
-    };
-    final specs:Array<SourceExtensionCommandSpec> = [];
-    for (item in items) {
-      final obj = item.asObject();
-      if (obj == null) continue;
-      final name = obj.string("name");
-      if (name == null || name.trim().isEmpty()) continue;
-      final doc = obj.string("doc") ?? "";
-      final readOnly = obj.bool("readOnly") ?? false;
-      final handler = (obj.string("handler") ?? name).trim();
-      if (handler.isEmpty()) throw Exception('Empty handler for command "$name"');
-      specs.push(SourceExtensionCommandSpec(name, doc, readOnly, handler));
-    }
-    return specs;
   }
 }
