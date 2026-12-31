@@ -1,6 +1,7 @@
 package materia.machine.artifacts;
 
 import materia.assembly.AssemblyDefinition;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.material.MaterialLibrary;
 import materia.process.foam.StockSource;
@@ -35,15 +36,15 @@ class MachineJobs {
   public static function register():Void {}
   public static inline final DECODER_ID = "materia.machine.process-jobs";
 
-  static function jobsOf(generated:MachineScene):Null<DecodedProcessJobs>
+  static function jobsOf(generated:GeneratedScene):Null<DecodedProcessJobs>
     return generated.processJobs.get(DECODER_ID) as? DecodedProcessJobs;
 
   /** Reads the decoded CNC machining job carried by `generated`, or null. */
-  public static function cncJob(generated:MachineScene):Null<CncJob>
+  public static function cncJob(generated:GeneratedScene):Null<CncJob>
     return jobsOf(generated)?.cnc;
 
   /** Replaces or clears the decoded CNC machining job carried by `generated`. */
-  public static function setCncJob(generated:MachineScene, job:Null<CncJob>):Void {
+  public static function setCncJob(generated:GeneratedScene, job:Null<CncJob>):Void {
     final existing = jobsOf(generated);
     if (existing != null) {
       existing.cnc = job;
@@ -56,11 +57,11 @@ class MachineJobs {
   }
 
   /** Reads the decoded hot-wire cutting job carried by `generated`, or null. */
-  public static function wireJob(generated:MachineScene):Null<WireCutJob>
+  public static function wireJob(generated:GeneratedScene):Null<WireCutJob>
     return jobsOf(generated)?.wire;
 
   /** Reads the decoded 3D printing job carried by `generated`, or null. */
-  public static function printJob(generated:MachineScene):Null<SceneArtifactPrinting>
+  public static function printJob(generated:GeneratedScene):Null<SceneArtifactPrinting>
     return jobsOf(generated)?.printing;
 
   /** Decodes machining, printing, and wire-cutting extension records into `generated.processJobs`. */

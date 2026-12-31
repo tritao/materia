@@ -1,12 +1,10 @@
 package app.project;
 
+import app.workbench.BuiltinWorkbenches;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.headless.ProjectSourceLoader;
 import haxeon.platform.event.EventPump;
-import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
-import materia.machine.artifacts.SceneArtifactValidators;
 import materia.project.FileAccess;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
@@ -17,7 +15,7 @@ import std.thread.Thread;
 
 private class ProjectLoadJobState {
   public var finished:Bool = false;
-  public var result:Null<MachineScene> = null;
+  public var result:Null<GeneratedScene> = null;
   public var failure:Null<String> = null;
 
   public function new() {}
@@ -70,7 +68,7 @@ class ProjectLoadJob {
 
   public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl,
       ?sessionValidation:SceneArtifactValidation) {
-    final checks = sessionValidation ?? SceneArtifactValidators.validation();
+    final checks = sessionValidation ?? BuiltinWorkbenches.projects().validation();
     validation = checks;
     control = loadControl ?? WakingLoadControl();
     startedAt = std.time.Clock.unixTime();
@@ -90,10 +88,9 @@ class ProjectLoadJob {
       control.phase("Starting preparation worker");
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
-      programReader = MachineArtifacts().programReader(projectPath);
-      var cachedScene = MachineArtifacts.artifactLoader(checks,
-        PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
-        control);
+      programReader = BuiltinWorkbenches.projects().programReader(projectPath);
+      var cachedScene = BuiltinWorkbenches.projects().cachedArtifact(bytes, checks, PreparedSceneCaches.current(),
+        programReader, control);
       if (cachedScene != null) {
         state.withVoid(s -> {
           s.result = cachedScene;
@@ -122,11 +119,9 @@ class ProjectLoadJob {
     }
     #else
     Thread.spawn("ProjectLoadJob", () -> {
-      var loaded:Null<MachineScene> = null;
+      var loaded:Null<GeneratedScene> = null;
       var problem:Null<String> = null;
-      try loaded = MachineArtifacts.sourceLoader().load(projectPath,
-        checks, null, self.control,
-        variantId) catch (error:Exception) problem = '$error';
+      try loaded = BuiltinWorkbenches.projects().load(projectPath, checks, self.control, variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.state.withVoid(s -> {
         s.result = loaded;
@@ -168,7 +163,7 @@ class ProjectLoadJob {
     }
     var status = MateriaWebFiles.materia_worker_status(workerId);
     if (status == 0) return;
-    var loaded:Null<MachineScene> = null;
+    var loaded:Null<GeneratedScene> = null;
     var problem:Null<String> = null;
     try {
       var response = MateriaWebFiles.materia_worker_result(workerId);
@@ -176,11 +171,8 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = MachineArtifacts.artifactLoader(validation,
-        PreparedSceneCaches.current(), programReader).load(bytes,
-        control,
-        response.data,
-        true);
+      loaded = BuiltinWorkbenches.projects().loadArtifact(bytes, validation, PreparedSceneCaches.current(),
+        programReader, control, response.data, true);
     } catch (error:Exception) problem = '$error';
     MateriaWebFiles.materia_worker_cancel(workerId);
     artifactBytes = null;
@@ -199,7 +191,7 @@ class ProjectLoadJob {
   public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
 
   /** The loaded scene, or throws the worker's failure. Call only after isFinished(). */
-  public function take():MachineScene {
+  public function take():GeneratedScene {
     final outcome = state.with(s -> {loaded: s.result, problem: s.failure});
     final problem = outcome.problem;
     if (problem != null) throw problem;

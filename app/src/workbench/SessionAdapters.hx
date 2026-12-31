@@ -1,13 +1,11 @@
 package app.workbench;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.persistence.SceneCodec.SensorRecordSource;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.editing.EditorDocument;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
-import materia.machine.artifacts.MachineArtifacts.SavedRecipeReconciler;
 import materia.machine.ui.ProcessJobCapabilities;
-import materia.machine.ui.RecipeDocuments;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.ui.EditorMachineDocument;
@@ -39,10 +37,8 @@ class SessionSurfaces {
     return found == null ? null : {records: () -> found};
   }
 
-  public function recipeReconciler():SavedRecipeReconciler return RecipeDocuments.materializerReconciler();
-
   /** Attaches the machine jobs that a generated project carries. */
-  public function attachGeneratedJobs(generated:MachineScene):Void
+  public function attachGeneratedJobs(generated:GeneratedScene):Void
     ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = contributors.attachCapability(kind, capability),
       generated);
 }

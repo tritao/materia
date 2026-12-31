@@ -8,7 +8,8 @@ import materia.project.RobotMotionTrack;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
 
-class GeneratedAssemblyScene<Model> {
+/** A generated project's scene and data, without the compiled model type of the composition that made it. */
+class GeneratedScene {
   public var extensions:Null<Array<materia.project.SceneArtifactExtension>> = null;
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   public var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
@@ -25,8 +26,6 @@ class GeneratedAssemblyScene<Model> {
   public var patternTexturesBySnapshot:Null<Map<String, PatternTexture>> = null;
   public var assemblyDefinition:Null<AssemblyDefinition> = null;
   public var assemblyState:Null<AssemblyStateRecord> = null;
-  /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */
-  public var assemblyModel:Null<Model> = null;
   public var localCentersByDefinition:Map<String, Array<Float>> = Map();
   /** What each definition's faces offer a mate (`GeometricConnectors.describeFaces`), when the project wrote it. */
   public var faceDescriptorsByDefinition:Null<Map<String, String>> = null;
@@ -53,4 +52,17 @@ class GeneratedAssemblyScene<Model> {
   public var processJobs:Map<String, Any> = Map();
 
   public function new() {}
+
+  /** The compiled assembly model for an assembly host that understands it, or null. */
+  public function compiledModel():Null<Any> return null;
+}
+
+/** A generated scene with its composition's compiled model. */
+class GeneratedAssemblyScene<Model> extends GeneratedScene {
+  /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */
+  public var assemblyModel:Null<Model> = null;
+
+  public function new() super();
+
+  override public function compiledModel():Null<Any> return assemblyModel;
 }

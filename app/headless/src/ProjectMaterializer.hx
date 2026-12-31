@@ -1,5 +1,6 @@
 package app.headless;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.persistence.AssemblyDependencies;
 import app.persistence.HiddenByMasks;
 import app.persistence.ProjectDeltas;
@@ -186,6 +187,10 @@ class ProjectMaterializer<Model> {
   }
 
   public function mergedPresentation(generated:GeneratedAssemblyScene<Model>,
+      authored:Null<AuthoredPresentation>):Null<AssemblyPresentation> return presentationOf(generated, authored);
+
+  /** The generated presentation with the authored edits merged in, or null without an assembly. */
+  public static function presentationOf(generated:GeneratedScene,
       authored:Null<AuthoredPresentation>):Null<AssemblyPresentation> {
     final definition = generated.assemblyDefinition;
     return definition == null ? null : PresentationEdits.merge(definition, generated.presentation, authored);

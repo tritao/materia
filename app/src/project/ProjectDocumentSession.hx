@@ -1,5 +1,6 @@
 package app.project;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.scene.GeneratedMeshes;
 import app.persistence.ProjectSessionSource;
 import app.persistence.ProjectDeltas.ProjectSaveData;
@@ -28,10 +29,6 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
-import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.artifacts.SceneArtifactValidators;
-import app.headless.ProjectMaterializer;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
 import app.persistence.ProjectDeltas;
@@ -189,7 +186,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   internal function openDocument():Null<OpenDocument> return lifecycle.openDocument(this);
   /** How scene artifacts are checked: the built-in validators, then those the composed extensions add. */
   internal function artifactValidation():SceneArtifactValidation
-    return SceneArtifactValidators.validation(lifecycle.artifactValidators());
+    return BuiltinWorkbenches.projects().validation(lifecycle.artifactValidators());
   /** Built-in scene object validators followed by those contributed by `plugins`. */
   internal function sceneObjectValidators():Array<SceneObjectValidator>
     return SceneCodec.composeValidators(plugins.objectValidators());
@@ -428,7 +425,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     return ProjectDocumentLoader.openScript(this, reference);
 
   /** Open everything a project's generator made, retaining its source manifest. */
-  public function openGeneratedProject(generated:MachineScene, manifestPath:Null<String>):Void
+  public function openGeneratedProject(generated:GeneratedScene, manifestPath:Null<String>):Void
     ProjectPersistence.openGeneratedProject(this, generated, manifestPath);
 
   /** Open generated geometry while retaining its source manifest. */
@@ -536,7 +533,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>, materials:Array<MaterialDef>,
       ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData
-    return ProjectMaterializer(MachineArtifacts()).applyDeltas(source, id, edits, diagnostics, materials,
+    return BuiltinWorkbenches.projects().applyDeltas(source, id, edits, diagnostics, materials,
       objectValidators);
 
   internal static function checkedPath(value:String):String return ScenePaths.checked(value);

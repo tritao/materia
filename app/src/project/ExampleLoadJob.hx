@@ -1,8 +1,8 @@
 package app.project;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ProjectLoadJob.WakingLoadControl;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.RepositoryFiles;
@@ -71,7 +71,7 @@ class ExampleLoadJob {
   public function wasCancelled():Bool return control.isCancelled()
     || failure == ProjectLoadControl.CANCELLED || (project != null && project.wasCancelled());
   public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
-  public function take():Null<MachineScene> {
+  public function take():Null<GeneratedScene> {
     if (failure != null) throw failure;
     control.throwIfCancelled();
     return project?.take();

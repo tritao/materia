@@ -1,5 +1,7 @@
 package app.project;
 
+import app.workbench.BuiltinWorkbenches;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
@@ -15,8 +17,6 @@ import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
-import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
@@ -222,8 +222,8 @@ class ProjectDocumentLoader {
   public static function openArtifact(session:ProjectDocumentSession, absolute:String):Bool {
     // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
-    var generated:MachineScene;
-    try generated = MachineArtifacts.sourceLoader().load(absolute, session.artifactValidation()) catch (error:Exception)
+    var generated:GeneratedScene;
+    try generated = BuiltinWorkbenches.projects().load(absolute, session.artifactValidation()) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     session.openGeneratedProject(generated, absolute);
     return true;

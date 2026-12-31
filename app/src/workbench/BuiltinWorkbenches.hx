@@ -1,5 +1,10 @@
 package app.workbench;
 
+import materia.machine.ui.RecipeDocuments;
+import materia.machine.artifacts.SceneArtifactValidators;
+import materia.machine.artifacts.MachineArtifacts;
+import app.headless.ProjectLibrary.ContributedProjects;
+import app.headless.ProjectLibrary;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.viewport.ModalPointPickInput;
@@ -47,6 +52,11 @@ class BuiltinWorkbenches {
         CabinetryCncExtension()
       ]);
   }
+
+  /** Loading and materializing the projects of the built-in composition. */
+  public static function projects():ProjectLibrary
+    return ContributedProjects(MachineArtifacts(), SceneArtifactValidators.all(),
+      RecipeDocuments.materializerReconciler());
 
   /** Registers the default workbenches in the order of `defaultBundle`. */
   public static function registerDefaults(registry:WorkbenchRegistry):Void {

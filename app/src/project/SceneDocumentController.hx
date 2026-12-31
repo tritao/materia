@@ -1,11 +1,11 @@
 package app.project;
 
+import app.workbench.BuiltinWorkbenches;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
-import materia.machine.artifacts.MachineArtifacts;
 import materia.project.FileAccess;
 import std.Observable;
 
@@ -163,7 +163,7 @@ class SceneDocumentController implements Observable {
             changed();
             return;
           }
-          install(target -> target.openGeneratedProject(MachineArtifacts.runner().loadProject(manifest.path,
+          install(target -> target.openGeneratedProject(BuiltinWorkbenches.projects().generate(manifest.path,
             target.artifactValidation(), snapshot: manifest), manifest.path));
           installed();
         };

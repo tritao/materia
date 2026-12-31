@@ -1,7 +1,7 @@
 package materia.machine.ui;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import materia.component.extensions.ExtensionCapability;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.process.foam.WireCutJob;
 import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;
 import materia.sim.runtime.SimulationHostSurface.PrintJobCarrier;
@@ -14,7 +14,7 @@ import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 class ProcessJobCapabilities {
   /** Attaches any generated CNC, printing, or hot-wire job carried by `generated`. */
   public static function attachGenerated(attach:(String, ExtensionCapability) -> Void,
-      generated:MachineScene):Void {
+      generated:GeneratedScene):Void {
     final cnc = ProcessJobDecoder.cncJob(generated);
     if (cnc != null) attach(CncJobCapability.KIND, CncJobCapability(cnc));
     final printing = ProcessJobDecoder.printJob(generated);

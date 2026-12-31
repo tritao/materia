@@ -29,7 +29,6 @@ import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
-import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -101,8 +100,8 @@ class EditorSessionManager {
       if (hosted) {
         deferredProject = projectPath;
       } else {
-        final generated = MachineArtifacts.sourceLoader().load(projectPath,
-          session.artifactValidation(), null, null, projectVariant);
+        final generated = BuiltinWorkbenches.projects().load(projectPath,
+          session.artifactValidation(), null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
     }

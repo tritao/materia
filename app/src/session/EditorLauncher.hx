@@ -12,7 +12,6 @@ import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
 import app.workbench.BuiltinWorkbenches;
-import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
@@ -155,8 +154,8 @@ class EditorLauncher {
       ? EditorApp(null, null, null, {demo: true, plugins: activeBundle})
       : EditorApp(null, null, null, {plugins: activeBundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
-      final generated = MachineArtifacts.sourceLoader().load(projectPath,
-        editor.session.artifactValidation(), null, null, projectVariant);
+      final generated = BuiltinWorkbenches.projects().load(projectPath,
+        editor.session.artifactValidation(), null, projectVariant);
       editor.session.openGeneratedProject(generated, projectPath);
     }
     openSnapshotExamples(args, editor);

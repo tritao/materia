@@ -1,8 +1,8 @@
 package app.project;
 
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
 import app.persistence.DesignProject;
@@ -51,7 +51,7 @@ typedef GeneratedSceneOptions = {
   ?tools:Array<SceneArtifactRobotTool>,
   ?sensors:Array<SceneArtifactRobotSensor>,
   ?machine:materia.project.SceneArtifact.SceneArtifactMachineMotion,
-  ?model:materia.cad.modeling.CompiledAssembly,
+  ?model:Any,
   ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
   ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
   ?artifactExtensions:Array<materia.project.SceneArtifactExtension>,
@@ -166,7 +166,7 @@ class ProjectPersistence {
 
   /** Open everything a project's generator made, retaining its source manifest. */
   public static function openGeneratedProject(session:ProjectDocumentSession,
-      generated:MachineScene, manifestPath:Null<String>):Void
+      generated:GeneratedScene, manifestPath:Null<String>):Void
     ProjectSceneInstaller.openGeneratedProject(session, generated, manifestPath);
 
   /** Open generated geometry while retaining its source manifest. */

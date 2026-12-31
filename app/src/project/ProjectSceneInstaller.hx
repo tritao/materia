@@ -1,11 +1,12 @@
 package app.project;
 
+import app.workbench.BuiltinWorkbenches;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.AssemblySessionHost.PreparedAssembly;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
-import app.headless.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
@@ -13,8 +14,6 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
-import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
 import materia.project.scene.SceneObjectData;
@@ -25,7 +24,7 @@ import std.json.JsonObject;
 class ProjectSceneInstaller {
   /** Open everything a project's generator made, retaining its source manifest. */
   public static function openGeneratedProject(session:ProjectDocumentSession,
-      generated:MachineScene, manifestPath:Null<String>):Void {
+      generated:GeneratedScene, manifestPath:Null<String>):Void {
     openGeneratedScene(session, generated.objects, {
       manifestPath: manifestPath,
       geometryBySnapshot: generated.geometryBySnapshot,
@@ -42,7 +41,7 @@ class ProjectSceneInstaller {
       tools: generated.robotTools,
       sensors: generated.robotSensors,
       machine: generated.machineMotion,
-      model: generated.assemblyModel,
+      model: generated.compiledModel(),
       cellControllers: generated.controllers,
       cellSignals: generated.signals,
       artifactExtensions: generated.extensions,
@@ -56,13 +55,13 @@ class ProjectSceneInstaller {
     session.setNavigation(generated.navigation);
     final presentation = PresentationSessionHosts.of(session);
     presentation.adoptGenerated(generated.presentation);
-    presentation.setCurrent(ProjectMaterializer(MachineArtifacts()).mergedPresentation(generated,
+    presentation.setCurrent(BuiltinWorkbenches.projects().mergedPresentation(generated,
       presentation.authored));
   }
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
-      generated:MachineScene):Void {
+      generated:GeneratedScene):Void {
     session.scene.partNumbers = generated.partNumbers ?? Map();
     SceneModelingSurfaces.existing(session.scene)?.clearHistories();
     final histories = generated.histories;
@@ -169,12 +168,8 @@ class ProjectSceneInstaller {
       absolute:String,
       root:JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final opened = ProjectMaterializer(MachineArtifacts()).open(absolute, root, project, materials, {
-      snapshot: snapshot,
-      recipes: session.surfaces.recipeReconciler(),
-      validation: session.artifactValidation(),
-      objectValidators: session.sceneObjectValidators()
-    });
+    final opened = BuiltinWorkbenches.projects().open(absolute, root, project, materials,
+      session.artifactValidation(), snapshot, session.sceneObjectValidators());
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
     final diagnostics = opened.content.diagnostics;
@@ -259,7 +254,7 @@ class ProjectSceneInstaller {
       reference:String,
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
-    final next = ProjectMaterializer(MachineArtifacts()).regenerate(reference, encodedRecipe, saved,
+    final next = BuiltinWorkbenches.projects().regenerate(reference, encodedRecipe, saved,
       PresentationSessionHosts.of(session).authored,
       session.customMaterials, session.artifactValidation(), session.sceneObjectValidators());
     final generated = next.generated;
