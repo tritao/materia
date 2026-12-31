@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import materia.machine.sim.ui.MachineSimulationHostService.MachineSimulationServices;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.HostServices;
@@ -24,11 +25,10 @@ import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
 import materia.process.moonraker.PrinterLink.PrinterConfirmation;
 import materia.process.moonraker.PrinterLink.PrinterPhase;
-import materia.sim.ui.MachineCapabilities.ProcessReportCapability;
+import materia.machine.sim.ui.MachineCapabilities.ProcessReportCapability;
 import materia.sim.ui.SessionProviderCapability;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import materia.sim.ui.SimulationHostService;
-import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
+import materia.machine.sim.ui.MachineSimulationHostService;
 import materia.toolpath.motion.CncSessionProvider;
 import materia.toolpath.motion.PrintSessionProvider;
 import std.Disposable;
@@ -58,7 +58,7 @@ class PrinterHostState implements Observable implements Disposable {
     get return machine.machineDocument;
   }
 
-  public function new(final host:WorkbenchHost, final machine:SimulationHostService,
+  public function new(final host:WorkbenchHost, final machine:MachineSimulationHostService,
       final service:DocumentTabsHostService) {
     link = PrinterLink(service.eventPump());
     link.onStatus = status -> follow(status);
@@ -154,7 +154,7 @@ class CncWorkbench {
 
   /** Returns the per-host `PrinterHostState`, made on first access; null for a host without the printer's services. */
   public static function printerOf(host:WorkbenchHost):Null<PrinterHostState> {
-    final machine = host.extensions.get(SimulationHostServices.HOST);
+    final machine = host.extensions.get(MachineSimulationServices.HOST);
     final service = host.extensions.get(HostServices.TABS);
     if (machine == null || service == null) return null;
     return host.extensions.getOrCreate(PrinterHostState.HOST_KEY, () -> PrinterHostState(host, machine, service));
@@ -236,7 +236,7 @@ class CncWorkbench {
         ],
         registerPanels: (_workspace, contents, host) -> {
           contents.push(DockPanelContent.observing("cnc", _ -> {
-            final simulation = host.extensions.get(SimulationHostServices.HOST)?.simulation;
+            final simulation = host.extensions.get(MachineSimulationServices.HOST)?.machineSimulation;
             if (simulation == null) {
               return haxeon.ui.widgets.text.Text("CNC panel is unavailable for this host.");
             }
@@ -258,8 +258,8 @@ class CncWorkbench {
           onFrameUpdate: host -> {
       existingPrinter(host)?.poll();
       if (!host.workspace.isOpen("cnc")) return;
-      final machine = host.extensions.get(SimulationHostServices.HOST);
-      if (machine != null) resolvePanel(host).update(machine.simulation, machine.machineDocument);
+      final machine = host.extensions.get(MachineSimulationServices.HOST);
+      if (machine != null) resolvePanel(host).update(machine.machineSimulation, machine.machineDocument);
     }
     });
   }

@@ -1,9 +1,10 @@
 package tests;
 
+import materia.machine.sim.ui.MachineSimulationHostService.MachineSimulationServices;
 import materia.process.session.RobotSessionProvider;
 import app.Present;
-import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.core.editor.ObjectKindProvider;
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
@@ -27,7 +28,7 @@ import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
-import materia.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.ApplicationSimulation;
 import app.desktop.BuiltinWorkbenches;
 import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureSession;
@@ -462,8 +463,9 @@ class WorkbenchRegistryTests {
     check(slots.get(HostServices.VIEWPORT)?.isViewportDragging() == false, "An editor without a window drags");
     check(slots.has(CadHostServices.HOST) && slots.has(BlueprintHostServices.HOST) && slots.has(HostServices.TABS)
       && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
-    final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
-    check(machine.simulation == ApplicationSimulation.of(editor)
+    final machine = slots.get(MachineSimulationServices.HOST)
+      ?? throw Exception("The editor lacks a simulation service");
+    check(machine.machineSimulation == ApplicationSimulation.of(editor)
       && machine.machineDocument == EditorMachineDocument.of(editor.session)
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 

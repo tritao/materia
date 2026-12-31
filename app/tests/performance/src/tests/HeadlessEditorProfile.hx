@@ -20,6 +20,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.host.FrameGcScheduler;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.cad.ui.SceneCadAdapter;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.scene.SceneObjectData;
 import materia.robot.model.CollisionApproximation;
@@ -28,7 +29,6 @@ import materia.scene.SceneView;
 import materia.scene.SpatialIndex;
 import materia.scene.Transform;
 import materia.sim.blueprint.ui.AssemblySessionRuntime;
-import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
 import std.memory.Collector;
 
@@ -738,7 +738,7 @@ private typedef InputProbe = {
     if (gallery == null) throw "The worker gallery example is missing";
     app.chrome.ExampleCatalog.open(editor, gallery);
     // The example plays in real time; the scenario steps it by hand.
-    materia.sim.ui.ApplicationSimulation.of(editor).stop();
+    materia.machine.sim.ui.ApplicationSimulation.of(editor).stop();
     showPanel(editor, frame, frames, "bim");
     if (!showsText(editor, "Open or create an .hxon building on the Start page to inspect its BIM hierarchy."))
       throw "BIM dock retained a replaced document";
@@ -754,7 +754,7 @@ private typedef InputProbe = {
     final seen:Map<String, Bool> = Map();
     for (cycle in 0...cycles * 3) {
       beginActionCensus("telemetry-step");
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       editor.invalidateView();
       submit(editor, frame, frames, "telemetry-step", cycle);
       final stepText = textStarting(editor, stepLabel);
@@ -1197,17 +1197,18 @@ private typedef InputProbe = {
       joint.childFramePosition = [0.1, 0.0, 0.0];
       SensorConfiguration.of(editor.session).model.addJoint(joint);
     }
-    if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+    if (!materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
       editor.scene)) {
-      throw "500-link simulation profile could not build: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
+      throw "500-link simulation profile could not build: "
+        + materia.machine.sim.ui.ApplicationSimulation.of(editor).error;
     }
     for (cycle in 0...cycles) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
-      materia.sim.ui.ApplicationSimulation.of(editor).capturePresentationSnapshot();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).capturePresentationSnapshot();
       submit(editor, frame, frames, "architecture:simulation-presentation", cycle);
     }
     action(actions, "simulation-presentation-500-links", 0);
-    materia.sim.ui.ApplicationSimulation.of(editor).stop();
+    materia.machine.sim.ui.ApplicationSimulation.of(editor).stop();
 
     final projectHistory = editor.session.document.history;
     for (_ in 0...1100) {

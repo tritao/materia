@@ -2,7 +2,7 @@ package hobber.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import materia.sim.ui.SimulationHostService.HobbingScenarioSource;
+import materia.machine.sim.ui.MachineSimulationHostService.HobbingScenarioSource;
 import std.Observable;
 
 /**

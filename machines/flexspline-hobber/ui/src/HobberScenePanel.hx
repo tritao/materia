@@ -11,8 +11,8 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 import hobber.session.HobbingSessionProvider;
-import materia.sim.ui.SimulationControlSurface;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.machine.sim.ui.MachineSimulationSurface;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 
 /** Process selection and presentation are independent; neither edits the authored assembly. */
 class HobberScenePanel {
@@ -21,7 +21,7 @@ class HobberScenePanel {
   /** A selector given this width at most shows no state of its own. */
   static inline final SELECTOR_ALONE = 559.0;
 
-  public static function build(host:WorkbenchHost, simulation:SimulationControlSurface,
+  public static function build(host:WorkbenchHost, simulation:MachineSimulationSurface,
       session:MachineDocumentSurface, availableWidth:Float = 0):Null<View> {
     final motion = session.machineMotion;
     final config = motion?.hobbing;

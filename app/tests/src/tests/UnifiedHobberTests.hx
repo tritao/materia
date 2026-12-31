@@ -3,13 +3,13 @@ package tests;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** One installed machine, measured guard feedback, real stock, three restartable scenarios. */

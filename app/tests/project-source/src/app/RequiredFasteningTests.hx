@@ -2,9 +2,9 @@ package app;
 
 import app.Present;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 import app.project.ProjectDocumentSession;
-import materia.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.ApplicationSimulation;
 import materia.cnc.controller.RobotCellAlarm;
 import materia.process.screwdriving.SceneScrewInvocation;
 import materia.process.screwdriving.SceneScrewInvocation.ScrewInvocation;

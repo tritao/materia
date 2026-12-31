@@ -3,9 +3,9 @@ package tests;
 import app.GantryPickerSceneFixture;
 import app.Present;
 import app.project.ProjectDocumentSession;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Belt display caching must follow motion and reset without invalidating unrelated belts. */

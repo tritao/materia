@@ -20,6 +20,8 @@ import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.robotics.CobotClass;
 import materia.machine.sim.runtime.AssemblyRobotBuilder;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
@@ -27,8 +29,6 @@ import materia.project.scene.SceneObjectData;
 import materia.robot.model.JointType;
 import materia.robot.model.SteadyLoads;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 @:access(materia.process.session.MissionPlayer)
@@ -37,7 +37,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

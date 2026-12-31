@@ -33,9 +33,9 @@ import haxeon.ui.widgets.text.Text;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
-import materia.sim.ui.SimulationControlSurface;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import materia.sim.ui.SimulationControlSurface.MachineProcessReport;
+import materia.machine.sim.ui.MachineSimulationSurface;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineProcessReport;
 import materia.project.scene.ProgramErrorMessage;
 import std.Diffable;
 import std.Equatable;
@@ -106,7 +106,7 @@ class CncPanel implements Observable {
   public function attachReport(report:MachineProcessReport):Void processReports.push(report);
 
   /** Sample execution and advance following before checking retained dependencies. */
-  public function update(simulation:SimulationControlSurface, ?project:MachineDocumentSurface):Void {
+  public function update(simulation:MachineSimulationSurface, ?project:MachineDocumentSurface):Void {
     final nextPlayer = CncSessionProvider.toolpath(simulation);
     var nextReport:Null<MachineProcessReport> = null;
     for (candidate in processReports) {
@@ -183,7 +183,7 @@ class CncPanel implements Observable {
   }
 
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
-  public function build(simulation:SimulationControlSurface,
+  public function build(simulation:MachineSimulationSurface,
       tokens:ThemeTokens,
       ?printer:String,
       ?printerLink:materia.process.moonraker.PrinterLink,
@@ -191,7 +191,7 @@ class CncPanel implements Observable {
     return CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
   }
 
-  internal function describe(simulation:SimulationControlSurface,
+  internal function describe(simulation:MachineSimulationSurface,
       tokens:ThemeTokens,
       printer:Null<String>,
       printerLink:Null<materia.process.moonraker.PrinterLink>,
@@ -422,7 +422,7 @@ class CncPanel implements Observable {
       + "and the robot out of the machine.";
   }
 
-  function restartAt(simulation:SimulationControlSurface, line:Int, move:Int):Void {
+  function restartAt(simulation:MachineSimulationSurface, line:Int, move:Int):Void {
     final where = move == line ? 'line $line' : 'line $move, the first move after line $line';
     final next = simulation.isRunning() ? "" : " Press Play to run it.";
     restartNotice = 'Restarting at $where…';
@@ -618,7 +618,7 @@ private struct CncControls implements Equatable {
 
 private struct CncPanelView implements View {
   public function new(final panel:CncPanel,
-      final simulation:SimulationControlSurface,
+      final simulation:MachineSimulationSurface,
       final tokens:ThemeTokens,
       final printer:Null<String>,
       final printerLink:Null<materia.process.moonraker.PrinterLink>,

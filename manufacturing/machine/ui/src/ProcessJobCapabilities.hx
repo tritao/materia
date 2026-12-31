@@ -5,8 +5,8 @@ import materia.component.extensions.ExtensionCapability;
 import materia.machine.sim.runtime.ProcessJobs.CncJobCarrier;
 import materia.machine.sim.runtime.ProcessJobs.PrintJobCarrier;
 import materia.machine.sim.runtime.ProcessJobs.WireCutJobCarrier;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 import materia.process.foam.WireCutJob;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.toolpath.motion.CncJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 

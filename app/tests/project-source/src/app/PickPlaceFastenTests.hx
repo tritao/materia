@@ -6,12 +6,12 @@ import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cnc.controller.RobotCellAlarm;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionPlayer;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Exercises both controller programs against the actual free CAD bodies. */

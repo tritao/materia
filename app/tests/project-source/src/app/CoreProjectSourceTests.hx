@@ -13,6 +13,8 @@ import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.motion.robot.JointMotionPolicy;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -27,8 +29,6 @@ import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Int64;
 import std.bytes.Bytes;
@@ -39,7 +39,7 @@ import std.bytes.Bytes;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -210,7 +210,7 @@ class CoreProjectSourceTests {
     check(!editor.openingProject(), "the launch project finishes building");
     check(editor.session.projectReference != null && editor.scene.items().length > 0,
       "tick() opens the launch project once its build ends");
-    check(materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
+    check(materia.machine.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
       "the launch project brings its mission");
     editor.dispose();
     final missing = EditorApp(null, workspace + "-2.json");

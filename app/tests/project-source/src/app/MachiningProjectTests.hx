@@ -19,6 +19,9 @@ import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.testing.CncRouterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.machine.ui.ProcessJobDecoder;
@@ -45,9 +48,6 @@ import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
@@ -60,7 +60,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

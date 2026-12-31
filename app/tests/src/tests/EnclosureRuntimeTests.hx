@@ -3,19 +3,19 @@ package tests;
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 import materia.machine.artifacts.MachineArtifacts;
-import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.MachineControlPanel.MachineControlHosts;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.MachineControlPanel.MachineControlHosts;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.MachineControlPanel;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.MachineControlPanel;
 
 /** Real assembly, native runtime switches and velocity snapshots; no substituted guard feedback. */
 class EnclosureRuntimeTests {
@@ -476,7 +476,7 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return materia.sim.ui.MachineControlModel
+    function position(id:String):Float return materia.machine.sim.ui.MachineControlModel
       .axes(EditorMachineDocument.of(editor.session))
       .filter(a -> a.id
       == id)[0].value;

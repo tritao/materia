@@ -1,8 +1,10 @@
 package app.core.workbench;
 
 import app.core.editor.ObjectKindProvider;
+import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.workbench.Workbench.WorkbenchCapability;
+import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -76,6 +78,8 @@ struct WorkbenchContribution {
   /** Sources for the host's catalog browser. Not asked on a host without one. */
   public final catalogSources:Null<(WorkbenchHost) -> Array<CatalogSource>> = null;
   public final inspectorFooterSections:Null<(WorkbenchHost) -> Array<{key:String, view:View}>> = null;
+  /** Layers over the workbench's own. */
+  public final viewportOverlays:Null<(WorkbenchContext) -> Array<ViewportOverlayLayer>> = null;
   public final viewportHeader:Null<(WorkbenchHost, Float) -> Null<View>> = null;
   public final viewportHudLayers:Null<(WorkbenchHost, Float) -> Array<StackChild>> = null;
   public final onDocumentChanged:Null<(WorkbenchHost) -> Void> = null;

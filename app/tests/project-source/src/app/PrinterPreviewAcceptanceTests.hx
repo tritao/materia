@@ -7,15 +7,15 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.sim.runtime.ProjectKinematicPreview;
+import materia.machine.sim.ui.ApplicationPresentationSnapshot;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.machine.ui.ProcessJobDecoder;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.SimulationFidelity;
-import materia.sim.ui.ApplicationPresentationSnapshot;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.EditorMachineDocument;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
 @:access(app.EditorApp)
@@ -53,7 +53,8 @@ class PrinterPreviewAcceptanceTests {
     editor.documentChanged();
     materia.sim.ui.SimulationHostState.of(editor).chosenPreviewFidelity = SimulationFidelity.Kinematic;
     check(editor.commands.execute("sim.preview"), "the editor exposes the preview command");
-    final preview = materia.sim.ui.SimulationHostState.of(editor).kinematicPreview;
+    final preview = (materia.sim.ui.SimulationHostState.of(editor).kinematicPreview as? materia.machine.sim
+      .ui.KinematicGeometryPreview)?.project;
     if (preview == null) throw 'Preview did not open: ${editor.logLines.join(" | ")}';
     check(!ApplicationSimulation.of(editor).isActive()
       && ApplicationSimulation.of(editor).activeSession() == null,

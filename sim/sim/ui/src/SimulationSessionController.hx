@@ -1,18 +1,18 @@
 package materia.sim.ui;
 
 import app.core.ui.SceneSurface;
+import app.core.ui.SimulationShellBridge;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.platform.event.EventPump;
-import materia.machine.sim.runtime.SimulationRuntime;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Narrow host contract driving `SimulationSessionController` without depending on `app.EditorApp`. */
 interface SimulationSessionHost {
   public function workbenchHost():WorkbenchHost;
-  @:borrowed public function simulationRuntime():ApplicationSimulation;
+  public function playbackRuntime():PlaybackRuntime;
   public function simulationState():SimulationHostState;
-  public function sensorConfiguration():SensorConfiguration;
   public function simulationScene():SimulationSceneHost;
   public function simulationProject():SimulationProjectHost;
   public function sceneSurface():SceneSurface;
@@ -27,6 +27,8 @@ interface SimulationSessionHost {
   public function requestFrame():Void;
   public function missionFailure():Null<String>;
   public function updateWorkbenchFrame():Void;
+  /** Ends an edit a manual control of the host has open, before a simulation takes over. */
+  public function commitManualControl():Void;
 }
 
 /** Simulation lifecycle, background build/stop jobs, kinematic preview, and runtime polling. */
@@ -34,8 +36,9 @@ class SimulationSessionController {
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public static function prepare(host:SimulationSessionHost, ?after:() -> Void):Void {
     final state = host.simulationState();
-    final simulation = host.simulationRuntime();
-    SimulationWorkbench.existingMachineControlPanel(host.workbenchHost())?.commitGesture();
+    final runtime = host.playbackRuntime();
+    final simulation = runtime.surface();
+    host.commitManualControl();
     host.closeGeometryPreview("the simulation is being built");
     if (state.simulationBuild != null) return;
     final stop = state.simulationStop;
@@ -45,18 +48,17 @@ class SimulationSessionController {
       return;
     }
     #if !wasm
-    if (simulation.supportsBackgroundBuild(host.simulationScene(), host.simulationProject())) {
+    if (runtime.supportsBackgroundBuild(host.simulationScene(), host.simulationProject())) {
       state.resumeAfterSimulationBuild = simulation.isRunning();
       state.afterSimulationBuild = after;
-      final job = SimulationBuildJob(simulation, host.sensorConfiguration(), host.simulationScene(),
-        host.simulationProject(), host.eventPump());
+      final job = runtime.startBuild(host.simulationScene(), host.simulationProject(), host.eventPump());
       state.simulationBuild = job;
-      state.simulationBuildPhase = job.control.currentPhase();
+      state.simulationBuildPhase = job.loadControl().currentPhase();
       host.invalidateView();
       return;
     }
     #end
-    if (simulation.rebuild(host.sensorConfiguration(), host.sceneSurface(), host.simulationProject())) {
+    if (runtime.rebuild(host.sceneSurface(), host.simulationProject())) {
       host.log("Shared simulation configuration applied");
       if (after != null) after();
     } else {
@@ -65,13 +67,14 @@ class SimulationSessionController {
   }
 
   public static function cancelBuild(host:SimulationSessionHost):Void {
-    host.simulationState().simulationBuild?.control?.cancel();
+    host.simulationState().simulationBuild?.loadControl()?.cancel();
     host.invalidateView();
   }
 
   public static function stop(host:SimulationSessionHost):Void {
     final state = host.simulationState();
-    final simulation = host.simulationRuntime();
+    final runtime = host.playbackRuntime();
+    final simulation = runtime.surface();
     if (state.kinematicPreview != null) {
       host.closeGeometryPreview();
       host.leaveSimulationMode();
@@ -79,14 +82,14 @@ class SimulationSessionController {
       return;
     }
     if (state.simulationStop != null || state.simulationBuild != null || !simulation.isActive()) return;
-    state.simulationStop = SimulationStopJob(simulation, host.eventPump());
+    state.simulationStop = SimulationStopJob(runtime, host.eventPump());
     host.invalidateView();
   }
 
   /** Returns to Design as soon as the simulation is detached, and keeps the job until its native resources are released. */
   public static function pollStop(host:SimulationSessionHost):Void {
     final state = host.simulationState();
-    final simulation = host.simulationRuntime();
+    final runtime = host.playbackRuntime();
     final job = state.simulationStop;
     if (job == null) return;
     final wasDetached = job.isDetached();
@@ -103,7 +106,7 @@ class SimulationSessionController {
     } catch (error:Exception) {
       state.simulationStop = null;
       state.prepareAfterSimulationStop = null;
-      try simulation.recoverFailedStop() catch (recovery:Exception) host.log("Simulation stop recovery failed: "
+      try runtime.recoverFailedStop() catch (recovery:Exception) host.log("Simulation stop recovery failed: "
         + '$recovery');
       host.reportFailure("Simulation stop failed: " + '$error');
     }
@@ -127,17 +130,17 @@ class SimulationSessionController {
 
   public static function clear(host:SimulationSessionHost):Void {
     finishStop(host);
-    host.simulationRuntime().clear();
+    host.playbackRuntime().clear();
   }
 
   public static function pollBuild(host:SimulationSessionHost):Void {
     final state = host.simulationState();
-    final simulation = host.simulationRuntime();
+    final simulation = host.playbackRuntime().surface();
     final job = state.simulationBuild;
     if (job == null) return;
     if (!job.isFinished()) {
       // The job wakes the host when its phase changes or it finishes, so waiting asks for no frames.
-      final phase = job.control.currentPhase();
+      final phase = job.loadControl().currentPhase();
       if (phase != state.simulationBuildPhase) {
         state.simulationBuildPhase = phase;
         host.invalidateView();
@@ -148,18 +151,14 @@ class SimulationSessionController {
     final resume = state.resumeAfterSimulationBuild;
     state.simulationBuild = null;
     state.afterSimulationBuild = null;
-    var prepared:Null<SimulationRuntime> = null;
     try {
-      prepared = job.take();
-      simulation.installPrepared(prepared, host.simulationScene());
-      prepared = null;
+      job.install(host.simulationScene());
       host.clearFailure();
       host.log("Shared simulation configuration applied");
       if (after != null) after();
       else if (resume) simulation.start();
     } catch (error:Exception) {
-      prepared?.dispose();
-      if (job.control.isCancelled()) host.log("Cancelled simulation preparation");
+      if (job.loadControl().isCancelled()) host.log("Cancelled simulation preparation");
       else host.reportFailure("Simulation rebuild rejected: " + '$error');
     }
 
@@ -169,7 +168,8 @@ class SimulationSessionController {
   /** Polls active simulation playback, kinematic preview, mission diagnostics, and workbench frame hooks. */
   public static function pollRuntime(host:SimulationSessionHost):Void {
     final state = host.simulationState();
-    final simulation = host.simulationRuntime();
+    final runtime = host.playbackRuntime();
+    final simulation = runtime.surface();
     final preview = state.kinematicPreview;
     if (preview != null) {
       final transport = state.previewTransport;
@@ -179,7 +179,7 @@ class SimulationSessionController {
       if (preview.needsFrame()) host.requestFrame();
     }
     if (state.simulationStop == null && simulation.isActive() && simulation.isRunning()) {
-      simulation.pump();
+      runtime.pump();
       host.requestFrame();
     }
     final missionFailure = host.missionFailure();
@@ -189,4 +189,36 @@ class SimulationSessionController {
     }
     host.updateWorkbenchFrame();
   }
+}
+
+/** Exposes a `WorkbenchHost`, its `SimulationShellBridge` and its runtime to `SimulationSessionController`. */
+class BridgeSimulationSessionHost implements SimulationSessionHost {
+  public function new(final host:WorkbenchHost,
+      final bridge:SimulationShellBridge,
+      final runtime:PlaybackRuntime,
+      final state:SimulationHostState,
+      final commitManual:() -> Void) {}
+
+  public function workbenchHost():WorkbenchHost return host;
+  public function playbackRuntime():PlaybackRuntime return runtime;
+  public function simulationState():SimulationHostState return state;
+  public function simulationScene():SimulationSceneHost
+    return host.sceneSurface.extensions.get(SimulationHostServices.SCENE)
+      ?? throw Exception("Scene is missing SimulationSceneHost");
+  public function simulationProject():SimulationProjectHost
+    return host.documentSession.extensions.get(SimulationHostServices.PROJECT)
+      ?? throw Exception("Document session is missing SimulationProjectHost");
+  public function sceneSurface():SceneSurface return host.sceneSurface;
+  public function documentGeneration():Int return host.documentSession.generation;
+  public function eventPump():Null<EventPump> return bridge.eventPump();
+  public function leaveSimulationMode():Void bridge.leaveSimulationMode();
+  public function closeGeometryPreview(?reason:String):Void bridge.closeGeometryPreview(reason);
+  public function log(message:String):Void host.log(message);
+  public function reportFailure(message:String):Void host.reportFailure(message);
+  public function clearFailure():Void host.clearFailure();
+  public function invalidateView():Void host.invalidateView();
+  public function requestFrame():Void bridge.requestFrame();
+  public function missionFailure():Null<String> return bridge.mission().report()?.failure;
+  public function updateWorkbenchFrame():Void host.documentSession.workbenches().updateFrame(host);
+  public function commitManualControl():Void commitManual();
 }

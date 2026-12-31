@@ -1,6 +1,5 @@
 package materia.human.ui;
 
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchHost;
@@ -224,7 +223,8 @@ class HumanLaunchContributor implements LaunchContributor {
       jobFailure: worker == null ? "missing worker" : worker.currentJobFailure(),
       part: part.length == 0 ? null : part[0].position,
       zones: signals?.zones ?? [],
-      separation: signals?.separation?.get(SensorConfiguration.of(host.editor().documentSession).robotId)
+      separation: signals?.separation?.get(host.editor().extensions.get(SimulationHostServices.HOST)
+        ?.selectedParticipantId() ?? "")
     })));
   }
 

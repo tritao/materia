@@ -1,36 +1,21 @@
 package materia.sim.ui;
 
-import app.core.project.AssemblyDocumentSurface;
-import app.core.project.DocumentSessionSurface;
 import app.core.ui.SceneSurface;
 import app.core.ui.SimulatedSceneSurface;
-import app.core.ui.SimulationPlaybackHost;
-import app.core.ui.SimulationShellBridge;
-import app.core.ui.SimulationShellBridge.SimulationShellBridgeSlot;
 import app.core.ui.SimulationViewSettings;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
-import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
-import haxeon.platform.event.EventPump;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
-import materia.machine.process.foam.WireCutContributor;
-import materia.machine.process.foam.WireCutContributor.WireJobReader;
-import materia.machine.process.pressbrake.PressBrakeContributor;
-import materia.machine.sim.runtime.SimulationRuntime;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
-import materia.sim.runtime.SimulationDomainContributor;
-import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import materia.sim.ui.SimulationHostService.SimulationTransportHost;
-import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
 
-/** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
+/** The `simulation` workbench, its settings, and the scene's simulation surface. */
 class SimulationEditorExtension implements EditorExtension {
   public static inline final COLLISION_DETAILS:String = SimulationViewSettings.COLLISION_DETAILS;
   public static inline final SENSOR_MOUNTS:String = SimulationViewSettings.SENSOR_MOUNTS;
@@ -89,26 +74,14 @@ class SimulationEditorExtension implements EditorExtension {
     registry.define(COLLISION_NEAR, PropertyType.Float, PropertyValue.Float(10.0), near);
   }
 
-  final domains:Array<SimulationDomainContributor>;
-
-  public function new(?readWireJob:WireJobReader) {
-    domains = [DeclarativeJobBridge(), PressBrakeContributor(), ScrewdrivingContributor()];
-    if (readWireJob != null) domains.push(WireCutContributor(readWireJob));
-  }
+  public function new() {}
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.sim.ui", displayName: "Simulation");
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("simulation",
-    contributed -> SimulationWorkbench.create(contributed, domains))
-    .withLaunchContributor(RobotLaunchContributor())
-    .withSettingsContributor(defineSettings)
-    .withDocumentLifecycle(() -> SensorDocumentLifecycle());
-
-  /** Creates a default `ApplicationSimulation` wired to `plugins` and MuJoCo backend. */
-  public static function createSimulation(plugins:EditorPluginBundle,
-      backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation
-    return ApplicationSimulation(SimulationRuntime.createDefaultWorld(), backend, plugins:);
+    contributed -> SimulationWorkbench.create(contributed))
+    .withSettingsContributor(defineSettings);
 
   /** Lets the simulation and the collision checks read an authored scene. */
   public function onSceneInit(scene:SceneSurface):Void {
@@ -119,62 +92,7 @@ class SimulationEditorExtension implements EditorExtension {
     scene.extensions.set<SceneCollisionSource>(SimulationHostServices.COLLISION, simulated);
   }
 
-  /** Attaches `SimulationProjectHost` onto the `session.extensions` of an assembly document. */
-  public function onSessionInit(session:DocumentSessionSurface):Void {
-    final assembly = session as? AssemblyDocumentSurface;
-    if (assembly == null) return;
-    session.extensions.set<SimulationProjectHost>(SimulationHostServices.PROJECT,
-      EditorSimulationProjectHost(assembly));
-  }
-
-  /**
-   * Ensures per-host simulation state and registers `HOST`, `TRANSPORT`, and `PLAYBACK` services
-   * when the simulation runtime and shell bridge are present.
-   */
-  public function onHostInit(host:WorkbenchHost):Void {
-    final simState = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
-    final runtime = host.extensions.get(SimulationHostServices.RUNTIME);
-    final bridge = SimulationShellBridgeSlot.of(host);
-    if (runtime != null && bridge != null) {
-      final service = EditorSimulationHostService(host, bridge, runtime, simState);
-      host.extensions.set<SimulationHostService>(SimulationHostServices.HOST, service);
-      host.extensions.set<SimulationTransportHost>(SimulationHostServices.TRANSPORT, service);
-      if (!host.extensions.has(HostServices.PLAYBACK)) {
-        final sessionHost = HostSimulationSessionHost(host, bridge, runtime, simState);
-        host.extensions.set<SimulationPlaybackHost>(HostServices.PLAYBACK,
-          SimulationPlaybackAdapter(runtime, simState, sessionHost));
-      }
-    }
-  }
-}
-
-/** Exposes a `WorkbenchHost` and its `SimulationShellBridge` to `materia.sim.ui.SimulationSessionController`. */
-private class HostSimulationSessionHost implements SimulationSessionHost {
-  public function new(final host:WorkbenchHost,
-      final bridge:SimulationShellBridge,
-      final runtime:ApplicationSimulation,
-      final state:SimulationHostState) {}
-
-  public function workbenchHost():WorkbenchHost return host;
-  @:borrowed public function simulationRuntime():ApplicationSimulation return runtime;
-  public function simulationState():SimulationHostState return state;
-  public function sensorConfiguration():SensorConfiguration return SensorConfiguration.of(host.documentSession);
-  public function simulationScene():SimulationSceneHost
-    return host.sceneSurface.extensions.get(SimulationHostServices.SCENE)
-      ?? throw Exception("Scene is missing SimulationSceneHost");
-  public function simulationProject():SimulationProjectHost
-    return host.documentSession.extensions.get(SimulationHostServices.PROJECT)
-      ?? throw Exception("Document session is missing SimulationProjectHost");
-  public function sceneSurface():SceneSurface return host.sceneSurface;
-  public function documentGeneration():Int return host.documentSession.generation;
-  public function eventPump():Null<EventPump> return bridge.eventPump();
-  public function leaveSimulationMode():Void bridge.leaveSimulationMode();
-  public function closeGeometryPreview(?reason:String):Void bridge.closeGeometryPreview(reason);
-  public function log(message:String):Void host.log(message);
-  public function reportFailure(message:String):Void host.reportFailure(message);
-  public function clearFailure():Void host.clearFailure();
-  public function invalidateView():Void host.invalidateView();
-  public function requestFrame():Void bridge.requestFrame();
-  public function missionFailure():Null<String> return bridge.mission().report()?.failure;
-  public function updateWorkbenchFrame():Void host.documentSession.workbenches().updateFrame(host);
+  /** Ensures the per-host simulation state that a runtime's extension drives. */
+  public function onHostInit(host:WorkbenchHost):Void
+    _ = host.extensions.getOrCreate(SimulationHostServices.STATE, () -> SimulationHostState());
 }

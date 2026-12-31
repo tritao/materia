@@ -3,8 +3,8 @@ package hobber.ui;
 import haxeon.ui.core.View;
 import hobber.session.HobbingProgramPlayer;
 import hobber.session.HobbingSessionProvider;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineProcessReport;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.ui.SimulationControlSurface.MachineProcessReport;
 
 /** `MachineProcessReport` presenting live gear-hobbing telemetry and inspection metrics inside `CncPanel`. */
 class HobbingProcessReport implements MachineProcessReport {

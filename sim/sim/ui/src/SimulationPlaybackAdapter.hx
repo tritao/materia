@@ -8,21 +8,23 @@ import materia.sim.SimulationCheck;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
-import materia.machine.sim.runtime.SimulationRuntime;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
 import std.Disposable;
 
 /**
  * Implements the generic `app.core.ui.SimulationPlaybackHost` contract on top of
- * `ApplicationSimulation`, `SimulationHostState`, and `SimulationSessionController`.
+ * a `PlaybackRuntime`, `SimulationHostState`, and `SimulationSessionController`.
  */
 class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Disposable {
   var disposed = false;
+  final simulation:SimulationControlSurface;
 
-  public function new(final simulation:ApplicationSimulation,
+  public function new(final runtime:PlaybackRuntime,
       final state:SimulationHostState,
-      final host:SimulationSessionHost) {}
+      final host:SimulationSessionHost) {
+    simulation = runtime.surface();
+  }
 
   public function isActive():Bool return simulation.isActive();
   public function isRunning():Bool return simulation.isRunning();
@@ -34,7 +36,7 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
   }
   public function isBusy():Bool return state.simulationBusy();
   public function isPrepareQueued():Bool return state.prepareAfterSimulationStop != null;
-  public function isPending():Bool return simulation.pending(host.sensorConfiguration(), host.sceneSurface());
+  public function isPending():Bool return runtime.pending(host.sceneSurface());
   public function isPreviewOpen():Bool return state.kinematicPreview != null;
   public function isPreviewPlaying():Bool return state.geometryPlaying();
   public function buildPhase():String return state.simulationBuildPhase;
@@ -42,12 +44,12 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
   public function collisionSummary():Null<String> return state.collisionSummary;
   public function fidelityLabel():String return simulation.fidelityLabel();
   public function backendName():String return simulation.userBackendName();
-  public function worldStatusLabel():String return simulation.worldStatusLabel();
+  public function worldStatusLabel():String return runtime.worldStatusLabel();
 
   public function previewExplanation():String {
-    final level = state.resolvePreviewFidelity(simulation, host.simulationProject());
+    final level = state.resolvePreviewFidelity(runtime, host.simulationProject());
     final label = SimulationCheck.label(level);
-    final blocked = simulation.previewBlock(level, host.simulationProject());
+    final blocked = runtime.previewBlock(level, host.simulationProject());
     if (blocked != null) return label + " preview is unavailable: " + blocked;
     return "Preview at " + label + " fidelity" + (level == SimulationFidelity.Kinematic
       ? ", geometry only" : "") + "; the level is chosen in Sensors";
@@ -111,7 +113,7 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
   }
 
   public function rebuildNow():Bool
-    return simulation.rebuild(host.sensorConfiguration(), host.sceneSurface(), host.simulationProject());
+    return runtime.rebuild(host.sceneSurface(), host.simulationProject());
 
   public function prepare(?after:() -> Void):Void SimulationSessionController.prepare(host, after);
   public function cancelBuild():Void SimulationSessionController.cancelBuild(host);
@@ -121,15 +123,15 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
 
   public function openPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
-    SimulationWorkbench.existingMachineControlPanel(host.workbenchHost())?.commitGesture();
-    state.openGeometryPreview(host.simulationProject(), host.simulationScene(), simulation.timestep, host.log);
+    host.commitManualControl();
+    state.openGeometryPreview(runtime, host.simulationProject(), host.simulationScene(), host.log);
   }
 
   public function closePreview(?reason:String):Void state.closeGeometryPreview(host.log, reason);
 
   public function configure(backend:Int, timestep:Float):Void {
     simulation.setBackend(backend);
-    simulation.setTimestep(timestep);
+    runtime.setTimestep(timestep);
   }
 
   public function queueAfterStop(callback:() -> Void):Void {
@@ -144,29 +146,20 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
   public function samplePresentation():Void {
     final preview = state.kinematicPreview;
     if (preview != null) {
-      state.activeFramePresentation = ApplicationPresentationSnapshot(null,
-        [],
-        preview.poses(),
-        SimulationFidelity.Kinematic, {
-          geometryTime: preview.geometryTime(),
-          geometryRevision: preview.geometryRevision()
-        });
+      state.activeFramePresentation = preview.capture();
     } else if (simulation.isActive()) {
-      state.activeFramePresentation = simulation.capturePresentationSnapshot();
+      state.activeFramePresentation = runtime.captureFrame();
     } else {
-      state.idleFramePresentation = simulation.capturePresentationSnapshot();
+      state.idleFramePresentation = runtime.captureFrame();
     }
   }
 
-  public function syncReadOnlyState():Void {
-    host.sensorConfiguration().setReadOnlyRobots(simulation.readOnlyRobotIds());
-  }
+  public function syncReadOnlyState():Void runtime.syncReadOnlyState();
 
-  public function setLaserRendererFactory(escaping factory:() -> SceneRenderer):Void {
-    simulation.laserRendererFactory = factory;
-  }
+  public function setLaserRendererFactory(escaping factory:() -> SceneRenderer):Void
+    runtime.setSensorRendererFactory(factory);
 
-  public function shutdownPlanners():Void SimulationRuntime.shutdownPlanners();
+  public function shutdownPlanners():Void runtime.shutdownPlanners();
 
   public function leaveSimulationMode():Void host.leaveSimulationMode();
 
@@ -175,7 +168,6 @@ class SimulationPlaybackAdapter implements SimulationPlaybackHost implements Dis
     if (disposed) return;
     disposed = true;
     state.dispose(host.log);
-    simulation.dispose();
-    simulation.closeWorld();
+    runtime.dispose();
   }
 }

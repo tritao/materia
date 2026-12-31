@@ -10,10 +10,10 @@ import haxeon.ui.DisplayList;
 import haxeon.ui.FontCollection;
 import haxeon.ui.host.UiHostContext;
 import materia.robot.core.SensorFrame;
-import materia.sim.ui.RobotViewportOverlayLayer;
-import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
-import materia.sim.ui.SensorConfiguration;
-import materia.sim.ui.ViewportRobotAnnotations;
+import materia.machine.sim.ui.RobotViewportOverlayLayer;
+import materia.machine.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
+import materia.machine.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.ViewportRobotAnnotations;
 import std.Int64;
 
 private class TestAnnotationVisibility implements RobotAnnotationVisibility {

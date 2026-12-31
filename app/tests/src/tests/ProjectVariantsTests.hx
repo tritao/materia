@@ -15,7 +15,7 @@ import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.ui.MissionPanel;
+import materia.machine.sim.ui.MissionPanel;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -169,10 +169,11 @@ import std.json.JsonValue;
     check(stops == 1, "a locked list offers Stop");
     check(UiQuery.find(ui, "Mission job") == null, "configuration UI has no mission-job selector");
     final mission = editor.ui.submit(MissionPanel()
-      .build(Present.of(editor.missionController as? materia.sim.ui.MissionController), editor.appearance.theme.tokens),
+      .build(Present.of(editor.missionController as? materia.machine.sim.ui.MissionController),
+      editor.appearance.theme.tokens),
       frame);
     check(UiQuery.find(mission, "Configuration") == null, "mission panel does not manage project configurations");
-    check(Present.of(editor.missionController as? materia.sim.ui.MissionController).snapshot().mission == null,
+    check(Present.of(editor.missionController as? materia.machine.sim.ui.MissionController).snapshot().mission == null,
       "plain machine does not have a synthetic mission");
     final link = editor.projectVariants.navigation("project:machine");
     if (link == null) throw "Missing generated scene navigation";

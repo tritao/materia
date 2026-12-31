@@ -1,10 +1,10 @@
 package tests;
 
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import materia.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.artifacts.MachineArtifacts;
-import materia.sim.ui.MachineControlPanel.MachineControlHosts;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.MachineControlPanel.MachineControlHosts;
+import materia.machine.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
 import app.Present;
 import app.project.ProjectDocumentSession;
@@ -18,8 +18,8 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
-import materia.sim.ui.MachineControlModel;
-import materia.sim.ui.MachineControlPanel;
+import materia.machine.sim.ui.MachineControlModel;
+import materia.machine.sim.ui.MachineControlPanel;
 
 @:access(app.EditorApp) @:access(app.project.ProjectDocumentSession) @:access(app.scene.EditorScene) class MachineControlTests {
   static function panelView(panel:MachineControlPanel,
@@ -376,7 +376,7 @@ import materia.sim.ui.MachineControlPanel;
   static function orientationEntry():Void {
     final session = fixture("mm");
     final id = "spindle/rotor-turn";
-    function axis():materia.sim
+    function axis():materia.machine.sim
       .ui.MachineControlModel.MachineControlAxis return MachineControlModel.axes(EditorMachineDocument.of(session))
       .filter(a -> a.id
       == id)[0];
@@ -463,7 +463,7 @@ import materia.sim.ui.MachineControlPanel;
     fonts.add(TestPaths.font());
     final editor = app.EditorApp(fonts, null, null, {demo: true});
     final session = fixture("mm", editor.session);
-    final panel = materia.sim.ui.SimulationWorkbench.machineControlPanel(editor);
+    final panel = materia.machine.sim.ui.MachineSimulationWorkbench.machineControlPanel(editor);
     final frame = haxeon.ui.LayoutFrame(1600, 2400);
     defer {
       editor.dispose();
@@ -483,19 +483,20 @@ import materia.sim.ui.MachineControlPanel;
     editor.documentChanged();
     MachineControlModel.set(EditorMachineDocument.of(session), "x", 25, true);
     check(!panel.hasLiveReadings(), "nothing is live before a simulation");
-    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      editor.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
-      "machine simulation builds: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
+      "machine simulation builds: " + materia.machine.sim.ui.ApplicationSimulation.of(editor).error);
     editor.workspace.activate("machine-control");
     function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).contains(text);
     check(shows("X · design 25 mm"), "the design position is named as such");
     check(shows("Live · 25 mm"), "a live axis starts at its design position");
-    final id = materia.sim.ui.ApplicationSimulation.of(editor).simulatedRobotIds()[0];
-    final robot = Present.of(materia.sim.ui.ApplicationSimulation.of(editor).world.robot(id));
+    final id = materia.machine.sim.ui.ApplicationSimulation.of(editor).simulatedRobotIds()[0];
+    final robot = Present.of(materia.machine.sim.ui.ApplicationSimulation.of(editor).world.robot(id));
     final x = robot.description().joints.indexOf("x");
     robot.submit(materia.robot.core.RobotCommand.JointTargets([materia.robot.core.JointTarget.position(x, 0.01)],
       null));
-    for (_ in 0...400) materia.sim.ui.ApplicationSimulation.of(editor).step();
+    for (_ in 0...400) materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
     final moved = robot.snapshot().positions.get(x) * 1000;
     check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
     editor.submit(frame);
@@ -511,24 +512,25 @@ import materia.sim.ui.MachineControlPanel;
       UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
     _ = editor.commands.execute("editor.next-tab");
     check(shows("Stop simulation and switch?") && editor.activeTabIndex == 0
-      && materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+      && materia.machine.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "switching asks first");
     press("Keep running");
     check(!shows("Stop simulation and switch?") && editor.activeTabIndex == 0
-      && materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+      && materia.machine.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "Keep running changes nothing");
     _ = editor.commands.execute("editor.prev-tab");
     press("Stop and switch");
-    check(editor.activeTabIndex == 1 && !materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+    check(editor.activeTabIndex == 1 && !materia.machine.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "Stop and switch does both");
     _ = editor.commands.execute("editor.next-tab");
     check(editor.activeTabIndex == 0 && !shows("Stop simulation and switch?"), "no simulation, no question");
     check(!panel.hasLiveReadings(), "live readouts end with the simulation");
-    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      editor.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "the machine simulates again");
     editor.switchTab(1);
-    check(editor.activeTabIndex == 1 && !materia.sim.ui.ApplicationSimulation.of(editor).isActive(),
+    check(editor.activeTabIndex == 1 && !materia.machine.sim.ui.ApplicationSimulation.of(editor).isActive(),
       "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {

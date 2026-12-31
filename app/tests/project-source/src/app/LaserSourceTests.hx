@@ -5,9 +5,9 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 import app.project.ProjectDocumentSession;
-import materia.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.ApplicationSimulation;
 import haxeon.gpu.Renderer;
 import haxeon.gpu.SurfaceOptions;
 import haxeon.platform.app.Runtime;
@@ -74,7 +74,7 @@ private class RecordedLaserProfiler extends SceneLaserProfiler {
 @:access(materia.process.TrackedWeldingRunner)
 @:access(materia.process.perception.LaserSeamTracker)
 @:access(materia.machine.process.perception.SimulatedLaserProfiles)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.sensor.render.SceneLaserSource)
 class LaserSourceTests {
   /** Preserve the actual rejected capture, rather than replaying synthetic
@@ -187,7 +187,7 @@ class LaserSourceTests {
     final host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)
       ?? throw "Tracked mobile cell did not attach its rendered source";
     final sensors = [
-      for (sensor in materia.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [])
+      for (sensor in materia.machine.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [])
         if (sensor.kind == "laser") sensor
     ];
     if (sensors.length != 1) throw "Tracked cell did not export one laser source";

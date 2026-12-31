@@ -6,7 +6,7 @@ import materia.human.sim.HumanWorkerSignals;
 import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.human.ui.HumanWorkerKind;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
@@ -36,7 +36,8 @@ class WorkerDemoTests {
       != 1) {
       throw "Saved arm collision shape did not survive document loading";
     }
-    final worker = WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo");
+    final worker = WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
+      "worker-demo");
     if (worker == null) throw "Saved document did not create a worker";
     if (editor.session.path != null) throw "Demo should open as an untitled copy";
     final saved =
@@ -67,11 +68,11 @@ class WorkerDemoTests {
     var sawHeld = false;
     var sawRelease = false;
     var releaseDistance = Math.POSITIVE_INFINITY;
-    final partObject = materia.sim.ui.ApplicationSimulation.of(editor).environmentObject("worker-demo-part");
+    final partObject = materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentObject("worker-demo-part");
     if (partObject == null) throw "Part has no simulation body";
     if (partObject.motion != materia.sim.MotionType.Dynamic) throw "Placed part is not dynamic";
     final noCarrier =
-      Present.of(materia.sim.ui.ApplicationSimulation.of(editor).activeSession()).objectCarrier(partObject);
+      Present.of(materia.machine.sim.ui.ApplicationSimulation.of(editor).activeSession()).objectCarrier(partObject);
     worker.onTick = (_, signals:HumanWorkerSignals) -> {
       if (signals.zones.contains("worker-demo-rack")) sawRack = true;
       if (sawRack && !signals.zones.contains("worker-demo-rack")) leftRack = true;
@@ -84,27 +85,28 @@ class WorkerDemoTests {
       maxSeparation = Math.max(maxSeparation, distance);
     };
     for (tick in 0...1800) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       final carrier =
-        Present.of(materia.sim.ui.ApplicationSimulation.of(editor).activeSession()).objectCarrier(partObject);
+        Present.of(materia.machine.sim.ui.ApplicationSimulation.of(editor).activeSession()).objectCarrier(partObject);
       if (carrier != noCarrier) sawHeld = true;
       if (sawHeld && carrier == noCarrier && !sawRelease) {
         sawRelease = true;
         final root = worker.body.rootTransform();
         final partAtRelease =
-          [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
+          [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
           == "worker-demo-part") item.position][0];
         releaseDistance = Math.sqrt(Math.pow(root[12] - partAtRelease[0],
           2) + Math.pow(root[13] - partAtRelease[1], 2));
       }
-      final link = materia.sim.ui.ApplicationSimulation.of(editor).visualState()[0].links[1].rotation;
+      final link = materia.machine.sim.ui.ApplicationSimulation.of(editor).visualState()[0].links[1].rotation;
       if (firstLink == null) firstLink = link.copy();
       linkTravel = Math.max(linkTravel,
         Math.sqrt(Math.pow(link[0] - firstLink[0], 2) + Math.pow(link[1] - firstLink[1],
         2) + Math.pow(link[2] - firstLink[2],
         2) + Math.pow(link[3] - firstLink[3],
         2)));
-      final part = [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
+      final part =
+        [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
         == "worker-demo-part") item.position];
       if (part.length != 1) throw "Part is missing during simulation";
       final current = part[0];
@@ -119,15 +121,16 @@ class WorkerDemoTests {
     var restingSpeed = Math.POSITIVE_INFINITY;
     var settled:Null<Array<Float>> = null;
     for (tick in 0...450) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
-      final now = [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
+      final now =
+        [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
         == "worker-demo-part") item.position][0];
       if (settled != null)
-        restingSpeed = distance(now, settled) / materia.sim.ui.ApplicationSimulation.of(editor).timestep;
+        restingSpeed = distance(now, settled) / materia.machine.sim.ui.ApplicationSimulation.of(editor).timestep;
       settled = now;
       if (tick >= 90 && restingSpeed < 0.001) break;
     }
-    final pose = [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState())
+    final pose = [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState())
       if (item.id == "worker-demo-part") item][0];
     final table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
     final part = [for (item in editor.scene.records()) if (item.id == "worker-demo-part") item][0];
@@ -167,11 +170,11 @@ class WorkerDemoTests {
       zones: original.zones
     });
     for (_ in 0...2) {
-      if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      if (!materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
         editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Malformed job prevented a recoverable simulation rebuild";
       }
-      if (Present.of(WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor),
+      if (Present.of(WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
         "worker-demo")).currentJobFailure()
         == null) {
         throw "Malformed job has no failure signal";
@@ -187,15 +190,17 @@ class WorkerDemoTests {
       zones: ["missing-zone"]
     });
     for (_ in 0...2) {
-      if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      if (!materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
         editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Unknown worker zone prevented simulation rebuild";
       }
-      if (WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo") == null)
+      if (WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
+        "worker-demo") == null) {
         throw "Worker was lost with its missing zone";
-      if (!materia.sim.ui.ApplicationSimulation.of(editor).collisionWarnings.join(" ").contains("missing-zone"))
+      }
+      if (!materia.machine.sim.ui.ApplicationSimulation.of(editor).collisionWarnings.join(" ").contains("missing-zone"))
         throw "Missing zone has no warning";
-      if (!WorkforceSessionProvider.warnings(materia.sim.ui.ApplicationSimulation.of(editor),
+      if (!WorkforceSessionProvider.warnings(materia.machine.sim.ui.ApplicationSimulation.of(editor),
         "worker-demo").join(" ").contains("missing-zone")) {
         throw "Missing zone warning is not attached to its worker";
       }
@@ -233,7 +238,7 @@ class WorkerDemoTests {
     for (_ in 0...3) {
       try editor.scene.syncRenderContributors() catch (error:Exception)
         throw 'Bad asset preview refresh failed: $error';
-      if (materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      if (materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
         editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Non-humanoid character unexpectedly rebuilt";
       }
@@ -251,7 +256,8 @@ class WorkerDemoTests {
     var walkName = "";
     final editor = EditorApp();
     editor.enableWorkerDemo();
-    final found = WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo");
+    final found = WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
+      "worker-demo");
     if (found == null) throw "No worker";
     final worker:materia.human.sim.HumanWorker = found;
     final body = worker.body;
@@ -261,7 +267,7 @@ class WorkerDemoTests {
     final worst:Map<String, String> = Map();
     final depths:Map<String, Float> = Map();
     for (tick in 0...1800) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       final placed = proxy.place(body.character.pose, body.rootTransform());
       for (index in 0...proxy.capsules.length) {
         final capsule = proxy.capsules[index];
@@ -322,19 +328,20 @@ class WorkerDemoTests {
   static function resetMidJob():Void {
     final editor = EditorApp();
     editor.enableWorkerDemo();
-    final worker = WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo");
-    final part = materia.sim.ui.ApplicationSimulation.of(editor).environmentObject("worker-demo-part");
-    final session = materia.sim.ui.ApplicationSimulation.of(editor).activeSession();
+    final worker = WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
+      "worker-demo");
+    final part = materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentObject("worker-demo-part");
+    final session = materia.machine.sim.ui.ApplicationSimulation.of(editor).activeSession();
     if (worker == null || part == null || session == null) throw "Reset demo is missing its worker or part";
     final free = session.objectCarrier(part);
     final partPose =
-      () -> [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
+      () -> [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState()) if (item.id
       == "worker-demo-part") item.position][0];
     final start = partPose();
     var heldFor = 0;
     var ticks = 0;
     while (heldFor < 30 && ticks < 1800) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       ticks++;
       if (session.objectCarrier(part) != free) heldFor++;
     }
@@ -342,7 +349,7 @@ class WorkerDemoTests {
     final away = worker.body.rootTransform();
     if (Math.abs(away[12]) + Math.abs(away[13]) < 0.1) throw "The worker had not moved before the reset";
 
-    if (!materia.sim.ui.ApplicationSimulation.of(editor).reset()) throw "Reset failed";
+    if (!materia.machine.sim.ui.ApplicationSimulation.of(editor).reset()) throw "Reset failed";
     final root = worker.body.rootTransform();
     if (Math.abs(root[12]) > 1e-9
       || Math.abs(root[13]) > 1e-9) {
@@ -363,15 +370,16 @@ class WorkerDemoTests {
     }
 
     for (tick in 0...1800) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       if (worker.currentJobDone() && tick > 900) break;
     }
     var settled:Null<Array<Float>> = null;
     var speed = Math.POSITIVE_INFINITY;
     for (tick in 0...450) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       final now = partPose();
-      if (settled != null) speed = distance(now, settled) / materia.sim.ui.ApplicationSimulation.of(editor).timestep;
+      if (settled != null)
+        speed = distance(now, settled) / materia.machine.sim.ui.ApplicationSimulation.of(editor).timestep;
       settled = now;
       if (tick >= 90 && speed < 0.001) break;
     }
@@ -396,7 +404,8 @@ class WorkerDemoTests {
   static function stalledRealtime():Void {
     final editor = EditorApp();
     editor.enableWorkerDemo(0, true);
-    final worker = WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo");
+    final worker = WorkforceSessionProvider.worker(materia.machine.sim.ui.ApplicationSimulation.of(editor),
+      "worker-demo");
     if (worker == null) throw "Realtime demo created no worker";
     final deadline = std.time.Clock.unixTime() + 90.0;
     var frame = 0;
@@ -414,7 +423,7 @@ class WorkerDemoTests {
       editor.tick();
       std.time.Clock.sleep(0.004);
     }
-    final pose = [for (item in materia.sim.ui.ApplicationSimulation.of(editor).environmentVisualState())
+    final pose = [for (item in materia.machine.sim.ui.ApplicationSimulation.of(editor).environmentVisualState())
       if (item.id == "worker-demo-part") item][0];
     final table = [for (item in editor.scene.records()) if (item.id == "worker-demo-table") item][0];
     final part = [for (item in editor.scene.records()) if (item.id == "worker-demo-part") item][0];

@@ -11,11 +11,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.sim.ui.MissionPanel;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectVariants;
-import materia.sim.ui.MissionPanel;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 @:access(app.EditorApp) class MissionJobsTests {
@@ -100,7 +100,8 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
     final frame = LayoutFrame(800, 600);
     final panel = editor.ui.submit(MissionPanel()
-      .build(Present.of(editor.missionController as? materia.sim.ui.MissionController), editor.appearance.theme.tokens),
+      .build(Present.of(editor.missionController as? materia.machine.sim.ui.MissionController),
+      editor.appearance.theme.tokens),
       frame);
     check(UiQuery.find(panel, "Configuration") == null, "mission panel does not select project scenes");
     final overlay =
@@ -124,13 +125,14 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     check(!controller.isLoading() && controller.snapshot().error != null, "failed preparation is reported");
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "failed job preserves document and selection");
-    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      editor.scene,
       Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
-      "simulation fixture builds: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
+      "simulation fixture builds: " + materia.machine.sim.ui.ApplicationSimulation.of(editor).error);
     check(!controller.snapshot().switchAllowed, "paused simulation locks job switching");
     controller.select("complete");
     check(!controller.isLoading(), "locked selection starts no build");
-    materia.sim.ui.ApplicationSimulation.of(editor).clear();
+    materia.machine.sim.ui.ApplicationSimulation.of(editor).clear();
     controller.select("complete");
     controller.cancel();
     controller.tick();
@@ -148,7 +150,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     final first = MachineArtifacts.sourceLoader().load(manifest, SkipExtensions, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
-    final firstMissions = materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
+    final firstMissions = materia.machine.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
     check(editor.session.projectVariant == "single-seam" && firstMissions != null, "real seam job installs");
     final original = editor.session.document;
     final originalMission = CanonicalJson.write(Present.of(firstMissions)[0]);
@@ -161,7 +163,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     }
     check(!editor.projectVariants.isLoading() && editor.projectVariants.snapshot().error == null,
       "real job replacement succeeds: " + editor.projectVariants.snapshot().error);
-    final replacedMissions = materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
+    final replacedMissions = materia.machine.sim.ui.MachineArtifactState.existing(editor.session)?.missions;
     check(editor.session.projectVariant == "multipass"
       && editor.session.document != original
       && CanonicalJson.write(Present.of(replacedMissions)[0]) != originalMission,
@@ -172,7 +174,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     editor.session.open(file);
     editor.documentChanged();
     check(editor.session.projectVariant == "multipass"
-      && materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
+      && materia.machine.sim.ui.MachineArtifactState.existing(editor.session)?.missions != null,
       "reopening saved document regenerates the selected job");
     editor.dispose();
     std.fs.Files.delete(file).unwrap();

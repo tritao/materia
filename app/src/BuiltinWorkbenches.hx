@@ -4,9 +4,10 @@ import app.workbench.EditorComposition;
 import app.workbench.EditorCompositions;
 import app.workbench.InspectionCameraExtension;
 
-import materia.sim.ui.SetupScriptRegistry;
-import materia.sim.ui.ScriptOwnership;
-import materia.sim.ui.EditorShellSimulation;
+import materia.machine.sim.ui.SetupScriptRegistry;
+import materia.machine.sim.ui.ScriptOwnership;
+import materia.machine.sim.ui.EditorShellSimulation;
+import materia.machine.sim.ui.MachineSimulationEditorExtension;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
@@ -64,7 +65,8 @@ class BuiltinWorkbenches {
         CadEditorExtension(),
         AssemblyEditorExtension(MateriaExtensions.createBuiltin),
         MachineEditorExtension(),
-        SimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
+        SimulationEditorExtension(),
+        MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),
         FramingEditorExtension(),
         EnclosureGuardEditorExtension(),
@@ -82,7 +84,7 @@ class BuiltinWorkbenches {
 
   /** The simulation the shell builds, steps and presents its documents with. */
   public static function shellSimulation(plugins:EditorPluginBundle, backgroundPacing:Bool):ShellSimulation {
-    final runtime = SimulationEditorExtension.createSimulation(plugins);
+    final runtime = MachineSimulationEditorExtension.createSimulation(plugins);
     runtime.backgroundPacing = backgroundPacing;
     return EditorShellSimulation(runtime, CncJobCapability.of);
   }

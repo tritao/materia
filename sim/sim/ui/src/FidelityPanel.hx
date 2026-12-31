@@ -17,7 +17,6 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import materia.machine.process.preview.KinematicPreview;
 import materia.sim.SimulationCheck;
 import materia.sim.SimulationFidelity;
 import std.Observable;
@@ -47,6 +46,30 @@ interface FidelityPreviewHost extends WorkbenchHost {
   public function activeFidelityLabel():String;
   public function kinematicPreviewState():Null<FidelityPreviewCursorState>;
   public function kinematicPreviewStockTime():Float;
+}
+
+/** A bounded replay of a program's motion, which a geometry preview scrubs through. */
+interface GeometryPreviewCursor {
+  public var time:Float {
+    get;
+  }
+  public var playing:Bool {
+    get;
+  }
+  public var completed:Bool {
+    get;
+  }
+  public var failure:Null<String> {
+    get;
+  }
+  /** Whether the program waits for an input. */
+  public function waitingForInput():Bool;
+  public function seek(seconds:Float):Void;
+  public function resume():Void;
+  public function pause():Void;
+  public function pump():Void;
+  /** An explicit operator assumption, never a measurement. */
+  public function assumeInput():Void;
 }
 
 /** Preview level, and the scrubbing of an open geometry preview. */
@@ -175,7 +198,7 @@ class GeometryPreviewTransport implements Observable {
   @:unobservable var assumedInputs:Int = 0;
   @:unobservable var passedInputs:Int = 0;
 
-  public function new(final cursor:KinematicPreview, final log:(String) -> Void) {}
+  public function new(final cursor:GeometryPreviewCursor, final log:(String) -> Void) {}
 
   /** The time the slider shows: the requested one until the cursor has reached it. */
   public function shownTime():Float return requested ?? cursor.time;
@@ -183,12 +206,7 @@ class GeometryPreviewTransport implements Observable {
   /** Whether the cursor is still on its way to the requested time. */
   public function computing():Bool return requested != null && (movedAt != null || !waitingForInput());
 
-  public function waitingForInput():Bool return switch cursor.barrier {
-    case WaitInput(_, _, _):
-      true;
-    case _:
-      false;
-  };
+  public function waitingForInput():Bool return cursor.waitingForInput();
 
   public function scrub(seconds:Float):Void {
     if (seconds < cursor.time) {

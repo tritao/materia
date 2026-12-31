@@ -6,12 +6,12 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.process.MissionCellAdapters.CellCollisionSnapshotCapture;
+import materia.machine.sim.ui.ApplicationSimulation;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionPlayer;
 import materia.project.scene.ProjectSceneId;
 import materia.robot.model.Actuator;
 import materia.robot.runtime.RobotRuntimeCompiler;
-import materia.sim.ui.ApplicationSimulation;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -19,7 +19,7 @@ import materia.sim.ui.ApplicationSimulation;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

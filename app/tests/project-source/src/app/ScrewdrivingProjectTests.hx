@@ -7,14 +7,14 @@ import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Int64;
 
@@ -24,7 +24,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

@@ -33,7 +33,7 @@ import haxeon.ui.icons.IconName;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionCatalogSource;
 import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
-import materia.sim.ui.MachineCapabilities.MachineGuardCapability;
+import materia.machine.sim.ui.MachineCapabilities.MachineGuardCapability;
 import std.fs.Files;
 
 /** Making parts: the `cnc` workbench, cutting plans for CAD parts, and extrusion frames in assemblies. */
@@ -130,7 +130,7 @@ class EnclosureGuardEditorExtension implements EditorExtension {
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.machine.ui.enclosure-guard", displayName: "Enclosure guard",
-      dependsOn: ["materia.machine.ui", "materia.sim.ui"]);
+      dependsOn: ["materia.machine.ui", "materia.machine.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("simulation",

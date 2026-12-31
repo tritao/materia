@@ -25,6 +25,8 @@ import materia.machine.assembly.MachineAssembly;
 import materia.machine.fluid.pneumatic.AirSupply;
 import materia.machine.robotics.ArmGripperTool;
 import materia.machine.robotics.DualArmGripperTool;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.testing.RobotArmFixture;
 import materia.machine.ui.ProcessJobDecoder;
 import materia.process.session.AssemblyRobot;
@@ -44,8 +46,6 @@ import materia.robot.execution.TrajectorySegment;
 import materia.robot.model.Joint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.machining.MachiningArtifact;
 import materia.toolpath.motion.CncProgramPlayer;
@@ -58,7 +58,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(materia.process.session.CellSignals)
 @:access(materia.robot.runtime.RuntimeRobotAdapter)

@@ -1,0 +1,34 @@
+rootPackage = "materia.machine.sim.ui"
+dependencies = [
+  "app-core",
+  "haxeon-platform-core",
+  "haxeon-ui",
+  "materia-cad",
+  "materia-cad-ui",
+  "materia-component-extensions",
+  "materia-jobs",
+  "materia-kinematics",
+  "materia-machine-process-foam",
+  "materia-machine-process-pressbrake",
+  "materia-machine-process-session",
+  "materia-machine-sim-runtime",
+  "materia-material",
+  "materia-process-screwdriving",
+  "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-remote",
+  "materia-scene",
+  "materia-sim",
+  "materia-sim-runtime",
+  "materia-sim-ui",
+  "materia-spatial",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-sim-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

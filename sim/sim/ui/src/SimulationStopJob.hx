@@ -1,6 +1,7 @@
 package materia.sim.ui;
 
 import haxeon.platform.event.EventPump;
+import materia.sim.ui.PlaybackRuntime.StoppableSimulation;
 import std.Observable;
 import std.thread.Guarded;
 #if !wasm
@@ -19,7 +20,7 @@ private class SimulationStopState {
  * `isDetached`; closing the app or its documents, and building another simulation, must wait until `poll` returns true.
  */
 class SimulationStopJob implements Observable {
-  final simulation:ApplicationSimulation;
+  final simulation:StoppableSimulation;
   /** Woken when a worker phase ends, so an idle host polls at once; null without a host. */
   final events:Null<EventPump>;
   // Shared with the worker under `state`, so views track only `detached`.
@@ -28,7 +29,7 @@ class SimulationStopJob implements Observable {
   @:unobservable var releasing = false;
   var detached = false;
 
-  public function new(simulation:ApplicationSimulation, ?events:EventPump) {
+  public function new(simulation:StoppableSimulation, ?events:EventPump) {
     this.simulation = simulation;
     this.events = events;
     simulation.beginStop();

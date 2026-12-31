@@ -15,10 +15,10 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import materia.sim.ui.MachineControlModel;
-import materia.sim.ui.MachineControlPanel.MachineGuardSection;
-import materia.sim.ui.SimulationControlSurface;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
+import materia.machine.sim.ui.MachineControlModel;
+import materia.machine.sim.ui.MachineControlPanel.MachineGuardSection;
+import materia.machine.sim.ui.MachineSimulationSurface;
+import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 import materia.spatial.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
@@ -70,7 +70,7 @@ class EnclosureGuardPanel {
       columnStyle());
   }
 
-  public static function build(simulation:SimulationControlSurface, context:BuildContext):Null<View> {
+  public static function build(simulation:MachineSimulationSurface, context:BuildContext):Null<View> {
     final guard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(simulation);
     if (guard == null) return null;
     final s = guard.status();
@@ -120,7 +120,7 @@ class EnclosureGuardPanel {
 class EnclosureGuardSection implements MachineGuardSection {
   public function new() {}
 
-  public function build(simulation:SimulationControlSurface, context:BuildContext):Null<View>
+  public function build(simulation:MachineSimulationSurface, context:BuildContext):Null<View>
     return EnclosureGuardPanel.build(simulation, context);
 
   public function preview(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>

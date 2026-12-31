@@ -8,7 +8,7 @@ import app.desktop.BuiltinWorkbenches;
 import materia.cad.ui.SketchLaunchContributor;
 import haxeon.platform.event.EventPump;
 import materia.human.ui.HumanLaunchContributor;
-import materia.sim.ui.RobotLaunchContributor;
+import materia.machine.sim.ui.RobotLaunchContributor;
 
 /** Verifies `LaunchContributor` argument ownership, standalone dispatch, validation, and registry reset. */
 class LaunchContributorTests {

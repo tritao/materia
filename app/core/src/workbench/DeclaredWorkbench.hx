@@ -288,7 +288,12 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
 
   public function viewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer> {
     final fn = viewportOverlaysFn;
-    return fn == null ? [] : fn(context);
+    var layers = fn == null ? [] : fn(context);
+    for (c in contributed) {
+      final more = c.viewportOverlays;
+      if (more != null) layers = layers.concat(more(context));
+    }
+    return layers;
   }
 
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> {

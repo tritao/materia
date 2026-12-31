@@ -4,10 +4,10 @@ import app.EditorApp;
 import app.Present;
 import haxeon.ui.FontCollection;
 import materia.human.ui.HumanLaunchContributor;
+import materia.machine.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.TwoRobotSetupScript;
 import materia.sim.SimSession;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import materia.sim.ui.TwoRobotSetupScript;
 import materia.spatial.Transform3;
 
 /** A humanoid character preview takes part in the application simulation as a person. */
@@ -35,12 +35,14 @@ class HumanSimulationTests {
     HumanLaunchContributor.enableCharacterPreview(editor,
       requirePath(TestPaths.of("sim/anim/assets/quaternius/worker.glb")));
     editor.tick();
-    check(materia.sim.ui.ApplicationSimulation.of(editor).pending(SensorConfiguration.of(editor.session), editor.scene),
+    check(materia.machine.sim.ui.ApplicationSimulation.of(editor).pending(SensorConfiguration.of(editor.session),
+      editor.scene),
       "a new person requires a rebuild");
-    check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
+    check(materia.machine.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
+      editor.scene,
       Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
-      "the simulation builds with a person: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
-    final session = materia.sim.ui.ApplicationSimulation.of(editor).activeSession();
+      "the simulation builds with a person: " + materia.machine.sim.ui.ApplicationSimulation.of(editor).error);
+    final session = materia.machine.sim.ui.ApplicationSimulation.of(editor).activeSession();
     check(session != null, "the application simulation has a session");
     final live:SimSession = Present.of(session);
 
@@ -54,7 +56,7 @@ class HumanSimulationTests {
 
     // Half a second of ticks: the person walks on along the circle, towards +Y.
     for (_ in 0...50) {
-      materia.sim.ui.ApplicationSimulation.of(editor).step();
+      materia.machine.sim.ui.ApplicationSimulation.of(editor).step();
       editor.tick();
     }
     final walked = torsoDistance(live);

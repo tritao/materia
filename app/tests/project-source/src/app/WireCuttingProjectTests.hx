@@ -6,10 +6,10 @@ import app.project.ProjectDocumentSession;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.SceneArtifactValidators;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Comparison;
 

@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import app.core.testing.UiQuery;
 import haxeon.ui.ResolvedLayoutItem;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 
 import app.EditorApp;
 import app.persistence.SceneCodec;
@@ -21,13 +21,13 @@ import materia.robot.recording.McapRecordingReader;
 import materia.robot.recording.McapRobotRecording;
 import materia.robot.recording.ReplayRobot;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.ScriptOverrides;
-import materia.sim.ui.ScriptOwnership;
-import materia.sim.ui.ScriptedSetup;
-import materia.sim.ui.SetupScript;
-import materia.sim.ui.SetupScriptRegistry;
-import materia.sim.ui.TwoRobotSetupScript;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.ScriptOverrides;
+import materia.machine.sim.ui.ScriptOwnership;
+import materia.machine.sim.ui.ScriptedSetup;
+import materia.machine.sim.ui.SetupScript;
+import materia.machine.sim.ui.SetupScriptRegistry;
+import materia.machine.sim.ui.TwoRobotSetupScript;
 
 private class FailingReloadScript implements SetupScript {
   public function new() {}

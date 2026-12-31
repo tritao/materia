@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "materia-machine-sim-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -115,7 +115,9 @@ applicationOnly = ["materia-robot"]
 # runtime code lives in materia-process-session and materia-machine-sim-runtime.
 materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 # Human simulation needs the kernel only, not the robotics and manufacturing runtime.
-materia-human-ui = ["materia-machine-sim-runtime"]
+materia-human-ui = ["materia-machine-sim-runtime", "materia-machine-sim-ui", "aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**"]
+# The generic simulation UI names no vertical: machines and workers plug their panels into its workbench.
+materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-human*", "materia-jobs", "materia-sim-blueprint*"]
 # Desktop composition root stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
 app = [
   "materia-bim",
@@ -201,6 +203,11 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+# cad-ir stays allowed through core project packages.
+materia-sim-ui = ["aec/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+# Workers still reach robotics and process types through materia-human-sim and materia-human-facility, so only the
+# machine stack and the CAD kernel can be ratcheted transitively.
+materia-human-ui = ["materia-machine-sim-runtime", "materia-machine-sim-ui", "manufacturing/machine/**", "aec/**", "machines/**", "materia-cad", "materia-cad-ui", "materia-cad-commands", "materia-cad-blueprint-commands", "materia-cad-scene", "materia-cad-sheetmetal"]
 # cad/sheetmetal and cad/examples are named one by one: materia-cad-ir stays allowed through core project packages.
 materia-sim-runtime = ["aec/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]

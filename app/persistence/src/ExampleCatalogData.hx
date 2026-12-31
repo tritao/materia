@@ -11,7 +11,7 @@ enum ExampleKind {
   DocumentProject(path:String);
   /** A standalone HXON building or multi-building site design opened as an editable copy. */
   DesignFile(path:String);
-  /** A registered, compiled setup script (see materia.sim.ui.SetupScriptRegistry). */
+  /** A registered, compiled setup script (see materia.machine.sim.ui.SetupScriptRegistry). */
   Script(reference:String);
   /** The saved rack-to-table worker document, started in realtime. */
   WorkerRackToTable;

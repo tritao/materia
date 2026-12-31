@@ -3,6 +3,8 @@ package app;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.process.SimulatedMobilePower;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
 import materia.process.session.AssemblyRobot;
@@ -13,13 +15,11 @@ import materia.robot.mobile.Twist2;
 import materia.robot.skill.Skill;
 import materia.robot.skill.SkillStatus;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim
   .runtime.SimulationRuntime) @:access(materia.process
   .session.MissionPlayer) @:access(materia.process.session.MissionWelding) @:access(materia.process
   .session.MissionEnergyTransfer) @:access(materia.process

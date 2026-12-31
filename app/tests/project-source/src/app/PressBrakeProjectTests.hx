@@ -16,6 +16,8 @@ import materia.machine.process.pressbrake.PressCarrier;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.machine.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
 import materia.machine.process.program.MachineDigitalProgramPlayer;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.SuctionArtifact;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SimulatedToolsSessionProvider;
@@ -25,8 +27,6 @@ import materia.project.scene.SceneObjectData;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectSessionBuildContext;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.Quat;
 import materia.spatial.Transform3;
@@ -42,7 +42,7 @@ import std.fs.TempDir;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(app.scene.EditorScene)
 @:access(materia.process.session.SimulatedTools)
 @:access(materia.robot.control.CellSignalBus)

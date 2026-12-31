@@ -7,7 +7,7 @@ import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.cad.scene.CadPlateModel;
 import materia.cad.ui.SceneCadAdapter;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 
 class ProjectDocumentTests {
   static function check(value:Bool, message:String):Void {

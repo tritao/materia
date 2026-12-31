@@ -22,6 +22,8 @@ import materia.cnc.controller.RobotInterfaceChannels;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.robotics.DualArmGripperTool;
 import materia.machine.sim.runtime.SimulatedCameras;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionHandling;
 import materia.process.session.MissionPlayer;
@@ -30,9 +32,7 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.scene.ProjectLoadControl;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.EditorSceneSimulationHost;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
@@ -44,7 +44,7 @@ import std.Int64;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

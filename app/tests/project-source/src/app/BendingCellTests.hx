@@ -9,12 +9,12 @@ import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.process.pressbrake.BendMissionSkill;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.pressbrake.PressBrakeAlarm;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.fs.Files;
 import std.fs.Path;
@@ -209,7 +209,7 @@ class BendingCellTests {
             : 'top=${input.atTop}, decompressed=${input.decompressed}, gauge=${input.axesInPosition}, depth=${input.depthStopInPosition}, step=${input.programStep}/${input.configuredStep}, fingers=${input.fingerLeft}/${input.fingerRight}, holding=${input.holding}';
           final hosted = press.assemblyRobot();
           final positions = hosted.robot.snapshot().positions;
-          final motion = materia.sim.ui.MachineArtifactState.existing(project)?.machineMotion;
+          final motion = materia.machine.sim.ui.MachineArtifactState.existing(project)?.machineMotion;
           final configured = motion?.pressBrake;
           if (configured != null) {
             for (sensor in hosted.blueprint.sensors) {

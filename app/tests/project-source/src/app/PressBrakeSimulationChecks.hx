@@ -14,6 +14,8 @@ import materia.machine.process.pressbrake.PressBrakeControllerPlayer;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.PressCarrier;
 import materia.machine.process.pressbrake.SimulatedSheet;
+import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.pressbrake.PressBrakeAlarm;
 import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.pressbrake.PressBrakeDevice;
@@ -24,8 +26,6 @@ import materia.robot.core.RobotSnapshot;
 import materia.robot.runtime.RobotRuntimeCylinderDriveBlueprint;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
@@ -33,7 +33,7 @@ import std.time.Clock;
 
 @:access(materia.machine.process.pressbrake.PressBrakeControllerPlayer)
 @:access(materia.machine.process.pressbrake.AssemblyPressBrakeMachine)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;
@@ -141,7 +141,7 @@ class PressBrakeSimulationChecks {
       jerkAxes++;
     }
     check(jerkAxes == 3, "Depth, X and R all carry a sourced jerk ceiling");
-    final authoredMotion = materia.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
+    final authoredMotion = materia.machine.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
     final authoredPress = authoredMotion?.pressBrake;
     if (authoredPress == null) throw "Press cell lost its press program";
     var gaugeX = -1;
@@ -283,7 +283,7 @@ class PressBrakeSimulationChecks {
       && pressSignal(atBottomSnapshot, "press/fingerRight-contact") == 0,
       "physical withdrawal releases both registration switches");
     final bottom = player.outputs;
-    final motion = materia.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
+    final motion = materia.machine.sim.ui.MachineArtifactState.existing(session)?.machineMotion;
     if (bottom == null || motion == null) throw "Controlled press lost its bottom image or authored motion";
     final pressMotion = motion.pressBrake;
     if (pressMotion == null) throw "Controlled press lost its authored loaded depth";

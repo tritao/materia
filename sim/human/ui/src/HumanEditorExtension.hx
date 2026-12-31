@@ -9,6 +9,7 @@ import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.sim.runtime.SessionRuntimeGeometry;
 import materia.sim.ui.SessionProviderCapability;
+import materia.sim.ui.SimulationCapabilities.TelemetrySectionCapability;
 import materia.sim.ui.SimulationHostService.RuntimePreviewStep;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
@@ -38,7 +39,10 @@ class HumanEditorExtension implements EditorExtension {
     ],
     registerCommands: HumanWorkerCommands.register,
     kinds: [workerKind],
-    capabilities: [SessionProviderCapability([WorkforceSessionProvider()], [HumanSimulationContributor()])],
+    capabilities: [
+      SessionProviderCapability([WorkforceSessionProvider()], [HumanSimulationContributor()]),
+      TelemetrySectionCapability(() -> WorkerTelemetrySection())
+    ],
     onFrameUpdate: host -> {
       final service = host.extensions.get(SimulationHostServices.HOST);
       if (service != null && service.advanceRuntimePreview(CharacterPreviewStep(host))) {

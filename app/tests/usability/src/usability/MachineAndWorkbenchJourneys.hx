@@ -4,7 +4,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 
 /**
  * Telemetry, CNC machine control, sensors/inspection camera, HXON code/materials, and extrusion/cutting-plan journeys.

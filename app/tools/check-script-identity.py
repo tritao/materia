@@ -7,8 +7,8 @@ import re
 import sys
 
 repo = pathlib.Path(__file__).resolve().parents[2]
-source = repo / "sim/sim/ui/src/TwoRobotSetupScript.hx"
-manifest = repo / "sim/sim/ui/src/SetupScriptRegistry.hx"
+source = repo / "manufacturing/machine/sim-ui/src/TwoRobotSetupScript.hx"
+manifest = repo / "manufacturing/machine/sim-ui/src/SetupScriptRegistry.hx"
 source_text = manifest.read_text()
 match = re.search(r'TWO_ROBOT_SOURCE_SHA256\s*=\s*"([0-9a-f]{64})"', source_text)
 if match is None:

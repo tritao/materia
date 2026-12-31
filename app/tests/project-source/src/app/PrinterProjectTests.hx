@@ -2,13 +2,13 @@ package app;
 
 import app.Present;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
-import materia.sim.ui.EditorMachineDocument;
+import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.artifacts.MachineArtifacts;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
 import app.ProjectSourceTestSupport.check;
 import app.project.ProjectDocumentSession;
-import materia.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.ApplicationSimulation;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.cad.modeling.AssemblyState;
 import haxeon.platform.app.Runtime;
@@ -78,7 +78,7 @@ typedef CubeRun = {
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
+@:access(materia.machine.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)

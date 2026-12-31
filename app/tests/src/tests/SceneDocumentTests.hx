@@ -20,7 +20,7 @@ import materia.cad.sketch.SolverSettings;
 import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.project.scene.SceneObjectData;
 import materia.project.scene.SceneObjectValidator;
-import materia.sim.ui.SensorConfiguration;
+import materia.machine.sim.ui.SensorConfiguration;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;

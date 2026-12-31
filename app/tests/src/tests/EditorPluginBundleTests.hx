@@ -44,7 +44,7 @@ import materia.machine.ui.MachiningCommands;
 import materia.machine.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
-import materia.sim.ui.RobotLaunchContributor;
+import materia.machine.sim.ui.RobotLaunchContributor;
 import materia.sim.ui.SimulationEditorExtension;
 
 /** Verifies `EditorPluginBundle` immutability, isolation, factory freshness, and host wiring. */
