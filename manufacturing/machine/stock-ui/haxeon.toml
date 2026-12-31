@@ -1,0 +1,12 @@
+rootPackage = "materia.machine.stock.ui"
+dependencies = [
+  "app-core",
+  "haxeon-ui",
+  "materia-machine-process-cnc",
+  "materia-project",
+  "materia-project-scene",
+  "materia-scene",
+]
+
+[package]
+name = "materia-machine-stock-ui"

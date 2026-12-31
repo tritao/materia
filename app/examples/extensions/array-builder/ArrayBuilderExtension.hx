@@ -78,7 +78,7 @@ function buildPreviewOverlays():Array<SetViewportOverlaysPrimitivesInputItem> {
     x2: totalSpan,
     y2: -0.7,
     z2: 0.0,
-    label: "Span " + Math.round(totalSpan * 10.0) / 10.0 + "m",
+    label: "Span " + totalSpan.roundTo(1) + "m",
     red: 1.0,
     green: 0.82,
     blue: 0.24,
@@ -157,7 +157,7 @@ function renderPanel():String {
     ArrayBuilderState.count = Math.max(1.0, Math.min(8.0, Math.round(next))).toInt();
     if (ArrayBuilderState.previewActive) _ = previewFootprint();
   })),
-    Keyed("spacing-lbl", Text("Spacing X: " + Math.round(ArrayBuilderState.spacing * 10.0) / 10.0 + " m")),
+    Keyed("spacing-lbl", Text("Spacing X: " + ArrayBuilderState.spacing.roundTo(1) + " m")),
     Keyed("spacing", Slider("Spacing X", ArrayBuilderState.spacing, 1.4, 5.0, 0.2, onChange: next -> {
     ArrayBuilderState.spacing = next;
     if (ArrayBuilderState.previewActive) _ = previewFootprint();

@@ -41,7 +41,7 @@ import materia.human.ui.HumanLaunchContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
 import materia.machine.extrusion.ui.ExtrusionRenderContributor;
 import materia.machine.printing.ui.PrinterCommands;
-import materia.machine.ui.StockSimulationRenderContributor;
+import materia.machine.stock.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import materia.machine.sim.ui.RobotLaunchContributor;
@@ -447,7 +447,7 @@ class EditorPluginBundleTests {
   static function testDefaultBundleExtensions():Void {
     final manifests = BuiltinWorkbenches.defaultBundle().extensions();
     check([for (manifest in manifests) manifest.id].join(",")
-      == "materia.cad.ui,materia.sim.blueprint.ui,materia.sim.blueprint.presentation.ui,materia.machine.ui,"
+      == "materia.cad.ui,materia.sim.blueprint.ui,materia.sim.blueprint.presentation.ui,materia.machine.stock.ui,materia.machine.ui,"
       + "materia.machine.extrusion.ui,materia.sim.ui,materia.machine.sim.ui,materia.machine.pressbrake.ui,"
       + "materia.machine.screwdriving.ui,materia.machine.welding.ui,materia.machine.printing.ui,materia.machine.foam.ui,"
       + "materia.bim.ui,materia.aec,materia.framing.ui,materia.cabinetry.ui,hobber.ui,materia.human.ui,app.inspection-camera,"

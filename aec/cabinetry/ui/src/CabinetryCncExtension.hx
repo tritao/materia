@@ -29,9 +29,9 @@ import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelTargetMesh;
 import materia.machine.process.cnc.StockSimulationSession;
 import materia.machine.process.cnc.StockSimulationSession.StockSimulationVerification;
-import materia.machine.ui.StockSimulationKind;
-import materia.machine.ui.StockSimulationKind.StockSimulationStore;
-import materia.machine.ui.StockSimulationRenderContributor;
+import materia.machine.stock.ui.StockSimulationKind;
+import materia.machine.stock.ui.StockSimulationKind.StockSimulationStore;
+import materia.machine.stock.ui.StockSimulationRenderContributor;
 import std.Observable;
 import std.async.Future;
 import std.async.Scheduler;
@@ -185,11 +185,12 @@ class CabinetryCncExtension implements EditorExtension {
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.cabinetry-cnc", displayName: "Cabinetry CNC preview",
-      dependsOn: ["materia.bim.ui", "materia.machine.ui"]);
+      dependsOn: ["materia.bim.ui", "materia.machine.stock.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("bim", () -> WorkbenchContribution(commandIds: [COMMAND_PREVIEW],
-      registerCommands:, onDocumentChanged: attachToHost, onDispose: invalidateHostJobs));
+      registerCommands:, kinds: [StockSimulationKind()], onDocumentChanged: attachToHost,
+      onDispose: invalidateHostJobs));
 
   public function onHostInit(host:WorkbenchHost):Void attachToHost(host);
 

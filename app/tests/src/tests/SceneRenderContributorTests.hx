@@ -9,7 +9,7 @@ import app.scene.EditorScene;
 import materia.cad.ui.CadRenderContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
 import materia.machine.extrusion.ui.ExtrusionRenderContributor;
-import materia.machine.ui.StockSimulationRenderContributor;
+import materia.machine.stock.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.scene.NodeId;
 import materia.project.scene.SceneObjectData;

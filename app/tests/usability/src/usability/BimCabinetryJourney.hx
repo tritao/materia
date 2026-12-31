@@ -5,8 +5,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.bim.core.CabinetRun;
 import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.ui.CabinetryCncExtension;
-import materia.machine.ui.StockSimulationKind;
-import materia.machine.ui.StockSimulationRenderContributor;
+import materia.machine.stock.ui.StockSimulationKind;
+import materia.machine.stock.ui.StockSimulationRenderContributor;
 
 /**
  * A straight kitchen, as someone fitting it out meets it: the wall that carries the run of base cabinets, the panels of

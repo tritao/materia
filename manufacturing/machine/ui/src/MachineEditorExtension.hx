@@ -10,18 +10,16 @@ import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.sim.blueprint.ui.VariantJobContributor.VariantJobContributors;
 import std.fs.Files;
 
-/** Making parts: the `cnc` workbench, its stock simulation and the machining job commands. */
+/** Making parts: the `cnc` workbench and the machining job commands. */
 class MachineEditorExtension implements EditorExtension {
   public function new() {}
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.machine.ui", displayName: "Machining",
-      dependsOn: ["materia.cad.ui", "materia.sim.blueprint.ui"]);
+      dependsOn: ["materia.cad.ui", "materia.sim.blueprint.ui", "materia.machine.stock.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("cnc",
-    contributed -> CncWorkbench.create(contributed))
-    .withRenderContributor(() -> StockSimulationRenderContributor())
-    .withObjectValidator(StockSimulationKind.validator());
+    contributed -> CncWorkbench.create(contributed));
 
   public function onHostInit(host:WorkbenchHost):Void
     VariantJobContributors.add(host, DeclarativeVariantJobs());

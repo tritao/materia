@@ -16,6 +16,7 @@ import materia.machine.process.program.MachineProgramSessionProvider;
 import materia.machine.ui.CncCapabilities.CncProcessCapability;
 import materia.machine.ui.CncCapabilities.PrinterControlsCapability;
 import materia.machine.sim.ui.MachineCapabilities.ProcessReportCapability;
+import materia.machine.stock.ui.StockSimulationKind;
 import materia.sim.ui.SessionProviderCapability;
 import materia.toolpath.motion.CncSessionProvider;
 

@@ -10,7 +10,7 @@ dependencies = [
   "materia-building-delivery",
   "materia-cabinetry",
   "materia-machine-process-cnc",
-  "materia-machine-ui",
+  "materia-machine-stock-ui",
   "materia-project",
 ]
 

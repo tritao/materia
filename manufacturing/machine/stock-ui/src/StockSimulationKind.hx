@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.stock.ui;
 
 import app.core.editor.ObjectKindProvider;
 import app.core.ui.SceneEditSurface;

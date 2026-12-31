@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.stock.ui;
 
 import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneRenderContributor;
@@ -6,8 +6,8 @@ import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.machine.process.cnc.StockSimulationSession;
-import materia.machine.ui.StockSimulationKind.StockSimulationOverlay;
-import materia.machine.ui.StockSimulationKind.StockSimulationStore;
+import materia.machine.stock.ui.StockSimulationKind.StockSimulationOverlay;
+import materia.machine.stock.ui.StockSimulationKind.StockSimulationStore;
 import materia.project.FileAccess;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;

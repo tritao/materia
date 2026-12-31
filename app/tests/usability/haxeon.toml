@@ -10,6 +10,7 @@ dependencies = [
   "materia-cad-ui",
   "materia-machine-extrusion",
   "materia-machine-robotics",
+  "materia-machine-stock-ui",
   "materia-machine-tooling",
   "materia-machine-ui",
   "materia-project-presentation",

@@ -15,6 +15,7 @@ dependencies = [
   "materia-human-ui",
   "materia-machine-artifacts",
   "materia-machine-extrusion-ui",
+  "materia-machine-stock-ui",
   "materia-machine-ui",
   "materia-project",
   "materia-project-scene",

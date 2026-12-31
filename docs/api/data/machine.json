@@ -71850,6 +71850,453 @@
    ]
   },
   {
+   "name": "materia.machine.stock.ui",
+   "types": [
+    {
+     "name": "StockSimulationEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Showing and loading stock simulations in any editor, with or without the machining workbench. The workbenches that\ncreate them contribute `StockSimulationKind`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
+     "name": "StockSimulationKind",
+     "kind": "class",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationKind.hx",
+     "implements": [
+      "ObjectKindProvider"
+     ],
+     "doc": "A block of stock cut by a machining program with StockKit. Its inspector\nscrubs the program, switches between colouring by operation and by\ndeviation from the finished part, and names the operation and G-code line\nof the last surface picked in the viewport.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "SOURCE_EXTENSION_KEY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "SceneObjectData extension key storing a `.job.hxon` path or pluggable source URI (e.g. `\"millwork://sheet/1\"`)."
+      },
+      {
+       "name": "sourceOf",
+       "kind": "method",
+       "signature": "(extensions:Null<Map<String, String>>):Null<String>",
+       "static": true
+      },
+      {
+       "name": "validator",
+       "kind": "method",
+       "signature": "():SceneObjectValidator",
+       "static": true,
+       "doc": "Persistence validator for `stock-simulation`, including legacy `\"job_path\"` migration into `SOURCE_EXTENSION_KEY`."
+      },
+      {
+       "name": "createStockSimulation",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, ?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "static": true,
+       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
+      },
+      {
+       "name": "setStockSimulationSource",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
+       "static": true,
+       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
+      },
+      {
+       "name": "setStockSimulationPosition",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, position:Int):Void",
+       "static": true
+      },
+      {
+       "name": "setStockSimulationColouring",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, mode:String):Void",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addSection",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addCommand",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isCad",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsFaceHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsEdgeHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasGeneratedGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPrimitive",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "createDefaultRecord",
+       "kind": "method",
+       "signature": "(id:String):SceneObjectData"
+      },
+      {
+       "name": "commands",
+       "kind": "method",
+       "signature": "(_scene:SceneSurface, _id:String):Array<String>"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
+      }
+     ]
+    },
+    {
+     "name": "StockSimulationOverlay",
+     "kind": "class",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationKind.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "The nodes showing a session's toolpath and clamps under its object's node,\nwith the geometry and material they own. The scene destroys the nodes with\ntheir object; `dispose` releases the rest.",
+     "fields": [
+      {
+       "name": "nodes",
+       "kind": "var",
+       "signature": ":Array<NodeId>",
+       "final": true
+      },
+      {
+       "name": "geometries",
+       "kind": "var",
+       "signature": ":Array<Geometry>",
+       "final": true
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":StockSimulationSession",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":NodeId",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Material",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:StockSimulationSession, parent:NodeId, material:Material)",
+       "doc": "The store owns the session; this only records which one is shown."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "StockSimulationRenderContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationRenderContributor.hx",
+     "implements": [
+      "SceneRenderContributor"
+     ],
+     "doc": "Scene render contributor owning StockKit simulation geometry, scrubbing updates,\nsurface picking, and per-scene session cleanup.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "sessionFor",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):StockSimulationSession",
+       "static": true
+      },
+      {
+       "name": "sourceProperties",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
+       "name": "attach",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, session:StockSimulationSession):Void",
+       "static": true,
+       "doc": "Shows `session`, which the scene takes over, as stock-simulation object `id`."
+      },
+      {
+       "name": "setPosition",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, position:Int):Void",
+       "static": true
+      },
+      {
+       "name": "setColouring",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, mode:String):Void",
+       "static": true
+      },
+      {
+       "name": "prepareGeometry",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, spec:SceneGeometrySpec):Null<GeometryData>",
+       "doc": "Supplies custom initial/fallback geometry for an authored object kind (such as simulated stock).\nReturn `null` to defer to the default primitive box geometry."
+      },
+      {
+       "name": "syncRender",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Synchronizes contributor-owned runtime visuals and prunes stale per-scene caches."
+      },
+      {
+       "name": "childNodesFor",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Array<NodeId>",
+       "doc": "Extra child nodes owned beneath object `id` that must be destroyed with `id` during reconciliation."
+      },
+      {
+       "name": "onObjectPicked",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String, subelement:Int):Void",
+       "doc": "Handles domain-specific subelement picking on object `id`."
+      },
+      {
+       "name": "suppressesPickedFace",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Bool",
+       "doc": "Whether object `id` suppresses generic CAD/preview picked-face reporting."
+      },
+      {
+       "name": "onObjectRemoved",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost, id:String):Void",
+       "doc": "Called when an object is removed from the scene during reconciliation."
+      },
+      {
+       "name": "onSceneCleared",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Called when reconciliation clears all objects from the scene."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Void",
+       "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
+      }
+     ]
+    },
+    {
+     "name": "StockSimulationStore",
+     "kind": "class",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationKind.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<StockSimulationStore>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "sessions",
+       "kind": "var",
+       "signature": ":Map<String, StockSimulationSession>",
+       "final": true
+      },
+      {
+       "name": "overlays",
+       "kind": "var",
+       "signature": ":Map<String, StockSimulationOverlay>",
+       "final": true,
+       "doc": "The overlay nodes' resources by object, for the sessions shown."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "registerSourceResolver",
+       "kind": "method",
+       "signature": "(prefix:String, resolve:(String) -> Null<StockSimulationSession>):Void",
+       "doc": "Registers a resolver for source URIs starting with `prefix` (e.g. `\"millwork://\"`), tried before file loading."
+      },
+      {
+       "name": "registerSourcePropertyProvider",
+       "kind": "method",
+       "signature": "(prefix:String, provider:StockSourcePropertyProvider):Void",
+       "doc": "Registers extra inspector properties for stock simulation objects whose source starts with `prefix`."
+      },
+      {
+       "name": "sourceProperties",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
+       "doc": "Extra inspector properties supplied by any provider matching `source`."
+      },
+      {
+       "name": "clearSessions",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes active sessions and overlays while retaining registered source resolvers for subsequent undo/redo."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "attach",
+       "kind": "method",
+       "signature": "(id:String, session:StockSimulationSession, ?source:String):Void",
+       "doc": "Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size."
+      },
+      {
+       "name": "offer",
+       "kind": "method",
+       "signature": "(source:String, session:StockSimulationSession):Void",
+       "doc": "Takes `session` over until an object asks for `source`, so the program is not compiled twice."
+      },
+      {
+       "name": "withdraw",
+       "kind": "method",
+       "signature": "(source:String):Void",
+       "doc": "Disposes the offered session no object took."
+      },
+      {
+       "name": "offerStandalone",
+       "kind": "method",
+       "signature": "(session:StockSimulationSession):Void",
+       "doc": "Takes `session` over until the next standalone stock-simulation object is created."
+      },
+      {
+       "name": "withdrawStandalone",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes any unclaimed standalone session offered by `offerStandalone`."
+      },
+      {
+       "name": "getOrCreate",
+       "kind": "method",
+       "signature": "(id:String, width:Float, height:Float, depth:Float, ?source:String, ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession",
+       "doc": "Object `id`'s simulation. With a `source`, checks offered sessions, registered URI prefix resolvers, then `load`.\nWhen none produces a session, falls back to the built-in demo clamped to its valid block bounds so oversized\nunresolved objects never throw during scene reconciliation."
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "prune",
+       "kind": "method",
+       "signature": "(keep:(String) -> Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "StockSourcePropertyProvider",
+     "kind": "typedef",
+     "file": "manufacturing/machine/stock-ui/src/StockSimulationKind.hx",
+     "alias": "(SceneEditSurface, String, String, String) -> Array<PropertyDescriptor>",
+     "doc": "Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix."
+    }
+   ]
+  },
+  {
    "name": "materia.machine.structural",
    "types": [
     {
@@ -78682,7 +79129,7 @@
      "implements": [
       "EditorExtension"
      ],
-     "doc": "Making parts: the `cnc` workbench, its stock simulation and the machining job commands.",
+     "doc": "Making parts: the `cnc` workbench and the machining job commands.",
      "fields": [
       {
        "name": "new",
@@ -78750,420 +79197,6 @@
        "signature": "(create:(WorkbenchHost) -> CncPrinterSection)"
       }
      ]
-    },
-    {
-     "name": "StockSimulationKind",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "implements": [
-      "ObjectKindProvider"
-     ],
-     "doc": "A block of stock cut by a machining program with StockKit. Its inspector\nscrubs the program, switches between colouring by operation and by\ndeviation from the finished part, and names the operation and G-code line\nof the last surface picked in the viewport.",
-     "fields": [
-      {
-       "name": "KIND",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "SOURCE_EXTENSION_KEY",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "SceneObjectData extension key storing a `.job.hxon` path or pluggable source URI (e.g. `\"millwork://sheet/1\"`)."
-      },
-      {
-       "name": "sourceOf",
-       "kind": "method",
-       "signature": "(extensions:Null<Map<String, String>>):Null<String>",
-       "static": true
-      },
-      {
-       "name": "validator",
-       "kind": "method",
-       "signature": "():SceneObjectValidator",
-       "static": true,
-       "doc": "Persistence validator for `stock-simulation`, including legacy `\"job_path\"` migration into `SOURCE_EXTENSION_KEY`."
-      },
-      {
-       "name": "createStockSimulation",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, ?source:String, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "static": true,
-       "doc": "Adds a stock simulation for `source` (a `.job.hxon` path or resolver URI), or the built-in demo / offered standalone session."
-      },
-      {
-       "name": "setStockSimulationSource",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, id:String, source:Null<String>, ?size:{depth:Float, height:Float, width:Float}, ?label:String):Bool",
-       "static": true,
-       "doc": "Updates the source URI (and optionally dimensions and label) of an existing stock simulation object in one undoable edit."
-      },
-      {
-       "name": "setStockSimulationPosition",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, id:String, position:Int):Void",
-       "static": true
-      },
-      {
-       "name": "setStockSimulationColouring",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, id:String, mode:String):Void",
-       "static": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addSection",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addLabel",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addCommand",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "isCad",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsFaceHover",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsEdgeHover",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "hasGeneratedGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsSketchEdit",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isPrimitive",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "createDefaultRecord",
-       "kind": "method",
-       "signature": "(id:String):SceneObjectData"
-      },
-      {
-       "name": "commands",
-       "kind": "method",
-       "signature": "(_scene:SceneSurface, _id:String):Array<String>"
-      },
-      {
-       "name": "properties",
-       "kind": "method",
-       "signature": "(scene:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
-      }
-     ]
-    },
-    {
-     "name": "StockSimulationOverlay",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "The nodes showing a session's toolpath and clamps under its object's node,\nwith the geometry and material they own. The scene destroys the nodes with\ntheir object; `dispose` releases the rest.",
-     "fields": [
-      {
-       "name": "nodes",
-       "kind": "var",
-       "signature": ":Array<NodeId>",
-       "final": true
-      },
-      {
-       "name": "geometries",
-       "kind": "var",
-       "signature": ":Array<Geometry>",
-       "final": true
-      },
-      {
-       "name": "session",
-       "kind": "var",
-       "signature": ":StockSimulationSession",
-       "final": true
-      },
-      {
-       "name": "parent",
-       "kind": "var",
-       "signature": ":NodeId",
-       "final": true
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":Material",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(session:StockSimulationSession, parent:NodeId, material:Material)",
-       "doc": "The store owns the session; this only records which one is shown."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "StockSimulationRenderContributor",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/StockSimulationRenderContributor.hx",
-     "implements": [
-      "SceneRenderContributor"
-     ],
-     "doc": "Scene render contributor owning StockKit simulation geometry, scrubbing updates,\nsurface picking, and per-scene session cleanup.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "sessionFor",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String):StockSimulationSession",
-       "static": true
-      },
-      {
-       "name": "sourceProperties",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
-       "static": true
-      },
-      {
-       "name": "attach",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String, session:StockSimulationSession):Void",
-       "static": true,
-       "doc": "Shows `session`, which the scene takes over, as stock-simulation object `id`."
-      },
-      {
-       "name": "setPosition",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String, position:Int):Void",
-       "static": true
-      },
-      {
-       "name": "setColouring",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String, mode:String):Void",
-       "static": true
-      },
-      {
-       "name": "prepareGeometry",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, spec:SceneGeometrySpec):Null<GeometryData>",
-       "doc": "Supplies custom initial/fallback geometry for an authored object kind (such as simulated stock).\nReturn `null` to defer to the default primitive box geometry."
-      },
-      {
-       "name": "syncRender",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost):Void",
-       "doc": "Synchronizes contributor-owned runtime visuals and prunes stale per-scene caches."
-      },
-      {
-       "name": "childNodesFor",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String):Array<NodeId>",
-       "doc": "Extra child nodes owned beneath object `id` that must be destroyed with `id` during reconciliation."
-      },
-      {
-       "name": "onObjectPicked",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String, subelement:Int):Void",
-       "doc": "Handles domain-specific subelement picking on object `id`."
-      },
-      {
-       "name": "suppressesPickedFace",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String):Bool",
-       "doc": "Whether object `id` suppresses generic CAD/preview picked-face reporting."
-      },
-      {
-       "name": "onObjectRemoved",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost, id:String):Void",
-       "doc": "Called when an object is removed from the scene during reconciliation."
-      },
-      {
-       "name": "onSceneCleared",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost):Void",
-       "doc": "Called when reconciliation clears all objects from the scene."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost):Void",
-       "doc": "Releases contributor-managed resources tied to `host` when the scene disposes."
-      }
-     ]
-    },
-    {
-     "name": "StockSimulationStore",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Scene-scoped registry of live stock simulations, disposed automatically with `scene.extensions`.",
-     "fields": [
-      {
-       "name": "SCENE_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<StockSimulationStore>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "sessions",
-       "kind": "var",
-       "signature": ":Map<String, StockSimulationSession>",
-       "final": true
-      },
-      {
-       "name": "overlays",
-       "kind": "var",
-       "signature": ":Map<String, StockSimulationOverlay>",
-       "final": true,
-       "doc": "The overlay nodes' resources by object, for the sessions shown."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "registerSourceResolver",
-       "kind": "method",
-       "signature": "(prefix:String, resolve:(String) -> Null<StockSimulationSession>):Void",
-       "doc": "Registers a resolver for source URIs starting with `prefix` (e.g. `\"millwork://\"`), tried before file loading."
-      },
-      {
-       "name": "registerSourcePropertyProvider",
-       "kind": "method",
-       "signature": "(prefix:String, provider:StockSourcePropertyProvider):Void",
-       "doc": "Registers extra inspector properties for stock simulation objects whose source starts with `prefix`."
-      },
-      {
-       "name": "sourceProperties",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface, id:String, source:String, prefix:String):Array<PropertyDescriptor>",
-       "doc": "Extra inspector properties supplied by any provider matching `source`."
-      },
-      {
-       "name": "clearSessions",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Disposes active sessions and overlays while retaining registered source resolvers for subsequent undo/redo."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      },
-      {
-       "name": "attach",
-       "kind": "method",
-       "signature": "(id:String, session:StockSimulationSession, ?source:String):Void",
-       "doc": "Makes `session` object `id`'s simulation and takes it over; a job's stays whatever the object's size."
-      },
-      {
-       "name": "offer",
-       "kind": "method",
-       "signature": "(source:String, session:StockSimulationSession):Void",
-       "doc": "Takes `session` over until an object asks for `source`, so the program is not compiled twice."
-      },
-      {
-       "name": "withdraw",
-       "kind": "method",
-       "signature": "(source:String):Void",
-       "doc": "Disposes the offered session no object took."
-      },
-      {
-       "name": "offerStandalone",
-       "kind": "method",
-       "signature": "(session:StockSimulationSession):Void",
-       "doc": "Takes `session` over until the next standalone stock-simulation object is created."
-      },
-      {
-       "name": "withdrawStandalone",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Disposes any unclaimed standalone session offered by `offerStandalone`."
-      },
-      {
-       "name": "getOrCreate",
-       "kind": "method",
-       "signature": "(id:String, width:Float, height:Float, depth:Float, ?source:String, ?load:(String) -> Null<StockSimulationSession>):StockSimulationSession",
-       "doc": "Object `id`'s simulation. With a `source`, checks offered sessions, registered URI prefix resolvers, then `load`.\nWhen none produces a session, falls back to the built-in demo clamped to its valid block bounds so oversized\nunresolved objects never throw during scene reconciliation."
-      },
-      {
-       "name": "remove",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      },
-      {
-       "name": "prune",
-       "kind": "method",
-       "signature": "(keep:(String) -> Bool):Void"
-      }
-     ]
-    },
-    {
-     "name": "StockSourcePropertyProvider",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
-     "alias": "(SceneEditSurface, String, String, String) -> Array<PropertyDescriptor>",
-     "doc": "Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix."
     }
    ]
   },
