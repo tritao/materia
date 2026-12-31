@@ -1,7 +1,6 @@
 entry = "ProjectKitTests"
 dependencies = [
   "haxeon-mcp",
-  "materia-cad-sheetmetal-ir",
   "materia-drawing",
   "materia-material",
   "materia-project",

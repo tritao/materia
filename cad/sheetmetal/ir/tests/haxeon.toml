@@ -1,0 +1,5 @@
+entry = "SheetArtifactTests"
+dependencies = ["materia-cad-sheetmetal-ir", "materia-project"]
+
+[package]
+name = "materia-cad-sheetmetal-ir-tests"
