@@ -30,8 +30,14 @@ interface ScenePartDocument {
   /** Focuses the step that owns a picked face (-1 for none); true when the focus changed. */
   public function focusPickedFace(index:Int):Bool;
   public function overlaySketchId():Null<String>;
+  /** Whether the part currently evaluates to a solid body. */
+  public var hasSolid:Bool {
+    get;
+  }
   /** Whether the open sketch lies on a face, so that the view should turn to face it. */
   public function sketchWantsFaceView():Bool;
+  /** Whether an empty part's initial sketch should face and frame the sketch plane at part scale. */
+  public function sketchWantsInitialPlaneView():Bool;
 
   /** Whether a feature draft is open. */
   public function hasFeatureDraft():Bool;

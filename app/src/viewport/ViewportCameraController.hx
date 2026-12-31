@@ -23,6 +23,9 @@ class ViewportCameraController implements std.Disposable {
   /** A view closer than this to a sheet's normal (the cosine of 20 degrees) hardly shows its thin side faces. */
   static inline final FACING_SHEET = 0.94;
 
+  /** Tracks whether the active `.part.hxon` already had a solid, to frame the first extruded body once. */
+  var trackedPartId:Null<String> = null;
+  var trackedPartHadSolid:Bool = false;
   var savedSketchCamera:Null<Array<Float>> = null;
   final clipBoundsScratch:Array<Array<Float>> = [];
   final clipBounds:Array<Array<Float>> = [];
@@ -39,8 +42,46 @@ class ViewportCameraController implements std.Disposable {
   public function advanceCamera(vp:EditorPerspectiveViewport):Bool {
     var moving = vp.camera.advance(Clock.unixTime());
     if (tiltToNewSheet(vp)) moving = true;
+    if (frameFirstPartSolid(vp)) moving = true;
     if (moving) vp.host.requestFrame();
     return moving;
+  }
+
+  /**
+   * When an empty `.part.hxon` gains its first solid (e.g. Pad from the initial sketch), tilt from the flat sketch
+   * view to a framed three-quarter view so the new body fills the viewport at part scale.
+   */
+  function frameFirstPartSolid(vp:EditorPerspectiveViewport):Bool {
+    final part = SceneModelingSurfaces.existing(vp.scene)?.partDocument();
+    if (part == null) {
+      trackedPartId = null;
+      trackedPartHadSolid = false;
+      return false;
+    }
+    final hasSolid = part.hasSolid;
+    if (trackedPartId != part.objectId) {
+      trackedPartId = part.objectId;
+      trackedPartHadSolid = hasSolid;
+      return false;
+    }
+    if (trackedPartHadSolid || !hasSolid) {
+      trackedPartHadSolid = hasSolid;
+      return false;
+    }
+    final item = vp.scene.object(part.objectId);
+    if (item == null || vp.presentationHost.hasPresentation() || vp.simulationActive) return false;
+    trackedPartHadSolid = true;
+    final start = vp.camera.state();
+    final backward = vp.camera.viewDirection();
+    if (Math.abs(backward[2]) >= FACING_SHEET) tiltCamera(vp.camera, backward);
+    final bounds = vp.displayBounds(item);
+    vp.orbitPivot = null;
+    vp.camera.frame((bounds[0] + bounds[3]) / 2, (bounds[1] + bounds[4]) / 2, (bounds[2] + bounds[5]) / 2,
+      bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2], vp.aspect());
+    final goal = vp.camera.state();
+    vp.camera.restore(start);
+    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    return true;
   }
 
   /**

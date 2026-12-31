@@ -67,8 +67,16 @@ CAD dimension typing is in sketch core `SketchEditor.hx:331-395`.
 | P1-12 | Recovery does not say what was lost, and repeats identical picks | Partly done |
 | P1-13 | The sketch toolbar lists every tool at once | Done |
 
-Next: the rest of P1-12 (recovery), P1-10 (Suppress), P1-5 (units) and P1-8 (names), and a
-journey for P0-4.
+Next: the rest of P1-12 (recovery), P1-10 (Suppress), P1-5 (units) and P1-8 (names).
+
+**Journey update (2026-12-31):** Added `cadFirstPartFromScratch` (`CadFirstPartJourney.hx`),
+covering Start page → New part → dimensioned Rectangle on XY → P0-4 constraint Delete
+(both keyboard and button) + Undo → Apply → Pad → top-face pick → through Hole →
+Inspector edit (`Amount`), Rename + Undo/Redo → Save (`.part.hxon`) → close & reopen
+round-trip at `1600x1000` and `900x720`. Running it uncovered and fixed two onboarding
+camera-framing issues: an empty part's initial XY sketch now frames the plane straight-on
+at part scale (`EditorSessionManager.hx`), and gaining the first solid smoothly tilts to a
+framed three-quarter view (`ViewportCameraController.hx`).
 
 ## 1. P0: broken or confusing basics
 

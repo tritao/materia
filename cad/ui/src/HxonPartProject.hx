@@ -318,6 +318,7 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
   }
   public function overlaySketchId():Null<String> return overlaySketch?.id;
   public function sketchWantsFaceView():Bool return activeSketch?.onOutput == true && !editingOnlyDimension;
+  public function sketchWantsInitialPlaneView():Bool return !hasSolid && !editingOnlyDimension;
   public function hasFeatureDraft():Bool return featureDraft != null;
   public function advanceDraftPreview(now:Float, waiting:() -> Void):Bool {
     final draft = featureDraft;

@@ -160,6 +160,13 @@ class UsabilitySuite {
       run: suite -> CadAndBimBasicsJourneys.cadNewPartAndDeleteFeature(suite)
     },
     {
+      name: "cadFirstPartFromScratch",
+      domain: "CAD & Mechanical",
+      subcategory: "Parametric Modeling",
+      title: "First Part from Scratch",
+      run: suite -> CadFirstPartJourney.run(suite)
+    },
+    {
       name: "cadSketchAndFeatureKeyboard",
       domain: "CAD & Mechanical",
       subcategory: "Sketching",

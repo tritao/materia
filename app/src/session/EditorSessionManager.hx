@@ -350,10 +350,13 @@ class EditorSessionManager {
         // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
         final part = cad?.partDocument();
         // In a scene part, leaving the sketch keeps the flat view so creating a sheet base can tilt to 3/4 cleanly;
-        // in a `.part.hxon` file, a face sketch saves and restores the user's 3D view.
+        // in a `.part.hxon` file, a face sketch saves and restores the user's 3D view, and an empty part's first
+        // sketch faces and frames the plane at part scale.
         if (part == null) app.perspectiveViewport?.lookAtSketch(true);
         else if (part.sketchWantsFaceView())
           app.perspectiveViewport?.enterSketchView();
+        else if (part.sketchWantsInitialPlaneView())
+          app.perspectiveViewport?.lookAtSketch(true);
       } else {
         final scope = app.sketchScope;
         if (scope != null) _ = app.commands.popScope(scope);
