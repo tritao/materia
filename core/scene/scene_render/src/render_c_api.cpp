@@ -920,9 +920,11 @@ nkscene_result NKS_CALL nkscene_render_executor_create_from_renderer_id(
     const auto created = nkscene_render_executor_create(renderer, out_executor);
     if (created != NKS_OK)
         return created;
-    auto &state = registry();
-    std::lock_guard lock(state.mutex);
-    state.render_owned.insert(state.executors.get(nkscene::unpack_handle(*out_executor)).get());
+    if (!nkgpu_renderer_is_headless(renderer)) {
+        auto &state = registry();
+        std::lock_guard lock(state.mutex);
+        state.render_owned.insert(state.executors.get(nkscene::unpack_handle(*out_executor)).get());
+    }
     return NKS_OK;
 }
 
