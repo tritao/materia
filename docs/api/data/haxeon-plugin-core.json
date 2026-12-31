@@ -517,6 +517,30 @@
        "doc": "Single-selection dropdown dispatching the chosen option key `(String) -> Void` via `actionId`."
       },
       {
+       "name": "ScrollView",
+       "kind": "case",
+       "signature": "(child:PluginUiNode, axis:PluginUiScrollAxis, showScrollbar:Bool, label:Null<String>, fillViewport:Bool, style:Null<PluginUiStyle>)",
+       "doc": "Scrollable container clipping `child` along `axis`."
+      },
+      {
+       "name": "Tabs",
+       "kind": "case",
+       "signature": "(items:Array<PluginUiTabItem>, selectedKey:String, actionId:Null<String>, selectionMode:PluginUiTabsSelectionMode, style:Null<PluginUiStyle>)",
+       "doc": "Tab strip over keyed pages dispatching the selected tab key `(String) -> Void` via `actionId`."
+      },
+      {
+       "name": "ProgressBar",
+       "kind": "case",
+       "signature": "(value:Float, minimum:Float, maximum:Float, label:Null<String>, mode:PluginUiProgressMode, style:Null<PluginUiStyle>)",
+       "doc": "Read-only progress bar across `[minimum, maximum]` or indeterminate mode."
+      },
+      {
+       "name": "StatusBadge",
+       "kind": "case",
+       "signature": "(label:String, tone:PluginUiStatusTone)",
+       "doc": "Compact theme-aware status pill."
+      },
+      {
        "name": "Divider",
        "kind": "case",
        "signature": "(vertical:Bool, thickness:Float)",
@@ -527,6 +551,26 @@
        "kind": "case",
        "signature": "(width:PluginUiAxis, height:PluginUiAxis)",
        "doc": "Flexible or fixed empty space."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiProgressMode",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Progress display mode decoded for a `PluginUiNode.ProgressBar`.",
+     "fields": [
+      {
+       "name": "Determinate",
+       "kind": "case",
+       "signature": "",
+       "doc": "Shows concrete progress within `[minimum, maximum]`."
+      },
+      {
+       "name": "Indeterminate",
+       "kind": "case",
+       "signature": "",
+       "doc": "Shows an indeterminate busy animation."
       }
      ]
     },
@@ -576,6 +620,32 @@
      ]
     },
     {
+     "name": "PluginUiScrollAxis",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Scroll direction decoded for a `PluginUiNode.ScrollView`.",
+     "fields": [
+      {
+       "name": "Vertical",
+       "kind": "case",
+       "signature": "",
+       "doc": "Scroll vertically along the Y axis."
+      },
+      {
+       "name": "Horizontal",
+       "kind": "case",
+       "signature": "",
+       "doc": "Scroll horizontally along the X axis."
+      },
+      {
+       "name": "Both",
+       "kind": "case",
+       "signature": "",
+       "doc": "Scroll along both X and Y axes."
+      }
+     ]
+    },
+    {
      "name": "PluginUiSelectOption",
      "kind": "class",
      "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
@@ -607,6 +677,44 @@
        "kind": "method",
        "signature": "(key:String, label:String, enabled:Bool = true)",
        "doc": "Selectable option entry decoded for a `PluginUiNode.Select` dropdown."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiStatusTone",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Semantic tone decoded for a `PluginUiNode.StatusBadge`.",
+     "fields": [
+      {
+       "name": "Neutral",
+       "kind": "case",
+       "signature": "",
+       "doc": "Unaccented secondary-text status with no pill fill."
+      },
+      {
+       "name": "Info",
+       "kind": "case",
+       "signature": "",
+       "doc": "Informational accent status."
+      },
+      {
+       "name": "Success",
+       "kind": "case",
+       "signature": "",
+       "doc": "Positive or passing status."
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": "",
+       "doc": "Cautionary warning status."
+      },
+      {
+       "name": "Danger",
+       "kind": "case",
+       "signature": "",
+       "doc": "Error or critical status."
       }
      ]
     },
@@ -649,6 +757,75 @@
        "kind": "method",
        "signature": "(width:PluginUiAxis = Default, height:PluginUiAxis = Default, childGap:Float = 0.0, padding:Null<PluginUiInsets> = null)",
        "doc": "Subset of `haxeon.ui.LayoutStyle` carried across the plugin boundary."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiTabItem",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "One tab entry decoded for a `PluginUiNode.Tabs` strip.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unique tab key dispatched to `onChange` when selected."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Human-readable tab header label."
+      },
+      {
+       "name": "content",
+       "kind": "var",
+       "signature": ":PluginUiNode",
+       "final": true,
+       "doc": "Tab page view node."
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether this tab is selectable."
+      },
+      {
+       "name": "badgeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Optional badge count displayed beside the tab label."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, content:PluginUiNode, enabled:Bool = true, badgeCount:Int = 0)",
+       "doc": "One tab entry decoded for a `PluginUiNode.Tabs` strip."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiTabsSelectionMode",
+     "kind": "enum",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Selection ownership mode decoded for a `PluginUiNode.Tabs` strip.",
+     "fields": [
+      {
+       "name": "Local",
+       "kind": "case",
+       "signature": "",
+       "doc": "The host tab strip tracks user selection locally after seeding from `selectedKey`."
+      },
+      {
+       "name": "Controlled",
+       "kind": "case",
+       "signature": "",
+       "doc": "The plugin's `selectedKey` is authoritative on every render."
       }
      ]
     },

@@ -201,7 +201,7 @@ class DesktopCadCommandBridge implements CadCommandService {
 
   static function withTransientHandler<T>(source:Null<String>,
       action:(CadCommandHandler) -> Result<T, CadCommandError>):Result<T, CadCommandError> {
-    final handler = CadCommandHandler();
+    final handler = CadCommandHandler(null, null, HxonDocumentSession.activePartExtensions());
     defer handler.dispose();
     if (source != null) {
       _ = try handler.openHxon(CadHxonInput(null, source));

@@ -12,11 +12,19 @@ import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.extensions.ExtensionCapability;
 import materia.extensions.MateriaExtensions;
+import materia.extensions.runtime.SourceExtensionLoader;
+import materia.extensions.runtime.SourceExtensionScaffolder;
+import materia.extensions.runtime.SourceExtensionScaffolder.ScaffoldExtensionOptions;
 import materia.mcp.server.CliCommandRegistry;
 import materia.mcp.server.CliDocumentHandler as GenericCliDocumentHandler;
 import materia.mcp.server.MateriaCliRunner;
 import materia.mcp.server.MateriaCliRunner.CliProgram;
 import std.collections.ReadonlyArray;
+import std.fs.Path;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /**
  * Direct headless CLI (`check`, `inspect`, `render`, `export`) dispatching across a single
@@ -95,6 +103,9 @@ class MateriaCli {
       "                                       Batch-render shipped canonical perspective iso PNG previews from",
       "                                       ExampleCatalogData (or the 6 cross-vertical smoke targets with --smoke)",
       "                                       using a single shared headless render backend",
+      "  extension new <id> [--target=editor|headless|both] [--name=\"Display Name\"] [--dir=<path>] [--force]",
+      "                                       Scaffold a ready-to-run plugin.toml + .hx runtime extension skeleton",
+      "  extension dir                        Print the resolved per-user Materia extensions directory",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
     ].join("\n");
@@ -108,7 +119,8 @@ class MateriaCli {
     final program:CliProgram<McpSession> = {usage: usage(),
       commands: [
         {name: "verify", run: rest -> ProjectVerifyCliHandler.execute(rest, catalog)},
-        {name: "previews", run: rest -> PreviewBatchGenerator.execute(rest, catalog)}
+        {name: "previews", run: rest -> PreviewBatchGenerator.execute(rest, catalog)},
+        {name: "extension", run: rest -> executeExtension(rest)}
       ],
       supportedFiles: ".part.hxon, .assembly.hxon, .drawing.hxon, .ifc, .site.hxon, or .hxon",
       missingPath: verb -> switch verb {
@@ -121,6 +133,74 @@ class MateriaCli {
         openSession: () -> McpSession(catalog:),
         closeSession: session -> session.dispose()};
     return MateriaCliRunner<McpSession>(program);
+  }
+
+  static function executeExtension(rawArgs:Array<String>):Result<String, String> {
+    if (rawArgs.length == 0 || rawArgs[0] == "help" || rawArgs[0] == "--help" || rawArgs[0] == "-h") {
+      return Ok([
+        "Usage:",
+        "  materia-mcp extension new <id> [--target=editor|headless|both] [--name=\"Display Name\"] [--dir=<path>] [--force]",
+        "  materia-mcp extension dir"
+      ].join("\n"));
+    }
+    final action = rawArgs[0].trim().toLowerCase();
+    final rest = rawArgs.slice(1);
+    return switch action {
+      case "dir":
+        final dir = SourceExtensionLoader.defaultUserDirectory();
+        Ok(Json.print(JsonValue.Object(JsonObject.of([
+          JsonField("directory", dir == null ? JsonValue.Null : JsonValue.Text(dir.toString()))
+        ]))));
+      case "new":
+        final parsed = parseExtensionFlags(rest);
+        if (parsed.positional.length == 0) {
+          return Err("extension new requires an extension id (for example: materia-mcp extension new acme.bolt-checker)");
+        }
+        final id = parsed.positional[0];
+        final target = parsed.flags.get("target") ?? "editor";
+        final displayName = parsed.flags.get("name");
+        final rawDir = parsed.flags.get("dir");
+        final outputDir:Null<Path> = rawDir != null && !rawDir.trim().isEmpty() ? Path.of(rawDir.trim()) : null;
+        final overwrite = parsed.flags.exists("force") || parsed.flags.exists("overwrite");
+        final created = try SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions(id, target, displayName,
+          outputDir, overwrite));
+        Ok(Json.print(JsonValue.Object(JsonObject.of([
+          JsonField("ok", JsonValue.Bool(true)),
+          JsonField("id", JsonValue.Text(created.id)),
+          JsonField("target", JsonValue.Text(created.target)),
+          JsonField("displayName", JsonValue.Text(created.displayName)),
+          JsonField("directory", JsonValue.Text(created.directory.toString())),
+          JsonField("manifestPath", JsonValue.Text(created.manifestPath.toString())),
+          JsonField("sourcePath", JsonValue.Text(created.sourcePath.toString()))
+        ]))));
+      default:
+        Err('Unknown extension subcommand "$action" (expected "new" or "dir")');
+    };
+  }
+
+  static function parseExtensionFlags(args:Array<String>):{positional:Array<String>, flags:Map<String, String>} {
+    final positional:Array<String> = [];
+    final flags = Map<String, String>();
+    var i = 0;
+    while (i < args.length) {
+      final a = args[i];
+      if (a.startsWith("--")) {
+        final key = a.removePrefix("--");
+        final eq = key.splitOnce("=");
+        if (eq != null) {
+          flags.set(eq.before, eq.after);
+        } else if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
+          flags.set(key, args[i + 1]);
+          i++;
+        } else {
+          flags.set(key, "true");
+        }
+      } else {
+        positional.push(a);
+      }
+      i++;
+    }
+    return {positional: positional, flags: flags};
   }
 
   /** Resolve the highest-priority handler matching optional `kind` and/or `path`. */

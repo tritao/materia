@@ -58,8 +58,7 @@
       {
        "name": "locals",
        "kind": "var",
-       "signature": ":Array<LetBinding>",
-       "final": true,
+       "signature": "(get, never):Array<LetBinding>",
        "doc": "The `let name = expr` bindings directly inside this block."
       },
       {

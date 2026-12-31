@@ -37,9 +37,9 @@
      "kind": "class",
      "file": "haxeon/embed/compiler/Compiler.hx",
      "extends": [
-      "CompilerBase"
+      "CodegenCompiler"
      ],
-     "doc": "Full persistent incremental compiler with all codegen backends (`hl`, `hlc`, `wasm32`, `wasm-gc`).\n\nAnalysis-only and single-backend hosts (e.g. `LspMain`, `WebLspMain`) construct `CompilerBase` directly with\n`AnalysisOnlyBackendRegistry` or `Wasm32OnlyBackendRegistry` so unused backends are pruned naturally by reachability.",
+     "doc": "Full persistent incremental compiler with all codegen backends (`hl`, `hlc`, `wasm32`, `wasm-gc`).\n\nAnalysis-only hosts (`LspMain`) construct `CompilerBase` with `AnalysisOnlyBackendRegistry`, and single-backend ones\n(`WebLspMain`) `CodegenCompiler` with `Wasm32OnlyBackendRegistry`, so unused backends are pruned naturally by reachability.",
      "fields": [
       {
        "name": "new",

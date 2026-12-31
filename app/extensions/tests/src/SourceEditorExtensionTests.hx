@@ -27,6 +27,7 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.scroll.ScrollView;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
@@ -408,9 +409,17 @@ private class MockEditorHost implements WorkbenchHost {
   defer {
     for (ext in loaded) ext.dispose();
   }
-  // Only the editor-targeted scene-inspector loads; part-summary (targets=["headless"]) is skipped.
-  Expect.equal(loaded.length, 1);
-  Expect.equal(loaded[0].manifest().id, "example.scene-inspector");
+  // Both editor-targeted starter extensions load; part-summary (targets=["headless"]) is skipped.
+  Expect.equal(loaded.length, 2);
+  var inspectorExt:Null<app.extensions.SourceEditorExtension> = null;
+  var arrayExt:Null<app.extensions.SourceEditorExtension> = null;
+  for (ext in loaded) {
+    if (ext.manifest().id == "example.scene-inspector") inspectorExt = ext;
+    if (ext.manifest().id == "example.array-builder") arrayExt = ext;
+  }
+  Expect.equal(inspectorExt != null, true);
+  Expect.equal(arrayExt != null, true);
+  if (inspectorExt == null || arrayExt == null) return;
 
   final bundle = SourceEditorExtensionLoader.applyTo(EditorPluginBundle.empty(), loaded);
   final registry = bundle.createWorkbenches();
@@ -436,20 +445,40 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.commands.execute("example.inspector.clear-highlights"), true);
   Expect.equal(scene.highlightedObjects == null, true);
 
-  final panelView = loaded[0].buildPanelView("example-scene-inspector-panel", host);
+  final panelView = inspectorExt.buildPanelView("example-scene-inspector-panel", host);
   Expect.equal(panelView is Column, true);
   // Action IDs registered by renderPanel in order:
   // :1 TextField (searchQuery), :2 Select (kindFilter), :3 Toggle (visibleOnly),
   // :4 Button (Highlight Matches), :5 Button (Select Next), :6 Button (Clear Highlights).
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:1", '"plate"', host), true);
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:2", '"cad-plate"', host), true);
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:3", "true", host), true);
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:4", "null", host), true);
+  Expect.equal(inspectorExt.dispatchUiAction("example-scene-inspector-panel:1", '"plate"', host), true);
+  Expect.equal(inspectorExt.dispatchUiAction("example-scene-inspector-panel:2", '"cad-plate"', host), true);
+  Expect.equal(inspectorExt.dispatchUiAction("example-scene-inspector-panel:3", "true", host), true);
+  Expect.equal(inspectorExt.dispatchUiAction("example-scene-inspector-panel:4", "null", host), true);
   Expect.equal(scene.highlightedObjects?.join(",") ?? "", "obj-2");
 
   // Dispatching the "Select Next" Button cycles selection back to obj-1.
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:5", "null", host), true);
+  Expect.equal(inspectorExt.dispatchUiAction("example-scene-inspector-panel:5", "null", host), true);
   Expect.equal(scene.selectedId, "obj-1");
+
+  // Exercise starter array-builder extension: 3D preview overlays, 1-step undoable batch build, rich haxeon.ui panel.
+  final editScene = MockEditableSceneSurface([]);
+  defer editScene.extensions.dispose();
+  host.attachedScene = editScene;
+  Expect.equal(host.commands.execute("example.array.preview"), true);
+  Expect.equal(arrayExt.viewportOverlayLayer().count(), 4); // 3 wireframe boxes + 1 span line
+  Expect.equal(host.commands.execute("example.array.build"), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(arrayExt.viewportOverlayLayer().count(), 0);
+  Expect.equal(editScene.sceneItems().length, 3);
+  Expect.equal(editScene.undoStack.length, 1);
+  Expect.equal(editScene.undo(), true);
+  Expect.equal(editScene.sceneItems().length, 0);
+  Expect.equal(editScene.redo(), true);
+  Expect.equal(editScene.sceneItems().length, 3);
+  Expect.equal(arrayExt.buildPanelView("example-array-builder-panel", host) is ScrollView, true);
+  Expect.equal(host.commands.execute("example.array.clear-built"), true);
+  Expect.equal(editScene.sceneItems().length, 0);
+  Expect.equal(editScene.undoStack.length, 2);
 }
 
 @:test function multiPathLoaderResolvesCrossDirectoryDependencies():Void {
@@ -1287,4 +1316,97 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   // 4. Unlisted dotted domain ("fea.solve" even though @:readOnly) fails closed requiring "fea.service".
   Expect.equal(loaded[0].executeCommand("test.batch.denied-fea", host), true);
   Expect.equal((host.lastFailureMessage() ?? "").contains("fea.service"), true);
+}
+
+@:test function viewportOverlaysEnforceCapabilityAndAutoClearOnDisable():Void {
+  final root = Files.workingDirectory().join("build/tmp-viewport-overlays");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final deniedDir = root.join("no-overlay-cap");
+  final allowedDir = root.join("with-overlay-cap");
+  _ = Files.createDirectory(deniedDir);
+  _ = Files.createDirectory(allowedDir);
+
+  final overlaySrc = [
+    'import materia.EditorHost;',
+    'function draw():String {',
+    '  _ = EditorHost.setViewportOverlays([',
+    '    {kind: "line", x: 0.0, y: 0.0, z: 0.0, x2: 1.0, y2: 0.0, z2: 0.0, label: "1.0m", red: 0.2, green: 0.8, blue: 1.0, alpha: 1.0, thickness: 2.0},',
+    '    {kind: "point", x: 1.0, y: 0.0, z: 0.0, x2: 0.0, y2: 0.0, z2: 0.0, label: "End", red: 1.0, green: 0.4, blue: 0.2, alpha: 1.0, thickness: 4.0}',
+    '  ]);',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n");
+
+  _ = Files.writeText(deniedDir.join("plugin.toml"), [
+    'id = "test.overlay.denied"',
+    'apiVersion = 1',
+    'source = "Overlay.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.read"]',
+    '[[commands]]',
+    'id = "test.overlay.denied.draw"',
+    'label = "Draw"',
+    'handler = "draw"'
+  ].join("\n"));
+  _ = Files.writeText(deniedDir.join("Overlay.hx"), overlaySrc);
+
+  _ = Files.writeText(allowedDir.join("plugin.toml"), [
+    'id = "test.overlay.allowed"',
+    'apiVersion = 1',
+    'source = "Overlay.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.overlay"]',
+    '[[commands]]',
+    'id = "test.overlay.allowed.draw"',
+    'label = "Draw"',
+    'handler = "draw"'
+  ].join("\n"));
+  _ = Files.writeText(allowedDir.join("Overlay.hx"), overlaySrc);
+
+  final deniedList = switch SourceEditorExtensionLoader.loadPath(deniedDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(denied) failed: $err');
+      [];
+  };
+  final allowedList = switch SourceEditorExtensionLoader.loadPath(allowedDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(allowed) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in deniedList) ext.dispose();
+    for (ext in allowedList) ext.dispose();
+  }
+
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+
+  // Without scene.overlay capability, setViewportOverlays fails closed.
+  Expect.equal(deniedList[0].executeCommand("test.overlay.denied.draw", host), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("scene.overlay"), true);
+  Expect.equal(deniedList[0].viewportOverlayLayer().count(), 0);
+
+  // With scene.overlay capability, primitives are stored and contributed via WorkbenchRegistry.
+  host.failures.truncate(0);
+  final keyBefore = allowedList[0].viewportOverlayLayer().key();
+  Expect.equal(allowedList[0].executeCommand("test.overlay.allowed.draw", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 2);
+  Expect.equal(allowedList[0].viewportOverlayLayer().key() != keyBefore, true);
+
+  final bundle = SourceEditorExtensionLoader.applyTo(EditorPluginBundle.empty(), allowedList);
+  final registry = bundle.createWorkbenches();
+  final overlays = registry.collectViewportOverlays(app.core
+    .workbench.Workbench.WorkbenchContext(WorkbenchDescriptor.WorkbenchDomain.All));
+  Expect.equal(overlays.length, 1);
+
+  // Disabling the extension automatically clears its 3D viewport overlays.
+  allowedList[0].setEnabled(false);
+  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 0);
 }

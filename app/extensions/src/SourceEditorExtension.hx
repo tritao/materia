@@ -90,17 +90,22 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   public function new(manifest:PluginManifest, ?stdlibPath:String) {
     pluginManifest = manifest;
     final host = SourceEditorInstanceHost(manifest.id, logEntries, manifest.capabilities);
-    final runtime = ManagedSourcePlugin({
-      manifest: manifest,
-      dispatch: (method, payload) -> host.dispatch(method, payload),
-      virtualSources: [
-        {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()}
-      ],
-      stdlibPath: stdlibPath,
-      livePatching: true,
-      includePluginRpc: true,
-      includePluginUi: true
-    });
+    final runtime = try {
+      ManagedSourcePlugin({
+        manifest: manifest,
+        dispatch: (method, payload) -> host.dispatch(method, payload),
+        virtualSources: [
+          {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()}
+        ],
+        stdlibPath: stdlibPath,
+        livePatching: true,
+        includePluginRpc: true,
+        includePluginUi: true
+      });
+    } catch (error:Exception) {
+      host.dispose();
+      throw error;
+    }
     final resolvedCommands = SourceEditorUiSchema.readCommandsFromManifest(manifest);
     final resolvedPanels = SourceEditorUiSchema.readPanelsFromManifest(manifest);
     final normalizedTarget = SourceEditorUiSchema.readContributeTargetFromManifest(manifest);
@@ -111,6 +116,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
       if (runtime.validateHandlers(declaredHandlers) is Err(missingErr)) throw Exception(missingErr);
     } catch (error:Exception) {
       runtime.dispose();
+      host.dispose();
       throw error;
     }
     instanceHost = host;
@@ -161,6 +167,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     if (disposed || enabled == next) return;
     enabled = next;
     if (!enabled) {
+      instanceHost.overlayLayer.clear();
       for (binding in attachedCommands) {
         for (id in binding.ids) _ = binding.registry.unregister(id);
         binding.ids.truncate(0);
@@ -242,11 +249,15 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   /** Messages logged by this extension via `materia.EditorHost.log(...)`. */
   public function logs():ReadonlyArray<String> return logEntries;
 
+  /** Declarative 3D viewport overlay layer contributed by this extension. */
+  public function viewportOverlayLayer():ExtensionViewportOverlayLayer return instanceHost.overlayLayer;
+
   /** Disposes the reloader and loaded plugin module, retiring its router token and releasing the bridge owner. */
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
     detachAllBindings();
+    instanceHost.dispose();
     instanceHost.activeHost = null;
     managed.dispose();
   }
@@ -267,6 +278,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
       panels: panelDescriptors,
       placements: placements,
       registerPanels: (workspace, contents, host) -> registerPanelsInto(workspace, contents, host),
+      viewportOverlays: _ -> [instanceHost.overlayLayer],
       onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
       onFrameUpdate: host -> handleFrameUpdate(host),
       onDispose: host -> callOptionalLifecycle("onDispose", host)
@@ -285,6 +297,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     }
     return WorkbenchContribution(commandIds: [for (cmd in commandSpecs) cmd.id],
       registerCommands: (commands, host) -> registerCommandsInto(commands, host), panels:,
+      viewportOverlays: _ -> [instanceHost.overlayLayer],
       onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
       onFrameUpdate: host -> handleFrameUpdate(host),
       onDispose: host -> callOptionalLifecycle("onDispose", host));

@@ -5,10 +5,12 @@ import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
 import materia.project.scene.SceneObjectData;
+import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
@@ -85,6 +87,12 @@ interface EditorExtensionHostService {
   /** Clears active viewport object highlights and requests a redraw. */
   function clearHighlights():Result<Bool, String>;
 
+  /** Replaces this extension's declarative 3D viewport overlays (`"line"`, `"box"`, `"point"`, `"label"`). */
+  function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String>;
+
+  /** Clears this extension's declarative 3D viewport overlays and requests a redraw. */
+  function clearViewportOverlays():Result<Bool, String>;
+
   /** Begins staging subsequent scene mutations in memory to commit as one undoable edit under `label`. */
   function beginSceneEditBatch(label:String):Result<Bool, String>;
 
@@ -149,11 +157,14 @@ interface EditorExtensionHostService {
  * Per-extension isolated editor host state routed strictly via its unique `PluginHostRouter` token.
  * No global ambient host is used, so concurrent editor extensions remain completely isolated.
  */
-class SourceEditorInstanceHost implements EditorExtensionHostService {
+class SourceEditorInstanceHost implements EditorExtensionHostService implements Disposable {
   static inline final DEFAULT_UNDO_COST = 1024;
 
   /** Active `WorkbenchHost` bound for the duration of a command, panel render, or lifecycle callback. */
   public var activeHost:Null<WorkbenchHost> = null;
+
+  /** Declarative 3D viewport overlay layer owned by this extension instance. */
+  public final overlayLayer:ExtensionViewportOverlayLayer;
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
   final capabilityPolicy:PluginCapabilityPolicy;
@@ -161,6 +172,7 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
+    overlayLayer = ExtensionViewportOverlayLayer(extensionIdValue);
     capabilityPolicy = SourceEditorExtensionHost.buildCapabilityPolicy(capabilities ?? []);
     coreMethods = ServiceDispatch.of<EditorExtensionHostService>(this);
   }
@@ -168,6 +180,12 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   /** Discards any uncommitted scene edit batch when a plugin callback exits or throws. */
   public function cancelPendingSceneEditBatch():Void {
     pendingBatch = null;
+  }
+
+  /** Releases this host's viewport overlay layer resources. */
+  public function dispose():Void {
+    pendingBatch = null;
+    overlayLayer.dispose();
   }
 
   public function log(message:String):Result<Bool, String> {
@@ -273,6 +291,28 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     final scene = resolveScene();
     if (scene == null) return Ok(false);
     scene.highlightObjects(null);
+    activeHost?.invalidateView();
+    return Ok(true);
+  }
+
+  public function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String> {
+    for (item in primitives) {
+      final kind = item.kind.trim().toLowerCase();
+      if (kind != "line" && kind != "box" && kind != "point" && kind != "label") {
+        return Err('Unsupported overlay primitive kind "${item.kind}" (expected "line", "box", "point", or "label")');
+      }
+      if (!Math.isFinite(item.x) || !Math.isFinite(item.y) || !Math.isFinite(item.z)
+        || !Math.isFinite(item.x2) || !Math.isFinite(item.y2) || !Math.isFinite(item.z2)) {
+        return Err("Overlay primitive coordinates must be finite numbers");
+      }
+    }
+    overlayLayer.setPrimitives(primitives);
+    activeHost?.invalidateView();
+    return Ok(true);
+  }
+
+  public function clearViewportOverlays():Result<Bool, String> {
+    overlayLayer.clear();
     activeHost?.invalidateView();
     return Ok(true);
   }
@@ -613,6 +653,7 @@ class SourceEditorExtensionHost {
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
   public static function generateSdkSource():String {
     final template = SourceEditorInstanceHost("", []);
+    defer template.dispose();
     final methods = ServiceDispatch.of<EditorExtensionHostService>(template);
     return PluginSdkGenerator.generate({
       packageName: "materia",
@@ -633,6 +674,8 @@ class SourceEditorExtensionHost {
     methodCaps.set("selectObject", "scene.write");
     methodCaps.set("highlightObjects", "scene.write");
     methodCaps.set("clearHighlights", "scene.write");
+    methodCaps.set("setViewportOverlays", "scene.overlay");
+    methodCaps.set("clearViewportOverlays", "scene.overlay");
     methodCaps.set("beginSceneEditBatch", "scene.write");
     methodCaps.set("commitSceneEditBatch", "scene.write");
     methodCaps.set("cancelSceneEditBatch", "scene.write");

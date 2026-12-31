@@ -2,6 +2,8 @@ import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.extensions.runtime.SourceExtensionHost.SourceExtensionInstanceHost;
 import materia.extensions.runtime.SourceExtensionLoader;
+import materia.extensions.runtime.SourceExtensionScaffolder;
+import materia.extensions.runtime.SourceExtensionScaffolder.ScaffoldExtensionOptions;
 import materia.extensions.runtime.SourceMateriaExtension;
 import std.Exception;
 import std.fs.Files;
@@ -514,4 +516,92 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   final missing = SourceExtensionLoader.loadUserDirectory(userDir.join("does-not-exist"));
   Expect.equal(missing.extensions.length, 0);
   Expect.equal(missing.diagnostics.length, 0);
+}
+
+@:test function scaffolderGeneratesLoadableHeadlessEditorAndDualExtensions():Void {
+  final root = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-scaffold");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  // Invalid ID and unsupported target are rejected cleanly.
+  Expect.equal(SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("Bad ID!", "headless", null,
+    root.join("bad"))).isErr(), true);
+  Expect.equal(SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.demo", "invalid", null,
+    root.join("bad-target"))).isErr(), true);
+
+  // Headless scaffold compiles, loads, and executes its generated command immediately.
+  final headlessDir = root.join("acme-part-check");
+  final headless = switch SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.part-check", "headless",
+    "Part Check", headlessDir)) {
+      case Ok(res): res;
+      case Err(err):
+        Expect.fail('scaffold headless failed: $err');
+        return;
+    };
+  Expect.equal(Files.metadata(headless.manifestPath).isOk(), true);
+  Expect.equal(Files.metadata(headless.sourcePath).isOk(), true);
+
+  // Overwrite guard refuses without overwrite=true and succeeds with overwrite=true.
+  Expect.equal(SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.part-check", "headless",
+    "Part Check", headlessDir, false)).isErr(), true);
+  Expect.equal(SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.part-check", "headless",
+    "Part Check", headlessDir, true)).isOk(), true);
+
+  final loaded = switch SourceExtensionLoader.loadPath(headlessDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(scaffolded headless) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  Expect.equal(loaded.length, 1);
+  Expect.equal(loaded[0].id(), "acme.part-check");
+  final emptyInput = JsonValue.Object(JsonObject.of([]));
+  switch loaded[0].invokeCommand("acme.ping", emptyInput) {
+    case Ok(val):
+      Expect.equal(val.asObject()?.bool("ok") ?? false, true);
+      Expect.equal(val.asObject()?.string("extensionId") ?? "", "acme.part-check");
+    case Err(err):
+      Expect.fail('scaffolded headless command failed: ${err.describe()}');
+  }
+
+  // Editor and dual-target scaffolds generate valid TOML manifests & source files.
+  final editorDir = root.join("acme-editor-panel");
+  final editor = switch SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.editor-panel", "editor",
+    null, editorDir)) {
+      case Ok(res): res;
+      case Err(err):
+        Expect.fail('scaffold editor failed: $err');
+        return;
+    };
+  final editorToml = switch Files.readText(editor.manifestPath) {
+    case Ok(text): text;
+    case Err(_): "";
+  };
+  Expect.equal(editorToml.contains('targets = ["editor"]'), true);
+  Expect.equal(editorToml.contains('[[panels]]'), true);
+
+  final bothDir = root.join("acme-dual-tool");
+  final both = switch SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.dual-tool", "both", null,
+    bothDir)) {
+      case Ok(res): res;
+      case Err(err):
+        Expect.fail('scaffold both failed: $err');
+        return;
+    };
+  Expect.equal(both.target, "both");
+  final bothLoaded = switch SourceExtensionLoader.loadPath(bothDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(scaffolded dual) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in bothLoaded) ext.dispose();
+  }
+  Expect.equal(bothLoaded.length, 1);
+  Expect.equal(bothLoaded[0].id(), "acme.dual-tool");
 }

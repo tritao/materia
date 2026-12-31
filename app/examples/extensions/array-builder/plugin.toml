@@ -1,0 +1,41 @@
+id = "example.array-builder"
+version = "0.1.0"
+apiVersion = 1
+displayName = "Array Builder (Example)"
+source = "ArrayBuilderExtension.hx"
+targets = ["editor"]
+capabilities = ["scene.read", "scene.write", "scene.overlay"]
+
+[workbench]
+id = "example-array-builder"
+title = "Array Builder"
+domain = "all"
+description = "Author linear object arrays in one undo step with live 3D footprint previews"
+defaultEnabled = true
+
+[[commands]]
+id = "example.array.preview"
+label = "Array Builder: Preview 3D Footprint"
+handler = "previewFootprint"
+
+[[commands]]
+id = "example.array.build"
+label = "Array Builder: Build Array"
+handler = "buildArray"
+
+[[commands]]
+id = "example.array.clear-preview"
+label = "Array Builder: Clear 3D Preview"
+handler = "clearPreview"
+
+[[commands]]
+id = "example.array.clear-built"
+label = "Array Builder: Clear Built Array"
+handler = "clearBuiltArray"
+
+[[panels]]
+id = "example-array-builder-panel"
+title = "Array Builder"
+handler = "renderPanel"
+region = "right"
+menuOrder = 96
