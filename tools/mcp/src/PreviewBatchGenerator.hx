@@ -1,8 +1,8 @@
-import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliJson;
 import app.persistence.ExampleCatalogData;
 import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.cad.blueprint.commands.ExtensionCatalog;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
 import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;

@@ -11,6 +11,7 @@ dependencies = [
   "materia-jobs",
   "materia-machine-catalog",
   "materia-mcp",
+  "materia-mcp-server",
   "materia-project",
   "materia-sim-commands",
   "materia-stock-commands",

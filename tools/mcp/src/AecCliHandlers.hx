@@ -1,5 +1,3 @@
-import CliDocumentHandler.CliDocumentArgs;
-import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import materia.arch.commands.ArchCommandService.ListRoomsRequest;
 import materia.arch.commands.ArchCommandService.PlanInput;
@@ -15,6 +13,8 @@ import materia.building.commands.AecCommandService.AecRenderRequest;
 import materia.building.commands.AecCommandService.AecRenderResult;
 import materia.building.commands.AecCommandService.AecSiteCheckRequest;
 import materia.building.commands.AecCommandService.AecSiteCheckResult;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.CliHandlerPriority;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonField;

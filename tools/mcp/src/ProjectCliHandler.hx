@@ -1,5 +1,6 @@
-import CliDocumentHandler.CliDocumentArgs;
-import CliDocumentHandler.CliHandlerPriority;
+import materia.mcp.server.CliDocumentHandler as GenericCliDocumentHandler;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import materia.cad.blueprint.commands.BlueprintCommandHandler;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
@@ -239,12 +240,13 @@ class ProjectCliHandler implements CliDocumentHandler {
   }
 
   public static function resolveProjectDocumentHandler(link:ProjectLink, fullPath:String,
-      session:McpSession):Null<CliDocumentHandler> {
+      session:McpSession):Null<GenericCliDocumentHandler<McpSession>> {
     final handler = MateriaCli.resolveHandler(fullPath, link.kindName, session.catalog);
     return (handler == null || handler.id() == "project") ? null : handler;
   }
 
-  static function checkDocumentWithHandler(handler:Null<CliDocumentHandler>, link:ProjectLink, fullPath:String,
+  static function checkDocumentWithHandler(handler:Null<GenericCliDocumentHandler<McpSession>>, link:ProjectLink,
+      fullPath:String,
       args:CliDocumentArgs, session:McpSession, evaluatedRoot:Null<EvaluatedAssembly>):Result<{
         valid:Bool,
         payload:JsonValue,

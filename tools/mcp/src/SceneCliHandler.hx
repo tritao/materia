@@ -1,9 +1,9 @@
-import CliDocumentHandler.CliDocumentArgs;
-import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import materia.image.SceneArtifactShadedItems;
 import materia.image.ShadedMeshRenderer;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.CliHandlerPriority;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import std.fs.Files;

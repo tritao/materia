@@ -1,5 +1,4 @@
 import McpSession.absolute;
-import haxeon.mcp.McpProtocol;
 import materia.arch.BuildingExtensionCapability;
 import materia.arch.Plan;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -8,16 +7,14 @@ import materia.cad.parametric.DocumentHxon;
 import materia.extensions.MateriaExtensions;
 import materia.extensions.runtime.SourceExtensionLoader;
 import materia.extensions.runtime.SourceMateriaExtension;
+import materia.mcp.server.McpServerSession;
+import materia.mcp.server.McpStdioServer.serve;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactError.SceneArtifactErrors;
 import materia.project.commands.ProjectCommandHandler;
 import std.document.DocumentVariant;
 import std.fs.Files;
-import std.io.BufferedReader;
-import std.io.IoError;
-import std.io.Reader;
 import std.io.Stdio;
-import std.io.Writer;
 import std.process.ArgumentParser;
 import std.process.Environment;
 
@@ -29,30 +26,6 @@ struct OpenedPlan {
 
 struct OpenedProject {
   public final document:ProjectDocument;
-}
-
-/**
- * Answers the messages of `input`, one JSON text on each line, on `output` until the input ends. The progress of a call is
- * written as it comes, before the answer.
- */
-function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoError> {
-  final lines = BufferedReader(input);
-  function send(message:String):Result<Void, IoError> {
-    try output.writeText(message + "\n");
-    return output.flush();
-  }
-  while (true) {
-    final line = try lines.readLine();
-    if (line == null) return Ok();
-    if (line.trim() == "") continue;
-    // A command under way is not stopped when the client is gone: its progress is dropped, and serving ends after it.
-    var written:Result<Void, IoError> = Ok();
-    final response = server.handle(line, message -> {
-      if (written.isOk()) written = send(message);
-    });
-    try written;
-    if (response != null) try send(response);
-  }
 }
 
 /** Opens a compiled project file (`.mtrg` scene artifact or `.assembly.json` definition). */
@@ -95,20 +68,6 @@ function openPart(part:Null<String>):Result<Null<DocumentHxon>, String> {
   return Ok(try MateriaExtensions.createBuiltin().parsePart(source));
 }
 
-function parseDomains(raw:Null<String>):Result<Null<Array<String>>, String> {
-  if (raw == null || raw.trim() == "") return Ok(null);
-  final out:Array<String> = [];
-  for (tok in raw.split(",")) {
-    final name = tok.trim().toLowerCase();
-    if (name == "") continue;
-    if (!McpSession.ALL_DOMAINS.contains(name)) {
-      return Err('Unknown --domains entry "$name" (valid: ${McpSession.ALL_DOMAINS.join(", ")})');
-    }
-    out.push(name);
-  }
-  return Ok(out.length == 0 ? null : out);
-}
-
 function run():Result<Void, String> {
   final rawArgs = Environment.arguments();
   if (rawArgs.length > 0 && MateriaCli.isSubcommand(rawArgs[0])) {
@@ -133,7 +92,7 @@ function run():Result<Void, String> {
       return Ok();
     case Err(error): return Err('$error\n\n${arguments.help()}');
   };
-  final domains = try parseDomains(given.value("domains"));
+  final domains = try McpServerSession.parseDomains(given.value("domains"), McpSession.ALL_DOMAINS);
   final project = try openProject(given.value("project"));
   final plan = try openPlan(given.value("building"));
   final openedPart = try openPart(given.value("part"));

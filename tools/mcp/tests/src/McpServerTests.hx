@@ -1,11 +1,11 @@
 import MateriaMcpMain.openPart;
 import MateriaMcpMain.openPlan;
 import MateriaMcpMain.openProject;
-import MateriaMcpMain.serve;
 import haxeon.mcp.McpProtocol;
 import materia.arch.Plan;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.component.Blueprint;
+import materia.mcp.server.McpStdioServer.serve;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -1770,7 +1770,8 @@ private class DemoCliHandler implements CliDocumentHandler {
   public function new() {}
   public function id():String return "demo";
   public function matches(path:String):Bool return path.endsWith(".demo.hxon");
-  public function check(args:CliDocumentHandler.CliDocumentArgs, _session:McpSession):Result<String, String>
+  public function check(args:materia.mcp.server.CliDocumentHandler.CliDocumentArgs,
+      _session:McpSession):Result<String, String>
     return Ok('{"kind":"demo","path":"${args.path}"}');
 }
 

@@ -5,9 +5,11 @@ import materia.component.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.jobs.CamPostProcessor;
+import materia.mcp.server.CliDocumentHandler as GenericCliDocumentHandler;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.DocumentKindCliHandler;
 import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
 import std.bytes.Bytes;
-import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -29,43 +31,13 @@ typedef CliRenderResultSpec = {
   final ?extras:Null<Array<JsonField>>;
 }
 
-/** Parsed CLI arguments passed to a `CliDocumentHandler`. */
-struct CliDocumentArgs {
-  public final path:String;
-  public final flags:Map<String, String>;
-  public final params:Array<String>;
-}
-
-/** Dispatch priority tiers for `CliDocumentHandler` (higher runs first). */
-class CliHandlerPriority {
-  public static inline final CUSTOM:Int = 300;
-  public static inline final EXTENSION:Int = 200;
-  public static inline final BUILTIN_SPECIFIC:Int = 110;
-  public static inline final BUILTIN:Int = 100;
-  public static inline final FALLBACK:Int = 0;
-}
-
 /**
  * Pluggable headless CLI document handler (`check`, `inspect`, `render`, `export`) for one
  * Materia file format. New document types or plugins register a handler without modifying `MateriaCli`.
  */
-interface CliDocumentHandler {
-  function id():String;
-  /** Canonical open document kind ID (e.g. `"part"`, `"assembly"`, `"site"`, `"building"`, `"machining-job"`). */
-  function documentKind():String return id();
-  /** Dispatch priority (higher checked first). Defaults to `CliHandlerPriority.EXTENSION`. */
-  function priority():Int return CliHandlerPriority.EXTENSION;
-  function matches(path:String):Bool;
-  /** Underlying `DocumentKindContribution` when adapted from `ExtensionCatalog`, else null. */
-  function contribution():Null<DocumentKindContribution> return null;
-  function check(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('Unsupported file type for check: "${args.path}"');
-  function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('Unsupported file type for inspect: "${args.path}"');
+interface CliDocumentHandler extends GenericCliDocumentHandler<McpSession> {
   function render(args:CliDocumentArgs, _session:McpSession):Result<String, String>
     return Err('render requires a .part.hxon, .assembly.hxon, .project.hxon, .job.hxon, .mtrg, .site.hxon, or building .hxon path (got "${args.path}")');
-  function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String>
-    return Err('Unsupported file type for export: "${args.path}"');
 }
 
 /** Capability carrying `CliDocumentHandler`s contributed by a `MateriaExtension` into `ExtensionCatalog`. */
@@ -74,55 +46,12 @@ class CliHandlerCapability implements ExtensionCapability {
   public function new(public final handlers:Array<CliDocumentHandler>) {}
 }
 
-/**
- * Generic CLI adapter wrapping any `DocumentKindContribution` registered on `ExtensionCatalog`
- * so open document kinds (`.job.hxon`, `.policy.hxon`, etc.) gain `check` and `inspect`
- * automatically without writing a parallel `CliDocumentHandler` per format.
- */
-class DocumentKindCliAdapter implements CliDocumentHandler {
+/** The generic `DocumentKindContribution` adapter, which also renders and post-processes machining jobs. */
+class DocumentKindCliAdapter extends DocumentKindCliHandler<McpSession> implements CliDocumentHandler {
 
-  public function new(final docContribution:DocumentKindContribution) {}
+  public function new(docContribution:DocumentKindContribution) super(docContribution);
 
-  public function id():String return "document-kind:" + docContribution.kind();
-
-  public function documentKind():String return docContribution.kind();
-
-  public function priority():Int return CliHandlerPriority.EXTENSION;
-
-  public function contribution():Null<DocumentKindContribution> return docContribution;
-
-  public function matches(path:String):Bool {
-    if (!docContribution.matchesPath(path)) return false;
-    return switch Files.readText(path) {
-      case Ok(source):
-        switch Document.parse(source) {
-          case Ok(doc) if (doc.roots.length == 1): docContribution.matchesRoot(doc.roots[0].kind);
-          default: true;
-        }
-      case Err(_): true;
-    };
-  }
-
-  public function check(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
-    final res = try docContribution.check(args.path, source);
-    final json = Json.print(CliJson.obj([
-      JsonField("kind", Text(res.kind)),
-      JsonField("path", Text(args.path)),
-      JsonField("valid", Bool(res.valid)),
-      JsonField("summary", res.summary ?? Null),
-      JsonField("errors", List([for (err in res.errors) Text(err)]))
-    ]));
-    return res.valid ? Ok(json) : Err(json);
-  }
-
-  public function inspect(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
-    final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
-    final value = try docContribution.inspect(args.path, source);
-    return Ok(Json.print(value));
-  }
-
-  public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
+  override public function render(args:CliDocumentArgs, session:McpSession):Result<String, String> {
     if (docContribution.kind() != "machining-job") {
       return Err('Document kind "${docContribution.kind()}" does not support headless PNG rendering');
     }
@@ -163,7 +92,7 @@ class DocumentKindCliAdapter implements CliDocumentHandler {
     }));
   }
 
-  public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
+  override public function exportDocument(args:CliDocumentArgs, _session:McpSession):Result<String, String> {
     final source = try Files.readText(args.path).mapErr(e -> 'Cannot read "${args.path}": ${e.describe()}');
     final checked = try docContribution.check(args.path, source);
     if (!checked.valid) {

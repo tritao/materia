@@ -18,11 +18,10 @@ import materia.cad.blueprint.commands.BlueprintCommandService.blueprintCommands;
 import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.cad.blueprint.commands.ProjectVerificationGate;
 import materia.cad.blueprint.commands.ProjectVerificationGate.projectVerifyCommands;
-import haxeon.mcp.CommandRegistry;
-import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.arch.BuildingExtensionCapability;
 import materia.extensions.MateriaExtensions;
+import materia.mcp.server.McpServerSession;
 import materia.project.HxonInput;
 import materia.project.commands.DrawingCommandHandler;
 import materia.project.commands.DrawingCommandService.drawingCommands;
@@ -35,7 +34,6 @@ import materia.spatial.Vec3;
 import materia.scene.HeadlessSceneRenderer;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
-import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import materia.stock.commands.StockCommandHandler;
 import materia.stock.commands.StockCommandService.stockCommands;
 import materia.toolpath.path.ToolpathProgram;
@@ -44,7 +42,7 @@ import materia.toolpath.path.ToolpathProgram;
  * The documents one client works on, each held once: the project, the CAD part, the building plan,
  * the CNC program with the stock it cuts, the blueprint verifier, and the simulation.
  */
-class McpSession implements std.Disposable {
+class McpSession extends McpServerSession implements std.Disposable {
   public final project:ProjectCommandHandler;
   public final arch:ArchCommandHandler;
   /** Works on files and sources, and holds no document. */
@@ -63,7 +61,6 @@ class McpSession implements std.Disposable {
 
   public final catalog:ExtensionCatalog;
   public final renderBackend:HeadlessSceneRenderer = HeadlessSceneRenderer();
-  final domainContributors:Array<{name:String, build:() -> Array<ServiceMethodInfo>}> = [];
 
   /**
    * Opens the documents given. The session takes over `part`, whose features have been evaluated. `variant` is the stack of
@@ -71,6 +68,7 @@ class McpSession implements std.Disposable {
    */
   public function new(?project:ProjectDocument, ?part:Document, ?plan:Plan, ?variant:DocumentVariant,
       ?hxonPart:DocumentHxon, ?catalog:ExtensionCatalog) {
+    super("materia", "0.1.0");
     this.catalog = catalog ?? MateriaExtensions.createBuiltin();
     aec = AecCommandHandler(renderBackend);
     blueprint = BlueprintCommandHandler(this.catalog, renderBackend);
@@ -92,18 +90,11 @@ class McpSession implements std.Disposable {
     registerDomain("cnc", () -> cncCommands(cnc));
     registerDomain("stock", () -> stockCommands(stock));
     registerDomain("simulation", () -> simulationCommands(simulation));
-    for (extra in this.catalog.commandDomains()) registerDomain(extra.name, extra.build);
-    for (extra in this.catalog.sessionCommandDomains({
+    registerDomains(this.catalog.commandDomains());
+    registerDomains(this.catalog.sessionCommandDomains({
       currentPartHxon: () -> cad.hxonDocument,
       renderBackend: renderBackend
-    })) {
-      registerDomain(extra.name, extra.build);
-    }
-  }
-
-  /** Register a command domain contributor (built-in kit or external plugin) exposed through `protocol`. */
-  public function registerDomain(name:String, escaping build:() -> Array<ServiceMethodInfo>):Void {
-    domainContributors.push({name: name.trim().toLowerCase(), build: build});
+    }));
   }
 
   public static final ALL_DOMAINS:ReadonlyArray<String> = [
@@ -117,37 +108,6 @@ class McpSession implements std.Disposable {
     "stock",
     "simulation"
   ];
-
-  /**
-   * All registered `ServiceMethodInfo` entries across the requested domains (or every built-in domain when `domains` is
-   * omitted), useful for exposing session commands to runtime extensions via `SourceMateriaExtension.setHostServices`.
-   */
-  public function serviceMethods(?domains:Array<String>):Array<ServiceMethodInfo> {
-    final filter = Map<String, Bool>();
-    final useFilter = domains != null && domains.length > 0;
-    if (domains != null) {
-      for (raw in domains) {
-        final name = raw.trim().toLowerCase();
-        if (name != "") filter.set(name, true);
-      }
-    }
-    final methods:Array<ServiceMethodInfo> = [];
-    for (contributor in domainContributors) {
-      if (!useFilter || filter.exists(contributor.name)) {
-        for (method in contributor.build()) methods.push(method);
-      }
-    }
-    return methods;
-  }
-
-  /**
-   * A protocol over the commands of the requested domains (or every registered domain when `domains` is null/empty).
-   */
-  public function protocol(?domains:Array<String>):McpProtocol {
-    final registry = CommandRegistry();
-    registry.register(serviceMethods(domains));
-    return McpProtocol(registry, "0.1.0", "materia");
-  }
 
   public function dispose():Void {
     simulation.dispose();

@@ -1,0 +1,5 @@
+rootPackage = "materia.mcp.server"
+dependencies = ["haxeon-document", "haxeon-mcp", "materia-component-extensions"]
+
+[package]
+name = "materia-mcp-server"

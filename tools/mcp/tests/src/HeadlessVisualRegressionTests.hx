@@ -1,4 +1,4 @@
-import CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
 import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintExportRequest;
 import std.bytes.Bytes;
 import std.compression.Deflate;

@@ -16,6 +16,7 @@ dependencies = [
   "materia-extensions",
   "materia-extensions-runtime",
   "materia-jobs",
+  "materia-mcp-server",
   "materia-project",
   "materia-project-authoring",
   "materia-project-commands",

@@ -1,7 +1,7 @@
 buildDir = "build/workspace"
 # Each library these find is a workspace package under its own name; programs and test support that others depend on are
 # listed in [dependencies]. The test projects are the [[projects]] below.
-members = ["aec/**", "app/*", "cad/**", "core/**", "haxeon/packages/*", "machines/**", "manufacturing/**", "robotics/**", "sim/**", "tools/*"]
+members = ["aec/**", "app/*", "cad/**", "core/**", "haxeon/packages/*", "machines/**", "manufacturing/**", "robotics/**", "sim/**", "tools/*", "tools/mcp/server"]
 exclude = [
   "**/benchmarks/**",
   "**/examples/**",
@@ -194,6 +194,8 @@ app-core = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "ma
 app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
+# The MCP protocol, session and CLI runtime names no vertical; `tools/mcp` composes the domains onto it.
+materia-mcp-server = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-extensions", "materia-extensions-runtime"]
 # RobotKit package boundaries (replaces tools/check-robotkit-packages.py):
 # core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
 # SimKit enters only through materia-robot-sim; VisionKit enters only through materia-robot-autonomy
@@ -230,6 +232,8 @@ app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "m
 app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-headless = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
+# The MCP protocol, session and CLI runtime names no vertical; `tools/mcp` composes the domains onto it.
+materia-mcp-server = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-extensions", "materia-extensions-runtime"]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 materia-robot-core = ["materia-sim*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
 # Machine UI stays transitively free of AEC packages (cabinetry CNC bridge lives in materia-cabinetry-ui).

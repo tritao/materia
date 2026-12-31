@@ -1,5 +1,3 @@
-import CliDocumentHandler.CliDocumentArgs;
-import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
 import MateriaMcpMain.openProject;
 import materia.cad.blueprint.commands.BlueprintAssemblyExport;
@@ -7,6 +5,8 @@ import materia.cad.commands.CadCommandService.CadExportRequest;
 import materia.cad.commands.CadCommandService.CadHxonInput;
 import materia.cad.commands.CadCommandTypes.InspectRequest;
 import materia.jobs.CamPostProcessor;
+import materia.mcp.server.CliDocumentHandler.CliDocumentArgs;
+import materia.mcp.server.CliDocumentHandler.CliHandlerPriority;
 import materia.project.commands.DrawingCommandService.ExportDrawingRequest;
 import materia.project.commands.DrawingCommandService.ValidateDrawingRequest;
 import materia.project.drawing.MechanicalDrawingDocument;
