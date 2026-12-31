@@ -206,7 +206,7 @@ class AppCoreTests {
       EditorWorkspaceLayout.buildDefaultLayout(placements));
     ws.setDefaultLayout(prunedDefault);
     final openDefault = ws.panelIds();
-    check(openDefault.join(",") == "hierarchy,perspective,inspector,console",
+    check(openDefault.join(",") == "hierarchy,perspective,inspector",
       'Pruned default layout panels: ${openDefault.join(",")}');
 
     final prunedSim = EditorWorkspaceLayout.layoutForWorkspace(ws,

@@ -717,12 +717,14 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   /** Opens the Console at a project load failure, which later messages may have pushed out of view. */
   internal function showLoadFailureInConsole(message:String):Void {
     console.ensureLogged(message);
+    console.markRead();
     EditorWorkspaceLayout.showPanel(workspace, "console");
     invalidateView();
   }
 
   internal function showFailureInConsole():Void {
     console.clearFailure();
+    console.markRead();
     EditorWorkspaceLayout.showPanel(workspace, "console");
     invalidateView();
   }

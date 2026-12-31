@@ -36,29 +36,35 @@ class CadAndBimBasicsJourneys {
     final original = editor.partSource();
     UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
       "an opened part is unchanged");
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      UsabilitySuite.checkPartLeads(editor, "Pivot lug", at);
-      UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "60",
-        "the Inspector shows the authored length" + at);
-      suite.step("part" + at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        UsabilitySuite.checkPartLeads(editor, "Pivot lug", at);
+        UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "60",
+          "the Inspector shows the authored length" + at);
+        suite.step("part" + at);
 
-      editor.editInspector("Reach", "Length (mm)", "75");
-      UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Enter commits the length" + at);
-      UsabilitySuite.check(editor.partSource() == original.replace("length = 60mm", "length = 75mm"),
-        "only the edited length changes in the source" + at);
-      UsabilitySuite.check(editor.showsUnsaved(), "the file bar marks the edited part" + at);
-      suite.step("length edited" + at);
+        editor.editInspector("Reach", "Length (mm)", "75");
+        UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Enter commits the length" + at);
+        UsabilitySuite.check(editor.partSource() == original.replace("length = 60mm", "length = 75mm"),
+          "only the edited length changes in the source" + at);
+        UsabilitySuite.check(editor.showsUnsaved(), "the file bar marks the edited part" + at);
+        suite.step("length edited" + at);
 
-      editor.click("Undo", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
-        "one Undo restores the part" + at);
-      UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
-        "the restored part is unchanged" + at);
-      editor.click("Redo", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Redo applies the length again" + at);
-      editor.click("Undo", AccessibilityRole.Button);
+        editor.click("Undo", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
+          "one Undo restores the part" + at);
+        UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
+          "the restored part is unchanged" + at);
+        editor.click("Redo", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75",
+          "Redo applies the length again" + at);
+        editor.click("Undo", AccessibilityRole.Button);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
 
     editor.editInspector("Body", "Amount (mm)", "15");
     editor.pressKey(UiKey.S, UiModifier.Control);
@@ -80,51 +86,56 @@ class CadAndBimBasicsJourneys {
       "4. Drill (extrude)",
       "5. Drilled lug (boolean)"
     ];
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      UsabilitySuite.checkPartLeads(editor, "Two-sketch lug", at);
-      UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
-        "the timeline names every feature in order" + at + ", got " + editor.timelineSteps().join(" | "));
-      suite.step("timeline" + at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        UsabilitySuite.checkPartLeads(editor, "Two-sketch lug", at);
+        UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
+          "the timeline names every feature in order" + at + ", got " + editor.timelineSteps().join(" | "));
+        suite.step("timeline" + at);
 
-      editor.click("Previous feature", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.visible("4 / 5") && editor.visible("History preview • read only"),
-        "stepping back says so" + at);
-      UsabilitySuite.check(!editor.enabled(features[4], AccessibilityRole.Button),
-        "a later feature cannot be selected" + at);
-      UsabilitySuite.check(!UiDriver.isEnabled(editor.inspectorField("Drill", "Amount (mm)")),
-        "an earlier state's dimensions are read only" + at);
-      UsabilitySuite.check(!editor.showsUnsaved() && editor.partSource() == original,
-        "looking at history changes nothing" + at);
-      suite.step("rolled back" + at);
-      editor.clickNode(editor.reveal("Return to end", AccessibilityRole.Button));
-      UsabilitySuite.check(editor.visible("5 / 5") && !editor.visible("History preview • read only"),
-        "the part is whole again" + at);
+        editor.click("Previous feature", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.visible("4 / 5") && editor.visible("History preview • read only"),
+          "stepping back says so" + at);
+        UsabilitySuite.check(!editor.enabled(features[4], AccessibilityRole.Button),
+          "a later feature cannot be selected" + at);
+        UsabilitySuite.check(!UiDriver.isEnabled(editor.inspectorField("Drill", "Amount (mm)")),
+          "an earlier state's dimensions are read only" + at);
+        UsabilitySuite.check(!editor.showsUnsaved() && editor.partSource() == original,
+          "looking at history changes nothing" + at);
+        suite.step("rolled back" + at);
+        editor.clickNode(editor.reveal("Return to end", AccessibilityRole.Button));
+        UsabilitySuite.check(editor.visible("5 / 5") && !editor.visible("History preview • read only"),
+          "the part is whole again" + at);
 
-      editor.click(editor.timelineStep("Body"), AccessibilityRole.Button);
-      UsabilitySuite.check(editor.isOn(features[1], AccessibilityRole.Button), "the clicked feature is selected" + at);
-      editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
-      UsabilitySuite.check(editor.shows("Drilled lug depends on Body"),
-        "a refused Suppress names what needs the feature" + at);
-      UsabilitySuite.check(!editor.showsUnsaved() && editor.partSource() == original,
-        "a refused Suppress changes nothing" + at);
-      suite.step("suppress refused" + at);
+        editor.click(editor.timelineStep("Body"), AccessibilityRole.Button);
+        UsabilitySuite.check(editor.isOn(features[1], AccessibilityRole.Button),
+          "the clicked feature is selected" + at);
+        editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
+        UsabilitySuite.check(editor.shows("Drilled lug depends on Body"),
+          "a refused Suppress names what needs the feature" + at);
+        UsabilitySuite.check(!editor.showsUnsaved() && editor.partSource() == original,
+          "a refused Suppress changes nothing" + at);
+        suite.step("suppress refused" + at);
 
-      editor.click(editor.timelineStep("Drilled lug"), AccessibilityRole.Button);
-      editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
-      UsabilitySuite.check(editor.timelineStep("Drilled lug").endsWith("Suppressed"),
-        "the timeline marks the feature" + at);
-      UsabilitySuite.check(editor.showsUnsaved(), "suppressing a feature is an edit" + at);
-      suite.step("suppressed" + at);
-      editor.clickNode(editor.reveal("Restore", AccessibilityRole.Button));
-      UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
-        "Restore brings the feature back" + at);
-      editor.click("Undo", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.timelineStep("Drilled lug").endsWith("Suppressed"),
-        "Undo takes back only the Restore" + at);
-      editor.click("Undo", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.partSource() == original && !editor.showsUnsaved(),
-        "a second Undo restores the part" + at);
+        editor.click(editor.timelineStep("Drilled lug"), AccessibilityRole.Button);
+        editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
+        UsabilitySuite.check(editor.timelineStep("Drilled lug").endsWith("Suppressed"),
+          "the timeline marks the feature" + at);
+        UsabilitySuite.check(editor.showsUnsaved(), "suppressing a feature is an edit" + at);
+        suite.step("suppressed" + at);
+        editor.clickNode(editor.reveal("Restore", AccessibilityRole.Button));
+        UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
+          "Restore brings the feature back" + at);
+        editor.click("Undo", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.timelineStep("Drilled lug").endsWith("Suppressed"),
+          "Undo takes back only the Restore" + at);
+        editor.click("Undo", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.partSource() == original && !editor.showsUnsaved(),
+          "a second Undo restores the part" + at);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
   }
 
@@ -335,12 +346,14 @@ class CadAndBimBasicsJourneys {
       UsabilitySuite.check(editor.visible("Open or create an .hxon building on the Start page to inspect its BIM hierarchy."),
         "BIM panel points scene documents to .hxon buildings" + at);
       suite.step("bim panel" + at);
-      editor.click("Telemetry", AccessibilityRole.Tab);
+      if (!editor.visible("Telemetry", AccessibilityRole.Tab)) UsabilitySuite.fromMore(editor, "Telemetry");
+      else editor.click("Telemetry", AccessibilityRole.Tab);
       UsabilitySuite.check(editor.visible("Frame telemetry", AccessibilityRole.Group), "Telemetry shows its plot" + at);
       UsabilitySuite.check(editor.visible("Demo frame time · GPU submission", AccessibilityRole.Text),
         "Telemetry says what it plots" + at);
       suite.step("telemetry" + at);
-      editor.click("Console", AccessibilityRole.Tab);
+      if (!editor.visible("Console", AccessibilityRole.Tab)) UsabilitySuite.fromMore(editor, "Console");
+      else editor.click("Console", AccessibilityRole.Tab);
     }
   }
 
@@ -359,23 +372,27 @@ class CadAndBimBasicsJourneys {
 
   /** All tools adds the advanced ones, and Simple takes them away again, on every ribbon tab. */
   function compareToolSets(editor:UiDriver):Void {
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
-      UsabilitySuite.checkSimpleTools(editor, false, at);
-      // The ribbon is on Model, and clicking the tab in front would collapse it.
-      for (tab in ["Structure", "Modify", "Views", "Model"]) {
-        editor.click('Show $tab tools', AccessibilityRole.Button);
-        suite.step("all tools " + tab + at);
-      }
-      editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
-      UsabilitySuite.checkSimpleTools(editor, true, at);
-      for (tab in ["Structure", "Views", "Model"]) {
-        editor.click('Show $tab tools', AccessibilityRole.Button);
-        suite.step("simple tools " + tab + at);
-      }
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
+        UsabilitySuite.checkSimpleTools(editor, false, at);
+        // The ribbon is on Model, and clicking the tab in front would collapse it.
+        for (tab in ["Structure", "Modify", "Views", "Model"]) {
+          editor.click('Show $tab tools', AccessibilityRole.Button);
+          suite.step("all tools " + tab + at);
+        }
+        editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
+        UsabilitySuite.checkSimpleTools(editor, true, at);
+        for (tab in ["Structure", "Views", "Model"]) {
+          editor.click('Show $tab tools', AccessibilityRole.Button);
+          suite.step("simple tools " + tab + at);
+        }
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
-    UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
   }
 
   /** A stair offers the level it lacks. The copy is first shown over an underlay of the level below. */
@@ -425,14 +442,18 @@ class CadAndBimBasicsJourneys {
     editor.click("View or edit drawing sheets", AccessibilityRole.Button);
     suite.stepAtEverySize("no sheets");
     editor.click("New drawing sheet", AccessibilityRole.Button);
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      UsabilitySuite.check(editor.visible("This sheet is empty", AccessibilityRole.Text),
-        "an empty sheet says so" + at);
-      suite.checkUsable(editor, ["Place active plan", "Create drawing set"], at);
-      suite.step("empty sheet" + at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        UsabilitySuite.check(editor.visible("This sheet is empty", AccessibilityRole.Text),
+          "an empty sheet says so" + at);
+        suite.checkUsable(editor, ["Place active plan", "Create drawing set"], at);
+        suite.step("empty sheet" + at);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
-    UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
 
     editor.click("Create drawing set", AccessibilityRole.Button);
     UsabilitySuite.checkSheet(editor, "A101", "Floor plans");

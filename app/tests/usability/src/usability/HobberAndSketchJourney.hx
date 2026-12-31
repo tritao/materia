@@ -378,20 +378,30 @@ class HobberAndSketchJourney {
   /** Audits the screen at every window size in the starting theme and the opposite one, and leaves it as it was. */
   function everywhere(name:String, ?repeats:Array<String>):Void {
     final initial = editor.app.appearance.dark;
+    final recording = suite.isRecordingVideo();
     for (switched in [false, true]) {
-      if (switched) toggleDark(!initial);
-      final label = if (!switched) {
-        "";
-      } else if (initial) {
-        ", light";
-      } else {
-        ", dark";
+      final runTheme = () -> {
+        if (switched) toggleDark(!initial);
+        final label = if (!switched) {
+          "";
+        } else if (initial) {
+          ", light";
+        } else {
+          ", dark";
+        };
+        for (i in 0...WINDOWS.length) {
+          final size = WINDOWS[i];
+          if (!switched && i == 0) {
+            suite.step(name + label + UsabilitySuite.resizePart(editor, size), repeats);
+          } else {
+            suite.withVideoPaused(() -> suite.step(name + label + UsabilitySuite.resizePart(editor, size), repeats));
+          }
+        }
+        suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, WINDOWS[0]));
       };
-      for (size in WINDOWS)
-        suite.step(name + label + UsabilitySuite.resizePart(editor, size), repeats);
-      _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+      if (switched && recording) suite.withVideoPaused(runTheme) else runTheme();
     }
-    toggleDark(initial);
+    if (recording) suite.withVideoPaused(() -> toggleDark(initial)) else toggleDark(initial);
   }
 
   function toggleDark(dark:Bool):Void {

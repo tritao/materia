@@ -38,7 +38,32 @@ class ViewportShortcutStrip {
 
   public static function build(app:EditorApp, availableWidth:Float):Null<View> {
     final width = availableWidth > 0.0 ? availableWidth : app.viewportWidth;
-    if (width < 220.0) return null;
+    final inlineRow = buildInline(app, width - 24.0);
+    if (inlineRow == null) return null;
+    final tokens = app.appearance.theme.tokens;
+    final barStyle = LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(25.0),
+      padding = Insets(10.0, 0.0, 10.0, 0.0),
+      childAlignY = LayoutAlignmentY.Center,
+      background = tokens.surfaceSunken
+    };
+    barStyle.clipHorizontal = true;
+    return Column([
+      Keyed("divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
+      Keyed("strip", Row([Keyed("inline", inlineRow)], barStyle))
+    ], LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fit()
+    });
+  }
+
+  /**
+   * Compact inline row of mode badge + mode-specific keycap hints designed to live directly inside
+   * the unified bottom status bar without adding a second stacked footer strip.
+   */
+  public static function buildInline(app:EditorApp, maxWidth:Float):Null<View> {
+    if (maxWidth < 120.0) return null;
 
     final tokens = app.appearance.theme.tokens;
     final vp = app.perspectiveViewport;
@@ -59,8 +84,7 @@ class ViewportShortcutStrip {
       [
         ViewportShortcutHint("Click", "Pick face"),
         ViewportShortcutHint("Esc", "Cancel"),
-        ViewportShortcutHint("RMB", "Orbit"),
-        ViewportShortcutHint("Scroll", "Zoom")
+        ViewportShortcutHint("RMB", "Orbit")
       ];
     } else if (moving) {
       modeLabel = "Move";
@@ -68,8 +92,7 @@ class ViewportShortcutStrip {
       [
         ViewportShortcutHint("Drag", "Adjust"),
         ViewportShortcutHint("Esc", "Cancel"),
-        ViewportShortcutHint("RMB", "Orbit"),
-        ViewportShortcutHint("Scroll", "Zoom")
+        ViewportShortcutHint("RMB", "Orbit")
       ];
     } else if (simulating) {
       final running = app.playback.isRunning();
@@ -78,22 +101,18 @@ class ViewportShortcutStrip {
       [
         ViewportShortcutHint(commandKey(app, "sim.toggle", "Space"), running ? "Pause" : "Resume"),
         ViewportShortcutHint("RMB", "Orbit"),
-        ViewportShortcutHint("MMB", "Pan"),
-        ViewportShortcutHint("Scroll", "Zoom"),
-        ViewportShortcutHint(commandKey(app, "scene.frame-selected", "F"), "Frame")
+        ViewportShortcutHint("Scroll", "Zoom")
       ];
     } else if (app.scene.object(app.scene.selectedId) != null) {
       [
         ViewportShortcutHint("RMB", "Orbit"),
         ViewportShortcutHint("MMB", "Pan"),
-        ViewportShortcutHint("Scroll", "Zoom"),
         ViewportShortcutHint(commandKey(app, "scene.frame-selected", "F"), "Frame"),
         ViewportShortcutHint(commandKey(app, "scene.delete", "Del"), "Delete"),
         ViewportShortcutHint(commandKey(app, "editor.command-palette", "Ctrl+K"), "Commands")
       ];
     } else {
       [
-        ViewportShortcutHint("LMB", "Select"),
         ViewportShortcutHint("RMB", "Orbit"),
         ViewportShortcutHint("MMB", "Pan"),
         ViewportShortcutHint("Scroll", "Zoom"),
@@ -101,15 +120,14 @@ class ViewportShortcutStrip {
       ];
     };
 
-    // Reserve horizontal padding + estimated item widths so nothing clips at narrow shell widths.
-    var remaining = width - 24.0;
+    // Reserve horizontal budget so adjacent status-bar text never clips at narrow widths.
+    var remaining = maxWidth;
     final items:Array<Keyed> = [];
     if (modeLabel != null && modeDot != null) {
-      final badgeWidth = modeLabel.codePointCount() * 7.5 + 32.0;
-      if (remaining > badgeWidth + 90.0) {
+      final badgeWidth = modeLabel.codePointCount() * 7.5 + 24.0;
+      if (remaining > badgeWidth + 20.0) {
         items.push(Keyed("mode", modeBadge(modeLabel, modeDot, tokens)));
-        items.push(Keyed("mode-sep", Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(12.0), tokens.border)));
-        remaining -= badgeWidth + 16.0;
+        remaining -= badgeWidth + 10.0;
       }
     }
 
@@ -117,32 +135,25 @@ class ViewportShortcutStrip {
       final hint = hints[i];
       final keyWidth = estimateKeycapsWidth(hint.key);
       final est = keyWidth + 5.0 + hint.action.codePointCount() * 6.8 + 14.0;
-      if (items.length > 0 && est > remaining) break;
+      if (est > remaining) break;
+      if (items.length == 1 && modeLabel != null) {
+        items.push(Keyed("mode-sep", Box(LayoutAxis.fixed(1.0), LayoutAxis.fixed(12.0), tokens.border)));
+        remaining -= 12.0;
+      }
       items.push(Keyed("hint-" + i, hintItem(hint.key, hint.action, tokens)));
       remaining -= est;
     }
     if (items.length == 0) return null;
 
-    final barStyle = LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(25.0),
-      padding = Insets(10.0, 0.0, 10.0, 0.0),
+    final rowStyle = LayoutStyle {
+      height = LayoutAxis.fit(),
       childAlignY = LayoutAlignmentY.Center,
-      childGap = 12.0,
-      background = tokens.surfaceSunken
+      childGap = 10.0
     };
-    barStyle.clipHorizontal = true;
-    final strip = RootModifier {
+    rowStyle.clipHorizontal = true;
+    return RootModifier {
       semantics = Semantics(AccessibilityRole.Group, "Viewport shortcuts")
-    }.modify(Row(items, barStyle));
-
-    return Column([
-      Keyed("divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
-      Keyed("strip", strip)
-    ], LayoutStyle {
-      width = LayoutAxis.grow(),
-      height = LayoutAxis.fit()
-    });
+    }.modify(Row(items, rowStyle));
   }
 
   static function commandKey(app:EditorApp, commandId:String, fallback:String):String

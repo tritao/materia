@@ -17,18 +17,39 @@ Examples:
 """
 
 import argparse
+import hashlib
 import html
 import json
+import math
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
+import tempfile
+import wave
 
 ROOT = Path(__file__).resolve().parents[2]
 HAXEON = ROOT / "haxeon/scripts/haxeon"
 USABILITY_PROJECT = ROOT / "app/tests/usability/haxeon.toml"
 DEFAULT_OUT = ROOT / "app/build/usability-visual"
+DEFAULT_TTS_CACHE = ROOT / "app/build/tts-cache"
+NARRATION_BREATH_SECONDS = 0.45
+
+QA_JOURNEYS = frozenset({
+    "tabUnification",
+    "reopenClosedPanels",
+    "errorStatusBar",
+    "keyboardAndEscape",
+    "responsiveShellWidths",
+    "minimalWidth600",
+    "cadSketchAndFeatureKeyboard",
+    "cadPartBrokenReference",
+    "cadNewPartAndDeleteFeature",
+    "bimAndTelemetryBasics",
+    "previewAvailabilityAndTelemetry",
+})
 
 
 import re
@@ -170,6 +191,8 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     dark_steps = {}
     dark_videos = {}
     dark_captions = {}
+    dark_narrated_videos = {}
+    dark_narrated_captions = {}
     if dark_dir and (dark_dir / "manifest.json").is_file():
         dark_manifest = load_json(dark_dir / "manifest.json")
         rel_dark = os.path.relpath(dark_dir, capture_dir).replace("\\", "/")
@@ -179,6 +202,10 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
                 dark_videos[jname] = f"{rel_dark}/{journey['video']}"
             if journey.get("captions"):
                 dark_captions[jname] = f"{rel_dark}/{journey['captions']}"
+            if journey.get("narratedVideo"):
+                dark_narrated_videos[jname] = f"{rel_dark}/{journey['narratedVideo']}"
+            if journey.get("narratedCaptions"):
+                dark_narrated_captions[jname] = f"{rel_dark}/{journey['narratedCaptions']}"
             for step in journey.get("steps", []):
                 dark_steps[(jname, step["name"])] = f"{rel_dark}/{step['image']}"
 
@@ -198,6 +225,7 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
         domain = journey.get("domain") or fallback_domain
         subcategory = journey.get("subcategory") or fallback_subcat
         title = journey.get("title") or fallback_title
+        tier = journey.get("tier") or ("qa" if jname in QA_JOURNEYS else "walkthrough")
         enriched_steps = []
         total_findings = 0
         max_diff = 0.0
@@ -254,13 +282,18 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             "title": title,
             "domain": domain,
             "subcategory": subcategory,
+            "tier": tier,
             "passed": journey.get("passed", True),
             "error": journey.get("error"),
             "durationMs": journey.get("durationMs", 0),
             "video": journey.get("video"),
             "captions": journey.get("captions"),
+            "narratedVideo": journey.get("narratedVideo"),
+            "narratedCaptions": journey.get("narratedCaptions"),
             "darkVideo": dark_videos.get(jname),
             "darkCaptions": dark_captions.get(jname),
+            "darkNarratedVideo": dark_narrated_videos.get(jname),
+            "darkNarratedCaptions": dark_narrated_captions.get(jname),
             "coverImage": cover_step["image"] if cover_step else None,
             "coverDarkImage": cover_step["darkImage"] if cover_step else None,
             "findingCount": total_findings,
@@ -519,6 +552,13 @@ HTML_TEMPLATE = """<!doctype html>
   .speed-btn:hover { background: var(--card-hover); color: var(--text); }
   .speed-btn.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
   .video-panel { padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; align-items: start; }
+  .video-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .video-narration {
+    background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 8px; padding: 10px 14px; font-size: 13.5px; line-height: 1.45;
+    color: var(--text); min-height: 44px; display: flex; align-items: center;
+  }
+  .video-narration.empty { color: var(--subtle); border-left-color: var(--border-strong); font-style: italic; }
   video { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; display: block; }
   .chapters { display: flex; flex-direction: column; gap: 5px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
   .chapter {
@@ -617,6 +657,7 @@ HTML_TEMPLATE = """<!doctype html>
   <div class="stats" id="stats"></div>
   <div class="controls">
     <input id="search" type="search" placeholder="Search journeys or steps… (/)">
+    <button id="qaToggle" style="display:none">Show QA tests</button>
     <button id="onlyFindings">Findings only</button>
     <button id="onlyDiff" style="display:none">Changed only</button>
     <button id="themeToggle" style="display:none">Dark theme</button>
@@ -676,6 +717,8 @@ const state = {
   selectedJourney: null,
   expandedDomains: new Set(DOMAINS.length <= 2 ? DOMAINS : [DOMAINS[0]]),
   showVideo: true,
+  preferAudio: true,
+  showQa: false,
   playbackRate: 1.0,
   pauseAtSteps: false,
   search: "",
@@ -691,6 +734,12 @@ const state = {
   highlightWidget: -1
 };
 
+const QA_COUNT = DATA.journeys.filter(j => j.tier === "qa").length;
+const qaToggleBtn = document.getElementById("qaToggle");
+if (QA_COUNT > 0) {
+  qaToggleBtn.style.display = "";
+  qaToggleBtn.textContent = `Show QA tests (${QA_COUNT})`;
+}
 if (DATA.hasDark) document.getElementById("themeToggle").style.display = "";
 if (DATA.hasBaseline) document.getElementById("onlyDiff").style.display = "";
 
@@ -737,11 +786,16 @@ function filterStep(journey, step) {
 function getFilteredJourneys() {
   const out = [];
   for (const j of DATA.journeys) {
+    if (j.tier === "qa" && !state.showQa) continue;
     const steps = j.steps.filter(s => filterStep(j, s));
     if (isFiltered() && steps.length === 0) continue;
     out.push({ journey: j, matchedSteps: steps });
   }
   return out;
+}
+
+function getVisibleTierJourneys() {
+  return DATA.journeys.filter(j => state.showQa || j.tier !== "qa");
 }
 
 function groupBySubcategory(items) {
@@ -780,6 +834,10 @@ function applyHash() {
       const idxNum = Number(raw.slice(slash + 1));
       const j = JOURNEY_MAP.get(jName);
       if (j) {
+        if (j.tier === "qa" && !state.showQa) {
+          state.showQa = true;
+          qaToggleBtn.classList.add("active");
+        }
         state.view = "journey";
         state.selectedDomain = j.domain;
         state.selectedJourney = j.name;
@@ -795,6 +853,10 @@ function applyHash() {
     const j = JOURNEY_MAP.get(jName);
     if (j) {
       closeModal(false);
+      if (j.tier === "qa" && !state.showQa) {
+        state.showQa = true;
+        qaToggleBtn.classList.add("active");
+      }
       state.view = "journey";
       state.selectedDomain = j.domain;
       state.selectedJourney = j.name;
@@ -853,15 +915,17 @@ function selectJourney(jName) {
 }
 
 function renderHeaderStats() {
+  const tierJourneys = getVisibleTierJourneys();
   let totalSteps = 0, totalFindings = 0, passedCount = 0;
-  for (const j of DATA.journeys) {
+  for (const j of tierJourneys) {
     if (j.passed) passedCount++;
     totalSteps += j.steps.length;
     totalFindings += j.findingCount;
   }
+  const activeDomains = new Set(tierJourneys.map(j => j.domain)).size;
   document.getElementById("stats").innerHTML = `
-    <span class="pill ${passedCount === DATA.journeys.length ? 'ok' : 'err'}">${passedCount}/${DATA.journeys.length} passed</span>
-    <span class="pill">${DOMAINS.length} categories</span>
+    <span class="pill ${passedCount === tierJourneys.length ? 'ok' : 'err'}">${passedCount}/${tierJourneys.length} passed</span>
+    <span class="pill">${activeDomains} categories</span>
     <span class="pill">${totalSteps} steps</span>
     <span class="pill ${totalFindings ? 'err' : 'ok'}">${totalFindings} findings</span>
     <span class="pill">${state.preferDark ? 'dark' : esc(DATA.theme)} &middot; ${DATA.pixelScale}x</span>
@@ -1026,6 +1090,7 @@ function createJourneyCard(j) {
     <div class="journey-thumb">
       ${img ? `<img loading="lazy" src="${esc(img)}" alt="${esc(j.title)}">` : ""}
       <div class="thumb-badges">
+        ${j.tier === "qa" ? `<span class="thumb-badge">QA</span>` : ""}
         ${hasVid ? `<span class="thumb-badge">&#9654; Video</span>` : ""}
         ${!j.passed ? `<span class="thumb-badge err">FAILED</span>` : ""}
         ${j.findingCount ? `<span class="thumb-badge err">${j.findingCount} findings</span>` : ""}
@@ -1249,17 +1314,32 @@ function renderJourney(app) {
   `;
   app.appendChild(hero);
 
-  const videoSrc = (state.preferDark && j.darkVideo) ? j.darkVideo : j.video;
-  const captionSrc = (state.preferDark && j.darkCaptions) ? j.darkCaptions : j.captions;
+  const silentVideo = (state.preferDark && j.darkVideo) ? j.darkVideo : j.video;
+  const silentCaps = (state.preferDark && j.darkCaptions) ? j.darkCaptions : j.captions;
+  const narratedVideo = (state.preferDark && j.darkNarratedVideo) ? j.darkNarratedVideo : j.narratedVideo;
+  const narratedCaps = (state.preferDark && j.darkNarratedCaptions) ? j.darkNarratedCaptions : j.narratedCaptions;
+  const hasNarrated = Boolean(narratedVideo);
+  const usingNarrated = hasNarrated && state.preferAudio;
+  const videoSrc = usingNarrated ? narratedVideo : (silentVideo || narratedVideo);
+  const captionSrc = usingNarrated ? (narratedCaps || silentCaps) : (silentCaps || narratedCaps);
   if (videoSrc) {
     const vCard = document.createElement("div");
     vCard.className = "video-card";
     const vHead = document.createElement("div");
     vHead.className = "video-card-head";
-    vHead.innerHTML = `<h3>Journey Recording (${state.preferDark && j.darkVideo ? "Dark" : "Light"})</h3>`;
+    vHead.innerHTML = `<h3>Journey Recording (${state.preferDark && (j.darkVideo || j.darkNarratedVideo) ? "Dark" : "Light"}${usingNarrated ? " · Narrated" : ""})</h3>`;
 
     const vControls = document.createElement("div");
     vControls.className = "video-controls";
+
+    if (hasNarrated && silentVideo) {
+      const audioBtn = document.createElement("button");
+      audioBtn.className = state.preferAudio ? "active" : "";
+      audioBtn.textContent = state.preferAudio ? "Audio: Narrated" : "Audio: Silent";
+      audioBtn.title = "Switch between TTS-narrated MP4 and silent MP4";
+      audioBtn.onclick = () => { state.preferAudio = !state.preferAudio; render(false); };
+      vControls.appendChild(audioBtn);
+    }
 
     let vidRef = null;
     const speedGroup = document.createElement("div");
@@ -1302,15 +1382,39 @@ function renderJourney(app) {
     if (state.showVideo) {
       const vp = document.createElement("div");
       vp.className = "video-panel";
+      const vidCol = document.createElement("div");
+      vidCol.className = "video-col";
       const vid = document.createElement("video");
       vidRef = vid;
       vid.controls = true; vid.preload = "metadata"; vid.src = videoSrc;
       vid.playbackRate = state.playbackRate;
+      const narrationBar = document.createElement("div");
+      narrationBar.className = "video-narration empty";
+      narrationBar.setAttribute("aria-live", "polite");
+      narrationBar.textContent = captionSrc ? "Press play to follow milestone narration." : "";
+      let activeTrack = null;
+      const syncNarration = () => {
+        if (!activeTrack) return;
+        const cues = activeTrack.activeCues;
+        if (cues && cues.length > 0) {
+          narrationBar.textContent = cues[0].text;
+          narrationBar.classList.remove("empty");
+        } else if (vid.currentTime < 0.05 && activeTrack.cues && activeTrack.cues.length > 0) {
+          narrationBar.textContent = activeTrack.cues[0].text;
+          narrationBar.classList.remove("empty");
+        }
+      };
       if (captionSrc) {
         const track = document.createElement("track");
-        track.kind = "captions"; track.label = "Actions"; track.srclang = "en";
+        track.kind = "captions"; track.label = "Narration"; track.srclang = "en";
         track.src = captionSrc; track.default = true;
         vid.appendChild(track);
+        track.addEventListener("load", () => {
+          track.track.mode = "hidden";
+          activeTrack = track.track;
+          track.track.oncuechange = syncNarration;
+          syncNarration();
+        });
       }
       const chapters = document.createElement("div");
       chapters.className = "chapters";
@@ -1339,15 +1443,26 @@ function renderJourney(app) {
         chapters.appendChild(btn);
         chapterBtns.push({ btn, time: s.videoTimeSeconds });
       }
-      vid.onloadedmetadata = () => { vid.playbackRate = state.playbackRate; };
+      vid.onloadedmetadata = () => {
+        vid.playbackRate = state.playbackRate;
+        if (vid.textTracks && vid.textTracks.length > 0) {
+          vid.textTracks[0].mode = "hidden";
+          activeTrack = vid.textTracks[0];
+          activeTrack.oncuechange = syncNarration;
+        }
+        syncNarration();
+      };
       vid.onplay = () => {
         vid.playbackRate = state.playbackRate;
         lastStepIdx = findChapterIdx(vid.currentTime);
+        syncNarration();
       };
       vid.onseeked = () => {
         lastStepIdx = findChapterIdx(vid.currentTime);
+        syncNarration();
       };
       vid.ontimeupdate = () => {
+        syncNarration();
         const activeIdx = findChapterIdx(vid.currentTime);
         chapterBtns.forEach((c, i) => c.btn.classList.toggle("current", i === activeIdx));
         if (state.pauseAtSteps && !vid.paused && activeIdx > lastStepIdx) {
@@ -1358,7 +1473,9 @@ function renderJourney(app) {
           lastStepIdx = activeIdx;
         }
       };
-      vp.appendChild(vid);
+      vidCol.appendChild(vid);
+      if (captionSrc) vidCol.appendChild(narrationBar);
+      vp.appendChild(vidCol);
       vp.appendChild(chapters);
       vCard.appendChild(vp);
     }
@@ -1509,6 +1626,7 @@ function applySplit() {
 document.getElementById("brandHome").onclick = selectOverview;
 document.getElementById("mobileMenuBtn").onclick = () => document.getElementById("navTree").classList.toggle("open");
 document.getElementById("search").oninput = e => { state.search = e.target.value; render(false); };
+qaToggleBtn.onclick = () => { state.showQa = !state.showQa; qaToggleBtn.classList.toggle("active", state.showQa); render(false); };
 document.getElementById("onlyFindings").onclick = e => { state.onlyFindings = !state.onlyFindings; e.target.classList.toggle("active", state.onlyFindings); render(false); };
 document.getElementById("onlyDiff").onclick = e => { state.onlyDiff = !state.onlyDiff; e.target.classList.toggle("active", state.onlyDiff); render(false); };
 document.getElementById("themeToggle").onclick = e => { state.preferDark = !state.preferDark; e.target.classList.toggle("active", state.preferDark); render(false); };
@@ -1893,6 +2011,365 @@ def run_suite(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, st
     return result.returncode
 
 
+def default_tts_voice(engine: str) -> str:
+    if engine == "kokoro":
+        return "af_heart"
+    if engine == "edge":
+        return "en-US-AndrewMultilingualNeural"
+    if engine in ("mock", "silent"):
+        return "mock-v1"
+    return ""
+
+
+def _write_pcm_wav(path: Path, samples: list, sample_rate: int = 24000):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        raw = bytearray()
+        for s in samples:
+            v = max(-32767, min(32767, int(round(s * 32767.0))))
+            raw.extend(struct.pack("<h", v))
+        wf.writeframes(bytes(raw))
+
+
+def _wav_duration(path: Path) -> float:
+    with wave.open(str(path), "rb") as wf:
+        rate = wf.getframerate()
+        return wf.getnframes() / float(rate) if rate > 0 else 0.0
+
+
+def _read_wav_mono_pcm(path: Path, target_rate: int = 24000):
+    """Reads a mono 16-bit PCM WAV, resampling simply if its rate differs from target_rate."""
+    with wave.open(str(path), "rb") as wf:
+        channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        rate = wf.getframerate()
+        frames = wf.readframes(wf.getnframes())
+    if sampwidth != 2:
+        raise ValueError(f"Expected 16-bit PCM WAV at {path}, got sampwidth={sampwidth}")
+    total_shorts = len(frames) // 2
+    raw = struct.unpack(f"<{total_shorts}h", frames)
+    if channels > 1:
+        mono = [raw[i] for i in range(0, len(raw), channels)]
+    else:
+        mono = list(raw)
+    if rate == target_rate or not mono:
+        return mono
+    ratio = rate / float(target_rate)
+    out_len = max(1, int(round(len(mono) / ratio)))
+    return [mono[min(len(mono) - 1, int(i * ratio))] for i in range(out_len)]
+
+
+def synthesize_mock_wav(text: str, out_wav: Path, silent: bool = False, sample_rate: int = 24000):
+    """Deterministic offline TTS stub: duration scales with word count (used for fast unit tests)."""
+    words = max(1, len(text.split()))
+    duration = max(0.6, min(6.0, 0.35 + words * 0.28))
+    count = int(round(duration * sample_rate))
+    if silent:
+        samples = [0.0] * count
+    else:
+        freq = 330.0 + (hashlib.sha256(text.encode("utf-8")).digest()[0] % 180)
+        fade = max(1, int(sample_rate * 0.03))
+        samples = []
+        for i in range(count):
+            env = 1.0
+            if i < fade:
+                env = i / float(fade)
+            elif i > count - fade:
+                env = (count - i) / float(fade)
+            samples.append(0.18 * env * math.sin(2.0 * math.pi * freq * (i / float(sample_rate))))
+    _write_pcm_wav(out_wav, samples, sample_rate=sample_rate)
+
+
+def synthesize_tts_clip(engine: str, voice: str, text: str, cache_dir: Path) -> tuple:
+    """Synthesizes (or reuses from SHA-256 cache) a WAV narration clip. Returns (wav_path, cache_hit)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(f"{engine}|{voice}|{text}".encode("utf-8")).hexdigest()
+    wav_path = cache_dir / f"{digest}.wav"
+    if wav_path.is_file() and wav_path.stat().st_size > 44:
+        return wav_path, True
+
+    if engine == "mock":
+        synthesize_mock_wav(text, wav_path, silent=False)
+    elif engine == "silent":
+        synthesize_mock_wav(text, wav_path, silent=True)
+    elif engine == "kokoro":
+        try:
+            from kokoro_onnx import Kokoro
+            import soundfile as sf
+        except ImportError as exc:
+            raise RuntimeError(
+                "TTS engine 'kokoro' requires 'kokoro-onnx' and 'soundfile' packages installed."
+            ) from exc
+        model_path = os.environ.get("KOKORO_MODEL_PATH", "kokoro-v1.0.onnx")
+        voices_path = os.environ.get("KOKORO_VOICES_PATH", "voices-v1.0.bin")
+        kokoro = Kokoro(model_path, voices_path)
+        samples, sample_rate = kokoro.create(text, voice=voice, speed=1.0, lang="en-us")
+        sf.write(str(wav_path), samples, sample_rate, subtype="PCM_16")
+    elif engine == "edge":
+        try:
+            import asyncio
+            import edge_tts
+        except ImportError as exc:
+            raise RuntimeError("TTS engine 'edge' requires the 'edge-tts' package installed.") from exc
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+            mp3_path = Path(tmp.name)
+        try:
+            async def _gen():
+                communicate = edge_tts.Communicate(text, voice)
+                await communicate.save(str(mp3_path))
+            asyncio.run(_gen())
+            subprocess.run(
+                ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                 "-i", str(mp3_path), "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)],
+                check=True,
+            )
+        finally:
+            mp3_path.unlink(missing_ok=True)
+    else:
+        raise ValueError(f"Unsupported TTS engine: {engine!r}")
+    return wav_path, False
+
+
+def _probe_duration(video_path: Path) -> float:
+    out = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)],
+        text=True,
+    ).strip()
+    return float(out)
+
+
+def _format_vtt_time(seconds: float) -> str:
+    total_ms = max(0, int(round(seconds * 1000.0)))
+    ms = total_ms % 1000
+    total_sec = total_ms // 1000
+    sec = total_sec % 60
+    total_min = total_sec // 60
+    minute = total_min % 60
+    hr = total_min // 60
+    return f"{hr:02d}:{minute:02d}:{sec:02d}.{ms:03d}"
+
+
+def _build_master_narration_wav(clips: list, total_duration: float, out_wav: Path, sample_rate: int = 24000):
+    """Mixes `(start_sec, wav_path)` clips into one sample-exact mono 16-bit PCM WAV track."""
+    total_samples = max(1, int(math.ceil(total_duration * sample_rate)))
+    buf = [0] * total_samples
+    for start_sec, wav_path in clips:
+        pcm = _read_wav_mono_pcm(wav_path, target_rate=sample_rate)
+        offset = max(0, int(round(start_sec * sample_rate)))
+        end = min(total_samples, offset + len(pcm))
+        for i in range(offset, end):
+            mixed = buf[i] + pcm[i - offset]
+            buf[i] = -32767 if mixed < -32767 else (32767 if mixed > 32767 else mixed)
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(struct.pack(f"<{len(buf)}h", *buf))
+
+
+def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, voice: str, cache_dir: Path,
+                    breath_seconds: float = NARRATION_BREATH_SECONDS) -> dict:
+    """Synthesizes milestone TTS clips, freeze-pads video segments so narration never overlaps, muxes audio into
+    `journey-narrated.mp4`, and writes time-shifted `journey-narrated.vtt`."""
+    raw_events = load_json(events_path)
+    cues = [e for e in raw_events if e.get("kind") == "step" and str(e.get("text", "")).strip()]
+    if not cues:
+        return {"skipped": True, "reason": "no milestone cues"}
+    cues.sort(key=lambda e: float(e.get("startSeconds", 0.0)))
+
+    orig_dur = _probe_duration(src_mp4)
+    cache_hits = 0
+    synthesized = 0
+    clip_info = []
+    for cue in cues:
+        text = str(cue["text"]).strip()
+        wav_path, hit = synthesize_tts_clip(engine, voice, text, cache_dir)
+        if hit:
+            cache_hits += 1
+        else:
+            synthesized += 1
+        clip_info.append({
+            "origStart": max(0.0, min(orig_dur, float(cue.get("startSeconds", 0.0)))),
+            "text": text,
+            "wav": wav_path,
+            "clipDur": _wav_duration(wav_path),
+        })
+
+    # Compute freeze-pad duration needed after each milestone anchor so spoken audio + breathing room fits cleanly.
+    cum_pad = 0.0
+    shifted_cues = []
+    segments = []
+    cursor = 0.0
+    for i, item in enumerate(clip_info):
+        next_start = clip_info[i + 1]["origStart"] if i + 1 < len(clip_info) else orig_dur
+        available_gap = max(0.0, next_start - item["origStart"])
+        needed_gap = item["clipDur"] + breath_seconds
+        pad_dur = max(0.0, needed_gap - available_gap)
+        item["pad"] = pad_dur
+        item["newStart"] = item["origStart"] + cum_pad
+
+        anchor = min(orig_dur, item["origStart"] + 0.05) if pad_dur > 0.01 else next_start
+        if anchor > cursor + 0.005:
+            segments.append((cursor, anchor, 0.0))
+            cursor = anchor
+        if pad_dur > 0.01:
+            if not segments:
+                segments.append((0.0, min(orig_dur, max(0.05, anchor)), pad_dur))
+                cursor = min(orig_dur, max(0.05, anchor))
+            else:
+                s0, s1, prev_pad = segments[-1]
+                segments[-1] = (s0, s1, prev_pad + pad_dur)
+        cum_pad += pad_dur
+
+    if cursor < orig_dur - 0.005:
+        segments.append((cursor, orig_dur, 0.0))
+
+    total_dur = orig_dur + cum_pad
+    for i, item in enumerate(clip_info):
+        next_new_start = clip_info[i + 1]["newStart"] if i + 1 < len(clip_info) else total_dur
+        shifted_cues.append({
+            "startSeconds": item["newStart"],
+            "endSeconds": max(item["newStart"] + 0.2, next_new_start),
+            "text": item["text"],
+            "wav": item["wav"],
+        })
+
+    out_mp4 = jdir / "journey-narrated.mp4"
+    out_vtt = jdir / "journey-narrated.vtt"
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
+        master_wav = Path(tmp_wav.name)
+    try:
+        _build_master_narration_wav(
+            [(c["startSeconds"], c["wav"]) for c in shifted_cues],
+            total_duration=total_dur,
+            out_wav=master_wav,
+        )
+        if not segments:
+            segments = [(0.0, orig_dur, 0.0)]
+        fc_parts = []
+        concat_inputs = []
+        for idx, (s0, s1, pad) in enumerate(segments):
+            label = f"v{idx}"
+            chain = f"[0:v]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS"
+            if pad > 0.01:
+                chain += f",tpad=stop_mode=clone:stop_duration={pad:.3f}"
+            chain += f"[{label}]"
+            fc_parts.append(chain)
+            concat_inputs.append(f"[{label}]")
+        fc_parts.append(f"{''.join(concat_inputs)}concat=n={len(segments)}:v=1:a=0[vout]")
+        filter_complex = ";".join(fc_parts)
+
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(src_mp4),
+                "-i", str(master_wav),
+                "-filter_complex", filter_complex,
+                "-map", "[vout]",
+                "-map", "1:a",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "128k",
+                "-movflags", "+faststart",
+                "-shortest",
+                str(out_mp4),
+            ],
+            check=True,
+        )
+    finally:
+        master_wav.unlink(missing_ok=True)
+
+    vtt_lines = ["WEBVTT", ""]
+    for cue in shifted_cues:
+        vtt_lines.append(f"{_format_vtt_time(cue['startSeconds'])} --> {_format_vtt_time(cue['endSeconds'])}")
+        vtt_lines.append(cue["text"])
+        vtt_lines.append("")
+    out_vtt.write_text("\n".join(vtt_lines), encoding="utf-8")
+
+    return {
+        "skipped": False,
+        "cues": len(shifted_cues),
+        "cacheHits": cache_hits,
+        "synthesized": synthesized,
+        "originalDuration": round(orig_dur, 3),
+        "narratedDuration": round(total_dur, 3),
+        "padAdded": round(cum_pad, 3),
+        "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
+        "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
+    }
+
+
+def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
+                        cache_dir: Path = DEFAULT_TTS_CACHE) -> dict:
+    if engine == "none":
+        return {"narrated": 0, "skipped": 0}
+    chosen_voice = voice or default_tts_voice(engine)
+    manifest_path = capture_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"No manifest.json in {capture_dir}")
+    manifest = load_json(manifest_path)
+    changed = False
+    narrated = 0
+    skipped = 0
+    for j in manifest.get("journeys", []):
+        if not j.get("video"):
+            skipped += 1
+            continue
+        jdir = capture_dir / j["name"]
+        src_mp4 = capture_dir / j["video"]
+        events_path = jdir / "events.json"
+        if not src_mp4.is_file() or not events_path.is_file():
+            skipped += 1
+            continue
+        stats = narrate_journey(jdir, src_mp4, events_path, engine=engine, voice=chosen_voice, cache_dir=cache_dir)
+        if stats.get("skipped"):
+            skipped += 1
+            continue
+        j["narratedVideo"] = stats["narratedVideo"]
+        j["narratedCaptions"] = stats["narratedCaptions"]
+        j["ttsEngine"] = engine
+        j["ttsVoice"] = chosen_voice
+        changed = True
+        narrated += 1
+        print(
+            f"narrate {j['name']}: {stats['cues']} cues "
+            f"({stats['cacheHits']} cached, {stats['synthesized']} synth), "
+            f"{stats['originalDuration']:.2f}s -> {stats['narratedDuration']:.2f}s",
+            flush=True,
+        )
+    if changed:
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return {"narrated": narrated, "skipped": skipped}
+
+
+def cmd_narrate(args) -> int:
+    capture_dir = args.capture_dir.resolve()
+    narrate_capture_dir(
+        capture_dir,
+        engine=args.tts_engine,
+        voice=args.tts_voice,
+        cache_dir=args.cache_dir.resolve(),
+    )
+    dark_dir = args.dark_dir.resolve() if args.dark_dir else None
+    if dark_dir and (dark_dir / "manifest.json").is_file():
+        narrate_capture_dir(
+            dark_dir,
+            engine=args.tts_engine,
+            voice=args.tts_voice,
+            cache_dir=args.cache_dir.resolve(),
+        )
+    if not args.no_gallery:
+        gallery = write_gallery(capture_dir, dark_dir=dark_dir)
+        print(f"Gallery: file://{gallery}")
+    return 0
+
+
 def cmd_run(args) -> int:
     journeys = [name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()]
     out_dir = args.out.resolve()
@@ -1905,6 +2382,12 @@ def cmd_run(args) -> int:
         code = code or dark_code
 
     if (out_dir / "manifest.json").is_file():
+        if args.narrate and args.video and args.tts_engine != "none":
+            narrate_capture_dir(out_dir, engine=args.tts_engine, voice=args.tts_voice,
+                                cache_dir=args.tts_cache.resolve())
+            if dark_dir is not None and (dark_dir / "manifest.json").is_file():
+                narrate_capture_dir(dark_dir, engine=args.tts_engine, voice=args.tts_voice,
+                                    cache_dir=args.tts_cache.resolve())
         if args.burn_captions and args.video:
             burn_capture_videos(out_dir)
             if dark_dir is not None and (dark_dir / "manifest.json").is_file():
@@ -1941,6 +2424,13 @@ def main() -> int:
     p_run.add_argument("--video", action="store_true", help="record smooth MP4 journey videos in addition to step PNGs")
     p_run.add_argument("--burn-captions", action="store_true",
                        help="also render journey-captioned.mp4 with WebVTT captions burned in")
+    p_run.add_argument("--narrate", action="store_true",
+                       help="synthesize hash-cached TTS voiceover and write journey-narrated.mp4")
+    p_run.add_argument("--tts-engine", choices=["kokoro", "edge", "mock", "silent", "none"], default="kokoro",
+                       help="TTS backend used with --narrate (default: kokoro)")
+    p_run.add_argument("--tts-voice", default=None, help="optional voice id override for the TTS backend")
+    p_run.add_argument("--tts-cache", type=Path, default=DEFAULT_TTS_CACHE,
+                       help="directory for SHA-256 cached TTS WAV clips")
     p_run.add_argument("--dark", action="store_true", help="capture in dark theme")
     p_run.add_argument("--both-themes", action="store_true", help="capture light and dark themes and link side-by-side")
     p_run.add_argument("--scale", type=float, default=1.0, help="pixel scale (1.0 default, 2.0 for HiDPI docs)")
@@ -1968,6 +2458,15 @@ def main() -> int:
     p_exp.add_argument("--capture-dir", type=Path, required=True)
     p_exp.add_argument("--dark-dir", type=Path, help="optional dark-theme capture directory")
     p_exp.set_defaults(func=cmd_export_docs)
+
+    p_nar = sub.add_parser("narrate", help="synthesize hash-cached TTS voiceover into journey-narrated.mp4")
+    p_nar.add_argument("capture_dir", type=Path)
+    p_nar.add_argument("--dark-dir", type=Path, help="optional dark-theme capture directory")
+    p_nar.add_argument("--tts-engine", choices=["kokoro", "edge", "mock", "silent", "none"], default="kokoro")
+    p_nar.add_argument("--tts-voice", default=None)
+    p_nar.add_argument("--cache-dir", type=Path, default=DEFAULT_TTS_CACHE)
+    p_nar.add_argument("--no-gallery", action="store_true", help="skip regenerating index.html")
+    p_nar.set_defaults(func=cmd_narrate)
 
     args = parser.parse_args()
     return args.func(args)

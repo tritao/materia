@@ -381,10 +381,9 @@ class EditorPluginBundleTests {
       "Default bundle missing contributed simulation settings");
   }
 
-  static function around(left:DockNode, right:DockNode, bottom:DockNode):DockNode
+  static function around(left:DockNode, right:DockNode):DockNode
     return DockNode.Split(DockSplitAxis.Horizontal, 0.20, left,
-      DockNode.Split(DockSplitAxis.Vertical, 0.76,
-      DockNode.Split(DockSplitAxis.Horizontal, 0.725, DockNode.Panel("perspective"), right), bottom));
+      DockNode.Split(DockSplitAxis.Horizontal, 0.725, DockNode.Panel("perspective"), right));
 
   static function beside(bottom:DockNode, strip:DockNode):DockNode
     return DockNode.Split(DockSplitAxis.Horizontal, 0.74,
@@ -394,7 +393,7 @@ class EditorPluginBundleTests {
   static function testDefaultBundleLayouts():Void {
     final placements = BuiltinWorkbenches.standard().collectPanelPlacements();
     final standard = around(DockNode.Tabs(["hierarchy", "bim", "sensors"], "hierarchy"),
-      DockNode.Tabs(["inspector", "machine-control"], "inspector"), DockNode.Tabs(["console", "telemetry"], "console"));
+      DockNode.Tabs(["inspector", "machine-control"], "inspector"));
     final built = EditorWorkspaceLayout.buildDefaultLayout(placements);
     check(built.same(standard), 'Default layout of the built-in extensions: $built');
     final workspace = EditorSessionManager.createWorkspaceModel();
@@ -427,8 +426,8 @@ class EditorPluginBundleTests {
   static function testMinimalBundleLayouts():Void {
     final bundle = EditorPluginBundle.empty().withWorkbench(() -> StubWorkbench("host.minimal"));
     final workspace = EditorSessionManager.createWorkspaceModel(bundle);
-    check(workspace.root.same(around(DockNode.Panel("hierarchy"), DockNode.Panel("inspector"),
-      DockNode.Panel("console"))), 'Layout of a minimal workspace: ${workspace.root}');
+    check(workspace.root.same(around(DockNode.Panel("hierarchy"), DockNode.Panel("inspector"))),
+      'Layout of a minimal workspace: ${workspace.root}');
     final placements = EditorWorkspaceLayout.placementsOf(workspace);
     check(placements.length == 0, "A workbench without panels has placements");
     check([for (entry in EditorWorkspaceLayout.generalPanels(placements)) entry.name].join(",")

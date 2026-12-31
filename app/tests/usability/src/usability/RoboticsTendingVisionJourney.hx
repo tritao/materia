@@ -302,10 +302,14 @@ class RoboticsTendingVisionJourney {
 
   // Reading the panels
 
-  /** Audits the frame at every window size, and leaves the window at the first. */
+  /** Audits the frame at every window size, pausing video for secondary sizes, and leaves the window at the first. */
   function audit(name:String):Void {
-    for (size in WINDOWS) suite.step(name + UsabilitySuite.resizePart(editor, size));
-    UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    for (i in 0...WINDOWS.length) {
+      final size = WINDOWS[i];
+      if (i == 0) suite.step(name + UsabilitySuite.resizePart(editor, size))
+      else suite.withVideoPaused(() -> suite.step(name + UsabilitySuite.resizePart(editor, size)));
+    }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, WINDOWS[0]));
   }
 
   /** Whether some text or name in the window contains `fragment`, scrolled out of sight or not. */
@@ -356,10 +360,13 @@ class RoboticsTendingVisionJourney {
   /** Measures the text on screen in the light and the dark theme, and leaves the theme as it was. */
   function checkThemes(at:String):Void {
     checkContrast(at + ", light");
-    UsabilitySuite.fromMore(editor, "Toggle dark theme");
-    checkContrast(at + ", dark");
-    audit(at + ", dark");
-    UsabilitySuite.fromMore(editor, "Toggle dark theme");
+    final sweep = () -> {
+      UsabilitySuite.fromMore(editor, "Toggle dark theme");
+      checkContrast(at + ", dark");
+      audit(at + ", dark");
+      UsabilitySuite.fromMore(editor, "Toggle dark theme");
+    };
+    if (suite.isRecordingVideo()) suite.withVideoPaused(sweep) else sweep();
   }
 
   /** Plain text on a filled background is readable: a disabled control's may be fainter. */

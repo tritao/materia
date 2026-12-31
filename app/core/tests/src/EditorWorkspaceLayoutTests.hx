@@ -41,17 +41,15 @@ class EditorWorkspaceLayoutTests {
   }
 
   static function defaultLayouts(check:(Bool, String) -> Void):Void {
-    function around(left:DockNode, right:DockNode, bottom:DockNode):DockNode
+    function around(left:DockNode, right:DockNode):DockNode
       return DockNode.Split(DockSplitAxis.Horizontal, 0.20, left,
-        DockNode.Split(DockSplitAxis.Vertical, 0.76,
-        DockNode.Split(DockSplitAxis.Horizontal, 0.725, DockNode.Panel("perspective"), right), bottom));
+        DockNode.Split(DockSplitAxis.Horizontal, 0.725, DockNode.Panel("perspective"), right));
 
     final full = EditorWorkspaceLayout.buildDefaultLayout(PLACEMENTS);
     check(full.same(around(DockNode.Tabs(["hierarchy", "bim", "sensors"], "hierarchy"),
-      DockNode.Tabs(["inspector", "machine-control"], "inspector"),
-      DockNode.Tabs(["console", "telemetry"], "console"))), 'Default layout: $full');
+      DockNode.Tabs(["inspector", "machine-control"], "inspector"))), 'Default layout: $full');
     final bare = EditorWorkspaceLayout.buildDefaultLayout([]);
-    check(bare.same(around(DockNode.Panel("hierarchy"), DockNode.Panel("inspector"), DockNode.Panel("console"))),
+    check(bare.same(around(DockNode.Panel("hierarchy"), DockNode.Panel("inspector"))),
       'Default layout without extensions: $bare');
   }
 

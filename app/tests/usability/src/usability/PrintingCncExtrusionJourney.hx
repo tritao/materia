@@ -391,14 +391,27 @@ class PrintingCncExtrusionJourney {
 
   /** Audits the screen at every window size in the dark and the light theme, and leaves it light at the first size. */
   function everywhere(name:String):Void {
-    for (scheme in ["dark", "light"]) {
-      editor.app.preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(scheme));
-      for (size in WINDOWS) {
-        suite.step(name + ", " + scheme + UsabilitySuite.resizePart(editor, size));
-        checkContrast(name + ", " + scheme);
-      }
+    final recording = suite.isRecordingVideo();
+    final activeScheme = editor.app.appearance.dark ? "dark" : "light";
+    final schemes = activeScheme == "dark" ? ["dark", "light"] : ["light", "dark"];
+    for (scheme in schemes) {
+      final runScheme = () -> {
+        editor.app.preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(scheme));
+        for (i in 0...WINDOWS.length) {
+          final size = WINDOWS[i];
+          final stepFn = () -> {
+            suite.step(name + ", " + scheme + UsabilitySuite.resizePart(editor, size));
+            checkContrast(name + ", " + scheme);
+          };
+          if (scheme == activeScheme && i == 0) stepFn() else suite.withVideoPaused(stepFn);
+        }
+      };
+      if (recording && scheme != activeScheme) suite.withVideoPaused(runScheme) else runScheme();
     }
-    _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    suite.withVideoPaused(() -> {
+      editor.app.preferences.store.set(AppSettings.COLOR_SCHEME, PropertyValue.Enum(activeScheme));
+      UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    });
   }
 
   /** Every enabled text on screen stands out from what is painted behind it. */

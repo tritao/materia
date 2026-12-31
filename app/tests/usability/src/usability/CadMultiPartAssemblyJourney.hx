@@ -57,7 +57,8 @@ class CadMultiPartAssemblyJourney {
   function insertPartsFromLibrary():Void {
     editor.click("Inspector", AccessibilityRole.Tab);
     check(editor.row("Motor") != null, "the starter assembly opens with Motor");
-    audit("starter assembly");
+    audit("starter assembly",
+      "Open a starter motor assembly with the Component Library ready in the Inspector.");
 
     press("Insert Extrusion Frame");
     editor.waitFor("Extrusion Frame to appear", _ -> editor.row("Extrusion Frame") != null);
@@ -65,7 +66,8 @@ class CadMultiPartAssemblyJourney {
     editor.waitFor("Linear Stage to appear", _ -> editor.row("Linear Stage") != null);
     check(editor.shows("3 components"), "status bar reports 3 components after inserting two parts");
     press("Fit");
-    audit("parts inserted");
+    audit("parts inserted",
+      "Insert an Extrusion Frame and Linear Stage from the library and fit all components in view.");
   }
 
   function editPartsInContext():Void {
@@ -97,7 +99,8 @@ class CadMultiPartAssemblyJourney {
     press("Toggle Display Unit System");
     check(editor.fieldValue(widthField) == "600",
       "switching back to Metric preserves width = 600 mm, got " + editor.fieldValue(widthField));
-    audit("frame edited");
+    audit("frame edited",
+      "Update frame parameters, undo and redo cross-brace toggles, and switch between Metric and Imperial units.");
 
     // Edit Linear Stage travel dimension.
     editor.clickNode(editor.requireRow("Linear Stage"));
@@ -133,7 +136,8 @@ class CadMultiPartAssemblyJourney {
       "Flip updates the Mate quick bar immediately without resizing");
     check(editor.visible("90° Roll (90°)", AccessibilityRole.Button),
       "90° Roll updates the Mate quick bar immediately without resizing");
-    audit("mate quick bar");
+    audit("mate quick bar",
+      "Use the floating 3D Mate quick bar to flip face orientation and roll alignment by 90 degrees.");
     press("Cancel");
     check(editor.visible("Mate", AccessibilityRole.Button), "Cancel exits Mate mode");
 
@@ -145,13 +149,15 @@ class CadMultiPartAssemblyJourney {
       'selected ports for fixed mate (from="$fromPort", to="$toPort")');
     press("Snap Fixed Mate (Auto-Pose)");
     editor.waitFor("the new mate to appear", _ -> editor.shows(" -> ") && editor.shows("Auto-Posed"));
-    audit("parts mated");
+    audit("parts mated",
+      "Snap a port-to-port fixed mate with Auto-Pose to align components accurately.");
 
     // Check clashes and explode presets via the floating context bar.
     press("Check Clashes");
     check(editor.shows("Clashes:"), "Check Clashes updates the context bar summary");
     press("Explode 50%");
-    audit("exploded 50");
+    audit("exploded 50",
+      "Run clash detection and preview the assembly in a 50 percent exploded view.");
     press("100%");
     press("0%");
   }
@@ -193,7 +199,8 @@ class CadMultiPartAssemblyJourney {
     check(editor.fieldValue("travel (mm)") == "300", "reopened Linear Stage preserves travel = 300 mm");
     check(Files.readText(editor.documentPath ?? "").unwrap() == expectedDisk,
       "reopened assembly matches saved source on disk");
-    audit("reopened assembly");
+    audit("reopened assembly",
+      "Save with Ctrl+S and reopen the assembly to confirm mates, BOM specs, and parameters persist.");
   }
 
   // Act 2: Scene Multi-Part CAD Layout (.materia)
@@ -224,7 +231,8 @@ class CadMultiPartAssemblyJourney {
     editor.click("L bracket", AccessibilityRole.MenuItem);
     editor.requireRow("L bracket");
     press("Fit");
-    audit("scene parts added");
+    audit("scene parts added",
+      "Now start an empty scene and add a Mounting plate and L bracket.");
 
     // Edit Mounting plate via inline Position X/Y and Size W/H/D rows + hole properties, then rename.
     editor.clickNode(editor.requireRow("Mounting plate"));
@@ -248,7 +256,8 @@ class CadMultiPartAssemblyJourney {
     editField("Wall thickness (m)", "0.008");
     editField("Name", "Corner bracket");
     check(editor.row("Corner bracket") != null, "renaming L bracket updates Hierarchy to Corner bracket");
-    audit("scene parts edited");
+    audit("scene parts edited",
+      "Adjust position, size, and hole dimensions inline and rename both parts.");
   }
 
   function testHierarchyVisibility():Void {
@@ -295,7 +304,8 @@ class CadMultiPartAssemblyJourney {
     check(editor.fieldValue("Position X (m)") == "0.25", "reopened Corner bracket keeps Position X = 0.25");
     check(editor.fieldValue("Wall thickness (m)") == "0.008",
       "reopened Corner bracket keeps Wall thickness = 0.008");
-    audit("reopened scene");
+    audit("reopened scene",
+      "Save and reopen the multi-part scene to verify every renamed part and dimension round-trips.");
   }
 
   // Helpers
@@ -328,9 +338,16 @@ class CadMultiPartAssemblyJourney {
     return chosen;
   }
 
-  function audit(name:String):Void {
-    for (size in WINDOWS) suite.step(name + UsabilitySuite.resizePart(editor, size));
-    _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+  function audit(name:String, ?narration:String):Void {
+    for (i in 0...WINDOWS.length) {
+      final size = WINDOWS[i];
+      if (i == 0) {
+        suite.step(name + UsabilitySuite.resizePart(editor, size), null, narration);
+      } else {
+        suite.withVideoPaused(() -> suite.step(name + UsabilitySuite.resizePart(editor, size), null, narration));
+      }
+    }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, WINDOWS[0]));
   }
 
   static function check(value:Bool, message:String):Void UsabilitySuite.check(value, message);

@@ -145,18 +145,20 @@ class EditorWorkspaceLayout {
   public static function layoutForWorkspace(workspace:DockWorkspaceModel, layout:DockNode):DockNode
     return pruneUnregistered(layout, id -> workspace.get(id) != null);
 
-  /** The 3D view with the hierarchy, inspector and console around it, each in a group with the panels placed there. */
+  /**
+   * The 3D view with the hierarchy and inspector around it, each in a group with the panels placed there.
+   * The Console/Telemetry bottom dock starts closed to maximize canvas height and opens on demand from the status bar
+   * or Panels menu.
+   */
   public static function buildDefaultLayout(placements:ReadonlyArray<RegisteredPanelPlacement>):DockNode {
     final upper = DockNode.Split(DockSplitAxis.Horizontal,
       0.725,
       DockNode.Panel("perspective"),
       group(["inspector"].concat(inRegion(placements, Right))));
-    final main = DockNode.Split(DockSplitAxis.Vertical, 0.76, upper,
-      group(["console"].concat(inRegion(placements, Bottom))));
     return DockNode.Split(DockSplitAxis.Horizontal,
       0.20,
       group(["hierarchy"].concat(inRegion(placements, Left))),
-      main);
+      upper);
   }
 
   /** Simulation focus: a wide viewport with the bottom panels below and a strip of runtime controls beside it. */

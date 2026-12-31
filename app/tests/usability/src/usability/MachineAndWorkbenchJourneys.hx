@@ -43,13 +43,15 @@ class MachineAndWorkbenchJourneys {
 
   /** Before Play, Telemetry has no plot, neither an empty one nor the demo's, and says what fills it. */
   function checkIdleTelemetry(editor:UiDriver, at:String):Void {
-    editor.click("Telemetry", AccessibilityRole.Tab);
+    if (!editor.visible("Telemetry", AccessibilityRole.Tab)) UsabilitySuite.fromMore(editor, "Telemetry");
+    else editor.click("Telemetry", AccessibilityRole.Tab);
     UsabilitySuite.check(editor.find("Frame telemetry") == null, "idle Telemetry shows no plot" + at);
     UsabilitySuite.check(!editor.shows("Demo frame time"), "Telemetry outside the demo shows no demo data" + at);
     UsabilitySuite.check(editor.visible("Press Play to record live frame times.", AccessibilityRole.Text),
       "idle Telemetry says how to get data" + at);
     suite.step("idle telemetry" + at);
-    editor.click("Console", AccessibilityRole.Tab);
+    if (!editor.visible("Console", AccessibilityRole.Tab)) UsabilitySuite.fromMore(editor, "Console");
+    else editor.click("Console", AccessibilityRole.Tab);
   }
 
   /**
@@ -88,17 +90,21 @@ class MachineAndWorkbenchJourneys {
    * pauses and stops it.
    */
   function machineControlAndCncImpl():Void {
-    for (size in UsabilitySuite.MACHINE_WINDOWS) {
-      suite.closeEditor();
-      final editor = suite.launchMachine();
-      editor.click("Collapse Usability mill", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.visible("Expand Usability mill", AccessibilityRole.Button),
-        "the machine's branch folds");
-      final at = UsabilitySuite.resizePart(editor, size);
-      jogAxis(editor, at);
-      typeAxisPosition(editor, at);
-      changeInitialPose(editor, at);
-      runMachiningJob(editor, at);
+    for (i in 0...UsabilitySuite.MACHINE_WINDOWS.length) {
+      final size = UsabilitySuite.MACHINE_WINDOWS[i];
+      final runSweep = () -> {
+        suite.closeEditor();
+        final editor = suite.launchMachine();
+        editor.click("Collapse Usability mill", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.visible("Expand Usability mill", AccessibilityRole.Button),
+          "the machine's branch folds");
+        final at = UsabilitySuite.resizePart(editor, size);
+        jogAxis(editor, at);
+        typeAxisPosition(editor, at);
+        changeInitialPose(editor, at);
+        runMachiningJob(editor, at);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
   }
 
@@ -383,14 +389,19 @@ class MachineAndWorkbenchJourneys {
     editor.openFile(path);
     editor.click("Sensors", AccessibilityRole.Tab);
     final problem = 'lidar 1: duplicate sensor name "lidar 1"';
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      UsabilitySuite.check(editor.visible(problem, AccessibilityRole.Text), "the duplicate name is reported" + at);
-      UsabilitySuite.check(editor.require(problem).viewportBounds().y < editor.require("ROBOTS").viewportBounds().y,
-        "the report is above the settings" + at);
-      // The two sensors of one name are what this screen reports.
-      suite.step("duplicate name reported" + at, ['button "lidar 1 · lidar"']);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        UsabilitySuite.check(editor.visible(problem, AccessibilityRole.Text), "the duplicate name is reported" + at);
+        UsabilitySuite.check(editor.require(problem).viewportBounds().y < editor.require("ROBOTS").viewportBounds().y,
+          "the report is above the settings" + at);
+        // The two sensors of one name are what this screen reports.
+        suite.step("duplicate name reported" + at, ['button "lidar 1 · lidar"']);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
     UsabilitySuite.commit(editor, "Name", "front");
     UsabilitySuite.check(editor.find(problem) == null, "renaming one of them clears the report");
   }
@@ -414,29 +425,34 @@ class MachineAndWorkbenchJourneys {
     editor.click("Simulate", AccessibilityRole.Button);
     // The scene card has a view picker of its own, named like the camera's.
     editor.click("Collapse scene controls", AccessibilityRole.Button);
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      for (escape in [false, true]) {
-        final at = UsabilitySuite.resizePart(editor, size);
-        editor.click("Open inspection camera", AccessibilityRole.Button);
-        UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel" + at);
-        suite.step("inspection camera docked" + at);
-        UsabilitySuite.press(editor, "Picture in picture");
-        UsabilitySuite.check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
-          && editor.visible("Close inspection camera", AccessibilityRole.Button),
-          "the camera moves from its panel to the 3D view" + at);
-        suite.step("picture in picture" + at);
-        if (escape) {
-          zoomToLimit(editor, size == UsabilitySuite.PART_WINDOWS[0], at);
-          // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
-          editor.pressKey(UiKey.Escape);
-        } else {
-          editor.click("Close inspection camera", AccessibilityRole.Button);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        for (escape in [false, true]) {
+          final at = UsabilitySuite.resizePart(editor, size);
+          editor.click("Open inspection camera", AccessibilityRole.Button);
+          UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab),
+            "Camera opens its panel" + at);
+          suite.step("inspection camera docked" + at);
+          UsabilitySuite.press(editor, "Picture in picture");
+          UsabilitySuite.check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
+            && editor.visible("Close inspection camera", AccessibilityRole.Button),
+            "the camera moves from its panel to the 3D view" + at);
+          suite.step("picture in picture" + at);
+          if (escape) {
+            zoomToLimit(editor, size == UsabilitySuite.PART_WINDOWS[0], at);
+            // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
+            editor.pressKey(UiKey.Escape);
+          } else {
+            editor.click("Close inspection camera", AccessibilityRole.Button);
+          }
+          UsabilitySuite.check(editor.find("Close inspection camera") == null
+            && editor.find("Inspection camera", AccessibilityRole.Tab) == null,
+            (escape ? "Escape" : "Close") + " closes the camera without docking it" + at);
+          suite.step("inspection camera closed" + at);
         }
-        UsabilitySuite.check(editor.find("Close inspection camera") == null
-          && editor.find("Inspection camera", AccessibilityRole.Tab) == null,
-          (escape ? "Escape" : "Close") + " closes the camera without docking it" + at);
-        suite.step("inspection camera closed" + at);
-      }
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
   }
 
@@ -480,13 +496,17 @@ class MachineAndWorkbenchJourneys {
     ].join("\n")).unwrap();
     final editor = suite.launchDocument(folder, project);
     editor.click("Code", AccessibilityRole.Tab);
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      repairCode(editor, at);
-      editMaterial(editor, at);
-      lookThroughDrawings(editor, at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        repairCode(editor, at);
+        editMaterial(editor, at);
+        lookThroughDrawings(editor, at);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
-    UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
     closeEveryTab(editor, folder);
   }
 
@@ -642,10 +662,14 @@ class MachineAndWorkbenchJourneys {
 
   /** Inserts extrusions, meets the locks of a part and a building, and takes a sheet through its cutting plan. */
   function extrusionsAndCuttingPlanImpl():Void {
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      suite.closeEditor();
-      final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
-      insertExtrusions(editor, UsabilitySuite.resizePart(editor, size));
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        suite.closeEditor();
+        final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+        insertExtrusions(editor, UsabilitySuite.resizePart(editor, size));
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
 
     suite.closeEditor();
@@ -658,16 +682,21 @@ class MachineAndWorkbenchJourneys {
     building.click("Code", AccessibilityRole.Tab);
     checkExtrusionLock(building, "This document is a building. Extrusions can be added to scene documents.");
 
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      suite.closeEditor();
-      // The panel reads the plan beside the project, so the shipped one is never written to.
-      final folder = suite.newFolder();
-      final path = folder + "/mill.mtrg";
-      MachineFixture.write(path);
-      std.fs.Files.writeText(path + ".sheet.json", UsabilitySuite.readRepository(UsabilitySuite.CUTTING_PLAN)).unwrap();
-      final editor = suite.launchDocument(folder, path);
-      editor.waitFor("the project to open", _ -> editor.visible("Usability mill", AccessibilityRole.TreeItem));
-      cutSheet(editor, UsabilitySuite.resizePart(editor, size));
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        suite.closeEditor();
+        // The panel reads the plan beside the project, so the shipped one is never written to.
+        final folder = suite.newFolder();
+        final path = folder + "/mill.mtrg";
+        MachineFixture.write(path);
+        std.fs.Files.writeText(path + ".sheet.json",
+          UsabilitySuite.readRepository(UsabilitySuite.CUTTING_PLAN)).unwrap();
+        final editor = suite.launchDocument(folder, path);
+        editor.waitFor("the project to open", _ -> editor.visible("Usability mill", AccessibilityRole.TreeItem));
+        cutSheet(editor, UsabilitySuite.resizePart(editor, size));
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
   }
 
@@ -718,13 +747,17 @@ class MachineAndWorkbenchJourneys {
   /** A document that takes no extrusion says which kind it is, and offers a new scene instead. */
   function checkExtrusionLock(editor:UiDriver, reason:String, ?repeats:Array<String>):Void {
     UsabilitySuite.runFromPalette(editor, "Extrusion library");
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      UsabilitySuite.check(editor.visible(reason, AccessibilityRole.Text), 'the library says "$reason"' + at);
-      UsabilitySuite.check(!editor.enabled("Insert part", AccessibilityRole.Button)
-        && !editor.enabled("Repeat last", AccessibilityRole.Button) && editor.enabled("New scene",
-        AccessibilityRole.Button), "only a new scene is offered" + at);
-      suite.step("extrusions locked" + at, repeats);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        UsabilitySuite.check(editor.visible(reason, AccessibilityRole.Text), 'the library says "$reason"' + at);
+        UsabilitySuite.check(!editor.enabled("Insert part", AccessibilityRole.Button)
+          && !editor.enabled("Repeat last", AccessibilityRole.Button) && editor.enabled("New scene",
+          AccessibilityRole.Button), "only a new scene is offered" + at);
+        suite.step("extrusions locked" + at, repeats);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
   }
 

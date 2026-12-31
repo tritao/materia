@@ -52,6 +52,7 @@ class UsabilitySuite {
     domain:String,
     subcategory:String,
     title:String,
+    tier:String,
     run:(UsabilitySuite) -> Void
   }> = [
     {
@@ -59,6 +60,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Onboarding & Editing",
       title: "Start Page & Templates",
+      tier: "walkthrough",
       run: suite -> suite.startPageDiscovery()
     },
     {
@@ -66,6 +68,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Onboarding & Editing",
       title: "Basic Scene Editing",
+      tier: "walkthrough",
       run: suite -> suite.basicSceneEditing()
     },
     {
@@ -73,6 +76,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Onboarding & Editing",
       title: "Hierarchy, Search & Visibility",
+      tier: "walkthrough",
       run: suite -> suite.hierarchySearchAndVisibility()
     },
     {
@@ -80,6 +84,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Onboarding & Editing",
       title: "Design & Simulate Loop",
+      tier: "walkthrough",
       run: suite -> suite.designSimulateLoop()
     },
     {
@@ -87,6 +92,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Layout & Chrome",
       title: "Responsive Shell Widths",
+      tier: "qa",
       run: suite -> suite.responsiveShellWidths()
     },
     {
@@ -94,6 +100,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Layout & Chrome",
       title: "Reopen Closed Panels",
+      tier: "qa",
       run: suite -> suite.reopenClosedPanels()
     },
     {
@@ -101,6 +108,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Layout & Chrome",
       title: "Tab Unification",
+      tier: "qa",
       run: suite -> suite.tabUnification()
     },
     {
@@ -108,6 +116,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Settings & Input",
       title: "Error Status Bar",
+      tier: "qa",
       run: suite -> suite.errorStatusBar()
     },
     {
@@ -115,6 +124,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Sketching",
       title: "Sketch Preservation",
+      tier: "walkthrough",
       run: suite -> suite.sketchPreservation()
     },
     {
@@ -122,6 +132,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Settings & Input",
       title: "Keyboard & Escape",
+      tier: "qa",
       run: suite -> suite.keyboardAndEscape()
     },
     {
@@ -129,6 +140,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Layout & Chrome",
       title: "Minimal Width (600px)",
+      tier: "qa",
       run: suite -> suite.minimalWidth600()
     },
     {
@@ -136,6 +148,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Parametric Modeling",
       title: "Part Inspect & Edit",
+      tier: "walkthrough",
       run: suite -> CadAndBimBasicsJourneys.cadPartInspectAndEdit(suite)
     },
     {
@@ -143,6 +156,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Parametric Modeling",
       title: "Part History & Recovery",
+      tier: "walkthrough",
       run: suite -> CadAndBimBasicsJourneys.cadPartHistoryAndRecovery(suite)
     },
     {
@@ -150,6 +164,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Parametric Modeling",
       title: "Broken Reference Recovery",
+      tier: "qa",
       run: suite -> CadAndBimBasicsJourneys.cadPartBrokenReference(suite)
     },
     {
@@ -157,6 +172,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Parametric Modeling",
       title: "New Part & Delete Feature",
+      tier: "qa",
       run: suite -> CadAndBimBasicsJourneys.cadNewPartAndDeleteFeature(suite)
     },
     {
@@ -164,6 +180,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Parametric Modeling",
       title: "First Part from Scratch",
+      tier: "walkthrough",
       run: suite -> CadFirstPartJourney.run(suite)
     },
     {
@@ -171,6 +188,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Sketching",
       title: "Sketch & Feature Keyboard",
+      tier: "qa",
       run: suite -> CadAndBimBasicsJourneys.cadSketchAndFeatureKeyboard(suite)
     },
     {
@@ -178,6 +196,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Sheet Metal & Assemblies",
       title: "Sheet Metal & Assembly",
+      tier: "walkthrough",
       run: suite -> SheetMetalAndAssemblyJourney.run(suite)
     },
     {
@@ -185,6 +204,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Sheet Metal & Assemblies",
       title: "Multi-Part Assembly Authoring",
+      tier: "walkthrough",
       run: suite -> CadMultiPartAssemblyJourney.run(suite)
     },
     {
@@ -192,6 +212,7 @@ class UsabilitySuite {
       domain: "CAD & Mechanical",
       subcategory: "Sketching",
       title: "Hobber & Sketch",
+      tier: "walkthrough",
       run: suite -> HobberAndSketchJourney.run(suite)
     },
     {
@@ -199,6 +220,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Core Workflow & Plan",
       title: "BIM & Telemetry Basics",
+      tier: "qa",
       run: suite -> CadAndBimBasicsJourneys.bimAndTelemetryBasics(suite)
     },
     {
@@ -206,6 +228,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Core Workflow & Plan",
       title: "Beginner Floor Plan",
+      tier: "walkthrough",
       run: suite -> CadAndBimBasicsJourneys.bimBeginnerWorkflow(suite)
     },
     {
@@ -213,6 +236,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Core Workflow & Plan",
       title: "Doors, Windows & Openings",
+      tier: "walkthrough",
       run: suite -> BimOpeningsJourney.run(suite)
     },
     {
@@ -220,6 +244,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Structure, Terrain & Interiors",
       title: "Structural Framing",
+      tier: "walkthrough",
       run: suite -> BimStructureJourney.run(suite)
     },
     {
@@ -227,6 +252,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Structure, Terrain & Interiors",
       title: "Light-Gauge Steel (LGS)",
+      tier: "walkthrough",
       run: suite -> BimLgsJourney.run(suite)
     },
     {
@@ -234,6 +260,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Phasing & Deliverables",
       title: "Renovation Phasing",
+      tier: "walkthrough",
       run: suite -> BimRenovationJourney.run(suite)
     },
     {
@@ -241,6 +268,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Structure, Terrain & Interiors",
       title: "Site & Terrain",
+      tier: "walkthrough",
       run: suite -> BimTerrainJourney.run(suite)
     },
     {
@@ -248,6 +276,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Structure, Terrain & Interiors",
       title: "Cabinetry & Interiors",
+      tier: "walkthrough",
       run: suite -> BimCabinetryJourney.run(suite)
     },
     {
@@ -255,6 +284,7 @@ class UsabilitySuite {
       domain: "Architecture & BIM",
       subcategory: "Phasing & Deliverables",
       title: "Sheets & Deliverables",
+      tier: "walkthrough",
       run: suite -> BimDeliverablesJourney.run(suite)
     },
     {
@@ -262,6 +292,7 @@ class UsabilitySuite {
       domain: "Manufacturing & CNC",
       subcategory: "Printing, CNC & Control",
       title: "Printing, CNC & Extrusion",
+      tier: "walkthrough",
       run: suite -> PrintingCncExtrusionJourney.run(suite)
     },
     {
@@ -269,6 +300,7 @@ class UsabilitySuite {
       domain: "Manufacturing & CNC",
       subcategory: "Printing, CNC & Control",
       title: "Preview & Telemetry",
+      tier: "qa",
       run: suite -> MachineAndWorkbenchJourneys.previewAvailabilityAndTelemetry(suite)
     },
     {
@@ -276,6 +308,7 @@ class UsabilitySuite {
       domain: "Manufacturing & CNC",
       subcategory: "Printing, CNC & Control",
       title: "Machine Control & CNC",
+      tier: "walkthrough",
       run: suite -> MachineAndWorkbenchJourneys.machineControlAndCnc(suite)
     },
     {
@@ -283,6 +316,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Settings & Input",
       title: "Settings & Shortcuts",
+      tier: "walkthrough",
       run: suite -> suite.editorSettingsAndShortcuts()
     },
     {
@@ -290,6 +324,7 @@ class UsabilitySuite {
       domain: "Workspace & Shell",
       subcategory: "Settings & Input",
       title: "Extensions Manager",
+      tier: "walkthrough",
       run: suite -> ExtensionsManagerJourney.run(suite)
     },
     {
@@ -297,6 +332,7 @@ class UsabilitySuite {
       domain: "Robotics & Vision",
       subcategory: "Sensors & Automation",
       title: "Sensors & Inspection Camera",
+      tier: "walkthrough",
       run: suite -> MachineAndWorkbenchJourneys.sensorsAndInspectionCamera(suite)
     },
     {
@@ -304,6 +340,7 @@ class UsabilitySuite {
       domain: "Robotics & Vision",
       subcategory: "Sensors & Automation",
       title: "Robotics Tending & Vision",
+      tier: "walkthrough",
       run: suite -> RoboticsTendingVisionJourney.run(suite)
     },
     {
@@ -311,6 +348,7 @@ class UsabilitySuite {
       domain: "Robotics & Vision",
       subcategory: "Sensors & Automation",
       title: "Robotics Mission Planning",
+      tier: "walkthrough",
       run: suite -> RoboticsTendingVisionJourney.runMission(suite)
     },
     {
@@ -318,6 +356,7 @@ class UsabilitySuite {
       domain: "Manufacturing & CNC",
       subcategory: "Code, Materials & Cutting",
       title: "Code Tabs & Materials",
+      tier: "walkthrough",
       run: suite -> MachineAndWorkbenchJourneys.codeTabsAndMaterials(suite)
     },
     {
@@ -325,6 +364,7 @@ class UsabilitySuite {
       domain: "Manufacturing & CNC",
       subcategory: "Code, Materials & Cutting",
       title: "Extrusions & Cutting Plan",
+      tier: "walkthrough",
       run: suite -> MachineAndWorkbenchJourneys.extrusionsAndCuttingPlan(suite)
     }
   ];
@@ -485,16 +525,17 @@ class UsabilitySuite {
     var failures = attempt("auditRules", auditRules, false) ? 0 : 1;
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
-      if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title)) failures++;
+      if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title,
+        entry.tier)) failures++;
     }
     return failures;
   }
 
   /** Runs one journey, so that one failing leaves the others to run. */
   function attempt(name:String, body:() -> Void, record:Bool, ?domain:String, ?subcategory:String,
-      ?title:String):Bool {
+      ?title:String, ?tier:String):Bool {
     journey = name;
-    if (record) recorder?.beginJourney(name, domain, subcategory, title);
+    if (record) recorder?.beginJourney(name, domain, subcategory, title, tier);
     final started = PlatformClock.now();
     var passed = true;
     var failureText:Null<String> = null;
@@ -523,23 +564,23 @@ class UsabilitySuite {
   function startPageDiscovery():Void {
     final editor = launch();
     editor.click("More editor actions");
-    step("more menu");
+    step("more menu", null, "Open the More menu to access editor actions, panels, and the Start page.");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     check(editor.visible("EXAMPLES", AccessibilityRole.Text), "the Start page shows its examples");
     check(editor.visible("Empty scene", AccessibilityRole.Button)
       && editor.visible("Open file...", AccessibilityRole.Button), "the Start page offers a new scene and a file");
-    step("start page");
+    step("start page", null, "The Start page gathers new-file starters, recent work, and curated templates.");
 
     editor.clickNode(editor.reveal("CAD & design", AccessibilityRole.Button));
     editor.reveal("Aluminium extrusion frame", AccessibilityRole.Text);
     check(editor.visible("Aluminium extrusion frame", AccessibilityRole.Text), "a category shows its own examples");
     check(editor.find("Open Robotic Bin-Picking Station") == null, "a category hides the others");
-    step("category");
+    step("category", null, "Filter examples by domain to focus on CAD and mechanical design starters.");
 
     editor.replaceText("Search examples...", "no such example");
     editor.reveal("Clear filters", AccessibilityRole.Button);
     check(editor.visible("Clear filters", AccessibilityRole.Button), "an empty search offers a way out");
-    step("empty search");
+    step("empty search", null, "When a search matches nothing, one click clears active filters.");
     editor.click("Clear filters");
     editor.reveal("Open Robotic Bin-Picking Station");
     check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Robotic Bin-Picking Station"),
@@ -557,13 +598,13 @@ class UsabilitySuite {
     editor.scroll("Open UR and FAIRINO reference arms", 300.0, AccessibilityRole.Button);
     check(!editor.visible("NEW FILE", AccessibilityRole.Text), "the wheel scrolls the page");
     editor.reveal("Open Gantry Picker", AccessibilityRole.Button);
-    step("scrolled examples");
+    step("scrolled examples", null, "Browse through robotics, BIM, and manufacturing example stations.");
     editor.reveal("Empty scene", AccessibilityRole.Button);
     editor.click("Empty scene", AccessibilityRole.Button);
     observe(!editor.visible("EXAMPLES"),
       "choosing \"Empty scene\" leaves the Start page over the 3D view; the new scene is behind it");
     check(editor.enabled("Add", AccessibilityRole.Button), "a new scene can be built on");
-    step("empty scene");
+    step("empty scene", null, "Choose Empty scene to jump straight into a clean workspace.");
   }
 
   /** Adds an object, selects and edits it in the Inspector, undoes and redoes, and deletes it. */
@@ -572,21 +613,22 @@ class UsabilitySuite {
     check(!editor.enabled("Undo", AccessibilityRole.Button), "a new scene has nothing to undo");
     addObject(editor, "Rectangle");
     check(editor.shows("Rectangle selected"), "the status bar names the new object");
-    step("object added");
+    step("object added", null,
+      "Add a Rectangle to the scene; it appears selected in both the Hierarchy and status bar.");
 
     editor.clickNode(editor.requireRow("Rectangle"));
     check(editor.visible("Position X (m)", AccessibilityRole.TextField), "the Inspector shows the selected object");
     checkRowName(editor, "Rectangle");
 
     editor.doubleClick("Rectangle", AccessibilityRole.Text);
-    check(editor.fieldValue("Console output").contains("Framed"), "double-clicking a row frames its object");
+    check(editor.consoleText().contains("Framed"), "double-clicking a row frames its object");
 
     final field = "Position X (m)";
     final before = editor.fieldValue(field);
     editor.replaceText(field, "2.5");
     editor.pressKey(UiKey.Enter);
     check(editor.fieldValue(field) == "2.5", "Enter commits the typed position, got " + editor.fieldValue(field));
-    step("position edited");
+    step("position edited", null, "Move the object along X in the Inspector and press Enter to commit.");
     editor.click("Undo", AccessibilityRole.Button);
     check(editor.fieldValue(field) == before, 'Undo restores $before, got ' + editor.fieldValue(field));
     check(editor.enabled("Redo", AccessibilityRole.Button), "Redo becomes available");
@@ -603,13 +645,13 @@ class UsabilitySuite {
     check(editor.row("Rectangle") != null, "Ctrl+Z undoes the rename");
     editor.pressKey(UiKey.Z, UiModifier.Control | UiModifier.Shift);
     check(editor.row("Table") != null, "Ctrl+Shift+Z redoes it");
-    step("renamed");
+    step("renamed", null, "Rename the object to Table, then verify Undo and Redo with keyboard shortcuts.");
 
     editor.clickNode(editor.requireRow("Table"));
     editor.click("Delete", AccessibilityRole.Button);
     check(editor.row("Table") == null, "Delete removes the object");
     check(editor.visible("Select an object to edit its properties."), "the Inspector says what to do next");
-    step("deleted");
+    step("deleted", null, "Delete removes the object and leaves the Inspector ready for the next selection.");
     editor.click("Undo", AccessibilityRole.Button);
     check(editor.row("Table") != null, "Undo brings the deleted object back");
   }
@@ -728,12 +770,12 @@ class UsabilitySuite {
     check(editor.visible("Play", AccessibilityRole.Button), "widening the window brings the toolbar labels back");
   }
 
-  /** Closes the Console and brings it back by itself, from the More menu and from the command palette. */
+  /** Starts with the Console closed, and opens and closes it from the More menu and from the command palette. */
   function reopenClosedPanels():Void {
     final editor = launch();
-    closeConsole(editor);
+    check(!editor.visible("Console", AccessibilityRole.Tab), "Console starts closed on a fresh launch");
     check(editor.visible("Hierarchy", AccessibilityRole.Tab) && editor.visible("Inspector", AccessibilityRole.Tab),
-      "closing the Console leaves the other panels open");
+      "starting with the Console closed leaves the other panels open");
     step("console closed");
 
     editor.click("More editor actions");
@@ -778,7 +820,7 @@ class UsabilitySuite {
   function errorStatusBar():Void {
     final editor = launch();
     addObject(editor, "Rectangle");
-    closeConsole(editor);
+    check(!editor.visible("Console", AccessibilityRole.Tab), "Console starts closed");
     editor.rightClickNode(editor.requireRow("Rectangle"));
     editor.click("Rename (F2)", AccessibilityRole.MenuItem);
     editor.replaceText("Object name", " ");
@@ -944,11 +986,16 @@ class UsabilitySuite {
     final editor = launch(UiHostContext.detached(fonts, events));
     addObject(editor, "Rectangle");
     addObject(editor, "Mounting plate");
-    for (size in PART_WINDOWS) {
-      final at = resizePart(editor, size);
-      lookThroughSettings(editor, at);
-      changeVisibility(editor, at);
+    for (i in 0...PART_WINDOWS.length) {
+      final size = PART_WINDOWS[i];
+      final runSweep = () -> {
+        final at = resizePart(editor, size);
+        lookThroughSettings(editor, at);
+        changeVisibility(editor, at);
+      };
+      if (i == 0) runSweep() else withVideoPaused(runSweep);
     }
+    withVideoPaused(() -> resizePart(editor, PART_WINDOWS[0]));
   }
 
   /** Editor Settings changes and resets a setting, searches settings and shortcuts, and closes on Escape. */
@@ -1476,11 +1523,23 @@ class UsabilitySuite {
   /** Notes something that gets in a user's way without stopping the journey. */
   function observe(good:Bool, problem:String):Void if (!good) observations.push(journey + ": " + problem);
 
+  /** Whether this run is actively recording MP4 journey videos. */
+  function isRecordingVideo():Bool {
+    final rec = recorder;
+    return rec != null && rec.options.recordVideo;
+  }
+
+  /** Runs `fn` while pausing MP4 video encoding (step PNGs and full strict UiAudit checks still run). */
+  function withVideoPaused<T>(fn:() -> T):T {
+    final rec = recorder;
+    return rec == null ? fn() : rec.withVideoPaused(fn);
+  }
+
   /**
    * Audits the frame the journey has reached. `repeats` are the controls, as `UiDriver.describe` names them, that may
    * share their name with another in this frame; every other rule still holds for them.
    */
-  function step(name:String, ?repeats:Array<String>):Void {
+  function step(name:String, ?repeats:Array<String>, ?narration:String):Void {
     final editor = open;
     if (editor == null) return;
     audits++;
@@ -1498,15 +1557,22 @@ class UsabilitySuite {
       }
       seen.steps.push(journey + "/" + name);
     }
-    recorder?.captureStep(journey, name, editor, report, actionable);
+    recorder?.captureStep(journey, name, editor, report, actionable, narration);
   }
 
-  /** Audits the frame in each of `PART_WINDOWS`, and leaves the window at the first size. */
-  function stepAtEverySize(name:String):Void {
+  /** Audits the frame in each of `PART_WINDOWS`, pausing video for secondary sizes, and leaves the window at the first. */
+  function stepAtEverySize(name:String, ?narration:String):Void {
     final editor = open;
     if (editor == null) return;
-    for (size in PART_WINDOWS) step(name + resizePart(editor, size));
-    resizePart(editor, PART_WINDOWS[0]);
+    for (i in 0...PART_WINDOWS.length) {
+      final size = PART_WINDOWS[i];
+      if (i == 0) {
+        step(name + resizePart(editor, size), null, narration);
+      } else {
+        withVideoPaused(() -> step(name + resizePart(editor, size), null, narration));
+      }
+    }
+    withVideoPaused(() -> resizePart(editor, PART_WINDOWS[0]));
   }
 
   function report():Void {

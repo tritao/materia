@@ -105,14 +105,18 @@ class BimDeliverablesJourney {
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Update"), "a saved schedule has no changes");
     suite.stepAtEverySize("saved schedule");
 
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      editor.clickNode(editor.reveal(SCHEDULE, AccessibilityRole.ComboBox));
-      UsabilitySuite.check(editor.visible(SAVED, AccessibilityRole.ListItem), "the list offers the schedule" + at);
-      suite.step("list of schedules" + at);
-      editor.click(SAVED, AccessibilityRole.ListItem);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runCheck = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        editor.clickNode(editor.reveal(SCHEDULE, AccessibilityRole.ComboBox));
+        UsabilitySuite.check(editor.visible(SAVED, AccessibilityRole.ListItem), "the list offers the schedule" + at);
+        suite.step("list of schedules" + at);
+        editor.click(SAVED, AccessibilityRole.ListItem);
+      };
+      if (i == 0) runCheck() else suite.withVideoPaused(runCheck);
     }
-    UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
   }
 
   /** A copy is deleted in two steps, which can be called off, and the original stays. */
@@ -196,36 +200,40 @@ class BimDeliverablesJourney {
   /** A syntax error is reported and leaves the building alone, and Revert brings the applied text back. */
   function breakAndMendCode():Void {
     UsabilitySuite.choose(editor, VIEW, "Plan");
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      editor.click("Code", AccessibilityRole.Tab);
-      final accepted = editor.fieldValue(CODE);
-      for (part in ['Building "Apartment"', 'schedule "$SAVED"', 'sheet "Floor plans"'])
-        UsabilitySuite.check(accepted.contains(part), 'Code shows $part' + at);
-      UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text), "Code matches the building" + at);
-      suite.step("code" + at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runCheck = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        editor.click("Code", AccessibilityRole.Tab);
+        final accepted = editor.fieldValue(CODE);
+        for (part in ['Building "Apartment"', 'schedule "$SAVED"', 'sheet "Floor plans"'])
+          UsabilitySuite.check(accepted.contains(part), 'Code shows $part' + at);
+        UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text), "Code matches the building" + at);
+        suite.step("code" + at);
 
-      editor.replaceText(CODE, accepted + "\nlevel {");
-      editor.pressKey(UiKey.Enter, UiModifier.Control);
-      UsabilitySuite.check(editor.visible("Draft has errors", AccessibilityRole.Text), "a broken text says so" + at);
-      final error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
-      UsabilitySuite.check(editor.visible(error, AccessibilityRole.Button), "the error names its line" + at);
-      suite.step("code error" + at);
+        editor.replaceText(CODE, accepted + "\nlevel {");
+        editor.pressKey(UiKey.Enter, UiModifier.Control);
+        UsabilitySuite.check(editor.visible("Draft has errors", AccessibilityRole.Text), "a broken text says so" + at);
+        final error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
+        UsabilitySuite.check(editor.visible(error, AccessibilityRole.Button), "the error names its line" + at);
+        suite.step("code error" + at);
 
-      showPlan("with an error in Code" + at);
-      suite.observe(editor.shows("Not applied"), "the 2D Plan does not say that Code has an error" + at);
-      suite.step("plan with an error in Code" + at);
+        showPlan("with an error in Code" + at);
+        suite.observe(editor.shows("Not applied"), "the 2D Plan does not say that Code has an error" + at);
+        suite.step("plan with an error in Code" + at);
 
-      editor.click("Code", AccessibilityRole.Tab);
-      UsabilitySuite.check(editor.fieldValue(CODE) == accepted + "\nlevel {", "the broken text is kept" + at);
-      editor.click("Revert", AccessibilityRole.Button);
-      UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && !editor.visible("Draft has errors")
-        && editor.fieldValue(CODE) == accepted, "Revert brings the applied text back" + at);
-      suite.step("mended code" + at);
-      showPlan("after the error" + at);
-      suite.step("plan after the error" + at);
+        editor.click("Code", AccessibilityRole.Tab);
+        UsabilitySuite.check(editor.fieldValue(CODE) == accepted + "\nlevel {", "the broken text is kept" + at);
+        editor.click("Revert", AccessibilityRole.Button);
+        UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && !editor.visible("Draft has errors")
+          && editor.fieldValue(CODE) == accepted, "Revert brings the applied text back" + at);
+        suite.step("mended code" + at);
+        showPlan("after the error" + at);
+        suite.step("plan after the error" + at);
+      };
+      if (i == 0) runCheck() else suite.withVideoPaused(runCheck);
     }
-    UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
   }
 
   /** A valid edit in Code reaches the panels: the schedule goes by its new name, and lists the same doors. */

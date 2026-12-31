@@ -128,6 +128,9 @@ typedef OpenPartOptions = {
 
   // Frames
 
+  /** Current text in the editor console buffer, regardless of whether the Console dock panel is open. */
+  public function consoleText():String return app.console.document.text;
+
   /** Advances the editor by one frame and returns the tree it shows. */
   public function submit():RenderNode {
     app.tick();
@@ -136,9 +139,12 @@ typedef OpenPartOptions = {
 
   /** Resizes the window and lets the layout settle. */
   public function resize(width:Float, height:Float):RenderNode {
+    final changed = Math.round(frame.width) != Math.round(width) || Math.round(frame.height) != Math.round(height);
     frame.setViewport(width, height);
     final root = settle();
-    recorder?.onActionComplete(this, 'Resize window to ${Math.round(width)}x${Math.round(height)}', "resize");
+    if (changed) {
+      recorder?.onActionComplete(this, 'Resize window to ${Math.round(width)}x${Math.round(height)}', "resize");
+    }
     return root;
   }
 

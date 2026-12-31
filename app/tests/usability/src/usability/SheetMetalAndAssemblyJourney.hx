@@ -398,16 +398,23 @@ class SheetMetalAndAssemblyJourney {
   /** The same screen in the opposite theme, and back in the starting one. */
   function lookInTheDark(name:String):Void {
     final initial = editor.app.appearance.dark;
-    UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
-    check(editor.app.appearance.dark != initial, "the command toggles the theme");
-    audit(name + (initial ? ", light" : ", dark"));
-    UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
-    check(editor.app.appearance.dark == initial, "the command restores the theme");
+    final flip = () -> {
+      UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
+      check(editor.app.appearance.dark != initial, "the command toggles the theme");
+      audit(name + (initial ? ", light" : ", dark"));
+      UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
+      check(editor.app.appearance.dark == initial, "the command restores the theme");
+    };
+    if (suite.isRecordingVideo()) suite.withVideoPaused(flip) else flip();
   }
 
   function audit(name:String):Void {
-    for (size in WINDOWS) suite.step(name + UsabilitySuite.resizePart(editor, size));
-    _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    for (i in 0...WINDOWS.length) {
+      final size = WINDOWS[i];
+      if (i == 0) suite.step(name + UsabilitySuite.resizePart(editor, size))
+      else suite.withVideoPaused(() -> suite.step(name + UsabilitySuite.resizePart(editor, size)));
+    }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, WINDOWS[0]));
   }
 
   static function check(value:Bool, message:String):Void UsabilitySuite.check(value, message);

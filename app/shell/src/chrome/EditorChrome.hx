@@ -8,6 +8,8 @@ import app.commands.EditorDocumentCommands;
 import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorMode;
 import app.core.ui.EditorStyles;
+import app.core.ui.EditorWorkspaceLayout;
+import app.viewport.ViewportShortcutStrip;
 import app.core.ui.EditorToolbarLayout.EditorToolbarDensity;
 import haxeon.ui.component.ReadScope;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
@@ -423,13 +425,14 @@ class EditorChrome {
   }
 
   public static function statusBar(app:EditorApp, _context:BuildContext):View {
-    final style = LayoutStyle {
+    final tokens = app.appearance.theme.tokens;
+    final rowStyle = LayoutStyle {
       width = LayoutAxis.grow(),
-      height = LayoutAxis.fixed(STATUS_HEIGHT),
+      height = LayoutAxis.fixed(STATUS_HEIGHT - 1.0),
       direction = LayoutDirection.LeftToRight,
       childAlignY = LayoutAlignmentY.Center,
       childGap = 12.0,
-      padding = Insets(10.0, 3.0, 10.0, 3.0),
+      padding = Insets(10.0, 2.0, 10.0, 2.0),
       background = app.appearance.toolbar
     };
 
@@ -443,7 +446,7 @@ class EditorChrome {
     final selectionText = MiddleEllipsisText(message, false,
       TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
       TextStyleOverride.foreground(app.playback.errorMessage() == null && !failed
-      ? app.appearance.theme.tokens.textSecondary : app.appearance.theme.tokens.danger)));
+      ? tokens.textSecondary : tokens.danger)));
     final copyable = statusSelectionCopyText(app) != null;
     var selectionView:View = selectionText;
     if (copyable || failed) {
@@ -472,16 +475,69 @@ class EditorChrome {
       placement: TooltipPlacement.Above, fillAnchor: true,
       onlyWhenTruncated: true);
     final items:Array<Keyed> = [Keyed("selection", selectionTip)];
+    if (app.viewportWidth >= 1180.0 && !failed) {
+      // Fold quiet viewport shortcut hints directly into the unified bottom bar on wide windows so the 3D canvas
+      // never loses vertical height to a second stacked footer strip.
+      final hintsBudget = Math.max(0.0, app.viewportWidth - 700.0);
+      final inlineHints = ViewportShortcutStrip.buildInline(app, hintsBudget);
+      if (inlineHints != null) {
+        items.push(Keyed("hints", inlineHints));
+      }
+    }
     if (wide) {
       items.push(Keyed("grid",
         Text(statusGridLabel(app),
         null,
-        app.appearance.theme.tokens.textSecondary,
+        tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))));
     }
     items.push(Keyed("runtime",
-      Text(right, null, app.appearance.theme.tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
-    return Row(items, style);
+      Text(right, null, tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))));
+    items.push(Keyed("console-toggle", consoleToggleButton(app)));
+    final wrapper = LayoutStyle {
+      width = LayoutAxis.grow(),
+      height = LayoutAxis.fixed(STATUS_HEIGHT),
+      direction = LayoutDirection.TopToBottom
+    };
+    return Column([
+      Keyed("divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
+      Keyed("bar", Row(items, rowStyle))
+    ], wrapper);
+  }
+
+  static function consoleToggleButton(app:EditorApp):View {
+    final tokens = app.appearance.theme.tokens;
+    final open = EditorWorkspaceLayout.panelVisible(app.workspace.root, "console");
+    final unreadErrors = app.console.unreadErrorCount;
+    final unread = app.console.unreadCount;
+    final compact = app.viewportWidth < 700.0;
+    final badgeCount = if (open) 0 else if (unreadErrors > 0) unreadErrors else unread;
+    final label = if (compact) "" else if (badgeCount > 0) 'Console ($badgeCount)' else "Console";
+    final a11y = if (open) "Hide Console" else if (unreadErrors > 0) 'Show Console ($unreadErrors errors)'
+      else if (unread > 0) 'Show Console ($unread messages)' else "Show Console";
+    final btnStyle = LayoutStyle {
+      height = LayoutAxis.fixed(STATUS_HEIGHT - 7.0),
+      padding = Insets(compact ? 4.0 : 7.0, 0.0, compact ? 4.0 : 7.0, 0.0),
+      childGap = 4.0
+    };
+    final textColor = if (!open && unreadErrors > 0) tokens.danger
+      else if (open) tokens.textPrimary else tokens.textSecondary;
+    final content:View = if (label == "") {
+      Row([], LayoutStyle {width = LayoutAxis.fixed(0.0), height = LayoutAxis.fixed(0.0)});
+    } else {
+      Text(label, null, textColor, TextStyleOverride.text(Length.px(11.5)));
+    };
+    final btn = Button("", btnStyle, () -> {
+      if (EditorWorkspaceLayout.panelVisible(app.workspace.root, "console")) {
+        app.workspace.close("console");
+      } else {
+        EditorWorkspaceLayout.showPanel(app.workspace, "console");
+        app.console.markRead();
+      }
+      app.invalidateView();
+    }, null, ButtonVariant.Navigation, open, [EditorStyles.ToolbarButton], IconName.Terminal,
+      null, null, null, compact ? null : content, null, Length.px(12.0), a11y);
+    return Tooltip(btn, Text(a11y), placement: TooltipPlacement.Above);
   }
 
   /** What clicking the status selection text copies, or null when it names no object (nothing selected, loading, an error). */

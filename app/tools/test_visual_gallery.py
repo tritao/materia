@@ -238,6 +238,122 @@ class VisualGalleryTests(unittest.TestCase):
             direct_html = vg.write_lab_gallery(cap)
             self.assertEqual(direct_html.read_text(encoding="utf-8"), text)
 
+    def test_tier_filtering_and_qa_deeplink_markup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            base_j = manifest["journeys"][0]
+            manifest["journeys"] = [
+                {**base_j, "name": "basicSceneEditing", "tier": "walkthrough"},
+                {**base_j, "name": "errorStatusBar", "tier": "qa"},
+                # Also verify fallback classification when tier is omitted in older manifests.
+                {**base_j, "name": "responsiveShellWidths"},
+            ]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            data = vg.build_gallery_data(cap)
+            tiers = {j["name"]: j["tier"] for j in data["journeys"]}
+            self.assertEqual(tiers, {
+                "basicSceneEditing": "walkthrough",
+                "errorStatusBar": "qa",
+                "responsiveShellWidths": "qa",
+            })
+
+            out_html = vg.write_gallery(cap)
+            text = out_html.read_text(encoding="utf-8")
+            self.assertIn("Show QA tests", text)
+            self.assertIn("showQa: false", text)
+            self.assertIn('j.tier === "qa" && !state.showQa', text)
+            self.assertIn("video-narration", text)
+            self.assertIn('track.track.mode = "hidden"', text)
+
+    def test_narrate_pipeline_caching_freeze_pad_and_vtt_sync(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            cap = base / "cap"
+            cache = base / "tts-cache"
+            write_capture(cap, (28, 32, 40), theme="dark")
+            jdir = cap / "basicSceneEditing"
+            src_mp4 = jdir / "journey.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=#202838:s=160x100:r=15:d=2.0",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    str(src_mp4),
+                ],
+                check=True,
+            )
+            events = [
+                {"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step",
+                 "text": "Add a rectangle to the scene and inspect its transform properties."},
+                {"startSeconds": 1.0, "endSeconds": 2.0, "kind": "step",
+                 "text": "Save the project cleanly after editing."},
+            ]
+            (jdir / "events.json").write_text(json.dumps(events), encoding="utf-8")
+            (jdir / "journey.vtt").write_text(
+                "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nAdd a rectangle.\n",
+                encoding="utf-8",
+            )
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["journeys"][0]["video"] = "basicSceneEditing/journey.mp4"
+            manifest["journeys"][0]["captions"] = "basicSceneEditing/journey.vtt"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            # First run synthesizes both clips and extends video duration via freeze-padding.
+            first = vg.narrate_journey(jdir, src_mp4, jdir / "events.json", "mock", "mock-v1", cache)
+            self.assertFalse(first["skipped"])
+            self.assertEqual(first["synthesized"], 2)
+            self.assertEqual(first["cacheHits"], 0)
+            self.assertGreater(first["padAdded"], 0.5)
+            self.assertGreater(first["narratedDuration"], first["originalDuration"] + 0.5)
+
+            out_mp4 = jdir / "journey-narrated.mp4"
+            out_vtt = jdir / "journey-narrated.vtt"
+            self.assertTrue(out_mp4.is_file())
+            self.assertTrue(out_vtt.is_file())
+            # Silent original remains intact.
+            self.assertTrue(src_mp4.is_file())
+
+            # Verify muxed audio stream + extended duration via ffprobe.
+            probe = json.loads(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(out_mp4)],
+                text=True,
+            ))
+            codec_types = {s["codec_type"] for s in probe["streams"]}
+            self.assertIn("video", codec_types)
+            self.assertIn("audio", codec_types)
+            actual_dur = float(probe["format"]["duration"])
+            self.assertGreater(actual_dur, 2.5)
+
+            # Verify VTT timestamps are monotonically shifted.
+            vtt_text = out_vtt.read_text(encoding="utf-8")
+            self.assertIn("WEBVTT", vtt_text)
+            self.assertIn("Add a rectangle to the scene", vtt_text)
+            self.assertIn("Save the project cleanly after editing.", vtt_text)
+            self.assertNotIn("00:00:01.000 -->", vtt_text)
+
+            # Second run hits SHA-256 WAV cache for both clips and updates manifest via narrate_capture_dir.
+            res = vg.narrate_capture_dir(cap, engine="mock", voice="mock-v1", cache_dir=cache)
+            self.assertEqual(res["narrated"], 1)
+            second = vg.narrate_journey(jdir, src_mp4, jdir / "events.json", "mock", "mock-v1", cache)
+            self.assertEqual(second["cacheHits"], 2)
+            self.assertEqual(second["synthesized"], 0)
+
+            updated = json.loads(manifest_path.read_text(encoding="utf-8"))
+            j = updated["journeys"][0]
+            self.assertEqual(j["video"], "basicSceneEditing/journey.mp4")
+            self.assertEqual(j["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+            self.assertEqual(j["narratedCaptions"], "basicSceneEditing/journey-narrated.vtt")
+
+            # Verify gallery picks up narratedVideo metadata.
+            gdata = vg.build_gallery_data(cap)
+            self.assertEqual(gdata["journeys"][0]["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+
 
 if __name__ == "__main__":
     unittest.main()

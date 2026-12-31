@@ -945,6 +945,9 @@ private typedef InputProbe = {
       frame:LayoutFrame,
       frames:Array<String>,
       actions:Array<String>):Void {
+    // Open the bottom dock explicitly since Console/Telemetry start closed by default.
+    EditorWorkspaceLayout.showPanel(editor.workspace, "console");
+    EditorWorkspaceLayout.showPanel(editor.workspace, "telemetry");
     // Warm every pane's cache first: hover each tab so a stale retained pane would show up during the drag.
     for (name in ["hierarchy", "sensors", "console", "telemetry"]) {
       final at = targetCenter(editor, Target.tab(editor, name));

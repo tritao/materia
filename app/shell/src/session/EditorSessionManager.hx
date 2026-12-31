@@ -475,6 +475,7 @@ class EditorSessionManager {
         "Show " + (app.workspace.get(panel)?.title ?? panel),
         () -> {
           EditorWorkspaceLayout.showPanel(app.workspace, panel);
+          if (panel == "console") app.console.markRead();
           app.invalidateView();
         }, null, null, () -> app.workspace.isOpen(panel)));
     }

@@ -89,6 +89,7 @@ private typedef RecordedJourney = {
   final domain:Null<String>;
   final subcategory:Null<String>;
   final title:Null<String>;
+  final tier:Null<String>;
   final passed:Bool;
   final error:Null<String>;
   final durationMs:Int;
@@ -142,6 +143,7 @@ class VisualRecorder implements std.Disposable {
   var currentDomain:Null<String> = null;
   var currentSubcategory:Null<String> = null;
   var currentTitle:Null<String> = null;
+  var currentTier:Null<String> = null;
   var currentSteps:Array<RecordedStep> = [];
   var currentCues:Array<RecordedCue> = [];
   var currentVideoRel:Null<String> = null;
@@ -158,6 +160,9 @@ class VisualRecorder implements std.Disposable {
   var videoCanvas:Null<Bytes> = null;
   var letterboxBg:Null<Bytes> = null;
   var pausePacing:Bool = false;
+  var videoPaused:Bool = false;
+  var activeHudKind:Null<String> = null;
+  var activeHudText:Null<String> = null;
   var pointerX:Float = 800.0;
   var pointerY:Float = 500.0;
   var hasPointer:Bool = false;
@@ -171,17 +176,22 @@ class VisualRecorder implements std.Disposable {
 
   public function theme():Null<Theme> return options.darkTheme ? Theme.dark() : null;
 
-  public function beginJourney(name:String, ?domain:String, ?subcategory:String, ?title:String):Void {
+  public function beginJourney(name:String, ?domain:String, ?subcategory:String, ?title:String,
+      ?tier:String):Void {
     currentJourney = name;
     currentDomain = domain;
     currentSubcategory = subcategory;
     currentTitle = title;
+    currentTier = tier;
     currentSteps = [];
     currentCues = [];
     currentVideoRel = null;
     currentCaptionsRel = null;
     videoFramesWritten = 0;
     videoFailed = false;
+    videoPaused = false;
+    activeHudKind = null;
+    activeHudText = null;
     lastRgba = null;
     lastWidth = 0;
     lastHeight = 0;
@@ -190,9 +200,24 @@ class VisualRecorder implements std.Disposable {
   }
 
   public function endJourney(passed:Bool, error:Null<String>, durationMs:Int):Void {
+    activeHudKind = null;
+    activeHudText = null;
     // Hold at the end of a journey video so the final state is easy to read.
     if (options.recordVideo && ffmpeg != null && lastRgba != null && !videoFailed) {
       writeRepeated(lastRgba, lastWidth, lastHeight, framesFor(END_HOLD_SECONDS), -1.0, 0);
+    }
+    // Extend the last milestone cue cleanly to the end of the video.
+    if (currentCues.length > 0) {
+      final endT = currentVideoTime();
+      final last = currentCues[currentCues.length - 1];
+      if (endT > last.endSeconds) {
+        currentCues[currentCues.length - 1] = {
+          startSeconds: last.startSeconds,
+          endSeconds: endT,
+          kind: last.kind,
+          text: last.text
+        };
+      }
     }
     stopVideo();
     if (options.recordVideo && currentCues.length > 0) writeCaptions(currentJourney);
@@ -203,6 +228,7 @@ class VisualRecorder implements std.Disposable {
       domain: currentDomain,
       subcategory: currentSubcategory,
       title: currentTitle,
+      tier: currentTier,
       passed: passed,
       error: error,
       durationMs: durationMs,
@@ -215,7 +241,7 @@ class VisualRecorder implements std.Disposable {
 
   /** Renders the live GPU UI + 3D viewports, saves PNG + metadata, and appends video hold frames. */
   public function captureStep(journey:String, stepName:String, driver:UiDriver, report:UiAuditReport,
-      ?actionableFindings:Array<UiFinding>):Void {
+      ?actionableFindings:Array<UiFinding>, ?narration:String):Void {
     if (journey != currentJourney) return;
     final activeFindings = actionableFindings ?? report.findings;
     final rendered = renderSettled(driver);
@@ -259,13 +285,15 @@ class VisualRecorder implements std.Disposable {
       videoTimeSeconds: videoTime
     });
 
-    if (options.recordVideo) {
+    if (options.recordVideo && !videoPaused) {
       ensureVideoStarted(rendered.width, rendered.height);
       final holdStart = currentVideoTime();
+      final cueText = if (narration != null && narration.trim() != "") narration.trim()
+        else deriveStepTitle(stepName);
+      addMilestoneCue(holdStart, holdStart + STEP_HOLD_SECONDS, cueText);
       writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(STEP_HOLD_SECONDS), -1.0, 0);
-      addCue(holdStart, currentVideoTime(), "step",
-        'Step ${index + 1}: $stepName'
-        + (activeFindings.length > 0 ? ' (${activeFindings.length} audit findings)' : ""));
+      activeHudKind = null;
+      activeHudText = null;
     }
   }
 
@@ -280,10 +308,21 @@ class VisualRecorder implements std.Disposable {
     fn();
   }
 
+  /**
+   * Runs `fn` with MP4 video frame encoding paused (useful for secondary responsive resize sweeps and redundant
+   * opposite-theme audits in walkthrough journeys). Step PNGs and full strict `UiAudit` checks still run.
+   */
+  public function withVideoPaused<T>(fn:() -> T):T {
+    final previous = videoPaused;
+    videoPaused = true;
+    defer videoPaused = previous;
+    return fn();
+  }
+
   /** Smoothly glides the synthetic pointer from its last position to `(x, y)` in video mode. */
   public function onPointerGlide(driver:UiDriver, targetX:Float, targetY:Float):Void {
     if (!options.recordVideo) return;
-    if (pausePacing) {
+    if (videoPaused || pausePacing) {
       pointerX = targetX;
       pointerY = targetY;
       hasPointer = true;
@@ -316,13 +355,15 @@ class VisualRecorder implements std.Disposable {
   }
 
   /** Captures the post-click frame and renders an expanding click ripple ring in video mode. */
-  public function onClickComplete(driver:UiDriver, x:Float, y:Float, actionLabel:String = "",
+  public function onClickComplete(driver:UiDriver, x:Float, y:Float, _actionLabel:String = "",
       clickStyle:Int = 0):Void {
     if (!options.recordVideo) return;
     pointerX = x;
     pointerY = y;
     hasPointer = true;
-    final startT = currentVideoTime();
+    if (videoPaused) return;
+    activeHudKind = null;
+    activeHudText = null;
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
     if (pausePacing) {
@@ -336,18 +377,33 @@ class VisualRecorder implements std.Disposable {
       // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
       writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
     }
-    if (actionLabel != "") addCue(startT, currentVideoTime(), "click", actionLabel);
   }
 
-  /** Captures the resulting frame after a keyboard, typing, scroll, or resize action in video mode. */
+  /**
+   * Captures the resulting frame after a keyboard, typing, scroll, or resize action in video mode.
+   * Raw keyboard shortcuts and typing are rendered visually via the Screencast Keys HUD pill rather than
+   * emitted as subtitle cues.
+   */
   public function onActionComplete(driver:UiDriver, actionLabel:String = "", kind:String = "action"):Void {
-    if (!options.recordVideo) return;
-    final startT = currentVideoTime();
+    if (!options.recordVideo || videoPaused) return;
+    final isHudAction = (kind == "key" || kind == "type") && actionLabel != "";
+    final prevKind = activeHudKind;
+    final prevText = activeHudText;
+    if (isHudAction) {
+      activeHudKind = kind;
+      activeHudText = formatHudLabel(kind, actionLabel);
+    } else {
+      activeHudKind = null;
+      activeHudText = null;
+    }
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
     final hold = pausePacing ? 1 : framesFor(ACTION_HOLD_SECONDS);
     writeRepeated(rendered.rgba, rendered.width, rendered.height, hold, -1.0, 0);
-    if (actionLabel != "") addCue(startT, currentVideoTime(), kind, actionLabel);
+    if (!isHudAction) {
+      activeHudKind = prevKind;
+      activeHudText = prevText;
+    }
   }
 
   /** Writes the top-level `manifest.json` summarizing all recorded journeys, steps, and videos. */
@@ -486,11 +542,18 @@ class VisualRecorder implements std.Disposable {
     composeCanvas({bytes: canvas, width: videoWidth, height: videoHeight},
       {bytes: rgba, width: width, height: height}, offsetX, offsetY, letterboxBg);
 
-    if (hasPointer && !options.cleanOverlay) {
-      final px = offsetX + Math.round(pointerX * options.pixelScale);
-      final py = offsetY + Math.round(pointerY * options.pixelScale);
-      if (rippleProgress > 0.0) drawRipple(canvas, videoWidth, videoHeight, px, py, rippleProgress, clickStyle);
-      drawCursor(canvas, videoWidth, videoHeight, px, py);
+    if (!options.cleanOverlay) {
+      final hudKind = activeHudKind;
+      final hudText = activeHudText;
+      if (hudKind != null && hudText != null) {
+        ScreencastHud.draw(canvas, videoWidth, videoHeight, options.pixelScale, hudKind, hudText);
+      }
+      if (hasPointer) {
+        final px = offsetX + Math.round(pointerX * options.pixelScale);
+        final py = offsetY + Math.round(pointerY * options.pixelScale);
+        if (rippleProgress > 0.0) drawRipple(canvas, videoWidth, videoHeight, px, py, rippleProgress, clickStyle);
+        drawCursor(canvas, videoWidth, videoHeight, px, py);
+      }
     }
 
     switch stdin.write(canvas) {
@@ -710,6 +773,7 @@ class VisualRecorder implements std.Disposable {
     if (entry.domain != null) fields.push(JsonField("domain", JsonValue.Text(entry.domain)));
     if (entry.subcategory != null) fields.push(JsonField("subcategory", JsonValue.Text(entry.subcategory)));
     if (entry.title != null) fields.push(JsonField("title", JsonValue.Text(entry.title)));
+    if (entry.tier != null) fields.push(JsonField("tier", JsonValue.Text(entry.tier)));
     fields.push(JsonField("passed", JsonValue.Bool(entry.passed)));
     fields.push(JsonField("error", entry.error == null ? JsonValue.Null : JsonValue.Text(entry.error)));
     fields.push(JsonField("durationMs", JsonValue.Integer(entry.durationMs)));
@@ -731,22 +795,38 @@ class VisualRecorder implements std.Disposable {
 
   function currentVideoTime():Float return options.fps > 0 ? videoFramesWritten / options.fps : 0.0;
 
-  function addCue(startSec:Float, endSec:Float, kind:String, text:String):Void {
+  function addMilestoneCue(startSec:Float, minEndSec:Float, text:String):Void {
     final s = Math.max(0.0, startSec);
-    final e = Math.max(s + 0.15, endSec);
-    // Avoid overlapping prior cue end time so WebVTT renders cleanly on one line.
+    final e = Math.max(s + 0.5, minEndSec);
+    // Extend the previous milestone cue continuously until this milestone begins so narration never blinks off.
     if (currentCues.length > 0) {
       final prev = currentCues[currentCues.length - 1];
-      if (prev.endSeconds > s) {
-        currentCues[currentCues.length - 1] = {
-          startSeconds: prev.startSeconds,
-          endSeconds: Math.max(prev.startSeconds + 0.08, s),
-          kind: prev.kind,
-          text: prev.text
-        };
-      }
+      currentCues[currentCues.length - 1] = {
+        startSeconds: prev.startSeconds,
+        endSeconds: Math.max(prev.startSeconds + 0.2, s),
+        kind: prev.kind,
+        text: prev.text
+      };
     }
-    currentCues.push({startSeconds: s, endSeconds: e, kind: kind, text: text});
+    currentCues.push({startSeconds: s, endSeconds: e, kind: "step", text: text});
+  }
+
+  static function formatHudLabel(kind:String, actionLabel:String):String {
+    if (kind == "key" && actionLabel.startsWith("Key: ")) return actionLabel.removePrefix("Key: ");
+    if (kind == "type" && actionLabel.startsWith("Type ")) return actionLabel.removePrefix("Type ");
+    return actionLabel;
+  }
+
+  static function deriveStepTitle(stepName:String):String {
+    var s = stepName.trim();
+    final atIdx = s.findLast(" at ");
+    if (atIdx != null) {
+      final tail = s.slice(atIdx, s.endIndex());
+      if (tail.contains("x")) s = s.slice(s.startIndex(), atIdx).trim();
+    }
+    if (s == "") return "Step";
+    final firstEnd = s.indexAfter(s.startIndex());
+    return s.slice(s.startIndex(), firstEnd).toUpperCase() + s.slice(firstEnd, s.endIndex());
   }
 
   function writeCaptions(name:String):Void {

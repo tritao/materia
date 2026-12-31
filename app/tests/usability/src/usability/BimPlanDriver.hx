@@ -134,13 +134,17 @@ class BimPlanDriver {
   public function checkReached(name:String, role:AccessibilityRole, at:String):Void
     UsabilitySuite.check(editor.onScreen(editor.reveal(name, role)), '"$name" can be reached' + at);
 
-  /** Checks and audits the screen at each window size, and leaves the window at the first. */
+  /** Checks and audits the screen at each window size, pausing video for secondary sizes, and leaves it at the first. */
   public function eachSize(name:String, check:(String) -> Void):Void {
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      check(at);
-      suite.step(name + at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runCheck = () -> {
+        final at = UsabilitySuite.resizePart(editor, size);
+        check(at);
+        suite.step(name + at);
+      };
+      if (i == 0) runCheck() else suite.withVideoPaused(runCheck);
     }
-    _ = UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]);
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
   }
 }
