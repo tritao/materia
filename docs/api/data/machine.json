@@ -2,6 +2,301 @@
  "kit": "machine",
  "packages": [
   {
+   "name": "app.headless",
+   "types": [
+    {
+     "name": "GeneratedAssemblyScene",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/artifacts/src/GeneratedAssemblyScene.hx",
+     "alias": "GeneratedAssemblyScene<CompiledAssembly>"
+    },
+    {
+     "name": "HaxeonLaunchPlan",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/artifacts/src/HaxeonLaunchPlan.hx",
+     "alias": "HaxeonLaunchPlan"
+    },
+    {
+     "name": "MachineArtifacts",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/MachineArtifacts.hx",
+     "implements": [
+      "ProjectContributors<CompiledAssembly>"
+     ],
+     "doc": "Built-in composition shared by the editor, CLI and example publisher.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:Null<AssemblyStateRecord>, previous:Null<CompiledAssembly>, takeOwnership:Bool):AssemblyEvaluation<CompiledAssembly>"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(part:SceneArtifactPart, prepared:PreparedCadGeometry, scale:Float):GeometryData"
+      },
+      {
+       "name": "previewKind",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "textures",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, definition:Null<AssemblyDefinition>):TextureContributor"
+      },
+      {
+       "name": "decoders",
+       "kind": "method",
+       "signature": "():ReadonlyArray<ArtifactDecoder<CompiledAssembly>>"
+      },
+      {
+       "name": "objectValidators",
+       "kind": "method",
+       "signature": "():Array<SceneObjectValidator>"
+      },
+      {
+       "name": "store",
+       "kind": "method",
+       "signature": "():Null<ArtifactStore>"
+      },
+      {
+       "name": "verifying",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "programReader",
+       "kind": "method",
+       "signature": "(artifactPath:String):(String) -> Bytes",
+       "doc": "Paths have already been checked by SceneArtifactProgram; bound reads before allocating."
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, path:String, bundle:Null<Map<String, Bytes>>):Void",
+       "doc": "Check single-file eligibility or add external files to a bundle."
+      }
+     ]
+    },
+    {
+     "name": "MachineJobs",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/MachineJobs.hx",
+     "doc": "Decodes manufacturing process jobs (machining, printing, wire-cutting) from loaded scene artifacts.",
+     "fields": [
+      {
+       "name": "DECODER_ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Compatibility for hosts that used to install the built-in decoder at startup."
+      },
+      {
+       "name": "cncJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<CncJob>",
+       "static": true,
+       "doc": "Reads the decoded CNC machining job carried by `generated`, or null."
+      },
+      {
+       "name": "setCncJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene, job:Null<CncJob>):Void",
+       "static": true,
+       "doc": "Replaces or clears the decoded CNC machining job carried by `generated`."
+      },
+      {
+       "name": "wireJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<WireCutJob>",
+       "static": true,
+       "doc": "Reads the decoded hot-wire cutting job carried by `generated`, or null."
+      },
+      {
+       "name": "printJob",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene):Null<SceneArtifactPrinting>",
+       "static": true,
+       "doc": "Reads the decoded 3D printing job carried by `generated`, or null."
+      },
+      {
+       "name": "decodeInto",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, generated:GeneratedAssemblyScene, programReader:Null<(String) -> Bytes>):Void",
+       "static": true,
+       "doc": "Decodes machining, printing, and wire-cutting extension records into `generated.processJobs`."
+      },
+      {
+       "name": "machiningJob",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, records:Array<SceneObjectData>, scale:Float, programReader:Null<(String) -> Bytes>, ?definition:AssemblyDefinition):Null<CncJob>",
+       "static": true,
+       "doc": "The machining job the generator made with its machine, ready to run: meshes in metres in the\nstock part's frame and the tool table as tools. Parts the tool may enter (the stock, and those\nthe job sacrifices) do not collide: the stock simulation cuts and reports what touches them,\nwhere physical contact would only stop the tool going in."
+      }
+     ]
+    },
+    {
+     "name": "MateriaProjectRunner",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/MateriaProjectRunner.hx",
+     "fields": [
+      {
+       "name": "runCommand",
+       "kind": "method",
+       "signature": "(command:String, arguments:Array<String>, description:String, ?control:ProjectLoadControl, ?environment:Map<String, String>, ?directory:Path):String",
+       "static": true
+      },
+      {
+       "name": "executionRequirement",
+       "kind": "method",
+       "signature": "(projectPath:String, ?variantId:String, ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement",
+       "static": true
+      },
+      {
+       "name": "installationRoot",
+       "kind": "method",
+       "signature": "():Path",
+       "static": true
+      },
+      {
+       "name": "haxeonCommand",
+       "kind": "method",
+       "signature": "():Path",
+       "static": true
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(projectPath:String, validation:SceneArtifactValidation):Array<SceneObjectData>",
+       "static": true
+      },
+      {
+       "name": "loadProject",
+       "kind": "method",
+       "signature": "(projectPath:String, validation:SceneArtifactValidation, ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene",
+       "static": true
+      },
+      {
+       "name": "generateArtifact",
+       "kind": "method",
+       "signature": "(projectPath:String, validation:SceneArtifactValidation, ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String, ?snapshot:ProjectManifestSnapshot):Bytes",
+       "static": true
+      },
+      {
+       "name": "exportArtifact",
+       "kind": "method",
+       "signature": "(projectPath:String, validation:SceneArtifactValidation, ?variantId:String):Bytes",
+       "static": true
+      },
+      {
+       "name": "exportArtifactBundle",
+       "kind": "method",
+       "signature": "(projectPath:String, validation:SceneArtifactValidation, ?variantId:String):Map<String, Bytes>",
+       "static": true
+      },
+      {
+       "name": "evaluateAssemblyState",
+       "kind": "method",
+       "signature": "(generated:GeneratedAssemblyScene, stateRecord:AssemblyStateRecord):GeneratedAssemblyScene",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ProjectArtifactLoader",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/ProjectArtifactLoader.hx",
+     "extends": [
+      "ProjectArtifactLoader<CompiledAssembly>"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(validation:SceneArtifactValidation, ?cache:PreparedSceneCacheContext, ?programReader:(String) -> Bytes)"
+      }
+     ]
+    },
+    {
+     "name": "ProjectExecutionRequirement",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/artifacts/src/MateriaProjectRunner.hx",
+     "alias": "ProjectExecutionRequirement"
+    },
+    {
+     "name": "ProjectSourceLoader",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/ProjectSourceLoader.hx",
+     "fields": [
+      {
+       "name": "programReader",
+       "kind": "method",
+       "signature": "(path:String):(String) -> Bytes",
+       "static": true
+      },
+      {
+       "name": "isPrebuilt",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "static": true
+      },
+      {
+       "name": "executionRequirement",
+       "kind": "method",
+       "signature": "(path:String, ?variantId:String, ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement",
+       "static": true
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(path:String, validation:SceneArtifactValidation, ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SavedRecipeReconciler",
+     "kind": "typedef",
+     "file": "manufacturing/machine/ui/artifacts/src/MachineArtifacts.hx",
+     "alias": "SavedRecipeReconciler<CompiledAssembly>"
+    },
+    {
+     "name": "SceneArtifactValidators",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/artifacts/src/SceneArtifactValidators.hx",
+     "doc": "The extension owners whose records Materia executes. The desktop editor, the headless tools, and the web export\ncheck every artifact they load or publish with these.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactExtensionValidator>",
+       "static": true
+      },
+      {
+       "name": "validation",
+       "kind": "method",
+       "signature": "(?extra:Array<SceneArtifactExtensionValidator>):SceneArtifactValidation",
+       "static": true,
+       "doc": "The built-in checks, followed by those of any further extensions."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.cadbridge",
    "types": [
     {
@@ -54547,6 +54842,47 @@
      ]
     },
     {
+     "name": "WireCutContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/process/foam/src/WireCutContributor.hx",
+     "implements": [
+      "SimulationProcessContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(read:WireJobReader)"
+      },
+      {
+       "name": "freeStock",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, free:Map<String, Bool>):Void"
+      },
+      {
+       "name": "solver",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, fidelity:SimulationFidelity):Null<SimWorldOptions>"
+      },
+      {
+       "name": "heater",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, controller:Null<String>):Null<ProcessHeater>"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void"
+      },
+      {
+       "name": "toWireCutJob",
+       "kind": "method",
+       "signature": "(attachment:WireCutJobAttachment):DeclarativeWireCutJob",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "WireCutEnvironment",
      "kind": "class",
      "file": "manufacturing/machine/process/foam/src/WireCutEnvironment.hx",
@@ -54561,7 +54897,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(job:SceneWireCutting, project:WireCutProjectSource)"
+       "signature": "(job:SceneWireCutting, project:ProjectProcessSource)"
       }
      ]
     },
@@ -54571,6 +54907,9 @@
      "file": "manufacturing/machine/process/foam/src/WireCutProgramPlayer.hx",
      "extends": [
       "ToolpathPlayer"
+     ],
+     "implements": [
+      "MaterialPresentation"
      ],
      "doc": "Executes the same complete timed plans certified against installed springs,\nstock, fixtures and heat phases. Startup uses certified paired tower motion;\nheated stock removal follows the separately observed physical guide seats.",
      "fields": [
@@ -54638,7 +54977,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(loaded:WireCutJob, robot:AssemblyRobot, simulation:Simulation, project:WireCutProjectSource, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions)"
+       "signature": "(loaded:WireCutJob, robot:AssemblyRobot, simulation:Simulation, project:ProjectProcessSource, session:SimSession, objects:Array<GripObject>, ?check:PlanCheckOptions)"
       },
       {
        "name": "feed",
@@ -54715,64 +55054,9 @@
     },
     {
      "name": "WireCutProjectSource",
-     "kind": "interface",
-     "file": "manufacturing/machine/process/foam/src/WireCutProjectSource.hx",
-     "doc": "Minimal project contract read by hot-wire cutting preflight, guide observation, and playback.\nImplemented directly by the host document session without coupling `machinekit.process.foam` to `app`.",
-     "fields": [
-      {
-       "name": "projectAssemblyDefinition",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyDefinition>"
-      },
-      {
-       "name": "projectAssemblyState",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyStateRecord>"
-      },
-      {
-       "name": "projectPhysical",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyPhysicalData>"
-      },
-      {
-       "name": "assemblySceneId",
-       "kind": "method",
-       "signature": "(occurrenceId:String):String"
-      },
-      {
-       "name": "wireSceneObjectFlags",
-       "kind": "method",
-       "signature": "(sceneId:String):Null<WireCutSceneObjectFlags>"
-      },
-      {
-       "name": "wireRuntimeGeometry",
-       "kind": "method",
-       "signature": "():SessionRuntimeGeometry"
-      },
-      {
-       "name": "wireSessionBuildContext",
-       "kind": "method",
-       "signature": "():SessionBuildContext"
-      }
-     ]
-    },
-    {
-     "name": "WireCutSceneObjectFlags",
      "kind": "typedef",
      "file": "manufacturing/machine/process/foam/src/WireCutProjectSource.hx",
-     "fields": [
-      {
-       "name": "collisionEnabled",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "dynamicBody",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ],
-     "doc": "Fixed/dynamic scene flags needed by wire-cut collision preflight for an occurrence."
+     "alias": "ProjectProcessSource"
     },
     {
      "name": "WireCutSessionProvider",
@@ -54816,7 +55100,7 @@
       {
        "name": "PROJECT",
        "kind": "var",
-       "signature": ":SessionKey<WireCutProjectSource>",
+       "signature": ":SessionKey<ProjectProcessSource>",
        "static": true,
        "final": true,
        "doc": "Project assembly and runtime scene surface read during wire-cut build and playback."
@@ -54991,7 +55275,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(job:SceneWireCutting, geometry:WireSetKinematics, robot:AssemblyRobot, simulation:Simulation, project:WireCutProjectSource)"
+       "signature": "(job:SceneWireCutting, geometry:WireSetKinematics, robot:AssemblyRobot, simulation:Simulation, project:ProjectProcessSource)"
       },
       {
        "name": "reset",
@@ -55038,6 +55322,12 @@
       }
      ],
      "doc": "Sampled physical hot-wire guide endpoints and velocity in world metres."
+    },
+    {
+     "name": "WireJobReader",
+     "kind": "typedef",
+     "file": "manufacturing/machine/process/foam/src/WireCutContributor.hx",
+     "alias": "(WireCutJobCarrier) -> Null<WireCutJob>"
     },
     {
      "name": "WireOffcutPhysics",
@@ -56759,6 +57049,58 @@
      ]
     },
     {
+     "name": "PressBrakeContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/src/PressBrakeContributor.hx",
+     "implements": [
+      "SimulationProcessContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "blocksPreview",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost):Bool"
+      },
+      {
+       "name": "materializeLimits",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost):Bool"
+      },
+      {
+       "name": "mountedStep",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool"
+      },
+      {
+       "name": "needsToolFrame",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool"
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, object:SceneObjectData):Null<BodyFactory>",
+       "doc": "Claim an object now. The returned factory runs after the main topology batch closes."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void"
+      },
+      {
+       "name": "toPressBrakeJob",
+       "kind": "method",
+       "signature": "(attachment:PressBrakeJobAttachment):DeclarativePressBrakeJob",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PressBrakeControllerPlayer",
      "kind": "class",
      "file": "manufacturing/machine/process/pressbrake/src/PressBrakeControllerPlayer.hx",
@@ -57333,28 +57675,9 @@
     },
     {
      "name": "SheetStockPresentation",
-     "kind": "class",
+     "kind": "typedef",
      "file": "manufacturing/machine/process/pressbrake/src/SheetStockPresentation.hx",
-     "doc": "Complete sheet geometry for one captured frame; later captures never mutate these meshes.",
-     "fields": [
-      {
-       "name": "meshes",
-       "kind": "var",
-       "signature": ":Array<GeometryData>",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, meshes:Array<GeometryData>)"
-      }
-     ]
+     "alias": "GeometryOverlay"
     },
     {
      "name": "SheetStockSessionProvider",
@@ -57371,14 +57694,6 @@
        "signature": ":String",
        "static": true,
        "final": true
-      },
-      {
-       "name": "STOCKS",
-       "kind": "var",
-       "signature": ":SessionKey<Array<SimulatedSheetStock>>",
-       "static": true,
-       "final": true,
-       "doc": "Physical sheet stocks constructed during environment build before tool and mission assembly."
       },
       {
        "name": "new",
@@ -57638,7 +57953,7 @@
      "kind": "class",
      "file": "manufacturing/machine/process/pressbrake/src/SimulatedSheetStock.hx",
      "implements": [
-      "SessionMember"
+      "GeometryPresentation"
      ],
      "doc": "Authored stock keeps one scene identity and native root while its physical wall bodies change.",
      "fields": [
@@ -57647,6 +57962,11 @@
        "kind": "var",
        "signature": ":String",
        "final": true
+      },
+      {
+       "name": "geometryId",
+       "kind": "var",
+       "signature": "(get, never):String"
       },
       {
        "name": "sheet",
@@ -57703,13 +58023,13 @@
       {
        "name": "capturePresentation",
        "kind": "method",
-       "signature": "():SheetStockPresentation",
+       "signature": "():GeometryOverlay",
        "doc": "Read native poses only on the physics owner; the UI receives ordinary immutable mesh data."
       },
       {
        "name": "presentSnapshot",
        "kind": "method",
-       "signature": "(snapshot:SheetStockPresentation):Void",
+       "signature": "(snapshot:GeometryOverlay):Void",
        "doc": "Upload on the UI owner. Full frames remain correct even when intermediate captures were skipped."
       },
       {
@@ -73656,7 +73976,7 @@
        "kind": "method",
        "signature": "():Void",
        "static": true,
-       "doc": "Registers native hardware display/LED drivers and process-job artifact decoding once per host startup."
+       "doc": "Registers native hardware display/LED drivers once per host startup."
       },
       {
        "name": "existingPrinter",
@@ -75687,67 +76007,10 @@
     },
     {
      "name": "ProcessJobDecoder",
-     "kind": "class",
+     "kind": "typedef",
      "file": "manufacturing/machine/ui/src/ProcessJobDecoder.hx",
-     "doc": "Decodes manufacturing process jobs (machining, printing, wire-cutting) from loaded scene artifacts.",
-     "fields": [
-      {
-       "name": "DECODER_ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "():Void",
-       "static": true,
-       "doc": "Registers this decoder with `ProjectArtifactLoader`; safe to call repeatedly."
-      },
-      {
-       "name": "cncJob",
-       "kind": "method",
-       "signature": "(generated:GeneratedAssemblyScene):Null<CncJob>",
-       "static": true,
-       "doc": "Reads the decoded CNC machining job carried by `generated`, or null."
-      },
-      {
-       "name": "setCncJob",
-       "kind": "method",
-       "signature": "(generated:GeneratedAssemblyScene, job:Null<CncJob>):Void",
-       "static": true,
-       "doc": "Replaces or clears the decoded CNC machining job carried by `generated`."
-      },
-      {
-       "name": "wireJob",
-       "kind": "method",
-       "signature": "(generated:GeneratedAssemblyScene):Null<WireCutJob>",
-       "static": true,
-       "doc": "Reads the decoded hot-wire cutting job carried by `generated`, or null."
-      },
-      {
-       "name": "printJob",
-       "kind": "method",
-       "signature": "(generated:GeneratedAssemblyScene):Null<SceneArtifactPrinting>",
-       "static": true,
-       "doc": "Reads the decoded 3D printing job carried by `generated`, or null."
-      },
-      {
-       "name": "decodeInto",
-       "kind": "method",
-       "signature": "(context:ArtifactJobContext):Void",
-       "static": true,
-       "doc": "Decodes machining, printing, and wire-cutting extension records into `context.generated.processJobs`."
-      },
-      {
-       "name": "machiningJob",
-       "kind": "method",
-       "signature": "(artifact:SceneArtifactData, records:Array<SceneObjectData>, scale:Float, programReader:Null<(String) -> Bytes>, ?definition:AssemblyDefinition):Null<CncJob>",
-       "static": true,
-       "doc": "The machining job the generator made with its machine, ready to run: meshes in metres in the\nstock part's frame and the tool table as tools. Parts the tool may enter (the stock, and those\nthe job sacrifices) do not collide: the stock simulation cuts and reports what touches them,\nwhere physical contact would only stop the tool going in."
-      }
-     ]
+     "alias": "MachineJobs",
+     "doc": "Machine artifacts always include the job decoder. Older test hosts may still call register."
     },
     {
      "name": "RecipeDocuments",

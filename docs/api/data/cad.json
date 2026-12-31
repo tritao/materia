@@ -37457,6 +37457,20 @@
    "name": "materia.cad.scene",
    "types": [
     {
+     "name": "CadArtifactAssembly",
+     "kind": "class",
+     "file": "cad/scene/src/CadArtifactAssembly.hx",
+     "doc": "A freshly decoded artifact can transfer its definition. A saved edit can reuse an existing model.",
+     "fields": [
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, state:Null<AssemblyStateRecord>, previous:Null<CompiledAssembly>, takeOwnership:Bool):AssemblyState",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "CadBracketModel",
      "kind": "class",
      "file": "cad/scene/src/CadBracketModel.hx",

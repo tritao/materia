@@ -18918,6 +18918,13 @@
        "doc": "Texture resolution on the printed face: fine enough for a camera at a few hundred millimetres."
       },
       {
+       "name": "forArtifact",
+       "kind": "method",
+       "signature": "(artifact:SceneArtifactData, assemblyDefinition:Null<AssemblyDefinition>):(SceneArtifactPart, GeometryData) -> Null<PatternTexture>",
+       "static": true,
+       "doc": "Index one print per shared mesh and attach its UV stream as geometry is restored."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(part:SceneArtifactPart, patterns:Array<SceneArtifactPrintedPattern>):PrintedSurface",

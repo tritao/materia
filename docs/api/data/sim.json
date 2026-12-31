@@ -15509,17 +15509,23 @@
       {
        "name": "modelData",
        "kind": "method",
-       "signature": "(scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, ?control:SceneArtifactCellController, ?floating:AssemblySimulationSubtree, ?savedState:AssemblyStateRecord):{converted:AssemblySimulationModel, ownedJoints:Null<Array<String>>, sceneParts:Map<String, SceneObjectData>, unowned:Map<String, Bool>, warnings:Array<String>}",
+       "signature": "(scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, ?control:SceneArtifactCellController, ?floating:AssemblySimulationSubtree, ?savedState:AssemblyStateRecord, ?processes:Array<SimulationProcessContributor>):{converted:AssemblySimulationModel, ownedJoints:Null<Array<String>>, sceneParts:Map<String, SceneObjectData>, unowned:Map<String, Bool>, warnings:Array<String>}",
        "static": true,
        "doc": "Canonical data conversion shared by physical execution and geometry preview."
       },
       {
        "name": "add",
        "kind": "method",
-       "signature": "(candidate:Simulation, scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, options:{?channels:Array<ProcessChannelDeclaration>, ?control:SceneArtifactCellController, ?floating:AssemblySimulationSubtree, ?restContactGroup:std.Int64, revision:Int, robotIndex:Int, ?savedState:AssemblyStateRecord, supportsClosures:Bool, ?virtualNutrunner:Bool, ?virtualWelder:Bool}):AssemblyRobot",
+       "signature": "(candidate:Simulation, scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, options:{?channels:Array<ProcessChannelDeclaration>, ?control:SceneArtifactCellController, ?domains:ReadonlyArray<SimulationDomainContributor>, ?floating:AssemblySimulationSubtree, ?restContactGroup:std.Int64, revision:Int, robotIndex:Int, ?savedState:AssemblyStateRecord, supportsClosures:Bool, ?virtualNutrunner:Bool, ?virtualWelder:Bool}):AssemblyRobot",
        "static": true
       }
      ]
+    },
+    {
+     "name": "BodyFactory",
+     "kind": "typedef",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "alias": "(SessionBuild) -> SimObject"
     },
     {
      "name": "CncJobCarrier",
@@ -15556,47 +15562,76 @@
      "doc": "Box collision bounds for an object whose collision shape differs from its authored extents (e.g. a CAD part)."
     },
     {
-     "name": "DeclarativeJobBridge",
+     "name": "GeometryOverlay",
      "kind": "class",
-     "file": "sim/sim/runtime/src/DeclarativeJobBridge.hx",
-     "doc": "Translates attached runtime capabilities (declarative `.job.hxon` and programmatic jobs) into Play Mode session keys.",
+     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
+     "doc": "Complete object geometry for one captured frame; later captures never mutate these meshes.",
      "fields": [
       {
-       "name": "populate",
-       "kind": "method",
-       "signature": "(build:SessionBuild, document:SimulationProjectHost):Void",
-       "static": true,
-       "doc": "Populate domain Play Mode session inputs solely from `document.attachedContributors` capabilities."
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<GeometryData>",
+       "final": true
       },
       {
-       "name": "toCncJob",
-       "kind": "method",
-       "signature": "(attachment:MachiningJobAttachment):Result<DeclarativeCncJob, String>",
-       "static": true
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
-       "name": "toPrintJob",
+       "name": "new",
        "kind": "method",
-       "signature": "(attachment:PrintJobAttachment):DeclarativePrintJob",
-       "static": true
+       "signature": "(id:String, meshes:Array<GeometryData>)"
+      }
+     ]
+    },
+    {
+     "name": "GeometryPresentation",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "extends": [
+      "SessionMember"
+     ],
+     "doc": "A session member whose body frame differs from its visual frame and whose mesh changes during playback.",
+     "fields": [
+      {
+       "name": "geometryId",
+       "kind": "var",
+       "signature": "(get, never):String"
       },
       {
-       "name": "toWireCutJob",
+       "name": "visualPose",
        "kind": "method",
-       "signature": "(attachment:WireCutJobAttachment):DeclarativeWireCutJob",
-       "static": true
+       "signature": "(root:Transform3):{position:Array<Float>, rotation:Array<Float>}"
       },
       {
-       "name": "toMissionJob",
+       "name": "capturePresentation",
        "kind": "method",
-       "signature": "(attachment:MissionJobAttachment):DeclarativeMissionJob",
-       "static": true
+       "signature": "():GeometryOverlay"
       },
       {
-       "name": "toPressBrakeJob",
+       "name": "presentSnapshot",
        "kind": "method",
-       "signature": "(attachment:PressBrakeJobAttachment):DeclarativePressBrakeJob",
-       "static": true
+       "signature": "(snapshot:GeometryOverlay):Void"
+      }
+     ]
+    },
+    {
+     "name": "MaterialPresentation",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "doc": "Synchronize material before physics capture and consume the same native frame before it is released.",
+     "fields": [
+      {
+       "name": "prepareMaterialPreview",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "preparePresentation",
+       "kind": "method",
+       "signature": "(physics:SimulationPresentationSnapshot, frame:SimFrame):Void"
       }
      ]
     },
@@ -15651,19 +15686,19 @@
        "optional": true
       },
       {
+       "name": "overlays",
+       "kind": "var",
+       "signature": ":Array<GeometryOverlay>",
+       "optional": true
+      },
+      {
        "name": "presentationEpoch",
        "kind": "var",
        "signature": ":Int",
        "optional": true
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":Array<SheetStockPresentation>",
-       "optional": true
       }
      ],
-     "doc": "Optional presentation epoch, sheet overlays, and kinematic clock override for `RuntimePresentationSnapshot`."
+     "doc": "Optional presentation epoch, geometry overlays, and kinematic clock override for `RuntimePresentationSnapshot`."
     },
     {
      "name": "PreviewPerformanceTrace",
@@ -15696,6 +15731,70 @@
        "name": "printJobValue",
        "kind": "method",
        "signature": "():SceneArtifactPrinting"
+      }
+     ]
+    },
+    {
+     "name": "ProcessDevice",
+     "kind": "typedef",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "fields": [
+      {
+       "name": "blueprint",
+       "kind": "var",
+       "signature": ":RobotRuntimeBlueprint"
+      },
+      {
+       "name": "device",
+       "kind": "var",
+       "signature": ":Null<VirtualDeviceOptions>"
+      },
+      {
+       "name": "localOnly",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "virtualNutrunner",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "virtualWelder",
+       "kind": "var",
+       "signature": ":Bool"
+      }
+     ]
+    },
+    {
+     "name": "ProcessHeater",
+     "kind": "typedef",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "fields": [
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":HeaterChannels"
+      },
+      {
+       "name": "mount",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "setup",
+       "kind": "var",
+       "signature": ":HeaterSetup"
+      },
+      {
+       "name": "stepTickHz",
+       "kind": "var",
+       "signature": ":() -> Int"
       }
      ]
     },
@@ -15782,6 +15881,54 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "ProjectProcessSource",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/ProjectProcessSource.hx",
+     "doc": "Project geometry and placement as seen by stock and preflight adapters.",
+     "fields": [
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "projectAssemblyState",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyStateRecord>"
+      },
+      {
+       "name": "projectPhysical",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyPhysicalData>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:SimulationProjectHost)"
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String"
+      },
+      {
+       "name": "objectFlags",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<{collisionEnabled:Bool, dynamicBody:Bool}>"
+      },
+      {
+       "name": "runtimeGeometry",
+       "kind": "method",
+       "signature": "():SessionRuntimeGeometry"
+      },
+      {
+       "name": "sessionBuildContext",
+       "kind": "method",
+       "signature": "():SessionBuildContext"
       }
      ]
     },
@@ -15918,54 +16065,10 @@
     },
     {
      "name": "ProjectWireCutSource",
-     "kind": "class",
+     "kind": "typedef",
      "file": "sim/sim/runtime/src/ProjectWireCutSource.hx",
-     "implements": [
-      "WireCutProjectSource"
-     ],
-     "doc": "Lightweight adapter exposing a `SimulationProjectHost` as a `WireCutProjectSource` for hot-wire\ncutting providers and preflight without coupling the host to foam-cutting types.",
-     "fields": [
-      {
-       "name": "projectAssemblyDefinition",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyDefinition>"
-      },
-      {
-       "name": "projectAssemblyState",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyStateRecord>"
-      },
-      {
-       "name": "projectPhysical",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyPhysicalData>"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(session:SimulationProjectHost)"
-      },
-      {
-       "name": "assemblySceneId",
-       "kind": "method",
-       "signature": "(occurrenceId:String):String"
-      },
-      {
-       "name": "wireSceneObjectFlags",
-       "kind": "method",
-       "signature": "(sceneId:String):Null<WireCutSceneObjectFlags>"
-      },
-      {
-       "name": "wireRuntimeGeometry",
-       "kind": "method",
-       "signature": "():SessionRuntimeGeometry"
-      },
-      {
-       "name": "wireSessionBuildContext",
-       "kind": "method",
-       "signature": "():SessionBuildContext"
-      }
-     ]
+     "alias": "ProjectProcessSource",
+     "doc": "Compatibility name for existing preflight clients."
     },
     {
      "name": "RobotDiagnostic",
@@ -16144,10 +16247,16 @@
        "final": true
       },
       {
+       "name": "overlays",
+       "kind": "var",
+       "signature": ":Array<GeometryOverlay>",
+       "final": true
+      },
+      {
        "name": "sheets",
        "kind": "var",
-       "signature": ":Array<SheetStockPresentation>",
-       "final": true
+       "signature": "(get, never):Array<GeometryOverlay>",
+       "doc": "Compatibility view for physical sheet playback clients."
       },
       {
        "name": "robots",
@@ -16186,6 +16295,13 @@
        "static": true,
        "final": true,
        "doc": "Typed overlay document attachments active on the open project session (e.g. `.job.hxon`)."
+      },
+      {
+       "name": "attachment",
+       "kind": "method",
+       "signature": "<T>(document:SimulationProjectHost, extract:(ExtensionCapability) -> Null<T>):Null<T>",
+       "static": true,
+       "doc": "The first runtime capability attached to `document` that `extract` accepts."
       },
       {
        "name": "prepare",
@@ -16490,10 +16606,100 @@
      ]
     },
     {
+     "name": "SimulationDomainContributor",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "doc": "Stateless workbench contribution. Keep mutable state on the candidate build and its session members.",
+     "fields": [
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, project:Null<SimulationProjectHost>):Void"
+      },
+      {
+       "name": "actorProvider",
+       "kind": "method",
+       "signature": "(scene:SimulationSceneHost):Null<String>"
+      },
+      {
+       "name": "showAuthored",
+       "kind": "method",
+       "signature": "(scene:SimulationSceneHost, visible:Bool):Void"
+      },
+      {
+       "name": "blocksPreview",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost):Bool"
+      },
+      {
+       "name": "solver",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, fidelity:SimulationFidelity):Null<SimWorldOptions>"
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, object:SceneObjectData):Null<BodyFactory>",
+       "doc": "Claim an object now. The returned factory runs after the main topology batch closes."
+      }
+     ]
+    },
+    {
      "name": "SimulationPoseVisual",
      "kind": "typedef",
      "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
      "alias": "ScenePoseOverride"
+    },
+    {
+     "name": "SimulationProcessContributor",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "extends": [
+      "SimulationDomainContributor"
+     ],
+     "doc": "Optional assembly hooks. Providers bind the resulting channels and session members feed them each tick.",
+     "fields": [
+      {
+       "name": "freeStock",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, free:Map<String, Bool>):Void"
+      },
+      {
+       "name": "heater",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost, controller:Null<String>):Null<ProcessHeater>"
+      },
+      {
+       "name": "materializeLimits",
+       "kind": "method",
+       "signature": "(project:SimulationProjectHost):Bool"
+      },
+      {
+       "name": "mountedStep",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool"
+      },
+      {
+       "name": "needsToolFrame",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool"
+      },
+      {
+       "name": "sensorKind",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<String>"
+      },
+      {
+       "name": "bindTool",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool, model:RobotModel, blueprint:RobotRuntimeBlueprint):Bool"
+      },
+      {
+       "name": "configureDevice",
+       "kind": "method",
+       "signature": "(binding:ProcessDevice):Void"
+      }
+     ]
     },
     {
      "name": "SimulationProjectHost",
@@ -16618,9 +16824,9 @@
        "signature": "():Null<SceneArtifactPrinting>"
       },
       {
-       "name": "wireCutJob",
+       "name": "domains",
        "kind": "method",
-       "signature": "():Null<WireCutJob>"
+       "signature": "():ReadonlyArray<SimulationDomainContributor>"
       },
       {
        "name": "sessionBuildContext",
@@ -16830,7 +17036,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(world:RobotWorld, backend:Int = DETERMINISTIC)"
+       "signature": "(world:RobotWorld, backend:Int = DETERMINISTIC, ?contributors:Array<SimulationDomainContributor>)"
       },
       {
        "name": "setBackend",
@@ -17164,9 +17370,7 @@
      "kind": "interface",
      "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
      "extends": [
-      "SessionRuntimeGeometry",
-      "WorkforceScene",
-      "WorkerTargetBounds"
+      "SessionRuntimeGeometry"
      ],
      "doc": "The scene a simulation is built from, images through its sensors and publishes runtime geometry to.",
      "fields": [
@@ -17214,6 +17418,11 @@
        "doc": "Convex hull of CAD part `id`, in metres."
       },
       {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+      },
+      {
        "name": "setWorkerVisualsVisible",
        "kind": "method",
        "signature": "(visible:Bool):Void"
@@ -17254,14 +17463,7 @@
      "extends": [
       "ExtensionCapability"
      ],
-     "doc": "Runtime capability carrier exposing a `WireCutJob` to `SimulationProjectHost`.",
-     "fields": [
-      {
-       "name": "wireCutJobValue",
-       "kind": "method",
-       "signature": "():WireCutJob"
-      }
-     ]
+     "doc": "Marker retained for generated job capabilities. The composition root supplies the typed reader."
     }
    ]
   },
@@ -17396,6 +17598,44 @@
       }
      ],
      "doc": "The travel of an axis and the step its arrow keys move by."
+    },
+    {
+     "name": "DeclarativeJobBridge",
+     "kind": "class",
+     "file": "sim/sim/ui/src/DeclarativeJobBridge.hx",
+     "implements": [
+      "SimulationDomainContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void"
+      },
+      {
+       "name": "toCncJob",
+       "kind": "method",
+       "signature": "(attachment:MachiningJobAttachment):Result<DeclarativeCncJob, String>",
+       "static": true
+      },
+      {
+       "name": "toPrintJob",
+       "kind": "method",
+       "signature": "(attachment:PrintJobAttachment):DeclarativePrintJob",
+       "static": true
+      },
+      {
+       "name": "toMissionJob",
+       "kind": "method",
+       "signature": "(attachment:MissionJobAttachment):DeclarativeMissionJob",
+       "static": true
+      }
+     ]
     },
     {
      "name": "EditorMachineControlHost",
@@ -17951,6 +18191,11 @@
        "kind": "method",
        "signature": "(definitionId:String):Null<Array<Float>>",
        "doc": "Preview centre in assembly CAD units."
+      },
+      {
+       "name": "domains",
+       "kind": "method",
+       "signature": "():ReadonlyArray<SimulationDomainContributor>"
       },
       {
        "name": "sessionProviders",
@@ -19264,6 +19509,36 @@
      ]
     },
     {
+     "name": "ScrewdrivingContributor",
+     "kind": "class",
+     "file": "sim/sim/ui/src/ScrewdrivingContributor.hx",
+     "implements": [
+      "SimulationProcessContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "sensorKind",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<String>"
+      },
+      {
+       "name": "bindTool",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool, robotModel:RobotModel, blueprint:RobotRuntimeBlueprint):Bool"
+      },
+      {
+       "name": "configureDevice",
+       "kind": "method",
+       "signature": "(binding:ProcessDevice):Void"
+      }
+     ]
+    },
+    {
      "name": "ScriptOverrides",
      "kind": "class",
      "file": "sim/sim/ui/src/ScriptOverrides.hx",
@@ -20129,9 +20404,15 @@
      "doc": "`WorkbenchCapability` wrapper contributing simulation `SessionProvider`s from a `DeclaredWorkbench`.",
      "fields": [
       {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":ReadonlyArray<SimulationDomainContributor>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(providers:Array<SessionProvider>)"
+       "signature": "(providers:Array<SessionProvider>, ?domains:Array<SimulationDomainContributor>)"
       },
       {
        "name": "sessionProviders",
@@ -20478,7 +20759,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?readWireJob:WireJobReader)"
       },
       {
        "name": "manifest",
@@ -21596,7 +21877,7 @@
       {
        "name": "create",
        "kind": "method",
-       "signature": "(?contributed:WorkbenchContributions):Workbench",
+       "signature": "(?contributed:WorkbenchContributions, ?domains:Array<SimulationDomainContributor>):Workbench",
        "static": true
       }
      ]
@@ -21857,6 +22138,12 @@
      "file": "sim/sim/ui/src/SessionProviderCapability.hx",
      "doc": "Collects simulation `SessionProvider`s from active workbenches without coupling `Workbench` to `processkit-session`.",
      "fields": [
+      {
+       "name": "domains",
+       "kind": "method",
+       "signature": "(registry:WorkbenchRegistry):Array<SimulationDomainContributor>",
+       "static": true
+      },
       {
        "name": "collect",
        "kind": "method",

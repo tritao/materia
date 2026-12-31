@@ -4280,16 +4280,16 @@
     },
     {
      "name": "WorkerTargetBounds",
-     "kind": "interface",
+     "kind": "typedef",
      "file": "sim/human/sim/src/WorkerSceneTargets.hx",
-     "doc": "Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes.",
      "fields": [
       {
        "name": "partCollisionBounds",
-       "kind": "method",
-       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+       "kind": "var",
+       "signature": ":(String) -> Null<{center:Array<Float>, halfExtents:Array<Float>}>"
       }
-     ]
+     ],
+     "doc": "Optional collision-bounds lookup supplied by CAD-capable scenes for part obstacle boxes."
     },
     {
      "name": "WorkerVisual",
@@ -4786,6 +4786,36 @@
        "signature": "(host:LaunchHost, advanceTicks:Int = 0, realtime:Bool = false, document:String = WORKER_RACK_TO_TABLE):Void",
        "static": true,
        "doc": "Opens a saved worker example and steps or starts its simulation."
+      }
+     ]
+    },
+    {
+     "name": "HumanSimulationContributor",
+     "kind": "class",
+     "file": "sim/human/ui/src/HumanSimulationContributor.hx",
+     "implements": [
+      "SimulationDomainContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "actorProvider",
+       "kind": "method",
+       "signature": "(scene:SimulationSceneHost):Null<String>"
+      },
+      {
+       "name": "showAuthored",
+       "kind": "method",
+       "signature": "(scene:SimulationSceneHost, visible:Bool):Void"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, project:Null<SimulationProjectHost>):Void"
       }
      ]
     },

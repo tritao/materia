@@ -10,6 +10,8 @@ import haxeon.ui.host.HeadlessUiHost;
 import haxeon.ui.lab.ComponentLab;
 import haxeon.ui.theme.Theme;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
+import std.fs.FileError;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonField;
@@ -50,7 +52,7 @@ class LabCapture {
   static inline final DEFAULT_WIDTH = 1280;
   static inline final DEFAULT_HEIGHT = 800;
 
-  static final VARIANTS:Array<CaptureVariant> = [
+  static final VARIANTS:ReadonlyArray<CaptureVariant> = [
     {id: "light-1x", label: "Light 1x", themeName: "light", scale: 1.0, dark: false},
     {id: "dark-1x", label: "Dark 1x", themeName: "dark", scale: 1.0, dark: true},
     {id: "light-2x", label: "Light 2x", themeName: "light", scale: 2.0, dark: false},
@@ -100,8 +102,11 @@ class LabCapture {
       return 2;
     }
 
-    Files.createDirectory(trimmed).unwrap();
-    for (variant in VARIANTS) Files.createDirectory(trimmed + "/" + variant.id).unwrap();
+    checkIo(Files.createDirectory(trimmed), 'Failed to create output directory $trimmed');
+    for (variant in VARIANTS) {
+      final dir = trimmed + "/" + variant.id;
+      checkIo(Files.createDirectory(dir), 'Failed to create variant directory $dir');
+    }
 
     final runtime = Runtime.start();
     defer runtime.dispose();
@@ -149,7 +154,7 @@ class LabCapture {
           case Ok(bytes): bytes;
           case Err(error): throw Exception('Failed to encode PNG $fullPath: ${error.describe()}');
         };
-        Files.write(fullPath, png).unwrap();
+        checkIo(Files.write(fullPath, png), 'Failed to write PNG $fullPath');
         record.shots.push({
           variant: variant.id,
           image: relPath,
@@ -197,7 +202,9 @@ class LabCapture {
         ]))
       ]))
     ]));
-    Files.writeText(outputDir + "/manifest.json", Json.print(manifest, "  ") + "\n").unwrap();
+    final manifestPath = outputDir + "/manifest.json";
+    checkIo(Files.writeText(manifestPath, Json.print(manifest, "  ") + "\n"),
+      'Failed to write $manifestPath');
   }
 
   static function writeViewerHtml(outputDir:String, width:Int, height:Int, records:Array<CapturedStory>):Void {
@@ -282,7 +289,15 @@ class LabCapture {
       + 'lb.onclick=()=>lb.classList.remove("open");\n'
       + 'window.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("open");});\n'
       + '</script>\n</body>\n</html>\n';
-    Files.writeText(outputDir + "/index.html", doc).unwrap();
+    final indexPath = outputDir + "/index.html";
+    checkIo(Files.writeText(indexPath, doc), 'Failed to write $indexPath');
+  }
+
+  static function checkIo<T>(result:Result<T, FileError>, context:String):T {
+    return switch result {
+      case Ok(value): value;
+      case Err(error): throw Exception('$context: $error');
+    };
   }
 
   static function shotFigure(label:String, shot1x:Null<CapturedShot>, shot2x:Null<CapturedShot>):String {
