@@ -51,7 +51,7 @@ class ViewportShortcutStrip {
     var modeDot:Null<Color> = null;
     final hints:Array<ViewportShortcutHint> = if (contributed != null) {
       modeLabel = contributed.modeLabel;
-      modeDot = contributed.modeDot ?? (tokens.isDark ? tokens.info : tokens.accent);
+      modeDot = contributed.modeDot ?? if (tokens.isDark) tokens.info else tokens.accent;
       contributed.hints;
     } else if (mating) {
       modeLabel = "Mate";
@@ -150,7 +150,7 @@ class ViewportShortcutStrip {
 
   static function estimateKeycapsWidth(shortcut:String):Float {
     var total = 0.0;
-    var parts = shortcut.split("+");
+    final parts = shortcut.split("+");
     for (i in 0...parts.length) {
       if (i > 0) total += 13.0;
       total += Math.max(18.0, parts[i].codePointCount() * 6.8 + 10.0);

@@ -3477,7 +3477,7 @@
      "name": "BlueprintMjcfExport",
      "kind": "class",
      "file": "sim/sim/blueprint/src/BlueprintMjcfExport.hx",
-     "doc": "SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006\nblueprint assemblies. Lives in `materia-sim-blueprint` so `core/component/commands`\nstays completely free of `simkit` dependencies.",
+     "doc": "SimKit-backed articulation compilation and MuJoCo MJCF export for evaluated ADR-006\nblueprint assemblies. Lives in `materia-sim-blueprint` so `cad/blueprint/commands`\nstays completely free of `simkit` dependencies.",
      "fields": [
       {
        "name": "DEFAULT_DENSITY_KG_M3",
@@ -11145,25 +11145,6 @@
      "doc": "The session state that no domain-free contract can name."
     },
     {
-     "name": "BlueprintSessionBindingsRef",
-     "kind": "class",
-     "file": "sim/sim/blueprint/ui/src/BlueprintSessionKit.hx",
-     "doc": "Non-disposable holder for a session's `BlueprintSessionBindings` across `ExtensionMap.clear()`.",
-     "fields": [
-      {
-       "name": "bindings",
-       "kind": "var",
-       "signature": ":BlueprintSessionBindings",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(bindings:BlueprintSessionBindings)"
-      }
-     ]
-    },
-    {
      "name": "BlueprintSessionEdits",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintSessionEdits.hx",
@@ -11339,13 +11320,6 @@
        "final": true
       },
       {
-       "name": "BINDINGS_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<BlueprintSessionBindingsRef>",
-       "static": true,
-       "final": true
-      },
-      {
        "name": "blueprint",
        "kind": "var",
        "signature": ":EditorBlueprintOpenHost",
@@ -11361,18 +11335,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(document:AssemblyDocumentSurface, target:SceneInstallSurface, bindings:BlueprintSessionBindings, contributors:SessionContributors)"
-      },
-      {
-       "name": "bindHostBindings",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, bindings:BlueprintSessionBindings):Void",
-       "static": true
-      },
-      {
-       "name": "bindingsOf",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface):Null<BlueprintSessionBindings>",
-       "static": true
       },
       {
        "name": "register",
@@ -15487,61 +15449,10 @@
    "name": "materia.sim.runtime",
    "types": [
     {
-     "name": "AssemblyRobotBuilder",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/AssemblyRobotBuilder.hx",
-     "doc": "Builds the project's assembly as one simulated robot: a link per rigid body, with its parts' mass,\ncollision hulls and closures taken from the project's physical data and the scene's part objects.",
-     "fields": [
-      {
-       "name": "freeOccurrences",
-       "kind": "method",
-       "signature": "(scene:SimulationSceneHost, assembly:AssemblyDefinition):Map<String, Bool>",
-       "static": true,
-       "doc": "The occurrences flagged dynamic, which simulate as free objects."
-      },
-      {
-       "name": "mountModelFrame",
-       "kind": "method",
-       "signature": "(converted:AssemblySimulationModel, assembly:AssemblyDefinition, scale:Float, name:String, at:SceneArtifactPlace):Frame",
-       "static": true,
-       "doc": "Canonical connector-to-link frame construction, shared by simulation and\nmodel-only kinematic checks. It constructs no runtime or physics world."
-      },
-      {
-       "name": "modelData",
-       "kind": "method",
-       "signature": "(scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, ?control:SceneArtifactCellController, ?floating:AssemblySimulationSubtree, ?savedState:AssemblyStateRecord, ?processes:Array<SimulationProcessContributor>):{converted:AssemblySimulationModel, ownedJoints:Null<Array<String>>, sceneParts:Map<String, SceneObjectData>, unowned:Map<String, Bool>, warnings:Array<String>}",
-       "static": true,
-       "doc": "Canonical data conversion shared by physical execution and geometry preview."
-      },
-      {
-       "name": "add",
-       "kind": "method",
-       "signature": "(candidate:Simulation, scene:SimulationSceneHost, session:SimulationProjectHost, assembly:AssemblyDefinition, options:{?channels:Array<ProcessChannelDeclaration>, ?control:SceneArtifactCellController, ?domains:ReadonlyArray<SimulationDomainContributor>, ?floating:AssemblySimulationSubtree, ?restContactGroup:std.Int64, revision:Int, robotIndex:Int, ?savedState:AssemblyStateRecord, supportsClosures:Bool, ?virtualNutrunner:Bool, ?virtualWelder:Bool}):AssemblyRobot",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "BodyFactory",
      "kind": "typedef",
      "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
      "alias": "(SessionBuild) -> SimObject"
-    },
-    {
-     "name": "CncJobCarrier",
-     "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
-     "extends": [
-      "ExtensionCapability"
-     ],
-     "doc": "Runtime capability carrier exposing a `CncJob` to `SimulationProjectHost`.",
-     "fields": [
-      {
-       "name": "cncJobValue",
-       "kind": "method",
-       "signature": "():CncJob"
-      }
-     ]
     },
     {
      "name": "CollisionBoxBounds",
@@ -15564,7 +15475,7 @@
     {
      "name": "GeometryOverlay",
      "kind": "class",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
+     "file": "sim/sim/runtime/src/GeometryOverlay.hx",
      "doc": "Complete object geometry for one captured frame; later captures never mutate these meshes.",
      "fields": [
       {
@@ -15618,89 +15529,6 @@
      ]
     },
     {
-     "name": "MaterialPresentation",
-     "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
-     "doc": "Synchronize material before physics capture and consume the same native frame before it is released.",
-     "fields": [
-      {
-       "name": "prepareMaterialPreview",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "preparePresentation",
-       "kind": "method",
-       "signature": "(physics:SimulationPresentationSnapshot, frame:SimFrame):Void"
-      }
-     ]
-    },
-    {
-     "name": "PreparedRobotModel",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "model",
-       "kind": "var",
-       "signature": ":RobotModel"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":RobotProfile"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      }
-     ],
-     "doc": "Pre-resolved robot configuration passed into a simulation rebuild."
-    },
-    {
-     "name": "PresentationSnapshotOptions",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "fields": [
-      {
-       "name": "geometryRevision",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      },
-      {
-       "name": "geometryTime",
-       "kind": "var",
-       "signature": ":Float",
-       "optional": true
-      },
-      {
-       "name": "overlays",
-       "kind": "var",
-       "signature": ":Array<GeometryOverlay>",
-       "optional": true
-      },
-      {
-       "name": "presentationEpoch",
-       "kind": "var",
-       "signature": ":Int",
-       "optional": true
-      }
-     ],
-     "doc": "Optional presentation epoch, geometry overlays, and kinematic clock override for `RuntimePresentationSnapshot`."
-    },
-    {
      "name": "PreviewPerformanceTrace",
      "kind": "class",
      "file": "sim/sim/runtime/src/PreviewPerformanceTrace.hx",
@@ -15714,173 +15542,7 @@
       {
        "name": "rendered",
        "kind": "method",
-       "signature": "(simulation:SimulationRuntime):Void"
-      }
-     ]
-    },
-    {
-     "name": "PrintJobCarrier",
-     "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
-     "extends": [
-      "ExtensionCapability"
-     ],
-     "doc": "Runtime capability carrier exposing a `SceneArtifactPrinting` job to `SimulationProjectHost`.",
-     "fields": [
-      {
-       "name": "printJobValue",
-       "kind": "method",
-       "signature": "():SceneArtifactPrinting"
-      }
-     ]
-    },
-    {
-     "name": "ProcessDevice",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
-     "fields": [
-      {
-       "name": "blueprint",
-       "kind": "var",
-       "signature": ":RobotRuntimeBlueprint"
-      },
-      {
-       "name": "device",
-       "kind": "var",
-       "signature": ":Null<VirtualDeviceOptions>"
-      },
-      {
-       "name": "localOnly",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "tools",
-       "kind": "var",
-       "signature": ":Array<SceneArtifactRobotTool>"
-      },
-      {
-       "name": "virtualNutrunner",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "virtualWelder",
-       "kind": "var",
-       "signature": ":Bool"
-      }
-     ]
-    },
-    {
-     "name": "ProcessHeater",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
-     "fields": [
-      {
-       "name": "channels",
-       "kind": "var",
-       "signature": ":HeaterChannels"
-      },
-      {
-       "name": "mount",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "setup",
-       "kind": "var",
-       "signature": ":HeaterSetup"
-      },
-      {
-       "name": "stepTickHz",
-       "kind": "var",
-       "signature": ":() -> Int"
-      }
-     ]
-    },
-    {
-     "name": "ProjectKinematicPreview",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/ProjectKinematicPreview.hx",
-     "implements": [
-      "Observable",
-      "Disposable"
-     ],
-     "doc": "CAD poses from the project's normal certified print stream. Owns no device,\ndynamics world, heater or contact observations. Other process kinds must have\nan explicit timed-program adapter before they can be previewed this way.",
-     "fields": [
-      {
-       "name": "cursor",
-       "kind": "var",
-       "signature": ":KinematicPreview",
-       "final": true
-      },
-      {
-       "name": "geometry",
-       "kind": "var",
-       "signature": ":KinematicGeometry",
-       "final": true
-      },
-      {
-       "name": "stock",
-       "kind": "var",
-       "signature": "(default, null):Null<PrintingStock>"
-      },
-      {
-       "name": "stockTime",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "needsFrame",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isPlaying",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "statusText",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "geometryTime",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "geometryRevision",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "cursorSummary",
-       "kind": "method",
-       "signature": "():{completed:Bool, failure:Null<String>, furthest:Float, playing:Bool, status:String, time:Float}"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(project:SimulationProjectHost, scene:SimulationSceneHost, timestep:Float, ?stockSpacing:Float)"
-      },
-      {
-       "name": "poses",
-       "kind": "method",
-       "signature": "():Array<ScenePoseOverride>"
-      },
-      {
-       "name": "present",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Publishes only meshes from the current stock generation. Retired workers cannot paint a rewound preview."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+       "signature": "(simulation:SimulationTraceSource):Void"
       }
      ]
     },
@@ -16064,254 +15726,6 @@
      ]
     },
     {
-     "name": "RobotDiagnostic",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "fields": [
-      {
-       "name": "fault",
-       "kind": "var",
-       "signature": ":Null<RobotFaultDiagnostic>"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "state",
-       "kind": "var",
-       "signature": ":Null<RobotStateDiagnostic>"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "RobotFaultDiagnostic",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "fields": [
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "fatal",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "robotId",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "RobotStateDiagnostic",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "fields": [
-      {
-       "name": "dq",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "effort",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "fault",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "mode",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "q",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "robotId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "timestampNs",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "RobotWorldDiagnostic",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "fields": [
-      {
-       "name": "robots",
-       "kind": "var",
-       "signature": ":Array<RobotDiagnostic>"
-      },
-      {
-       "name": "sequence",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "status",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "timestampNs",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "topologyRevision",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "RuntimePhysicsFrame",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "doc": "Opaque physics snapshot wrapper so consumers of `RuntimePresentationSnapshot` do not import `materia.robot.simulation`.",
-     "fields": [
-      {
-       "name": "snapshot",
-       "kind": "var",
-       "signature": ":Null<SimulationPresentationSnapshot>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(snapshot:Null<SimulationPresentationSnapshot>)"
-      }
-     ]
-    },
-    {
-     "name": "RuntimePresentationSnapshot",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "doc": "Physics poses and robot stream observations captured together for one UI frame.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": ":SimulationFidelity",
-       "final": true
-      },
-      {
-       "name": "simulationTime",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "overlays",
-       "kind": "var",
-       "signature": ":Array<GeometryOverlay>",
-       "final": true
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": "(get, never):Array<GeometryOverlay>",
-       "doc": "Compatibility view for physical sheet playback clients."
-      },
-      {
-       "name": "robots",
-       "kind": "var",
-       "signature": ":Array<SimulationRobotVisual>",
-       "final": true
-      },
-      {
-       "name": "environment",
-       "kind": "var",
-       "signature": ":Array<SimulationPoseVisual>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(nativeFrame:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>, environment:Array<SimulationPoseVisual>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)"
-      },
-      {
-       "name": "sensorFrame",
-       "kind": "method",
-       "signature": "(robotId:Null<String>, sensorId:String):Null<SensorFrame>"
-      }
-     ]
-    },
-    {
-     "name": "RuntimeSessionProviders",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/RuntimeSessionProviders.hx",
-     "doc": "Populates typed domain `SessionKey`s from the host scene and project before providers run.",
-     "fields": [
-      {
-       "name": "ATTACHED_CONTRIBUTORS",
-       "kind": "var",
-       "signature": ":SessionKey<Array<AttachedDocumentRecord>>",
-       "static": true,
-       "final": true,
-       "doc": "Typed overlay document attachments active on the open project session (e.g. `.job.hxon`)."
-      },
-      {
-       "name": "attachment",
-       "kind": "method",
-       "signature": "<T>(document:SimulationProjectHost, extract:(ExtensionCapability) -> Null<T>):Null<T>",
-       "static": true,
-       "doc": "The first runtime capability attached to `document` that `extract` accepts."
-      },
-      {
-       "name": "prepare",
-       "kind": "method",
-       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>, ?laserRendererFactory:() -> SceneRenderer, ?plantPoses:() -> Array<ScenePoseOverride>):Void",
-       "static": true,
-       "doc": "Shares what the host supplies to its domain session providers before they are asked."
-      }
-     ]
-    },
-    {
-     "name": "RuntimeWorld",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "alias": "RobotWorld"
-    },
-    {
      "name": "SceneCollision",
      "kind": "class",
      "file": "sim/sim/runtime/src/SceneCollision.hx",
@@ -16380,6 +15794,12 @@
        "signature": "(scene:SceneCollisionSource, project:Null<SimulationProjectHost>, projectGeneration:Int = -1):String",
        "static": true,
        "doc": "What the world is built from; poses are left out on purpose."
+      },
+      {
+       "name": "rotateOffset",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, rotation:Null<Array<Float>>):Array<Float>",
+       "static": true
       }
      ]
     },
@@ -16500,105 +15920,6 @@
      ]
     },
     {
-     "name": "SimulatedCameras",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/SimulatedCameras.hx",
-     "implements": [
-      "SimulationStepObserver",
-      "Disposable"
-     ],
-     "doc": "The simulated cell cameras: each depth camera's colour and depth streams, as robot camera sensors. Machine-vision\ncameras here run on a software trigger: `trigger` exposes a frame of the scene as it is drawn now, ray-traced by\nSensorKit at the camera's live pose, and the frame reaches the robot's sensor streams after `LATENCY_SECONDS`,\nstamped with its exposure time.",
-     "fields": [
-      {
-       "name": "COLOR",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "A depth camera's colour stream, `rgb8`."
-      },
-      {
-       "name": "DEPTH",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "A depth camera's depth stream, `depth32f` camera-forward metres."
-      },
-      {
-       "name": "LATENCY_SECONDS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "final": true,
-       "doc": "Assumed exposure and USB transfer of one colour and depth frame pair, seconds."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:SimulationRuntime, scene:SimulationSceneHost, simulation:Simulation, runtimes:Array<RobotRuntime>, blueprints:Array<RobotRuntimeBlueprint>, declared:Array<SceneArtifactRobotSensor>)"
-      },
-      {
-       "name": "empty",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether any robot carries a simulated camera."
-      },
-      {
-       "name": "install",
-       "kind": "method",
-       "signature": "(host:SimulationRuntime, scene:SimulationSceneHost):Void",
-       "doc": "Prepared cameras move with their native world, but expose the receiving host's live scene."
-      },
-      {
-       "name": "ids",
-       "kind": "method",
-       "signature": "():Array<String>"
-      },
-      {
-       "name": "problems",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "Why cameras give no images, one line for each that failed or that no robot carries."
-      },
-      {
-       "name": "status",
-       "kind": "method",
-       "signature": "(id:String):String",
-       "doc": "What camera `id` is doing, for the Sensors panel."
-      },
-      {
-       "name": "pose",
-       "kind": "method",
-       "signature": "(id:String):Transform3",
-       "doc": "The camera's optical frame in the world now: SceneKit's camera convention, +X forward, +Z up."
-      },
-      {
-       "name": "trigger",
-       "kind": "method",
-       "signature": "(id:String):Void",
-       "doc": "Exposes one frame of camera `id` now; it is delivered to the robot's streams after the camera's latency."
-      },
-      {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(sourceTimestampNs:std.Int64):Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Frames not yet delivered are lost with a reset, as a camera's are when its host restarts."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
      "name": "SimulationDomainContributor",
      "kind": "interface",
      "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
@@ -16638,61 +15959,34 @@
      ]
     },
     {
-     "name": "SimulationPoseVisual",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "alias": "ScenePoseOverride"
-    },
-    {
-     "name": "SimulationProcessContributor",
+     "name": "SimulationParticipantHost",
      "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
+     "file": "sim/sim/runtime/src/SimulationParticipantHost.hx",
      "extends": [
-      "SimulationDomainContributor"
+      "SessionMembers"
      ],
-     "doc": "Optional assembly hooks. Providers bind the resulting channels and session members feed them each tick.",
+     "doc": "A live simulation that outside participants can join, and whose session members can be read.",
      "fields": [
       {
-       "name": "freeStock",
+       "name": "addParticipant",
        "kind": "method",
-       "signature": "(project:SimulationProjectHost, free:Map<String, Bool>):Void"
+       "signature": "(participant:SessionParticipant):Void",
+       "doc": "Adds a participant to every session built from the next rebuild on."
       },
       {
-       "name": "heater",
+       "name": "removeParticipant",
        "kind": "method",
-       "signature": "(project:SimulationProjectHost, controller:Null<String>):Null<ProcessHeater>"
-      },
-      {
-       "name": "materializeLimits",
-       "kind": "method",
-       "signature": "(project:SimulationProjectHost):Bool"
-      },
-      {
-       "name": "mountedStep",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep):Bool"
-      },
-      {
-       "name": "needsToolFrame",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep):Bool"
-      },
-      {
-       "name": "sensorKind",
-       "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool):Null<String>"
-      },
-      {
-       "name": "bindTool",
-       "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool, model:RobotModel, blueprint:RobotRuntimeBlueprint):Bool"
-      },
-      {
-       "name": "configureDevice",
-       "kind": "method",
-       "signature": "(binding:ProcessDevice):Void"
+       "signature": "(participant:SessionParticipant):Void",
+       "doc": "Removes a participant: it leaves the live session now and stays out of later ones."
       }
      ]
+    },
+    {
+     "name": "SimulationPoseVisual",
+     "kind": "typedef",
+     "file": "sim/sim/runtime/src/SimulationPoseVisual.hx",
+     "alias": "ScenePoseOverride",
+     "doc": "One object's live pose, replacing its authored one in a presented or sensed view."
     },
     {
      "name": "SimulationProjectHost",
@@ -16786,14 +16080,16 @@
        "signature": "():Float"
       },
       {
-       "name": "assemblyFaceDescriptorsFor",
+       "name": "assemblyPlanarFaces",
        "kind": "method",
-       "signature": "(definitionId:String):Null<String>"
+       "signature": "(definitionId:String):Null<Array<SessionPlanarFace>>",
+       "doc": "Measured planar faces of a part definition, or null when none were saved."
       },
       {
-       "name": "assemblyStateAt",
+       "name": "assemblyPlacement",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState"
+       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):SessionAssemblyPlacement",
+       "doc": "The assembly posed at `record`, or as designed without one."
       },
       {
        "name": "assemblySceneId",
@@ -16805,16 +16101,6 @@
        "kind": "method",
        "signature": "(definitionId:String):Null<Array<Float>>",
        "doc": "Preview centre in assembly CAD units."
-      },
-      {
-       "name": "cncJob",
-       "kind": "method",
-       "signature": "():Null<CncJob>"
-      },
-      {
-       "name": "printJob",
-       "kind": "method",
-       "signature": "():Null<SceneArtifactPrinting>"
       },
       {
        "name": "domains",
@@ -16832,529 +16118,6 @@
        "kind": "method",
        "signature": "():Array<SessionProvider>",
        "doc": "The process providers active for this project."
-      }
-     ]
-    },
-    {
-     "name": "SimulationRobotSource",
-     "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
-     "doc": "The robots configured beside the project's own assembly, and the document revision they were read at.",
-     "fields": [
-      {
-       "name": "robotModels",
-       "kind": "method",
-       "signature": "():Array<PreparedRobotModel>"
-      },
-      {
-       "name": "documentRevision",
-       "kind": "method",
-       "signature": "():Int"
-      }
-     ]
-    },
-    {
-     "name": "SimulationRobotVisual",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/RuntimePresentationSnapshot.hx",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "links",
-       "kind": "var",
-       "signature": ":Array<SimulationPoseVisual>"
-      },
-      {
-       "name": "position",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "rotation",
-       "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "sensors",
-       "kind": "var",
-       "signature": ":Array<SensorFrame>"
-      }
-     ]
-    },
-    {
-     "name": "SimulationRuntime",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/SimulationRuntime.hx",
-     "implements": [
-      "Observable",
-      "SessionMembers",
-      "Disposable"
-     ],
-     "doc": "Owns the one shared simulation of a host's scene, attached to its robot world: a SimKit session in which the\nrobots, the environment props, and any people take part. It needs no window or widgets, so desktop, command-line\nand test hosts run the same simulation; a host supplies its scene and project through `SimulationSceneHost` and\n`SimulationProjectHost`.",
-     "fields": [
-      {
-       "name": "DETERMINISTIC",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MUJOCO",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "world",
-       "kind": "var",
-       "signature": ":RobotWorld",
-       "final": true
-      },
-      {
-       "name": "virtualWelder",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "Supply selection belongs to the cell, while its authored mission stays unchanged."
-      },
-      {
-       "name": "virtualNutrunner",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "welderSupplyFactory",
-       "kind": "var",
-       "signature": ":Null<(SimulatedWelder) -> SimulationWelderSupply>"
-      },
-      {
-       "name": "laserRendererFactory",
-       "kind": "var",
-       "signature": ":Null<() -> SceneRenderer>",
-       "doc": "The host provides a live GPU renderer; each simulation epoch owns its scene executor."
-      },
-      {
-       "name": "defaultProviders",
-       "kind": "var",
-       "signature": ":() -> Array<SessionProvider>",
-       "doc": "The host's process providers for a scene simulated without a project."
-      },
-      {
-       "name": "appliedRevision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "appliedDocumentRevision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "appliedEnvironmentRevision",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "backend",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "appliedBackend",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "fidelity",
-       "kind": "var",
-       "signature": "(default, null):SimulationFidelity"
-      },
-      {
-       "name": "appliedFidelity",
-       "kind": "var",
-       "signature": "(default, null):SimulationFidelity"
-      },
-      {
-       "name": "timestep",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "appliedTimestep",
-       "kind": "var",
-       "signature": "(default, null):Float"
-      },
-      {
-       "name": "error",
-       "kind": "var",
-       "signature": "(default, null):Null<String>"
-      },
-      {
-       "name": "collisionWarnings",
-       "kind": "var",
-       "signature": "(default, null):Array<String>"
-      },
-      {
-       "name": "backgroundPacing",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "Desktop playback owns its ticks on a worker; headless callers keep explicit stepping."
-      },
-      {
-       "name": "shutdownPlanners",
-       "kind": "method",
-       "signature": "():Void",
-       "static": true,
-       "doc": "Cancels active robot motion planners and waits for their worker threads to exit cleanly."
-      },
-      {
-       "name": "validateRobotModels",
-       "kind": "method",
-       "signature": "(models:Array<PreparedRobotModel>):Void",
-       "static": true,
-       "doc": "Validates prepared robot models against `RobotRuntimeCompiler`, throwing the first issue."
-      },
-      {
-       "name": "createDefaultWorld",
-       "kind": "method",
-       "signature": "():RobotWorld",
-       "static": true,
-       "doc": "Creates a new standalone robot world for hosts that do not import `materia.robot.world`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(world:RobotWorld, backend:Int = DETERMINISTIC, ?contributors:Array<SimulationDomainContributor>)"
-      },
-      {
-       "name": "setBackend",
-       "kind": "method",
-       "signature": "(value:Int):Bool"
-      },
-      {
-       "name": "backendName",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "userBackendName",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "setTimestep",
-       "kind": "method",
-       "signature": "(value:Float):Bool"
-      },
-      {
-       "name": "setFidelity",
-       "kind": "method",
-       "signature": "(value:SimulationFidelity):Bool"
-      },
-      {
-       "name": "previewBlock",
-       "kind": "method",
-       "signature": "(level:SimulationFidelity, session:SimulationProjectHost):Null<String>",
-       "doc": "Why the open project cannot be previewed at `level`, or null when it can."
-      },
-      {
-       "name": "fidelityLabel",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "changedSince",
-       "kind": "method",
-       "signature": "(documentRevision:Int, scene:SimulationSceneHost):Bool",
-       "doc": "Whether the scene, the robots' document or a setting has changed since the live session was built."
-      },
-      {
-       "name": "addParticipant",
-       "kind": "method",
-       "signature": "(participant:SessionParticipant):Void",
-       "doc": "Adds a participant to every session built from the next rebuild on."
-      },
-      {
-       "name": "removeParticipant",
-       "kind": "method",
-       "signature": "(participant:SessionParticipant):Void",
-       "doc": "Removes a participant from the next rebuild on. It leaves the live session\nnow; a body it placed there stays, unmoving, until that rebuild."
-      },
-      {
-       "name": "signalBus",
-       "kind": "method",
-       "signature": "():Null<CellSignals>",
-       "doc": "The cell's wired controller signals in the live session, or null when it has none."
-      },
-      {
-       "name": "membersOf",
-       "kind": "method",
-       "signature": "(id:String):Array<SessionMember>",
-       "doc": "The live session's members provider `id` added, in feed order."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(robots:SimulationRobotSource, scene:SimulationSceneHost, ?session:SimulationProjectHost, publishVisuals:Bool = true, ?control:ProjectLoadControl, ?preparedModels:Array<PreparedRobotModel>):Bool",
-       "doc": "Builds the complete candidate before changing any live world adapter."
-      },
-      {
-       "name": "supportsBackgroundBuild",
-       "kind": "method",
-       "signature": "(scene:SimulationSceneHost, ?session:SimulationProjectHost):Bool",
-       "doc": "Custom participants, character visuals, and GPU laser profilers retain their owner-thread lifecycle."
-      },
-      {
-       "name": "preparationTarget",
-       "kind": "method",
-       "signature": "():SimulationRuntime",
-       "doc": "Prepare in a separate world, preserving the live simulation until installation."
-      },
-      {
-       "name": "detachPreparedRobots",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Release logical-world ownership on the builder before publishing its result."
-      },
-      {
-       "name": "installPrepared",
-       "kind": "method",
-       "signature": "(prepared:SimulationRuntime, scene:SimulationSceneHost):Void",
-       "doc": "Called on the UI thread after preparation has finished; transport keeps this object's identity."
-      },
-      {
-       "name": "rotateOffset",
-       "kind": "method",
-       "signature": "(x:Float, y:Float, z:Float, rotation:Null<Array<Float>>):Array<Float>",
-       "static": true
-      },
-      {
-       "name": "step",
-       "kind": "method",
-       "signature": "(?timestampNs:std.Int64):Void",
-       "doc": "Advances the simulation one tick. Read what it produced with `snapshot()`."
-      },
-      {
-       "name": "snapshot",
-       "kind": "method",
-       "signature": "():WorldSnapshot",
-       "doc": "Every robot's latest observation. Built on request: stepping does not need it."
-      },
-      {
-       "name": "start",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "stop",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isRunning",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "control",
-       "kind": "method",
-       "signature": "(action:() -> Void):Void",
-       "doc": "Operator changes execute between ticks on their playback owner."
-      },
-      {
-       "name": "emergencyStop",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Latch an emergency stop on every robot in this shared simulated cell."
-      },
-      {
-       "name": "emergencyStopRobot",
-       "kind": "method",
-       "signature": "(id:RobotId):Bool",
-       "doc": "Emergency stop one simulated robot by its world ID."
-      },
-      {
-       "name": "restartToolpath",
-       "kind": "method",
-       "signature": "(line:Int):Bool",
-       "doc": "Restarts the project's G-code job at `line` after an operator stop: the machine's emergency stop or fault is\nreset first, so the restart runs once the machine is ready."
-      },
-      {
-       "name": "fluidSupplyIds",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "The occurrence ids of the cell's simulated air and oil supplies."
-      },
-      {
-       "name": "setFluidSupplyPressure",
-       "kind": "method",
-       "signature": "(supply:String, pressurePa:Float):Void",
-       "doc": "Sets a simulated supply's gauge pressure, Pa (zero for a lost supply): every cylinder it feeds loses force in\nproportion and its pressure switches see it after the next tick. A session reset restores the rated pressure."
-      },
-      {
-       "name": "simulatedCameras",
-       "kind": "method",
-       "signature": "():Null<SimulatedCameras>"
-      },
-      {
-       "name": "canRetryFailedStep",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether `retryFailedStep` has one failed program to retry, whichever robot runs it."
-      },
-      {
-       "name": "retryFailedStep",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Reset only the robot whose step failed, then ask its member to retry that step."
-      },
-      {
-       "name": "beltDisplayUpdates",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "cableChainDisplayUpdates",
-       "kind": "method",
-       "signature": "():Int"
-      },
-      {
-       "name": "mobileBase",
-       "kind": "method",
-       "signature": "():Null<MobileBase>",
-       "doc": "The drive of the project's wheeled assembly, for twist commands; null when it has none."
-      },
-      {
-       "name": "pump",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Runs the realtime simulation from the owner's loop: the ticks that the\nwall time since the last pump has made due, each fed to the session's\nmembers before it runs. Members are fed on the simulation clock, one call\nper tick, so a slow frame cannot starve them of motion."
-      },
-      {
-       "name": "runTicks",
-       "kind": "method",
-       "signature": "(count:Int):Void",
-       "doc": "Runs `count` realtime ticks and presents once, as a frame of the running simulation does. Separate from `pump`\nso the cost of a frame can be measured without waiting on the wall clock."
-      },
-      {
-       "name": "isActive",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "True in both running and paused simulation modes."
-      },
-      {
-       "name": "physicalLinkPosition",
-       "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int):Array<Float>",
-       "doc": "Where physics has a robot's link, not where the robot's device reports its joints (a machine knows only its motors)."
-      },
-      {
-       "name": "activeSession",
-       "kind": "method",
-       "signature": "():Null<SimSession>",
-       "doc": "The live session, for people and other participants that join it."
-      },
-      {
-       "name": "environmentObject",
-       "kind": "method",
-       "signature": "(id:String):Null<SimObject>"
-      },
-      {
-       "name": "simulatedRobotIds",
-       "kind": "method",
-       "signature": "():ReadonlyArray<String>"
-      },
-      {
-       "name": "readOnlyRobotIds",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "Robot world IDs that are present in `world` but not owned by this simulation."
-      },
-      {
-       "name": "worldStatusLabel",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "Human-readable status label for the attached robot world."
-      },
-      {
-       "name": "closeWorld",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Closes the attached robot world."
-      },
-      {
-       "name": "worldDiagnostics",
-       "kind": "method",
-       "signature": "():RobotWorldDiagnostic",
-       "doc": "Diagnostic snapshot of the attached robot world and its robots for launch telemetry."
-      },
-      {
-       "name": "capturePresentationSnapshot",
-       "kind": "method",
-       "signature": "():RuntimePresentationSnapshot",
-       "doc": "Captures physics poses once, then combines them with the matching sensor streams."
-      },
-      {
-       "name": "livePoses",
-       "kind": "method",
-       "signature": "():Array<ScenePoseOverride>",
-       "doc": "The scene objects' and assembly parts' live poses, as a presentation draws them, read from the physics now\nwithout pumping the robots' streams: safe from inside a tick, as a camera exposing a frame needs."
-      },
-      {
-       "name": "visualState",
-       "kind": "method",
-       "signature": "():Array<SimulationRobotVisual>",
-       "doc": "Compatibility helper; frame consumers should share capturePresentationSnapshot()."
-      },
-      {
-       "name": "environmentVisualState",
-       "kind": "method",
-       "signature": "():Array<ScenePoseOverride>"
-      },
-      {
-       "name": "beginStop",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Freeze presentation before the shutdown worker takes ownership."
-      },
-      {
-       "name": "quiesceForStop",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Joins playback and physics without touching UI-owned scene or RobotWorld state."
-      },
-      {
-       "name": "recoverFailedStop",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "A failed retirement must not leave presentation frozen or native ownership on its worker."
-      },
-      {
-       "name": "clear",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Scene/world changes stay on their owner; blocking releases can be deferred to a worker."
-      },
-      {
-       "name": "clearWithReleases",
-       "kind": "method",
-       "signature": "(releases:Null<Array<() -> Void>>):Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -17450,13 +16213,25 @@
      ]
     },
     {
-     "name": "WireCutJobCarrier",
+     "name": "SimulationTraceSource",
      "kind": "interface",
-     "file": "sim/sim/runtime/src/SimulationHostSurface.hx",
+     "file": "sim/sim/runtime/src/PreviewPerformanceTrace.hx",
      "extends": [
-      "ExtensionCapability"
+      "SessionMembers"
      ],
-     "doc": "Marker retained for generated job capabilities. The composition root supplies the typed reader."
+     "doc": "The simulation a trace measures: its mission members and the simulated time of the frame it would draw.",
+     "fields": [
+      {
+       "name": "isRunning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "presentedSimulationTime",
+       "kind": "method",
+       "signature": "():Float"
+      }
+     ]
     }
    ]
   },
@@ -17479,7 +16254,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(nativeFrame:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>, environment:Array<SimulationPoseVisual>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)",
+       "signature": "(nativeFrame:Null<RuntimePhysicsFrame>, robots:Array<SimulationRobotVisual>, environment:Array<ScenePoseOverride>, actual:SimulationFidelity, ?options:PresentationSnapshotOptions)",
        "doc": "A runtime presentation frame as the telemetry and sensor panels read it."
       }
      ]
@@ -17675,6 +16450,14 @@
      "doc": "A document's assembly, plus the capabilities attached to it, as the machine and sensor panels see them.",
      "fields": [
       {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<EditorMachineDocument>",
+       "static": true,
+       "final": true,
+       "doc": "Session-lifetime slot, so panels that compare documents see one instance for each."
+      },
+      {
        "name": "generation",
        "kind": "var",
        "signature": "(get, never):Int"
@@ -17718,6 +16501,12 @@
        "name": "new",
        "kind": "method",
        "signature": "(document:AssemblyDocumentSurface, payloads:() -> Array<ExtensionCapability>)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(document:AssemblyDocumentSurface):EditorMachineDocument",
+       "static": true
       },
       {
        "name": "attachedPayloads",
@@ -17768,6 +16557,175 @@
        "name": "beginAssemblyJointEdit",
        "kind": "method",
        "signature": "(jointId:String):JointEditHandle"
+      }
+     ]
+    },
+    {
+     "name": "EditorSceneSimulationHost",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorSceneSimulationHost.hx",
+     "implements": [
+      "SimulationSceneHost",
+      "SceneCollisionSource",
+      "Observable"
+     ],
+     "doc": "One authored scene as the simulation and the collision checks read it.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "contentRevision",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "environmentRevision",
+       "kind": "var",
+       "signature": "(get, never):Int",
+       "doc": "Changes only when simulation-consumed scene content changes."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SimulatedSceneSurface)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):EditorSceneSimulationHost",
+       "static": true,
+       "doc": "The host of a scene the simulation workbench initialized."
+      },
+      {
+       "name": "records",
+       "kind": "method",
+       "signature": "():Array<SceneObjectData>"
+      },
+      {
+       "name": "hasObject",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "objectRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>"
+      },
+      {
+       "name": "objectFlags",
+       "kind": "method",
+       "signature": "(id:String):Null<{collisionEnabled:Bool, dynamicBody:Bool}>"
+      },
+      {
+       "name": "isCadPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "hasCollisionBody",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether the object has a body to simulate: a CAD part only once it has a solid."
+      },
+      {
+       "name": "partCollisionBounds",
+       "kind": "method",
+       "signature": "(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>"
+      },
+      {
+       "name": "cadCollisionHull",
+       "kind": "method",
+       "signature": "(id:String):CollisionHullResult",
+       "doc": "Convex hull of CAD part `id`, in metres."
+      },
+      {
+       "name": "setWorkerVisualsVisible",
+       "kind": "method",
+       "signature": "(visible:Bool):Void"
+      },
+      {
+       "name": "prepareFrame",
+       "kind": "method",
+       "signature": "(cosmeticThreads:Bool = true):Void"
+      },
+      {
+       "name": "renderSnapshot",
+       "kind": "method",
+       "signature": "():SceneSnapshot"
+      },
+      {
+       "name": "configurePosedView",
+       "kind": "method",
+       "signature": "(view:SceneView, viewProjection:Transform, poses:Array<ScenePoseOverride>):SceneView",
+       "doc": "A view of the scene through `viewProjection` with `poses` in place of the authored ones."
+      },
+      {
+       "name": "configureSensorView",
+       "kind": "method",
+       "signature": "(view:SceneView, poses:Array<ScenePoseOverride>):SceneView",
+       "doc": "A view of the scene as it physically is for a sensor, without any presentation highlights."
+      },
+      {
+       "name": "pickRayWithView",
+       "kind": "method",
+       "signature": "(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String"
+      },
+      {
+       "name": "runtimeContentScene",
+       "kind": "method",
+       "signature": "():Scene",
+       "doc": "Native content scene holding runtime visual nodes."
+      },
+      {
+       "name": "setRuntimeNodeSource",
+       "kind": "method",
+       "signature": "(node:NodeId, source:Null<String>):Void",
+       "doc": "Associates a transient runtime visual node with its source object id, or clears it."
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>, ?changes:ChangeSet):Void",
+       "doc": "Publishes runtime node updates and queues optional render changes."
+      },
+      {
+       "name": "setRuntimeGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData):Void",
+       "doc": "Replaces object `id`'s displayed geometry."
+      },
+      {
+       "name": "setRuntimeGeometries",
+       "kind": "method",
+       "signature": "(changed:Map<String, GeometryData>):Void",
+       "doc": "Publishes related display geometry updates in one batch."
+      },
+      {
+       "name": "clearRuntimeGeometry",
+       "kind": "method",
+       "signature": "(id:String):Void",
+       "doc": "Returns object `id` to its own geometry."
+      },
+      {
+       "name": "setRuntimeGeometryParts",
+       "kind": "method",
+       "signature": "(id:String, count:Int, changed:Map<Int, GeometryData>):Void",
+       "doc": "Shows object `id` as `count` parts, replacing the geometry of the parts in `changed`."
+      },
+      {
+       "name": "setRuntimeGeometryPartTransform",
+       "kind": "method",
+       "signature": "(id:String, index:Int, transform:Transform):Void",
+       "doc": "Moves or scales part `index` of object `id` without replacing its mesh."
+      },
+      {
+       "name": "setRuntimeGeometryPartTransforms",
+       "kind": "method",
+       "signature": "(changed:Map<String, Map<Int, Transform>>):Void",
+       "doc": "Moves parts of several objects in one batch."
       }
      ]
     },
@@ -17863,6 +16821,139 @@
        "name": "refreshScriptMaterialization",
        "kind": "method",
        "signature": "(message:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorShellSimulation",
+     "kind": "class",
+     "file": "sim/sim/ui/src/EditorShellSimulation.hx",
+     "implements": [
+      "ShellSimulation"
+     ],
+     "doc": "The editor shell's simulation, over one `ApplicationSimulation`.",
+     "fields": [
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": "(get, never):Null<String>",
+       "doc": "Why the last build or step failed, or null."
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": "(get, never):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(runtime:ApplicationSimulation, cncJob:(MachineDocumentSurface) -> Null<CncJob>)",
+       "doc": "`cncJob` finds the machining job attached to a document, for the missions this creates."
+      },
+      {
+       "name": "install",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Makes this the runtime of `host`, before its workbenches register their host services."
+      },
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "configure",
+       "kind": "method",
+       "signature": "(backend:Int, timestep:Float):Void",
+       "doc": "Selects the engine and step size a scripted document asks for."
+      },
+      {
+       "name": "usePhysicsEngine",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Selects the physics engine, the one a project runs on unless its script says otherwise."
+      },
+      {
+       "name": "rebuild",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, scene:SceneSurface):Bool",
+       "doc": "Builds the runtime of the open document; false when it failed, with `error` set."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isRunning",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "environmentPoses",
+       "kind": "method",
+       "signature": "():Array<LaunchEnvironmentPose>"
+      },
+      {
+       "name": "environmentPartCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "How many parts the current presentation frame moves."
+      },
+      {
+       "name": "worldDiagnostics",
+       "kind": "method",
+       "signature": "():Any"
+      },
+      {
+       "name": "performanceTrace",
+       "kind": "method",
+       "signature": "():() -> Void",
+       "doc": "A per-frame reporter of render and simulation progress, for capture runs."
+      },
+      {
+       "name": "createMission",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, invalidate:() -> Void, onSelect:(String) -> Void):ShellMission"
+      },
+      {
+       "name": "updateViewport",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, frame:SimulationViewportFrame):Void",
+       "doc": "Hands the viewport the current presentation frame, inspection annotations and robot overlay."
+      },
+      {
+       "name": "manualControlDragging",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Bool"
+      },
+      {
+       "name": "commitManualControl",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Bool",
+       "doc": "Commits the manual control gesture in progress; true when there was one."
+      },
+      {
+       "name": "presentsDocument",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface, surface:Any):Bool",
+       "doc": "Whether `surface` is what `session` hands to the runtime's panels as its document."
+      },
+      {
+       "name": "cancelManualControl",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void"
+      },
+      {
+       "name": "hasManualControls",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Bool",
+       "doc": "Whether the open document has machine axes to move by hand."
       }
      ]
     },
@@ -18165,14 +17256,16 @@
        "signature": "():Float"
       },
       {
-       "name": "assemblyFaceDescriptorsFor",
+       "name": "assemblyPlanarFaces",
        "kind": "method",
-       "signature": "(definitionId:String):Null<String>"
+       "signature": "(definitionId:String):Null<Array<SessionPlanarFace>>",
+       "doc": "Measured planar faces of a part definition, or null when none were saved."
       },
       {
-       "name": "assemblyStateAt",
+       "name": "assemblyPlacement",
        "kind": "method",
-       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState"
+       "signature": "(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):SessionAssemblyPlacement",
+       "doc": "The assembly posed at `record`, or as designed without one."
       },
       {
        "name": "assemblySceneId",
@@ -18969,6 +18062,7 @@
      "kind": "class",
      "file": "sim/sim/ui/src/MissionController.hx",
      "implements": [
+      "ShellMission",
       "Observable"
      ],
      "doc": "Runtime mission execution and progress. Project variants are managed separately.\n\n`cncJob` finds the machining job attached to a document; `materia-machine-ui` supplies it, as it builds on `materia-sim-ui`.",
@@ -19013,6 +18107,34 @@
        "name": "hasWork",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():Null<ShellMissionReport>",
+       "doc": "The running mission's status, or null when none runs."
+      },
+      {
+       "name": "diagnosticProgress",
+       "kind": "method",
+       "signature": "():Null<Any>",
+       "doc": "The running mission's progress as a plain record for diagnostics, or null."
+      },
+      {
+       "name": "statusView",
+       "kind": "method",
+       "signature": "(tokens:ThemeTokens, showSteps:Null<() -> Void>):View"
+      },
+      {
+       "name": "syncOverlay",
+       "kind": "method",
+       "signature": "(active:Bool):Void",
+       "doc": "Takes what to draw over the viewport floor from the mission; `active` false draws nothing."
+      },
+      {
+       "name": "paintOverlay",
+       "kind": "method",
+       "signature": "(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float):Void"
       },
       {
        "name": "requestRefresh",
@@ -19143,13 +18265,6 @@
        "kind": "method",
        "signature": "(controller:MissionController, tokens:ThemeTokens, ?showSteps:() -> Void):View",
        "static": true
-      },
-      {
-       "name": "headline",
-       "kind": "method",
-       "signature": "(view:View):Null<View>",
-       "static": true,
-       "doc": "The status line alone, for a card with no room for the rest of `view`; null when `view` is not a mission status."
       }
      ]
     },
@@ -19640,18 +18755,11 @@
      "file": "sim/sim/ui/src/ScriptOwnership.hx",
      "implements": [
       "ScriptOwnershipSurface",
+      "ScriptedDocument",
       "Disposable"
      ],
      "doc": "Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe.",
      "fields": [
-      {
-       "name": "SESSION_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ScriptOwnership>",
-       "static": true,
-       "final": true,
-       "doc": "Session extension slot carrying the active document's `ScriptOwnership`."
-      },
       {
        "name": "document",
        "kind": "var",
@@ -19708,6 +18816,17 @@
        "kind": "method",
        "signature": "<T>(build:(ScriptedMaterializationData) -> T):T",
        "doc": "Re-evaluates the setup script and commits the candidate only if `build` succeeds."
+      },
+      {
+       "name": "reloadScene",
+       "kind": "method",
+       "signature": "(build:(ScriptedSceneData) -> Void):Void",
+       "doc": "Re-runs the script, keeping the new baseline only if `build` accepts it."
+      },
+      {
+       "name": "materializeScene",
+       "kind": "method",
+       "signature": "():ScriptedSceneData"
       },
       {
        "name": "materializeData",
@@ -20774,6 +19893,12 @@
        "doc": "Creates a default `ApplicationSimulation` wired to `plugins` and MuJoCo backend."
       },
       {
+       "name": "onSceneInit",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Lets the simulation and the collision checks read an authored scene."
+      },
+      {
        "name": "onSessionInit",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Void",
@@ -21604,140 +20729,6 @@
        "name": "updateWorkbenchFrame",
        "kind": "method",
        "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "SimulationShellBridge",
-     "kind": "interface",
-     "file": "sim/sim/ui/src/EditorSimulationHostService.hx",
-     "doc": "Minimal app-shell hooks backing `EditorSimulationHostService` without coupling `materia.sim.ui` to `app`.",
-     "fields": [
-      {
-       "name": "machineDocument",
-       "kind": "method",
-       "signature": "():MachineDocumentSurface"
-      },
-      {
-       "name": "missionController",
-       "kind": "method",
-       "signature": "():MissionController"
-      },
-      {
-       "name": "isPartDocument",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isDemoDocument",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isSimulationPending",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "prepareSimulation",
-       "kind": "method",
-       "signature": "(?after:() -> Void):Void"
-      },
-      {
-       "name": "enterSimulationMode",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "stopSimulation",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "openGeometryPreview",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "closeGeometryPreview",
-       "kind": "method",
-       "signature": "(?reason:String):Void"
-      },
-      {
-       "name": "scriptOwnership",
-       "kind": "method",
-       "signature": "():Null<ScriptOwnershipSurface>"
-      },
-      {
-       "name": "reloadScript",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "refreshScriptMaterialization",
-       "kind": "method",
-       "signature": "(message:String):Void"
-      },
-      {
-       "name": "eventPump",
-       "kind": "method",
-       "signature": "():Null<EventPump>"
-      },
-      {
-       "name": "leaveSimulationMode",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "requestFrame",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "takeLiveDisplayNotices",
-       "kind": "method",
-       "signature": "():Array<String>"
-      },
-      {
-       "name": "hasLiveDisplays",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "advanceLiveDisplays",
-       "kind": "method",
-       "signature": "(controls:LiveControls):Bool"
-      },
-      {
-       "name": "takeLiveJogs",
-       "kind": "method",
-       "signature": "():Array<LiveJog>"
-      },
-      {
-       "name": "applyLiveJogs",
-       "kind": "method",
-       "signature": "(jogs:Array<LiveJog>):Void"
-      }
-     ]
-    },
-    {
-     "name": "SimulationShellBridgeSlot",
-     "kind": "class",
-     "file": "sim/sim/ui/src/EditorSimulationHostService.hx",
-     "doc": "Slot of `WorkbenchHost.extensions` holding the host's `SimulationShellBridge`.",
-     "fields": [
-      {
-       "name": "KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<SimulationShellBridge>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost):Null<SimulationShellBridge>",
-       "static": true
       }
      ]
     },

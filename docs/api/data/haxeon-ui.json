@@ -13222,11 +13222,35 @@
        "doc": "Whether the rows take input."
       },
       {
+       "name": "AutoLabelWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Sentinel `labelWidth` that auto-sizes the label column from the widest visible single-line row label."
+      },
+      {
+       "name": "MinAutoLabelWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Minimum width used when auto-sizing row labels."
+      },
+      {
+       "name": "MaxAutoLabelWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Maximum width used when auto-sizing row labels."
+      },
+      {
        "name": "labelWidth",
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "The label column's width, in logical pixels. A control with too little room beside it goes below its label."
+       "doc": "The label column's width, in logical pixels. Values `<= 0` auto-size from the widest visible row label."
       },
       {
        "name": "stackedRows",
@@ -13508,7 +13532,7 @@
        "kind": "var",
        "signature": ":Float",
        "final": true,
-       "doc": "The label column's width, in logical pixels."
+       "doc": "The label column's width, in logical pixels. Values `<= 0` auto-size from the widest visible row label."
       },
       {
        "name": "stackedRows",
@@ -19632,6 +19656,24 @@
        "doc": "Soft tinted fill behind error and conflict badges."
       },
       {
+       "name": "axisX",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Semantic X-axis (and width/red channel) indicator pip color for coordinate vectors."
+      },
+      {
+       "name": "axisY",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Semantic Y-axis (and height/green channel) indicator pip color for coordinate vectors."
+      },
+      {
+       "name": "axisZ",
+       "kind": "var",
+       "signature": ":Color",
+       "doc": "Semantic Z-axis (and depth/blue channel) indicator pip color for coordinate vectors."
+      },
+      {
        "name": "overlayBackdrop",
        "kind": "var",
        "signature": ":Color",
@@ -22751,8 +22793,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(shortcut:String, selected:Bool = false)",
-       "doc": "Shows `shortcut` as keycaps, in the selected row's colors when `selected`."
+       "signature": "(shortcut:String, selected:Bool = false, compact:Bool = false)",
+       "doc": "Shows `shortcut` as keycaps, in the selected row's colors when `selected`, or slimmer when `compact`."
       },
       {
        "name": "build",

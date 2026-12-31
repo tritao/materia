@@ -11240,7 +11240,7 @@
      "name": "BlueprintBomDocument",
      "kind": "class",
      "file": "core/project/authoring/src/BlueprintBomDocument.hx",
-     "doc": "Single source of truth for converting an ADR-006 `EvaluatedAssembly` into schema-v1\n`machinekit.bom` entries and JSON documents.\n\nShared by Layer-5 `materia.component.commands.BlueprintAssemblyExport` (desktop app, headless CLI,\nand MCP) and Layer-6 `materia.machine.assembly.BlueprintBom` so every exporter emits byte-for-byte\nidentical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.",
+     "doc": "Single source of truth for converting an ADR-006 `EvaluatedAssembly` into schema-v1\n`machinekit.bom` entries and JSON documents.\n\nShared by Layer-5 `materia.cad.blueprint.commands.BlueprintAssemblyExport` (desktop app, headless CLI,\nand MCP) and Layer-6 `materia.machine.assembly.BlueprintBom` so every exporter emits byte-for-byte\nidentical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.",
      "fields": [
       {
        "name": "normalizeUnit",
@@ -15873,7 +15873,7 @@
      "name": "AssemblyDrawingMerge",
      "kind": "class",
      "file": "core/project/drawing/src/AssemblyDrawingMerge.hx",
-     "doc": "Shared Layer-2 assembly drawing helpers:\n- merges posed `SceneArtifactPart` streams (optionally exploded by `AssemblyExplodePlanner`) and BOM counts;\n- projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with\ncanonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.\n\nShared across `materia.project.commands.DrawingCommandHandler`, `materia.component.commands.BlueprintCommandHandler`,\nand `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.",
+     "doc": "Shared Layer-2 assembly drawing helpers:\n- merges posed `SceneArtifactPart` streams (optionally exploded by `AssemblyExplodePlanner`) and BOM counts;\n- projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with\ncanonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.\n\nShared across `materia.project.commands.DrawingCommandHandler`, `materia.cad.blueprint.commands.BlueprintCommandHandler`,\nand `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.",
      "fields": [
       {
        "name": "mergeSceneParts",

@@ -2208,6 +2208,5152 @@
    ]
   },
   {
+   "name": "materia.cad.blueprint.commands",
+   "types": [
+    {
+     "name": "AssemblyDrawingExportOptions",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/BlueprintAssemblyExport.hx",
+     "fields": [
+      {
+       "name": "autoBalloons",
+       "kind": "var",
+       "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "explodeMode",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "explodeSteps",
+       "kind": "var",
+       "signature": ":Array<ExplodeStep>",
+       "optional": true
+      }
+     ],
+     "doc": "Exploded-view and balloon settings of an assembly drawing; the default is assembled, with balloons."
+    },
+    {
+     "name": "BlueprintActuatorCycleMetrics",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Duty-cycle loading of one joint's actuator over the whole cycle, dwells included.",
+     "fields": [
+      {
+       "name": "jointId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "movedMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rmsLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "peakLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "speedAtPeakLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Joint speed when the peak load occurs, in `speedUnit`."
+      },
+      {
+       "name": "peakPowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "averagePowerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loadUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`N` or `N*m`."
+      },
+      {
+       "name": "speedUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`mm/s` or `deg/s`."
+      },
+      {
+       "name": "ratedLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "peakLoadLimit",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "thermalOverload",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "peakOverload",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(jointId:String, kind:String, movedMassKg:Float, rmsLoad:Float, peakLoad:Float, speedAtPeakLoad:Float, peakPowerW:Float, averagePowerW:Float, loadUnit:String, speedUnit:String, ratedLoad:Null<Float>, peakLoadLimit:Null<Float>, thermalOverload:Bool, peakOverload:Bool)",
+       "doc": "Duty-cycle loading of one joint's actuator over the whole cycle, dwells included."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintActuatorLoadInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Quasi-static sizing of the actuator of one joint, over the sampled poses.",
+     "fields": [
+      {
+       "name": "jointId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The joint coordinate's unit, `mm` or `deg`."
+      },
+      {
+       "name": "movedMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "movedOccurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "staticLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Gravity (and, for a slide, friction) load in `loadUnit`."
+      },
+      {
+       "name": "peakDynamicLoad",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "`staticLoad` plus the load of accelerating the moved mass, in `loadUnit`."
+      },
+      {
+       "name": "loadUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`N` for a prismatic joint, `N*m` for a rotating one."
+      },
+      {
+       "name": "worstPoseQ",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(jointId:String, kind:String, unit:String, movedMassKg:Float, movedOccurrences:Array<String>, staticLoad:Float, peakDynamicLoad:Float, loadUnit:String, worstPoseQ:Array<BlueprintJointCoordinate>)",
+       "doc": "Quasi-static sizing of the actuator of one joint, over the sampled poses."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintAssemblyExport",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintAssemblyExport.hx",
+     "doc": "Shared ADR-006 assembly artifact export pipeline used by both the desktop app\n(`BlueprintAssemblyExporter` / `BlueprintSimulationBridge`) and headless CLI/MCP\n(`BlueprintCommandHandler`).\n\nGuarantees deterministic native OCCT cleanup (`defer`) and zero handle leaks.",
+     "fields": [
+      {
+       "name": "DEFAULT_STL_LINEAR_DEFLECTION_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_STL_ANGULAR_DEFLECTION_RAD",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_DRAWING_LINEAR_DEFLECTION_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_DRAWING_ANGULAR_DEFLECTION_RAD",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_DENSITY_KG_M3",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MIN_PROXY_THICKNESS_MM",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MAX_DRAWING_BOM_DESC_CHARS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_SOURCE_COMMIT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DEFAULT_GENERATED_AT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "slugForName",
+       "kind": "method",
+       "signature": "(raw:String):String",
+       "static": true,
+       "doc": "Filesystem-safe lowercase slug derived from an assembly name."
+      },
+      {
+       "name": "csvCell",
+       "kind": "method",
+       "signature": "(raw:String):String",
+       "static": true,
+       "doc": "RFC-4180 CSV field quoting."
+      },
+      {
+       "name": "normalizeBomUnit",
+       "kind": "method",
+       "signature": "(unit:String):String",
+       "static": true,
+       "doc": "Normalize BOM unit labels to schema-v1 canonical unit names."
+      },
+      {
+       "name": "ensureParentDirectory",
+       "kind": "method",
+       "signature": "(filePath:String):Result<Void, String>",
+       "static": true,
+       "doc": "Ensure parent directories exist for `filePath`."
+      },
+      {
+       "name": "ensureDirectory",
+       "kind": "method",
+       "signature": "(dirPath:String):Result<Void, String>",
+       "static": true,
+       "doc": "Recursively ensure `dirPath` exists."
+      },
+      {
+       "name": "fileSizeBytes",
+       "kind": "method",
+       "signature": "(filePath:String):Int",
+       "static": true,
+       "doc": "Return file size in bytes, or `0` when missing."
+      },
+      {
+       "name": "withWorldCompound",
+       "kind": "method",
+       "signature": "<T>(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, action:(Shape) -> Result<T, String>):Result<T, String>",
+       "static": true,
+       "doc": "Assemble a temporary world-space OCCT compound across all resolved occurrences, run `action`,\nand deterministically dispose every placed shape and compound handle."
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String):Result<Int, String>",
+       "static": true,
+       "doc": "Export a world-space OCCT B-Rep compound STEP file and return its written byte size."
+      },
+      {
+       "name": "exportStl",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String, ?linearDeflection:Float):Result<{byteSize:Int, triangleCount:Int}, String>",
+       "static": true,
+       "doc": "Export a world-space binary STL triangle mesh (`84 + 50 * triangles` bytes), deduplicating\ntessellation across occurrences that share an identical blueprint content hash."
+      },
+      {
+       "name": "buildShadedItems",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, ?explodeConfig:AssemblyDrawingExportOptions):Result<Array<ShadedMeshItem>, String>",
+       "static": true,
+       "doc": "Tessellate every resolved occurrence in `assembly` into world-space `ShadedMeshItem`s\n(applying optional explosion offsets and dashed 3D trail lines)."
+      },
+      {
+       "name": "renderShadedPng",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, outputPath:String, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend, ?explodeConfig:AssemblyDrawingExportOptions):Result<{bodyCount:Int, byteSize:Int, height:Int, triangleCount:Int, views:Array<String>, width:Int}, String>",
+       "static": true
+      },
+      {
+       "name": "exportBomJson",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, slug:String, outputPath:String, sourceCommit:String = DEFAULT_SOURCE_COMMIT, generatedAt:String = DEFAULT_GENERATED_AT):Result<{bomLineCount:Int, byteSize:Int}, String>",
+       "static": true,
+       "doc": "Export deterministic schema-v1 `machinekit.bom` JSON via shared `BlueprintBomDocument`."
+      },
+      {
+       "name": "exportBomCsv",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, outputPath:String):Result<{bomLineCount:Int, byteSize:Int}, String>",
+       "static": true,
+       "doc": "Export clean RFC-4180 BOM CSV with columns:\n`sku,description,quantity,unit,component,version,occurrences,category,manufacturer`."
+      },
+      {
+       "name": "collectBodyPorts",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>):Map<String, Map<String, BlueprintPose>>",
+       "static": true,
+       "doc": "Collect resolved body port frames by occurrence ID."
+      },
+      {
+       "name": "buildDrawingBomRows",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, ?compiledOf:(String) -> Null<CompiledBlueprint>):Array<DrawingBomRow>",
+       "static": true,
+       "doc": "Build canonical `DrawingBomRow` rows from `assembly.billOfMaterials()` (falling back to occurrences)."
+      },
+      {
+       "name": "extractAnalyticalCircles",
+       "kind": "method",
+       "signature": "(shape:Shape, edgeIdOffset:Int = 0, ?pose:BlueprintPose):Array<DrawingAnalyticalCircle>",
+       "static": true,
+       "doc": "Extract exact analytical circular B-Rep edges (`GeomAbs_Circle`) from `shape` with deterministic\n`defer` cleanup of every temporary OCCT edge handle (zero native handle leaks)."
+      },
+      {
+       "name": "extractDrawingSource",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, slug:String, compiledOf:(String) -> Null<CompiledBlueprint>, ?poseOf:(ResolvedOccurrence) -> BlueprintPose, ?options:AssemblyDrawingExportOptions):Result<BlueprintDrawingArtifact, String>",
+       "static": true,
+       "doc": "Extract a single-source 2D mechanical drawing snapshot (hash-deduplicated OCCT tessellation,\nexact world-space analytical B-Rep circles, world-space bounding center, and parts-list rows)\nfor `assembly`."
+      },
+      {
+       "name": "composeDrawingSheet",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, slug:String, compiledOf:(String) -> Null<CompiledBlueprint>, ?poseOf:(ResolvedOccurrence) -> BlueprintPose, ?options:AssemblyDrawingExportOptions):Result<AutoComposedDrawingSheet, String>",
+       "static": true,
+       "doc": "Compose a multi-view 2D engineering drawing sheet with auto-fit A3/A2 fallback and BOM table."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBomInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "The `bom` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Array<BlueprintBomLine>",
+       "final": true
+      },
+      {
+       "name": "purchasing",
+       "kind": "var",
+       "signature": ":Array<BlueprintBomRowInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lines:Array<BlueprintBomLine>, purchasing:Array<BlueprintBomRowInfo>)",
+       "doc": "The `bom` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBomLine",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Identical occurrences of one component in one material.",
+     "fields": [
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unitMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(componentId:String, material:Null<String>, quantity:Int, unitMassKg:Float, totalMassKg:Float, occurrences:Array<String>)",
+       "doc": "Identical occurrences of one component in one material."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBomRowInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One aggregated purchasing line, from component facets and `bomItem` blocks.",
+     "fields": [
+      {
+       "name": "partNumber",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "description",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bomUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sources",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(partNumber:String, description:String, quantity:Float, unit:String, bomUnit:String, category:String, manufacturer:Null<String>, componentId:Null<String>, version:Null<String>, sources:Array<String>)",
+       "doc": "One aggregated purchasing line, from component facets and `bomItem` blocks."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintBounds",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Axis-aligned 3D bounding box in millimetres.",
+     "fields": [
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":BlueprintVec3",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":BlueprintVec3",
+       "final": true
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":BlueprintVec3",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(min:BlueprintVec3, max:BlueprintVec3, size:BlueprintVec3)",
+       "doc": "Axis-aligned 3D bounding box in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCheckRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.check`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "sweep_samples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "floor_z",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, source_path:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, sweep_samples:Null<Int> = null, floor_z:Null<Float> = null)",
+       "doc": "Parameters for `blueprint.check`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCheckResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Structured verification result returned by `blueprint.check`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "compiled",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":BlueprintLockfileSummary",
+       "final": true
+      },
+      {
+       "name": "integrity",
+       "kind": "var",
+       "signature": ":BlueprintIntegritySummary",
+       "final": true
+      },
+      {
+       "name": "sweep",
+       "kind": "var",
+       "signature": ":BlueprintSweepSummary",
+       "final": true
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:Null<String>, assembly:String, valid:Bool, occurrences:Int, unresolved:Int, compiled:Int, lockfile:BlueprintLockfileSummary, integrity:BlueprintIntegritySummary, sweep:BlueprintSweepSummary, error:Null<String>)",
+       "doc": "Structured verification result returned by `blueprint.check`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintClashInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "The `clashes` section of `blueprint.inspect`: rest interference and clearance from `BlueprintIntegrity`.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":Array<BlueprintOverlapSummary>",
+       "final": true
+      },
+      {
+       "name": "mateContacts",
+       "kind": "var",
+       "signature": ":Array<BlueprintContactInfo>",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<BlueprintIntegrityFinding>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, overlaps:Array<BlueprintOverlapSummary>, mateContacts:Array<BlueprintContactInfo>, errors:Array<BlueprintIntegrityFinding>, warnings:Array<String>)",
+       "doc": "The `clashes` section of `blueprint.inspect`: rest interference and clearance from `BlueprintIntegrity`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCommandHandler",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandHandler.hx",
+     "implements": [
+      "BlueprintCommandService"
+     ],
+     "doc": "Cohesive ADR-006 `ComponentAssembly` bridge shared by `MateriaCli` (direct headless CLI)\nand `McpSession` (`blueprint.*` MCP tools).\n\nGuarantees deterministic native OCCT cleanup (`CompiledBlueprintCache.close()` and `Shape.close()`\nvia `defer`) on every check, inspect, and export path with zero handle leaks.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(catalog:ExtensionCatalog, ?renderBackend:ShadedMeshRenderBackend)"
+      },
+      {
+       "name": "isBlueprintAssemblyFile",
+       "kind": "method",
+       "signature": "(path:String):Bool",
+       "static": true,
+       "doc": "True when the `.assembly.hxon` file at `path` uses the ADR-006 `ComponentAssembly` grammar."
+      },
+      {
+       "name": "isBlueprintAssemblySource",
+       "kind": "method",
+       "signature": "(source:String):Bool",
+       "static": true,
+       "doc": "True when `source` uses the ADR-006 `ComponentAssembly` grammar."
+      },
+      {
+       "name": "evaluateAssembly",
+       "kind": "method",
+       "signature": "(path:String, ?params:Array<BlueprintParamOverride>):Result<EvaluatedAssembly, CommandError>",
+       "doc": "Evaluate an ADR-006 `.assembly.hxon` file with optional `--param` overrides for attachment validation."
+      },
+      {
+       "name": "parseCliParams",
+       "kind": "method",
+       "signature": "(rawParams:Array<String>):Result<Array<BlueprintParamOverride>, String>",
+       "static": true,
+       "doc": "Parse CLI `--param name=value` entries into typed `BlueprintParamOverride` records."
+      },
+      {
+       "name": "resolveExportFormat",
+       "kind": "method",
+       "signature": "(rawFormat:Null<String>, outputPath:Null<String>):Result<String, String>",
+       "static": true,
+       "doc": "The `blueprint.export` format a CLI `--format` token or output path extension names."
+      },
+      {
+       "name": "defaultExportPath",
+       "kind": "method",
+       "signature": "(path:String, format:String, ?params:Array<BlueprintParamOverride>):Result<String, CommandError>",
+       "doc": "Where the CLI writes an export without `--out`: beside the assembly file."
+      },
+      {
+       "name": "shadedItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Result<Array<ShadedMeshItem>, CommandError>",
+       "doc": "Evaluate and tessellate a `.assembly.hxon` file into shaded mesh items with deterministic OCCT cleanup."
+      },
+      {
+       "name": "formatCheckHuman",
+       "kind": "method",
+       "signature": "(res:BlueprintCheckResult):String",
+       "static": true,
+       "doc": "Human-readable summary of a `BlueprintCheckResult` for `--human` CLI output."
+      },
+      {
+       "name": "formatInspectHuman",
+       "kind": "method",
+       "signature": "(res:BlueprintInspectResult):String",
+       "static": true,
+       "doc": "Human-readable summary of a `BlueprintInspectResult` for `--human` CLI output."
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(request:BlueprintCheckRequest):Result<BlueprintCheckResult, CommandError>",
+       "doc": "Evaluate an ADR-006 `.assembly.hxon` machine, verify its sibling `.lock.hxon` lockfile if present,\ncompile all occurrences via `BlueprintCompiler`, and run Layer 2 `BlueprintIntegrity.check` plus\nfull-stroke kinematic `checkSweep` when kinematic joints exist."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(request:BlueprintInspectRequest):Result<BlueprintInspectResult, CommandError>",
+       "doc": "Inspect an ADR-006 `.assembly.hxon` machine from `path` or `source` in one call: any of `summary`, `poses`,\n`mates`, `mass`, `bom`, `clashes` and `joints`."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(request:BlueprintEditRequest):Result<BlueprintEditResult, CommandError>",
+       "doc": "Edit an ADR-006 `.assembly.hxon` from `path` or `source` (`insert`, `add_mate`, `add_pattern`, `set_param`,\n`set_material`), recompile it, and with `write` save it to `path` only when it validates."
+      },
+      {
+       "name": "export",
+       "kind": "method",
+       "signature": "(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>",
+       "doc": "Export an ADR-006 `.assembly.hxon` machine to `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`,\n`drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG),\nor `bundle` (all 8 manufacturing/drawing artifacts into a directory)."
+      },
+      {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>",
+       "doc": "Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`\nor `source`, and write the result to `outputPath` when given."
+      },
+      {
+       "name": "renderSweepFilmstrip",
+       "kind": "method",
+       "signature": "(path:String, outputPath:String, frameCount:Int, ?options:ShadedRenderOptions, ?params:Array<BlueprintParamOverride>, ?variant:String):Result<{assembly:String, bodyCount:Int, byteSize:Int, clashCount:Int, frameCount:Int, height:Int, jointCount:Int, occurrenceCount:Int, outputPath:String, triangleCount:Int, views:Array<String>, width:Int}, CommandError>",
+       "doc": "Evaluate, sweep kinematic joints across `frameCount` poses, and write a horizontal filmstrip PNG."
+      },
+      {
+       "name": "sweepMotion",
+       "kind": "method",
+       "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
+       "doc": "Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,\ninterference in motion, and the force or torque each joint's actuator must supply."
+      },
+      {
+       "name": "simulateCycle",
+       "kind": "method",
+       "signature": "(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError>",
+       "doc": "Run an ADR-006 `.assembly.hxon` machine through timed waypoints with synchronized trapezoidal moves: cycle\ntime, interference along the trajectory, and the RMS and peak load and power of each actuator."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCommandService",
+     "kind": "interface",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Headless ADR-006 `ComponentAssembly` (`.assembly.hxon`) check, inspect, edit, export, motion sweep and cycle simulation commands.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(request:BlueprintCheckRequest):Result<BlueprintCheckResult, CommandError>",
+       "doc": "Evaluate an ADR-006 `.assembly.hxon` machine, verify its sibling `.lock.hxon` lockfile if present,\ncompile all occurrences via `BlueprintCompiler`, and run Layer 2 `BlueprintIntegrity.check` plus\nfull-stroke kinematic `checkSweep` when kinematic joints exist."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(request:BlueprintInspectRequest):Result<BlueprintInspectResult, CommandError>",
+       "doc": "Inspect an ADR-006 `.assembly.hxon` machine from `path` or `source` in one call: any of `summary`, `poses`,\n`mates`, `mass`, `bom`, `clashes` and `joints`."
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(request:BlueprintEditRequest):Result<BlueprintEditResult, CommandError>",
+       "doc": "Edit an ADR-006 `.assembly.hxon` from `path` or `source` (`insert`, `add_mate`, `add_pattern`, `set_param`,\n`set_material`), recompile it, and with `write` save it to `path` only when it validates."
+      },
+      {
+       "name": "export",
+       "kind": "method",
+       "signature": "(request:BlueprintExportRequest):Result<BlueprintExportResult, CommandError>",
+       "doc": "Export an ADR-006 `.assembly.hxon` machine to `step`, `stl`, `bom_json`, `bom_csv`, `mjcf`,\n`drawing_pdf`, `drawing_svg`, `drawing_dxf`, `render_png` (zero-GPU shaded multi-angle PNG),\nor `bundle` (all 8 manufacturing/drawing artifacts into a directory)."
+      },
+      {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>",
+       "doc": "Add the ISO screws, washers and nuts that fasten the coaxial holes of an ADR-006 `.assembly.hxon` machine from `path`\nor `source`, and write the result to `outputPath` when given."
+      },
+      {
+       "name": "sweepMotion",
+       "kind": "method",
+       "signature": "(request:BlueprintSweepMotionRequest):Result<BlueprintSweepMotionResult, CommandError>",
+       "doc": "Sweep every kinematic joint of an ADR-006 `.assembly.hxon` machine through its travel: swept envelope,\ninterference in motion, and the force or torque each joint's actuator must supply."
+      },
+      {
+       "name": "simulateCycle",
+       "kind": "method",
+       "signature": "(request:BlueprintSimulateCycleRequest):Result<BlueprintSimulateCycleResult, CommandError>",
+       "doc": "Run an ADR-006 `.assembly.hxon` machine through timed waypoints with synchronized trapezoidal moves: cycle\ntime, interference along the trajectory, and the RMS and peak load and power of each actuator."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCommandService",
+     "kind": "module",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "fields": [
+      {
+       "name": "blueprintCommands",
+       "kind": "method",
+       "signature": "(handler:BlueprintCommandService):Array<ServiceMethodInfo>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintConnectionInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One routed service connection entry returned by `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, label:String, kind:String, from:String, to:String, spec:Null<String>, lengthMm:Null<Float>)",
+       "doc": "One routed service connection entry returned by `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintContactInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Contact between the two occurrences of a fixed mate.",
+     "fields": [
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "distanceMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "touching",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mate:String, from:String, to:String, distanceMm:Float, touching:Bool)",
+       "doc": "Contact between the two occurrences of a fixed mate."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleSegment",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One point-to-point move of a cycle.",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fromLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toLabel",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "durationSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Motion time, without the dwell."
+      },
+      {
+       "name": "dwellSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Pause after arriving."
+      },
+      {
+       "name": "limitingJoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The joint that sets the duration; null when nothing moves."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, fromLabel:Null<String>, toLabel:Null<String>, durationSeconds:Float, dwellSeconds:Float, limitingJoint:Null<String>)",
+       "doc": "One point-to-point move of a cycle."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleSimulator",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCycleSimulator.hx",
+     "doc": "The timed cycle behind `blueprint.simulate_cycle`: synchronized point-to-point trapezoidal moves through\nwaypoints, sampled over solids compiled once by the caller.\n\nEvery joint of a move starts and stops together. A joint that does not set the duration ramps with the limiting\njoint where its own limits allow, which keeps the move a straight line in joint space.\n\nA joint's load is the signed force that holds what it moves against gravity, plus friction against its motion\nand the mass or inertia it accelerates. Coupled joints are reflected by virtual work as in `BlueprintMotionSweep`,\nwith gravity magnitudes added so that balancing joints are not credited. Inertial coupling between independent\njoints, and centrifugal and Coriolis forces, are not modelled. Clashes are seen only at the sampled times.",
+     "fields": [
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSimulateCycleRequest, ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSimulateCycleResult, String>",
+       "static": true,
+       "doc": "Simulates `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintCycleWaypoint",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One stop of a `blueprint.simulate_cycle` cycle.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true,
+       "doc": "Targets in mm or degrees; an omitted joint holds its previous value (home at the first waypoint)."
+      },
+      {
+       "name": "dwellSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Pause after arriving, such as for a gripper (default 0)."
+      },
+      {
+       "name": "speedScale",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Scales the speed and acceleration limits of the move to this waypoint, in (0, 1] (default 1)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:Null<String> = null, joints:Array<BlueprintJointCoordinate>, dwellSeconds:Null<Float> = null, speedScale:Null<Float> = null)",
+       "doc": "One stop of a `blueprint.simulate_cycle` cycle."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintDrawingArtifact",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/BlueprintAssemblyExport.hx",
+     "fields": [
+      {
+       "name": "analyticalCircles",
+       "kind": "var",
+       "signature": ":Array<DrawingAnalyticalCircle>"
+      },
+      {
+       "name": "bomRows",
+       "kind": "var",
+       "signature": ":Array<DrawingBomRow>"
+      },
+      {
+       "name": "boundsCenter",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "explosionTrails",
+       "kind": "var",
+       "signature": ":Array<ExplosionTrailSegment>"
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":DrawingFeatureMetadata"
+      },
+      {
+       "name": "metresPerUnit",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "occurrenceAnchors",
+       "kind": "var",
+       "signature": ":Array<AssemblyOccurrenceAnchor>"
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":SceneArtifactPart"
+      },
+      {
+       "name": "slug",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Shared evaluated 2D drawing geometry, analytical B-Rep circles, and parts-list snapshot for an ADR-006 assembly."
+    },
+    {
+     "name": "BlueprintDynamicClash",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Two occurrences that interfere in at least one sampled pose.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "firstClashQ",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true,
+       "doc": "The first colliding pose in sample order."
+      },
+      {
+       "name": "worstClashQ",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true,
+       "doc": "The sampled pose with the largest shared volume."
+      },
+      {
+       "name": "maxOverlapVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clashSampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "midStrokeOnly",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Clear at the home pose, colliding somewhere in the travel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:String, b:String, firstClashQ:Array<BlueprintJointCoordinate>, worstClashQ:Array<BlueprintJointCoordinate>, maxOverlapVolumeMm3:Float, clashSampleCount:Int, midStrokeOnly:Bool)",
+       "doc": "Two occurrences that interfere in at least one sampled pose."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintEditRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.edit`. Provide either `path` or `source`; other fields belong to one `mode`.",
+     "fields": [
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "write",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Write the edited text to `path`, if it validates."
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`insert`: the registry component to place."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`insert`, `add_mate`, `add_pattern`: the new block's `#id`. `set_material`: the occurrence to change."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`insert`, `add_mate`, `add_pattern`: the new block's label."
+      },
+      {
+       "name": "positionMm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "`insert`: placement."
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true,
+       "doc": "`insert`: component inputs as HXON expressions, such as `600mm`."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`add_mate`: `fixed`, `coaxial`, `planar`, `parallel`, `perpendicular`, `distance`, `angle`, `revolute` or\n`prismatic`. `add_pattern`: `linear`, `circular`, `grid` or `mirror`."
+      },
+      {
+       "name": "fromInstance",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "fromPort",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toInstance",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toPort",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "offsetMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`add_mate`: the distance of a `distance` mate, or else the offset along the port's Z."
+      },
+      {
+       "name": "angleDeg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`add_mate`: the angle of an `angle` mate, or else the roll about the port's Z."
+      },
+      {
+       "name": "mateAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`add_mate` `revolute` or `prismatic`: the joint axis."
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`add_mate` `revolute` or `prismatic`: joint limits in degrees or millimetres."
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "sourceOccurrence",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`add_pattern`: the occurrence to repeat."
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "`add_pattern` `linear`, `grid` and `circular`: instances, the original included."
+      },
+      {
+       "name": "spacingMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "`add_pattern` `linear`, `grid` and `circular`: direction or rotation axis."
+      },
+      {
+       "name": "count2",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "`add_pattern` `grid`: the second direction."
+      },
+      {
+       "name": "spacing2Mm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "axis2",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "centerMm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "`add_pattern` `circular`."
+      },
+      {
+       "name": "totalAngleDeg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "planeOriginMm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "`add_pattern` `mirror`."
+      },
+      {
+       "name": "planeNormal",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`set_param`: the assembly `param`."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`set_param`: its new value, as an HXON expression."
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`set_material`: a material ID or alias of the built-in library."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mode:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, write:Bool = false, componentId:Null<String> = null, id:Null<String> = null, label:Null<String> = null, positionMm:Null<Array<Float>> = null, inputs:Null<Array<BlueprintParamOverride>> = null, kind:Null<String> = null, fromInstance:Null<String> = null, fromPort:Null<String> = null, toInstance:Null<String> = null, toPort:Null<String> = null, offsetMm:Null<Float> = null, angleDeg:Null<Float> = null, mateAxis:Null<String> = null, min:Null<Float> = null, max:Null<Float> = null, sourceOccurrence:Null<String> = null, count:Null<Int> = null, spacingMm:Null<Float> = null, axis:Null<Array<Float>> = null, count2:Null<Int> = null, spacing2Mm:Null<Float> = null, axis2:Null<Array<Float>> = null, centerMm:Null<Array<Float>> = null, totalAngleDeg:Null<Float> = null, planeOriginMm:Null<Array<Float>> = null, planeNormal:Null<Array<Float>> = null, name:Null<String> = null, value:Null<String> = null, material:Null<String> = null)",
+       "doc": "Parameters for `blueprint.edit`. Provide either `path` or `source`; other fields belong to one `mode`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintEditResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.edit`. When `ok` is false the edited `source` does not validate and nothing was written.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The `#id` of the block added or changed."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "wrotePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "resolvedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolvedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, mode:String, id:Null<String>, source:String, wrotePath:Null<String>, resolvedCount:Int, unresolvedCount:Int, diagnostics:Array<String>)",
+       "doc": "Result of `blueprint.edit`. When `ok` is false the edited `source` does not validate and nothing was written."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintEdited",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintEditing.hx",
+     "doc": "The `.assembly.hxon` text after one edit, and the `#id` of the block added or changed.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String, id:Null<String>)",
+       "doc": "The `.assembly.hxon` text after one edit, and the `#id` of the block added or changed."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintEditing",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintEditing.hx",
+     "doc": "The source edits behind `blueprint.edit`, over the lossless `ComponentAssembly` helpers.",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, request:BlueprintEditRequest):Result<BlueprintEdited, CommandError>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintExportFileInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Metadata for one exported artifact file.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bomLineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(format:String, path:String, byteSize:Int, triangleCount:Int, bomLineCount:Int, bodyCount:Int, jointCount:Int)",
+       "doc": "Metadata for one exported artifact file."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintExportRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.export`. Provide `path` or `source`.",
+     "fields": [
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Destination file, or directory when `format` is `bundle`."
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "linearDeflection",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "`render_png`: image width in pixels (default 960)."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "`render_png`: image height in pixels (default 720)."
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true,
+       "doc": "`render_png`: view list (default `[\"front\", \"top\", \"right\", \"iso\"]`)."
+      },
+      {
+       "name": "azimuthDeg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`render_png`: custom single-view camera azimuth in degrees."
+      },
+      {
+       "name": "elevationDeg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`render_png`: custom single-view camera elevation in degrees."
+      },
+      {
+       "name": "sectionAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`render_png`: optional section-cut axis (`x`, `y`, `z`, `-x`, `-y`, `-z`)."
+      },
+      {
+       "name": "sectionOffsetMm",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`render_png`: optional section-plane offset along `sectionAxis` in mm (defaults to assembly centre)."
+      },
+      {
+       "name": "showEdges",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: overlay crisp depth-buffered B-Rep edges (default true)."
+      },
+      {
+       "name": "showAxes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: draw RGB orientation triad axes in each panel corner (default true)."
+      },
+      {
+       "name": "showLabels",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: draw view title labels in each panel corner (default true)."
+      },
+      {
+       "name": "background",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`render_png`: backdrop theme (`light` or `dark`, default `light`)."
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`render_png`: render backend (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: use a 35 deg perspective camera instead of orthographic projection (default false)."
+      },
+      {
+       "name": "showGrid",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`render_png`: show infinite z=0 workplane grid on perspective GPU views (default false)."
+      },
+      {
+       "name": "explode",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "`render_png`, `drawing_*`, and `bundle`: exploded-view separation, 0 (assembled, default) to 1."
+      },
+      {
+       "name": "explodeMode",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "`render_png`, `drawing_*`, and `bundle`: how to explode (`radial` or `mate_axis`, default `mate_axis`)."
+      },
+      {
+       "name": "autoBalloons",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "`drawing_*` and `bundle`: balloon the parts-list items (default true)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(format:String, outputPath:String, path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, linearDeflection:Null<Float> = null, overwrite:Bool = true, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null, azimuthDeg:Null<Float> = null, elevationDeg:Null<Float> = null, sectionAxis:Null<String> = null, sectionOffsetMm:Null<Float> = null, showEdges:Null<Bool> = null, showAxes:Null<Bool> = null, showLabels:Null<Bool> = null, background:Null<String> = null, backend:Null<String> = null, perspective:Null<Bool> = null, showGrid:Null<Bool> = null, explode:Null<Float> = null, explodeMode:Null<String> = null, autoBalloons:Null<Bool> = null)",
+       "doc": "Parameters for `blueprint.export`. Provide `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintExportResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Structured result returned by `blueprint.export`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "format",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "slug",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrenceCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bomLineCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":Array<BlueprintExportFileInfo>",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, format:String, assembly:String, slug:String, outputPath:String, occurrenceCount:Int, byteSize:Int, triangleCount:Int, bomLineCount:Int, bodyCount:Int, jointCount:Int, files:Array<BlueprintExportFileInfo>, width:Null<Int> = null, height:Null<Int> = null, views:Null<Array<String>> = null)",
+       "doc": "Structured result returned by `blueprint.export`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintFastenerMatchInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One screw added by `blueprint.populate_fasteners`.",
+     "fields": [
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthMm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The occurrences whose holes the screw passes, from the head."
+      },
+      {
+       "name": "through",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True for clearance holes only, which a nut closes."
+      },
+      {
+       "name": "parametricMate",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(size:String, lengthMm:Float, headStyle:String, occurrences:Array<String>, through:Bool, parametricMate:Bool)",
+       "doc": "One screw added by `blueprint.populate_fasteners`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintInspectRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.inspect`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "include",
+       "kind": "var",
+       "signature": ":Null<Array<String>>",
+       "final": true,
+       "doc": "`summary`, `poses`, `mates`, `mass`, `bom`, `clashes`, `joints`; `summary`, `poses`, `mates` when left out."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The `#id` or label of a `variant`, applied to every occurrence of its alias."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, include:Null<Array<String>> = null, variant:Null<String> = null)",
+       "doc": "Parameters for `blueprint.inspect`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintInspectResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.inspect`; a section that was not asked for is null.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":Null<BlueprintSummaryInfo>",
+       "final": true
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintOccurrenceInfo>>",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintMateInfo>>",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Null<BlueprintMassInfo>",
+       "final": true
+      },
+      {
+       "name": "bom",
+       "kind": "var",
+       "signature": ":Null<BlueprintBomInfo>",
+       "final": true
+      },
+      {
+       "name": "clashes",
+       "kind": "var",
+       "signature": ":Null<BlueprintClashInfo>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintJointInfo>>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:Null<String>, summary:Null<BlueprintSummaryInfo>, poses:Null<Array<BlueprintOccurrenceInfo>>, mates:Null<Array<BlueprintMateInfo>>, mass:Null<BlueprintMassInfo>, bom:Null<BlueprintBomInfo>, clashes:Null<BlueprintClashInfo>, joints:Null<Array<BlueprintJointInfo>>)",
+       "doc": "Result of `blueprint.inspect`; a section that was not asked for is null."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintInspection",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintInspection.hx",
+     "doc": "The sections of `blueprint.inspect` over one evaluated assembly. Compiled solids are borrowed from the caller's\ncache; every temporary shape made here is closed before the call returns.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, cache:CompiledBlueprintCache, compiled:Map<String, CompiledBlueprint>, problems:Array<String>)"
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():BlueprintSummaryInfo"
+      },
+      {
+       "name": "poses",
+       "kind": "method",
+       "signature": "():Array<BlueprintOccurrenceInfo>"
+      },
+      {
+       "name": "mates",
+       "kind": "method",
+       "signature": "():Array<BlueprintMateInfo>"
+      },
+      {
+       "name": "joints",
+       "kind": "method",
+       "signature": "():Array<BlueprintJointInfo>"
+      },
+      {
+       "name": "mass",
+       "kind": "method",
+       "signature": "():BlueprintMassInfo"
+      },
+      {
+       "name": "bom",
+       "kind": "method",
+       "signature": "():BlueprintBomInfo"
+      },
+      {
+       "name": "clashes",
+       "kind": "method",
+       "signature": "():BlueprintClashInfo"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegrityFinding",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One diagnostic emitted by `BlueprintIntegrity`.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, subject:String, message:String)",
+       "doc": "One diagnostic emitted by `BlueprintIntegrity`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintIntegritySummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Static rest-interference and fixed-mate support report from `BlueprintIntegrity.check`.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "occurrences_checked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "overlap_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "overlaps",
+       "kind": "var",
+       "signature": ":Array<BlueprintOverlapSummary>",
+       "final": true
+      },
+      {
+       "name": "mate_contact_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "fixed_mates_touching",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<BlueprintIntegrityFinding>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, occurrences_checked:Int, overlap_count:Int, overlaps:Array<BlueprintOverlapSummary>, mate_contact_count:Int, fixed_mates_touching:Bool, errors:Array<BlueprintIntegrityFinding>, warnings:Array<String>)",
+       "doc": "Static rest-interference and fixed-mate support report from `BlueprintIntegrity.check`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointCoordinate",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One joint's coordinate in a sampled pose, in mm or degrees.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, value:Float)",
+       "doc": "One joint's coordinate in a sampled pose, in mm or degrees."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One entry of the `joints` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parent",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "parentPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "child",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "childPort",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axisVector",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "home",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, type:String, parent:String, parentPort:String, child:String, childPort:String, axis:String, axisVector:Array<Float>, min:Null<Float>, max:Null<Float>, value:Float, home:Float, unit:String)",
+       "doc": "One entry of the `joints` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointMotionLimit",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Motion limits and load ratings of one joint.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The mate `#id`, target occurrence or label."
+      },
+      {
+       "name": "maxVelocity",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "mm/s (default 500) or deg/s (default 180)."
+      },
+      {
+       "name": "maxAccel",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "mm/s^2 (default 2000) or deg/s^2 (default 720)."
+      },
+      {
+       "name": "ratedLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Continuous (RMS) force in N or torque in N*m."
+      },
+      {
+       "name": "peakLoad",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Peak force in N or torque in N*m."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, maxVelocity:Null<Float> = null, maxAccel:Null<Float> = null, ratedLoad:Null<Float> = null, peakLoad:Null<Float> = null)",
+       "doc": "Motion limits and load ratings of one joint."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintJointRange",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Travel to sweep for one joint instead of its declared limits, in mm or degrees.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The mate `#id`, target occurrence or label."
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, min:Float, max:Float)",
+       "doc": "Travel to sweep for one joint instead of its declared limits, in mm or degrees."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintLimitViolation",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "A joint coordinate outside the joint's declared travel.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "waypointIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The waypoint, or for a coupled joint the waypoint being approached."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(joint:String, waypointIndex:Int, value:Float, min:Null<Float>, max:Null<Float>)",
+       "doc": "A joint coordinate outside the joint's declared travel."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintLockfileSummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Lockfile verification summary returned by `blueprint.check`.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:String, path:Null<String>, ok:Bool, findings:Array<String>)",
+       "doc": "Lockfile verification summary returned by `blueprint.check`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMassInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "The `mass` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "totalMassKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "totalVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerOfGravityMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "principalInertiaKgM2",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Principal moments about the centre of gravity."
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<BlueprintOccurrenceMass>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(totalMassKg:Float, totalVolumeMm3:Float, centerOfGravityMm:Array<Float>, principalInertiaKgM2:Array<Float>, occurrences:Array<BlueprintOccurrenceMass>)",
+       "doc": "The `mass` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMateEnd",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One end of a mate, with how its port's `TopologyAnchor` resolved.",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "port",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`ResolvedExact`, `ResolvedAlias`, `ResolvedRelative`, `ResolvedGeometric`, `Ambiguous` or `Missing`."
+      },
+      {
+       "name": "problem",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:String, port:String, status:String, problem:Null<String>)",
+       "doc": "One end of a mate, with how its port's `TopologyAnchor` resolved."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMateInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One entry of the `mates` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":BlueprintMateEnd",
+       "final": true
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":BlueprintMateEnd",
+       "final": true
+      },
+      {
+       "name": "dof",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Relative degrees of freedom this mate alone leaves; null for an unknown kind."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Null<String>, label:String, kind:String, from:BlueprintMateEnd, to:BlueprintMateEnd, dof:Null<Int>)",
+       "doc": "One entry of the `mates` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMjcfExportCapability",
+     "kind": "interface",
+     "file": "cad/blueprint/commands/src/BlueprintAssemblyExport.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "Optional extension capability providing MuJoCo MJCF export without coupling core to `simkit`.",
+     "fields": [
+      {
+       "name": "exportMjcf",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledOf:(String) -> Null<CompiledBlueprint>, slug:String, outputPath:String):Result<BlueprintMjcfExportSummary, String>"
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMjcfExportSummary",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/BlueprintAssemblyExport.hx",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Summary returned by an extension capability that exports an ADR-006 assembly as MuJoCo MJCF."
+    },
+    {
+     "name": "BlueprintMotionKeyframe",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/BlueprintMotionRender.hx",
+     "fields": [
+      {
+       "name": "clashingIds",
+       "kind": "var",
+       "signature": ":Null<Array<String>>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "poses",
+       "kind": "var",
+       "signature": ":Map<String, BlueprintPose>"
+      }
+     ],
+     "doc": "One labeled kinematic pose in a motion-sweep or cycle-simulation keyframe filmstrip."
+    },
+    {
+     "name": "BlueprintMotionRender",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintMotionRender.hx",
+     "doc": "Pure-data + OCCT filmstrip builder turning sampled kinematic poses into per-frame panel tiles\nrendered with locked shared framing, identical camera angle and lighting, crisp panel dividers,\nper-frame keyframe labels, and alert-red clash highlighting.",
+     "fields": [
+      {
+       "name": "buildFilmstripFrames",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>):Result<Array<ShadedPanelFrame>, String>",
+       "static": true,
+       "doc": "Build un-offset per-frame `ShadedPanelFrame`s for `keyframes`, with clashing occurrences\nhighlighted in alert red and `\" [CLASH]\"` appended to clashing frame labels.\nEach unique blueprint content hash is tessellated once."
+      },
+      {
+       "name": "renderFilmstripPng",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, compiledOf:(String) -> Null<CompiledBlueprint>, keyframes:Array<BlueprintMotionKeyframe>, outputPath:String, ?options:ShadedRenderOptions, ?backend:ShadedMeshRenderBackend):Result<BlueprintMotionRenderResult, String>",
+       "static": true,
+       "doc": "Render `keyframes` as true per-frame panel tiles and write the PNG atomically to `outputPath`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMotionRenderResult",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/BlueprintMotionRender.hx",
+     "fields": [
+      {
+       "name": "bodyCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "byteSize",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "frameCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "triangleCount",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Summary metadata returned after writing a keyframe filmstrip PNG."
+    },
+    {
+     "name": "BlueprintMotionSweep",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintMotionSweep.hx",
+     "doc": "The kinematic motion sweep behind `blueprint.sweep_motion` and the editor's \"Sweep Motion\" command. Poses are\nsolved from pure data over solids compiled once by the caller; every posed shape is closed before `run` returns.\n\nResults describe the sampled poses only: a collision or extreme that lies between two samples is not seen.\nJoints inside flexible sub-assemblies stay where they are.\n\nA coupled joint is not sized itself. Its load is reflected onto each driver by virtual work: with a gain `k` of\ndriven travel per driver travel, the driver holds `|k|` times its static load and accelerates `k^2` times its\nmass or inertia. Loads add in magnitude, so joints that balance each other are not credited for it.",
+     "fields": [
+      {
+       "name": "GRAVITY_MS2",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, request:BlueprintSweepMotionRequest, ?path:String, ?renderBackend:ShadedMeshRenderBackend):Result<BlueprintSweepMotionResult, String>",
+       "static": true,
+       "doc": "Sweeps `assembly`, borrowing one compiled solid per occurrence from `compiledByOcc`."
+      },
+      {
+       "name": "renderFilmstrip",
+       "kind": "method",
+       "signature": "(assembly:EvaluatedAssembly, registry:ComponentRegistry, compiledByOcc:Map<String, CompiledBlueprint>, outputPath:String, frameCount:Int, ?options:ShadedRenderOptions, ?renderBackend:ShadedMeshRenderBackend):Result<{clashCount:Int, jointCount:Int, render:BlueprintMotionRenderResult}, String>",
+       "static": true,
+       "doc": "Sample `frameCount` (clamped to `2..8`) evenly spaced poses across all bounded driver joints,\nhighlight any interfering occurrences in alert red, and write a horizontal filmstrip PNG."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintOccurrenceEnvelope",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "The space one occurrence covers over the sampled poses.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":BlueprintBounds",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, bounds:BlueprintBounds)",
+       "doc": "The space one occurrence covers over the sampled poses."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintOccurrenceInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One resolved occurrence of the `poses` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bodyName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The body of a multi-body part this occurrence places, such as `lid`."
+      },
+      {
+       "name": "version",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sourceKind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "positionMm",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "quaternion",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "World orientation `[x, y, z, w]`; for a mirrored instance, that of the rotation left after flipping local Z."
+      },
+      {
+       "name": "mirrored",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Null<BlueprintBounds>",
+       "final": true
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, componentId:String, bodyName:Null<String>, version:String, sourceKind:String, positionMm:Array<Float>, quaternion:Array<Float>, mirrored:Bool, bounds:Null<BlueprintBounds>, ports:Array<String>)",
+       "doc": "One resolved occurrence of the `poses` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintOccurrenceMass",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Mass of one occurrence, sub-assembly children included.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "componentId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The heaviest material in the occurrence; null when unspecified."
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, componentId:String, material:Null<String>, massKg:Float, volumeMm3:Float)",
+       "doc": "Mass of one occurrence, sub-assembly children included."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintOverlapSummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One detected overlap between two resolved occurrences.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "volume_mm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "allowed_volume_mm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:String, b:String, volume_mm3:Float, allowed_volume_mm3:Float)",
+       "doc": "One detected overlap between two resolved occurrences."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintParamInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One typed assembly-level parameter entry returned by `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "numericValue",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "exported",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "formula",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, id:Null<String>, value:String, numericValue:Null<Float>, type:String, unit:Null<String>, exported:Bool, formula:Bool, expression:Null<String>, min:Null<Float>, max:Null<Float>, step:Null<Float>)",
+       "doc": "One typed assembly-level parameter entry returned by `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintParamOverride",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameter override entry (`name` = top-level param or `<occurrenceId>.<inputName>`, `value` = HXON expression).",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:String)",
+       "doc": "Parameter override entry (`name` = top-level param or `<occurrenceId>.<inputName>`, `value` = HXON expression)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPopulateFastenersRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where to write the updated assembly; nothing is written without it."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "headStyle",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The head on a flat face; a counterbore or countersink decides by itself (default `auto`)."
+      },
+      {
+       "name": "includeWashers",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "A flat washer under the head, and under the nut (default false)."
+      },
+      {
+       "name": "includeNuts",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "A hex nut on a stack of clearance holes only (default true)."
+      },
+      {
+       "name": "parametricMates",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Mate the fasteners to the hole faces, so that they follow edits (default true)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, outputPath:Null<String> = null, overwrite:Bool = true, headStyle:Null<String> = null, includeWashers:Null<Bool> = null, includeNuts:Null<Bool> = null, parametricMates:Null<Bool> = null)",
+       "doc": "Parameters for `blueprint.populate_fasteners`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPopulateFastenersResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.populate_fasteners`.",
+     "fields": [
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "insertedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Screws, washers and nuts added."
+      },
+      {
+       "name": "skippedExisting",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Hole stacks that already held a fastener."
+      },
+      {
+       "name": "matches",
+       "kind": "var",
+       "signature": ":Array<BlueprintFastenerMatchInfo>",
+       "final": true
+      },
+      {
+       "name": "insertedOccurrences",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The updated assembly source."
+      },
+      {
+       "name": "outputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ok:Bool, insertedCount:Int, skippedExisting:Int, matches:Array<BlueprintFastenerMatchInfo>, insertedOccurrences:Array<String>, warnings:Array<String>, source:String, outputPath:Null<String>)",
+       "doc": "Result of `blueprint.populate_fasteners`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintPoseSummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Rigid world-space placement frame of an occurrence (origin in mm + orthonormal axes).",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, xx:Float, xy:Float, xz:Float, yx:Float, yy:Float, yz:Float, zx:Float, zy:Float, zz:Float)",
+       "doc": "Rigid world-space placement frame of an occurrence (origin in mm + orthonormal axes)."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSimulateCycleRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "waypoints",
+       "kind": "var",
+       "signature": ":Array<BlueprintCycleWaypoint>",
+       "final": true,
+       "doc": "At least two stops, visited in order."
+      },
+      {
+       "name": "jointLimits",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintJointMotionLimit>>",
+       "final": true
+      },
+      {
+       "name": "frictionCoeff",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Default 0.15."
+      },
+      {
+       "name": "sampleIntervalSeconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Time between samples, clamped to 0.01..0.5 (default 0.05)."
+      },
+      {
+       "name": "maxSamples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Coarsens the interval so that no more poses are sampled (default 200)."
+      },
+      {
+       "name": "checkClashes",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Default true."
+      },
+      {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to write a multi-keyframe horizontal filmstrip PNG of the simulated cycle."
+      },
+      {
+       "name": "renderWidth",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048)."
+      },
+      {
+       "name": "renderHeight",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG height in pixels (default 480)."
+      },
+      {
+       "name": "renderFrames",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4)."
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Use a 35 deg perspective camera for the filmstrip PNG (default false)."
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, waypoints:Array<BlueprintCycleWaypoint>, jointLimits:Null<Array<BlueprintJointMotionLimit>> = null, frictionCoeff:Null<Float> = null, sampleIntervalSeconds:Null<Float> = null, maxSamples:Null<Int> = null, checkClashes:Null<Bool> = null, renderOutputPath:Null<String> = null, renderWidth:Null<Int> = null, renderHeight:Null<Int> = null, renderFrames:Null<Int> = null, perspective:Null<Bool> = null, backend:Null<String> = null)",
+       "doc": "Parameters for `blueprint.simulate_cycle`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSimulateCycleResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.simulate_cycle`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True with no clash, travel violation or overload."
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "totalCycleTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "motionTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dwellTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cyclesPerHour",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottleneckJoint",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The joint that sets the duration of the largest share of the motion time."
+      },
+      {
+       "name": "bottleneckSharePercent",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "segments",
+       "kind": "var",
+       "signature": ":Array<BlueprintCycleSegment>",
+       "final": true
+      },
+      {
+       "name": "sweptEnvelope",
+       "kind": "var",
+       "signature": ":Null<BlueprintBounds>",
+       "final": true
+      },
+      {
+       "name": "trajectoryClashes",
+       "kind": "var",
+       "signature": ":Array<BlueprintTrajectoryClash>",
+       "final": true
+      },
+      {
+       "name": "limitViolations",
+       "kind": "var",
+       "signature": ":Array<BlueprintLimitViolation>",
+       "final": true
+      },
+      {
+       "name": "actuatorMetrics",
+       "kind": "var",
+       "signature": ":Array<BlueprintActuatorCycleMetrics>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Written filmstrip PNG path when `renderOutputPath` was requested."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, totalCycleTimeSeconds:Float, motionTimeSeconds:Float, dwellTimeSeconds:Float, cyclesPerHour:Float, bottleneckJoint:Null<String>, bottleneckSharePercent:Float, sampleCount:Int, segments:Array<BlueprintCycleSegment>, sweptEnvelope:Null<BlueprintBounds>, trajectoryClashes:Array<BlueprintTrajectoryClash>, limitViolations:Array<BlueprintLimitViolation>, actuatorMetrics:Array<BlueprintActuatorCycleMetrics>, warnings:Array<String>, renderOutputPath:Null<String> = null)",
+       "doc": "Result of `blueprint.simulate_cycle`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSummaryInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "The `summary` section of `blueprint.inspect`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "resolvedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolvedCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Array<BlueprintUnresolvedInfo>",
+       "final": true
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Evaluation errors and compile failures; empty for a sound assembly."
+      },
+      {
+       "name": "parameters",
+       "kind": "var",
+       "signature": ":Array<BlueprintParamInfo>",
+       "final": true
+      },
+      {
+       "name": "variants",
+       "kind": "var",
+       "signature": ":Array<BlueprintVariantInfo>",
+       "final": true
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Null<BlueprintBounds>",
+       "final": true
+      },
+      {
+       "name": "fixedMates",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "connections",
+       "kind": "var",
+       "signature": ":Array<BlueprintConnectionInfo>",
+       "final": true
+      },
+      {
+       "name": "promotedPorts",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, lengthUnit:String, resolvedCount:Int, unresolvedCount:Int, unresolved:Array<BlueprintUnresolvedInfo>, diagnostics:Array<String>, parameters:Array<BlueprintParamInfo>, variants:Array<BlueprintVariantInfo>, bounds:Null<BlueprintBounds>, fixedMates:Int, connections:Array<BlueprintConnectionInfo>, promotedPorts:Array<String>)",
+       "doc": "The `summary` section of `blueprint.inspect`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSweepMotionRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Parameters for `blueprint.sweep_motion`. Provide either `path` or `source`.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sourcePath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Where `source` would live, so that sibling parts and sub-assemblies resolve."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true
+      },
+      {
+       "name": "stepsPerJoint",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Evenly spaced samples of each joint's travel, clamped to 2..25 (default 5)."
+      },
+      {
+       "name": "includeCorners",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "With 2 to 4 joints, also sample every combination of travel ends (default true)."
+      },
+      {
+       "name": "maxSamples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Upper bound on sampled poses (default 64)."
+      },
+      {
+       "name": "linearAccelMs2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Default 2."
+      },
+      {
+       "name": "angularAccelRadS2",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Default 5."
+      },
+      {
+       "name": "frictionCoeff",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Default 0.15."
+      },
+      {
+       "name": "jointRanges",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintJointRange>>",
+       "final": true
+      },
+      {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional path to write a multi-keyframe horizontal filmstrip PNG of the motion sweep."
+      },
+      {
+       "name": "renderWidth",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG width in pixels (default auto: 320 * renderFrames, clamped to 960..2048)."
+      },
+      {
+       "name": "renderHeight",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Filmstrip PNG height in pixels (default 480)."
+      },
+      {
+       "name": "renderFrames",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Number of keyframes in the filmstrip PNG, clamped to 2..8 (default 4)."
+      },
+      {
+       "name": "perspective",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Use a 35 deg perspective camera for the filmstrip PNG (default false)."
+      },
+      {
+       "name": "backend",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Render backend for the filmstrip PNG (`auto`, `gpu`, or `cpu`, default `auto`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:Null<String> = null, source:Null<String> = null, sourcePath:Null<String> = null, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, stepsPerJoint:Null<Int> = null, includeCorners:Null<Bool> = null, maxSamples:Null<Int> = null, linearAccelMs2:Null<Float> = null, angularAccelRadS2:Null<Float> = null, frictionCoeff:Null<Float> = null, jointRanges:Null<Array<BlueprintJointRange>> = null, renderOutputPath:Null<String> = null, renderWidth:Null<Int> = null, renderHeight:Null<Int> = null, renderFrames:Null<Int> = null, perspective:Null<Bool> = null, backend:Null<String> = null)",
+       "doc": "Parameters for `blueprint.sweep_motion`. Provide either `path` or `source`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSweepMotionResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Result of `blueprint.sweep_motion`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "True when no sampled pose has interference."
+      },
+      {
+       "name": "assemblyName",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "sampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweptEnvelope",
+       "kind": "var",
+       "signature": ":Null<BlueprintBounds>",
+       "final": true,
+       "doc": "Union of every occurrence's bounds over the sampled poses; null for an empty assembly."
+      },
+      {
+       "name": "occurrenceEnvelopes",
+       "kind": "var",
+       "signature": ":Array<BlueprintOccurrenceEnvelope>",
+       "final": true
+      },
+      {
+       "name": "dynamicClashes",
+       "kind": "var",
+       "signature": ":Array<BlueprintDynamicClash>",
+       "final": true
+      },
+      {
+       "name": "midStrokeClashCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "actuatorLoads",
+       "kind": "var",
+       "signature": ":Array<BlueprintActuatorLoadInfo>",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "renderOutputPath",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Written filmstrip PNG path when `renderOutputPath` was requested."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:Null<String>, ok:Bool, assemblyName:String, sampleCount:Int, jointCount:Int, sweptEnvelope:Null<BlueprintBounds>, occurrenceEnvelopes:Array<BlueprintOccurrenceEnvelope>, dynamicClashes:Array<BlueprintDynamicClash>, midStrokeClashCount:Int, actuatorLoads:Array<BlueprintActuatorLoadInfo>, warnings:Array<String>, renderOutputPath:Null<String> = null)",
+       "doc": "Result of `blueprint.sweep_motion`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintSweepSummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Full-stroke kinematic clearance report from `BlueprintIntegrity.checkSweep`.",
+     "fields": [
+      {
+       "name": "ran",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "ok",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "joints_swept",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "samples_checked",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "collision_count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<BlueprintIntegrityFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ran:Bool, ok:Bool, joints_swept:Int, samples_checked:Int, collision_count:Int, errors:Array<BlueprintIntegrityFinding>)",
+       "doc": "Full-stroke kinematic clearance report from `BlueprintIntegrity.checkSweep`."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintTrajectoryClash",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "Two occurrences that interfere somewhere along the trajectory.",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "firstClashTimeSeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "segmentIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The segment of the first colliding sample."
+      },
+      {
+       "name": "worstClashQ",
+       "kind": "var",
+       "signature": ":Array<BlueprintJointCoordinate>",
+       "final": true
+      },
+      {
+       "name": "maxOverlapVolumeMm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clashSampleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:String, b:String, firstClashTimeSeconds:Float, segmentIndex:Int, worstClashQ:Array<BlueprintJointCoordinate>, maxOverlapVolumeMm3:Float, clashSampleCount:Int)",
+       "doc": "Two occurrences that interfere somewhere along the trajectory."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintUnresolvedInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "A component that could not be resolved.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, component:String, message:String)",
+       "doc": "A component that could not be resolved."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintVariantInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "One `variant` preset an assembly declares.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The `use` alias the preset applies to."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, of:String)",
+       "doc": "One `variant` preset an assembly declares."
+      }
+     ]
+    },
+    {
+     "name": "BlueprintVec3",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BlueprintCommandService.hx",
+     "doc": "3D point or size vector in millimetres.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)",
+       "doc": "3D point or size vector in millimetres."
+      }
+     ]
+    },
+    {
+     "name": "BomVerifyCheck",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 5: BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` budget gates.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "total_parts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "estimated_mass_kg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_mass_kg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "estimated_cost_usd",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_cost_usd",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "mass_source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "priced_items",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, lines:Int, total_parts:Int, occurrences:Int, estimated_mass_kg:Float, max_mass_kg:Null<Float>, estimated_cost_usd:Float, max_cost_usd:Null<Float>, mass_source:String, priced_items:Int)",
+       "doc": "Check 5: BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` budget gates."
+      }
+     ]
+    },
+    {
+     "name": "BuiltinBlueprints",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/BuiltinBlueprints.hx",
+     "doc": "Single-source registration of Materia's built-in mechanical, AEC, and cabinetry blueprints.",
+     "fields": [
+      {
+       "name": "registerAll",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, catalog:ExtensionCatalog):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Register all blueprint descriptors contributed by `catalog` into `registry`."
+      }
+     ]
+    },
+    {
+     "name": "CycleTimeBreakdown",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Cycle-time estimate contribution from one attached declarative job.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "estimated_seconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "process_distance_mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, label:String, estimated_seconds:Float, process_distance_mm:Float, operations:Int)",
+       "doc": "Cycle-time estimate contribution from one attached declarative job."
+      }
+     ]
+    },
+    {
+     "name": "CycleTimeVerifyCheck",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 4: Deterministic estimated cycle time and optional `--max-cycle-time` budget gate.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "estimated_seconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "max_seconds",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "breakdown",
+       "kind": "var",
+       "signature": ":Array<CycleTimeBreakdown>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, estimated_seconds:Float, max_seconds:Null<Float>, breakdown:Array<CycleTimeBreakdown>)",
+       "doc": "Check 4: Deterministic estimated cycle time and optional `--max-cycle-time` budget gate."
+      }
+     ]
+    },
+    {
+     "name": "DocumentKindExtension",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ExtensionCatalog.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "An extension that contributes one document kind and nothing else.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(extId:String, docKind:DocumentKindContribution)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "ExtensionCatalog",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ExtensionCatalog.hx",
+     "doc": "Immutable set of headless `MateriaExtension`s shared across the editor, MCP server, CLI, and headless tests.\nEvery extension comes after those its manifest depends on.",
+     "fields": [
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():ExtensionCatalog",
+       "static": true,
+       "doc": "A catalog without extensions, to compose with `withAll`."
+      },
+      {
+       "name": "withExtension",
+       "kind": "method",
+       "signature": "(extension:MateriaExtension):ExtensionCatalog",
+       "doc": "A copy with `extension` added; see `withAll`."
+      },
+      {
+       "name": "withAll",
+       "kind": "method",
+       "signature": "(added:ReadonlyArray<MateriaExtension>):ExtensionCatalog",
+       "doc": "A copy with `added` after the extensions already here, in dependency order. An extension whose id is present is\nleft out. Throws when a dependency is missing from both, or when dependencies form a cycle."
+      },
+      {
+       "name": "has",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether an extension `id` is in this catalog."
+      },
+      {
+       "name": "list",
+       "kind": "method",
+       "signature": "():ReadonlyArray<MateriaExtension>",
+       "doc": "All extensions, each after those it depends on."
+      },
+      {
+       "name": "partExtensions",
+       "kind": "method",
+       "signature": "():Array<PartHxonExtension>",
+       "doc": "All contributed `.part.hxon` extensions across these extensions."
+      },
+      {
+       "name": "commandDomains",
+       "kind": "method",
+       "signature": "():Array<ExtensionCommandDomain>",
+       "doc": "All stateless MCP / JSON-RPC command domains across these extensions."
+      },
+      {
+       "name": "sessionCommandDomains",
+       "kind": "method",
+       "signature": "(access:ExtensionSessionAccess):Array<ExtensionCommandDomain>",
+       "doc": "All session-bound MCP / JSON-RPC command domains across these extensions."
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "All domain-specific capabilities contributed across these extensions."
+      },
+      {
+       "name": "capabilitiesMatching",
+       "kind": "method",
+       "signature": "<T>(match:(ExtensionCapability) -> Null<T>):Array<T>",
+       "doc": "What `match` makes of each capability, without the ones it returns null for: `cap -> cap as? MyCapability`."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "All open HXON document kinds contributed across these extensions."
+      },
+      {
+       "name": "findDocumentKind",
+       "kind": "method",
+       "signature": "(kindOrPath:String):Null<DocumentKindContribution>",
+       "doc": "Find the first document kind matching `kindOrPath` (by kind ID or filename suffix)."
+      },
+      {
+       "name": "findDocumentKindForRoot",
+       "kind": "method",
+       "signature": "(rootKind:String):Null<DocumentKindContribution>",
+       "doc": "Find the first document kind matching an HXON root block kind (e.g. `\"machiningJob\"`)."
+      },
+      {
+       "name": "resolveDocumentKind",
+       "kind": "method",
+       "signature": "(?kind:String, ?path:String, ?rootKind:String):Null<DocumentKindContribution>",
+       "doc": "Resolve the first `DocumentKindContribution` matching `kind`, `rootKind`, or `path`\nin priority order so CLI, project manifests, and editor openers share one lookup path."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Array<String>, String>",
+       "doc": "Register all blueprints from every extension into `registry`."
+      },
+      {
+       "name": "parsePart",
+       "kind": "method",
+       "signature": "(source:String):Result<DocumentHxon, String>",
+       "doc": "Parse a `.part.hxon` source with every `PartHxonExtension` active."
+      }
+     ]
+    },
+    {
+     "name": "ExtensionCommandDomain",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/ExtensionCatalog.hx",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "var",
+       "signature": ":() -> Array<ServiceMethodInfo>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "Named MCP / RPC command domain contributed by a `MateriaExtension`."
+    },
+    {
+     "name": "ExtensionSessionAccess",
+     "kind": "typedef",
+     "file": "cad/blueprint/commands/src/ExtensionCatalog.hx",
+     "fields": [
+      {
+       "name": "currentPartHxon",
+       "kind": "var",
+       "signature": ":() -> Null<DocumentHxon>"
+      },
+      {
+       "name": "renderBackend",
+       "kind": "var",
+       "signature": ":ShadedMeshRenderBackend",
+       "optional": true
+      }
+     ],
+     "doc": "Live document access passed to `MateriaExtension.sessionCommandDomains` when assembling an MCP session."
+    },
+    {
+     "name": "FastenerPopulatorCapability",
+     "kind": "interface",
+     "file": "cad/blueprint/commands/src/FastenerPopulatorCapability.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "Capability contributed by a fastener extension so `BlueprintCommandHandler` stays free of ISO fastener tables.",
+     "fields": [
+      {
+       "name": "populateFasteners",
+       "kind": "method",
+       "signature": "(source:String, registry:ComponentRegistry, request:BlueprintPopulateFastenersRequest):Result<BlueprintPopulateFastenersResult, CommandError>"
+      }
+     ]
+    },
+    {
+     "name": "GeometryVerifyCheck",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 2: 3D OCCT solid validity, interference, mate contact, and kinematic sweep audit.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "skipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "solids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "valid_solids",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "interferences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_collisions",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_joints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "sweep_samples",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "mate_contacts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "max_mate_gap_mm",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "total_volume_mm3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bounds_mm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Overall axis-aligned bounds `[minX, minY, minZ, maxX, maxY, maxZ]` in mm, or null when skipped/empty."
+      },
+      {
+       "name": "size_mm",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Overall bounding box dimensions `[sizeX, sizeY, sizeZ]` in mm, or null when skipped/empty."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, skipped:Bool, solids:Int, valid_solids:Int, interferences:Int, sweep_collisions:Int, sweep_joints:Int, sweep_samples:Int, mate_contacts:Int, max_mate_gap_mm:Float, total_volume_mm3:Float, bounds_mm:Null<Array<Float>>, size_mm:Null<Array<Float>>)",
+       "doc": "Check 2: 3D OCCT solid validity, interference, mate contact, and kinematic sweep audit."
+      }
+     ]
+    },
+    {
+     "name": "JobAttachmentVerifyInfo",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Per-attachment validation record inside Check 3 (`jobs`).",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "valid",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, source:String, path:String, valid:Bool, errors:Array<String>)",
+       "doc": "Per-attachment validation record inside Check 3 (`jobs`)."
+      }
+     ]
+    },
+    {
+     "name": "JobsVerifyCheck",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 3: Attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "attachments",
+       "kind": "var",
+       "signature": ":Array<JobAttachmentVerifyInfo>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, count:Int, attachments:Array<JobAttachmentVerifyInfo>)",
+       "doc": "Check 3: Attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit."
+      }
+     ]
+    },
+    {
+     "name": "LockfileVerifyCheck",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Check 1: Lockfile pinning and `.assembly.hxon` schema/resolution integrity.",
+     "fields": [
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lockfile_path",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "assembly_name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "unresolved",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "schema_errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(passed:Bool, status:String, lockfile_path:Null<String>, assembly_name:String, occurrences:Int, unresolved:Int, schema_errors:Int, findings:Array<String>)",
+       "doc": "Check 1: Lockfile pinning and `.assembly.hxon` schema/resolution integrity."
+      }
+     ]
+    },
+    {
+     "name": "MateriaExtension",
+     "kind": "interface",
+     "file": "cad/blueprint/commands/src/ExtensionCatalog.hx",
+     "doc": "Headless extension contract implemented by built-in domain kits and future external plugins\nto register HXON part extensions, blueprint descriptors, MCP command domains, and typed\ndomain capabilities in one place.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "partExtensions",
+       "kind": "method",
+       "signature": "():Array<PartHxonExtension>",
+       "doc": "Parametric `.part.hxon` block extensions contributed by this extension."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(_registry:ComponentRegistry):Result<Void, String>",
+       "doc": "Register blueprint component descriptors contributed by this extension into `registry`."
+      },
+      {
+       "name": "commandDomains",
+       "kind": "method",
+       "signature": "():Array<ExtensionCommandDomain>",
+       "doc": "Optional stateless MCP / JSON-RPC command domains contributed by this extension."
+      },
+      {
+       "name": "sessionCommandDomains",
+       "kind": "method",
+       "signature": "(_access:ExtensionSessionAccess):Array<ExtensionCommandDomain>",
+       "doc": "Optional session-bound MCP / JSON-RPC command domains contributed by this extension."
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "Optional domain-specific capabilities contributed by this extension."
+      },
+      {
+       "name": "documentKinds",
+       "kind": "method",
+       "signature": "():Array<DocumentKindContribution>",
+       "doc": "Optional open HXON document kinds and project attachment validators contributed by this extension."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerificationGate",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "implements": [
+      "ProjectVerifyCommandService"
+     ],
+     "doc": "Unified headless engineering verification gate evaluating an ADR-006 project (`materia.project.hxon`)\nor standalone `.assembly.hxon` across 5 structured checks:\n1. `lockfile` — `.assembly.hxon` schema & `materia.lock.hxon` pinning integrity\n2. `geometry` — 3D OCCT solid compilation, interference, fixed-mate support, and kinematic sweep\n3. `jobs` — attached `.job.hxon` envelope, stroke, reach, torque, and tonnage audit\n4. `cycle_time` — deterministic process cycle-time estimation & optional `--max-cycle-time` gate\n5. `bom` — BOM rollup, estimated mass/cost, and optional `--max-mass` / `--max-cost` gates\n\nGuarantees deterministic native OCCT cleanup (`CompiledBlueprintCache.close()` and temporary `Shape.close()`\nvia `defer`) with zero handle leaks on every pass and failure path.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(catalog:ExtensionCatalog)"
+      },
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError>",
+       "doc": "Run the unified 5-check engineering verification gate (lockfile/schema, 3D solid geometry &\ninterference/sweep audit, attached job envelope/tonnage/reach audit, deterministic cycle-time\nestimation, and BOM/mass/cost budget verification) on a `.project.hxon` or `.assembly.hxon`."
+      },
+      {
+       "name": "formatHuman",
+       "kind": "method",
+       "signature": "(res:ProjectVerifyResult):String",
+       "static": true,
+       "doc": "Format a human-readable engineering gate summary for `--human` CLI output."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerificationGate",
+     "kind": "module",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "fields": [
+      {
+       "name": "projectVerifyCommands",
+       "kind": "method",
+       "signature": "(handler:ProjectVerifyCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "Register `project.verify` on a `CommandRegistry`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyChecks",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "All 5 structured engineering check outcomes.",
+     "fields": [
+      {
+       "name": "lockfile",
+       "kind": "var",
+       "signature": ":LockfileVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":GeometryVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "jobs",
+       "kind": "var",
+       "signature": ":JobsVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "cycle_time",
+       "kind": "var",
+       "signature": ":CycleTimeVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "bom",
+       "kind": "var",
+       "signature": ":BomVerifyCheck",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lockfile:LockfileVerifyCheck, geometry:GeometryVerifyCheck, jobs:JobsVerifyCheck, cycle_time:CycleTimeVerifyCheck, bom:BomVerifyCheck)",
+       "doc": "All 5 structured engineering check outcomes."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyCommandService",
+     "kind": "interface",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "MCP RPC service exposing `project.verify`.",
+     "fields": [
+      {
+       "name": "verify",
+       "kind": "method",
+       "signature": "(request:ProjectVerifyRequest):Result<ProjectVerifyResult, CommandError>",
+       "doc": "Run the unified 5-check engineering verification gate (lockfile/schema, 3D solid geometry &\ninterference/sweep audit, attached job envelope/tonnage/reach audit, deterministic cycle-time\nestimation, and BOM/mass/cost budget verification) on a `.project.hxon` or `.assembly.hxon`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyFinding",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "One structured diagnostic finding emitted by the engineering verification gate.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(check:String, severity:String, code:String, subject:String, message:String)",
+       "doc": "One structured diagnostic finding emitted by the engineering verification gate."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyRequest",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Request parameters for unified engineering verification (`materia verify` / `project.verify`).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Filesystem path to `materia.project.hxon` (or `*.project.hxon`) or an ADR-006 `*.assembly.hxon`."
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional declarative variant ID when verifying a `.project.hxon` manifest (defaults to `defaultVariant`)."
+      },
+      {
+       "name": "params",
+       "kind": "var",
+       "signature": ":Null<Array<BlueprintParamOverride>>",
+       "final": true,
+       "doc": "Optional parameter overrides (`name=value` or `<occurrence>.<input>=value`)."
+      },
+      {
+       "name": "skip_geometry",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Skip 3D OCCT solid compilation and interference/clearance checks for fast pure-data verification."
+      },
+      {
+       "name": "sweep_samples",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Samples per bounded kinematic joint during swept clearance audit (default 5)."
+      },
+      {
+       "name": "floor_z",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional floor height in mm for support verification."
+      },
+      {
+       "name": "max_cycle_time_s",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional cycle-time budget ceiling in seconds."
+      },
+      {
+       "name": "max_mass_kg",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional total estimated assembly mass budget ceiling in kilograms."
+      },
+      {
+       "name": "max_cost_usd",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Optional total estimated BOM cost budget ceiling in USD."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, variant:Null<String> = null, params:Null<Array<BlueprintParamOverride>> = null, skip_geometry:Bool = false, sweep_samples:Null<Int> = null, floor_z:Null<Float> = null, max_cycle_time_s:Null<Float> = null, max_mass_kg:Null<Float> = null, max_cost_usd:Null<Float> = null)",
+       "doc": "Request parameters for unified engineering verification (`materia verify` / `project.verify`)."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifyResult",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Unified structured engineering verification report returned by `materia verify` and `project.verify`.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "variant",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "passed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":ProjectVerifySummary",
+       "final": true
+      },
+      {
+       "name": "checks",
+       "kind": "var",
+       "signature": ":ProjectVerifyChecks",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<ProjectVerifyFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:String, path:String, variant:Null<String>, passed:Bool, summary:ProjectVerifySummary, checks:ProjectVerifyChecks, findings:Array<ProjectVerifyFinding>)",
+       "doc": "Unified structured engineering verification report returned by `materia verify` and `project.verify`."
+      }
+     ]
+    },
+    {
+     "name": "ProjectVerifySummary",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/ProjectVerificationGate.hx",
+     "doc": "Rollup counters for a unified verification run.",
+     "fields": [
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "checks_passed",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "checks_total",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(errors:Int, warnings:Int, checks_passed:Int, checks_total:Int)",
+       "doc": "Rollup counters for a unified verification run."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.cad.cache",
    "types": [
     {
@@ -54058,65 +59204,6 @@
      ]
     },
     {
-     "name": "AssemblyHierarchy",
-     "kind": "class",
-     "file": "cad/ui/src/AssemblyHierarchy.hx",
-     "doc": "Authored occurrence ownership, independent of the solver's rigid bodies and joint roots.",
-     "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true
-      },
-      {
-       "name": "groups",
-       "kind": "var",
-       "signature": ":Map<String, AssemblyTreeGroup>",
-       "final": true
-      },
-      {
-       "name": "children",
-       "kind": "var",
-       "signature": ":Map<String, Array<String>>",
-       "final": true
-      },
-      {
-       "name": "parents",
-       "kind": "var",
-       "signature": ":Map<String, String>",
-       "final": true
-      },
-      {
-       "name": "key",
-       "kind": "method",
-       "signature": "(path:String = \"\"):String"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(source:AssemblyDefinition, objectIds:Array<String>)"
-      }
-     ]
-    },
-    {
-     "name": "AssemblyTreeGroup",
-     "kind": "typedef",
-     "file": "cad/ui/src/AssemblyHierarchy.hx",
-     "fields": [
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
      "name": "BrepEditValue",
      "kind": "class",
      "file": "cad/ui/src/PartBrepEditDraft.hx",
@@ -54325,6 +59412,9 @@
      "name": "CadDocumentSession",
      "kind": "class",
      "file": "cad/ui/src/CadDocumentSession.hx",
+     "implements": [
+      "SceneObjectModel"
+     ],
      "doc": "Long-lived editor owner for one authored CadKit document and its published viewport result.",
      "fields": [
       {
@@ -54412,7 +59502,8 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "():String"
+       "signature": "():String",
+       "doc": "The saved form of the model."
       },
       {
        "name": "beginSketchEdit",
@@ -54595,6 +59686,12 @@
        "kind": "method",
        "signature": "(host:WorkbenchHost):Void",
        "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
       },
       {
        "name": "onSceneInit",
@@ -56479,7 +61576,7 @@
      "name": "CadSessionSlots",
      "kind": "class",
      "file": "cad/ui/src/CadSessionSlots.hx",
-     "doc": "Slots of `DocumentSessionSurface.extensions` holding CAD-shared session resources without\ntransferring disposal ownership into `ExtensionMap.clear()`.",
+     "doc": "CAD resources that a document session shares between its documents and kits.",
      "fields": [
       {
        "name": "BLUEPRINT_CACHE",
@@ -56489,35 +61586,18 @@
        "final": true
       },
       {
-       "name": "CUSTOM_MATERIALS",
-       "kind": "var",
-       "signature": ":ExtensionKey<CustomMaterialsRef>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "bindBlueprintCache",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, cache:CompiledBlueprintCache):Void",
-       "static": true
-      },
-      {
        "name": "blueprintCache",
        "kind": "method",
-       "signature": "(session:DocumentSessionSurface):Null<CompiledBlueprintCache>",
-       "static": true
-      },
-      {
-       "name": "bindMaterials",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface, read:() -> Null<Array<MaterialDef>>):Void",
-       "static": true
+       "signature": "(session:DocumentSessionSurface):CompiledBlueprintCache",
+       "static": true,
+       "doc": "The session's compile cache, created on first use."
       },
       {
        "name": "materials",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Null<Array<MaterialDef>>",
-       "static": true
+       "static": true,
+       "doc": "Materials the document defines besides the standard ones; null for a document that defines none."
       }
      ]
     },
@@ -57366,25 +62446,6 @@
       }
      ],
      "doc": "Untyped source entry passed to `CosmeticThreadPresentation.itemIfDetailed`."
-    },
-    {
-     "name": "CustomMaterialsRef",
-     "kind": "class",
-     "file": "cad/ui/src/CadSessionSlots.hx",
-     "doc": "Non-disposable provider exposing a document session's custom materials without coupling `cad-ui` to `app`.",
-     "fields": [
-      {
-       "name": "read",
-       "kind": "var",
-       "signature": ":() -> Null<Array<MaterialDef>>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(read:() -> Null<Array<MaterialDef>>)"
-      }
-     ]
     },
     {
      "name": "CuttingPlanCapability",
@@ -58336,6 +63397,7 @@
      "kind": "class",
      "file": "cad/ui/src/HxonPartProject.hx",
      "implements": [
+      "ScenePartDocument",
       "Observable"
      ],
      "doc": "Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources.",
@@ -58600,7 +63662,8 @@
        "name": "objectId",
        "kind": "var",
        "signature": ":String",
-       "final": true
+       "final": true,
+       "doc": "The scene object that shows the part."
       },
       {
        "name": "hasDraftChanges",
@@ -58653,6 +63716,53 @@
        "name": "faceName",
        "kind": "method",
        "signature": "(index:Int):Null<String>"
+      },
+      {
+       "name": "hasFocusedStep",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether one step of the part's history is focused."
+      },
+      {
+       "name": "focusedStepId",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "Identifies the focused step, for telling a second click on it from a first one."
+      },
+      {
+       "name": "beginFocusedFeature",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Opens a draft of the focused step. A step that cannot be edited reports why."
+      },
+      {
+       "name": "overlaySketchId",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "sketchWantsFaceView",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the open sketch lies on a face, so that the view should turn to face it."
+      },
+      {
+       "name": "hasFeatureDraft",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a feature draft is open."
+      },
+      {
+       "name": "advanceDraftPreview",
+       "kind": "method",
+       "signature": "(now:Float, waiting:() -> Void):Bool",
+       "doc": "Previews a draft whose input has settled; true when it did. `waiting` asks for another frame."
+      },
+      {
+       "name": "offerPreviewScheduler",
+       "kind": "method",
+       "signature": "(scheduler:Scheduler):Void",
+       "doc": "Gives the part the viewport's scheduler for background previews, when it has none yet."
       },
       {
        "name": "focusPickedFace",
@@ -59331,20 +64441,6 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Cancel any queued work and invalidate any in-flight completion so stale results are ignored."
-      }
-     ]
-    },
-    {
-     "name": "LegacyAssemblyVisibility",
-     "kind": "class",
-     "file": "cad/ui/src/LegacyAssemblyVisibility.hx",
-     "doc": "Resolve old body-based masks once when opening scenes saved before ownership-based trees.",
-     "fields": [
-      {
-       "name": "groups",
-       "kind": "method",
-       "signature": "(definition:AssemblyDefinition):Map<String, Array<String>>",
-       "static": true
       }
      ]
     },
@@ -64542,6 +69638,7 @@
       "CadSceneQueries",
       "CadOverlayScene",
       "ScenePartHooks",
+      "SceneModelingSurface",
       "Observable"
      ],
      "doc": "The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit.",
@@ -64972,6 +70069,183 @@
        "name": "rollForward",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "partDocument",
+       "kind": "method",
+       "signature": "():Null<ScenePartDocument>",
+       "doc": "The part of a part document, or null for any other scene."
+      },
+      {
+       "name": "createModel",
+       "kind": "method",
+       "signature": "(kinds:ObjectKindRegistry, kind:String, saved:Null<String>, width:Float, height:Float, depth:Float):SceneObjectModel",
+       "doc": "A model for an object of a modeled kind, from its saved form or, without one, from its dimensions."
+      },
+      {
+       "name": "models",
+       "kind": "method",
+       "signature": "():Map<String, SceneObjectModel>",
+       "doc": "A copy of the models by object id."
+      },
+      {
+       "name": "attachModel",
+       "kind": "method",
+       "signature": "(id:String, model:SceneObjectModel):Void"
+      },
+      {
+       "name": "adoptModels",
+       "kind": "method",
+       "signature": "(models:Map<String, SceneObjectModel>):Void",
+       "doc": "Replaces the models by object id; the caller closes those it drops."
+      },
+      {
+       "name": "closeModels",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "savedModel",
+       "kind": "method",
+       "signature": "(id:String):String"
+      },
+      {
+       "name": "resizeModel",
+       "kind": "method",
+       "signature": "(id:String, width:Float, height:Float, depth:Float):Void",
+       "doc": "Resizes a modeled object as one undoable edit."
+      },
+      {
+       "name": "modelFaceGeometry",
+       "kind": "method",
+       "signature": "(id:String, face:Int):Null<GeometryData>"
+      },
+      {
+       "name": "advanceMeshRefinement",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Continues refining published meshes; true while another frame is needed."
+      },
+      {
+       "name": "isModeledPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "collisionHull",
+       "kind": "method",
+       "signature": "(id:String):CollisionHullResult"
+      },
+      {
+       "name": "featureCount",
+       "kind": "method",
+       "signature": "(id:String):Int"
+      },
+      {
+       "name": "featureName",
+       "kind": "method",
+       "signature": "(id:String, index:Int):String"
+      },
+      {
+       "name": "registerHistory",
+       "kind": "method",
+       "signature": "(id:String, document:String, centre:Array<Float>, metresPerUnit:Float):Void",
+       "doc": "Remembers the recorded steps of a generated part, so that it can be rolled back later."
+      },
+      {
+       "name": "clearHistories",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "clearSelectedFace",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "captureFaceSelection",
+       "kind": "method",
+       "signature": "():Null<(String) -> Int>",
+       "doc": "The selected face, to find again after the scene is rebuilt: the result selects it in the object's new model and\nreturns its index, or -1. Null without a selected face."
+      },
+      {
+       "name": "setPartEdges",
+       "kind": "method",
+       "signature": "(mesh:Null<GeometryData>, indices:Array<Int>):Void"
+      },
+      {
+       "name": "selectFaceHit",
+       "kind": "method",
+       "signature": "(id:String, face:Int, x:Float, y:Float):Void"
+      },
+      {
+       "name": "hasSourceOccurrence",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "faceName",
+       "kind": "method",
+       "signature": "(id:String, index:Int):Null<String>"
+      },
+      {
+       "name": "sketchObjectId",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The object whose sketch is open, or null."
+      },
+      {
+       "name": "cancelSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canSketchUndo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "canSketchRedo",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "sketchPlaneView",
+       "kind": "method",
+       "signature": "():Null<SketchPlaneView>"
+      },
+      {
+       "name": "sketchCommandScope",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The command scope that is active while a sketch is open."
+      },
+      {
+       "name": "setSketchRefusedListener",
+       "kind": "method",
+       "signature": "(listener:(String) -> Void):Void"
+      },
+      {
+       "name": "saveSketchDraft",
+       "kind": "method",
+       "signature": "(records:Array<SceneObjectData>):Void",
+       "doc": "Stores the open sketch draft on its owner's record."
+      },
+      {
+       "name": "displayModeLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "cycleDisplayMode",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "createViewportLayer",
+       "kind": "method",
+       "signature": "(camera:PerspectiveCamera, fonts:FontCollection):ViewportSketchLayer",
+       "doc": "The sketch drawing of one 3D view."
       },
       {
        "name": "activeSketchEditFor",
@@ -65585,7 +70859,10 @@
      "name": "SharedBlueprintCacheRef",
      "kind": "class",
      "file": "cad/ui/src/CadSessionSlots.hx",
-     "doc": "Non-disposable handle to a session's shared `CompiledBlueprintCache` (owned and disposed by the session).",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "A session's shared `CompiledBlueprintCache`, disposed with `DocumentSessionSurface.resources`.",
      "fields": [
       {
        "name": "cache",
@@ -65596,7 +70873,13 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(cache:CompiledBlueprintCache)"
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -68002,6 +73285,7 @@
      "kind": "class",
      "file": "cad/ui/src/ViewportSketchOverlay.hx",
      "implements": [
+      "ViewportSketchLayer",
       "Disposable"
      ],
      "doc": "Draws the scene's sketch over the 3D view: the draft being edited with its grid, tool preview, glyphs and dimensions,\nor the outline and dimensions of the sketch a part document shows. Everything goes through the sketch's own space, so\nunits and the part's placement are right.",
@@ -68010,6 +73294,18 @@
        "name": "new",
        "kind": "method",
        "signature": "(scene:CadPartSceneSurface, camera:PerspectiveCamera, fonts:FontCollection)"
+      },
+      {
+       "name": "attachInputs",
+       "kind": "method",
+       "signature": "(inputs:ExtensionMap):Void",
+       "doc": "Registers in one view's input extensions what the kit's viewport tools look up."
+      },
+      {
+       "name": "pendingCameraTilt",
+       "kind": "method",
+       "signature": "(cameraAnimating:Bool, blocked:Bool):Null<SceneVector>",
+       "doc": "The normal that the view should turn away from, once, after an edit left the camera looking straight along it.\nNull when there is none, the camera is moving, or `blocked`."
       },
       {
        "name": "dispose",
@@ -68061,13 +73357,6 @@
        "signature": "(diagnostic:Null<SolveDiagnostic>, sketch:ConstrainedSketch, wantRedundant:Bool):Map<String, Bool>",
        "static": true,
        "doc": "The points and curves named by conflicting (or redundant) constraints in `diagnostic`.\nEmpty while the sketch solves cleanly."
-      },
-      {
-       "name": "gridSpacing",
-       "kind": "method",
-       "signature": "(pixel:Float):Float",
-       "static": true,
-       "doc": "The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart."
       }
      ]
     }

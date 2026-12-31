@@ -11,7 +11,7 @@
      "implements": [
       "ExtensionCapability"
      ],
-     "doc": "Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/component/commands` to `materia.arch`.",
+     "doc": "Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `cad/blueprint/commands` to `materia.arch`.",
      "fields": [
       {
        "name": "extensions",
@@ -30,7 +30,7 @@
      "name": "MateriaExtensions",
      "kind": "class",
      "file": "tools/extensions/src/MateriaExtensions.hx",
-     "doc": "Built-in Materia domain extension bundle composed above the domain kits so\n`core/component/commands` remains free of concrete domain dependencies.",
+     "doc": "Built-in Materia domain extension bundle composed above the domain kits so\n`cad/blueprint/commands` remains free of concrete domain dependencies.",
      "fields": [
       {
        "name": "createBuiltin",
