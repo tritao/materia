@@ -1,6 +1,5 @@
 package tests;
 
-import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -13,6 +12,7 @@ import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.screwdriving.ChannelScrewdriverOutputs;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.TighteningProgram;
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver.ScrewdriverWorkState;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.tool.ScrewdriverContract;

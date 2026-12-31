@@ -1,7 +1,5 @@
 package app;
 
-import materia.process.screwdriving.session.MissionFastening;
-import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import app.project.ProjectDocumentSession;
@@ -11,6 +9,8 @@ import materia.cnc.controller.RobotCellAlarm;
 import materia.machine.sim.ui.ApplicationSimulation;
 import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.process.screwdriving.session.MissionFastening;
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import materia.process.session.MissionPlayer;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;

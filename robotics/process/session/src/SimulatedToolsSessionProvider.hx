@@ -1,7 +1,7 @@
 package materia.process.session;
 
-import materia.process.session.SimulatedToolDevice.SimulatedToolContributors;
 import materia.process.SuctionArtifact;
+import materia.process.session.SimulatedToolDevice.SimulatedToolContributors;
 import materia.process.simulation.SimulatedWelder;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;

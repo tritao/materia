@@ -1,9 +1,9 @@
 package materia.process.session;
 
-import materia.process.session.MissionProcessSkill.MissionProcessSkills;
 import materia.process.WeldingArtifact;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.MissionCellServices.MissionPower;
+import materia.process.session.MissionProcessSkill.MissionProcessSkills;
 import materia.process.simulation.SimulatedWelder;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;

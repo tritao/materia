@@ -2,6 +2,7 @@ rootPackage = "materia.machine.screwdriving.ui"
 dependencies = [
   "app-core",
   "materia-machine-sim-runtime",
+  "materia-machine-sim-ui",
   "materia-process-screwdriving",
   "materia-process-screwdriving-session",
   "materia-process-session",

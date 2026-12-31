@@ -31227,6 +31227,103 @@
    ]
   },
   {
+   "name": "materia.machine.foam.ui",
+   "types": [
+    {
+     "name": "FoamEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/process/foam/ui/src/FoamEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Hot-wire foam cutting: its programs in the `cnc` workbench and its wire and stock in the `simulation` one.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
+     "name": "WireCutJobCapability",
+     "kind": "class",
+     "file": "manufacturing/machine/process/foam/ui/src/WireCutJobCapability.hx",
+     "implements": [
+      "WireCutJobCarrier",
+      "CncListedProgram"
+     ],
+     "doc": "Typed runtime capability carrying a generated or programmatic `WireCutJob` hot-wire cutting job.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":WireCutJob",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:WireCutJob)"
+      },
+      {
+       "name": "wireCutJobValue",
+       "kind": "method",
+       "signature": "():WireCutJob"
+      },
+      {
+       "name": "programSource",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "programTitle",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The heading over the listing."
+      },
+      {
+       "name": "printed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a printer runs the program: its heading then stays over the running program, and the printer's block shows."
+      },
+      {
+       "name": "skippedNotice",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What to tell when the simulation was built without the program, or null when that needs no word."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(surface:Null<MachineDocumentSurface>):Null<WireCutJob>",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.mechanisms",
    "types": [
     {
@@ -53273,6 +53370,122 @@
    ]
   },
   {
+   "name": "materia.machine.pressbrake.ui",
+   "types": [
+    {
+     "name": "PressBrakeEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/ui/src/PressBrakeEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Sheet metal: cutting plans for CAD parts in the `cad` workbench, the press brake and its sheet stock in the `cnc`\none, and their bending in the `simulation` one.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
+     "name": "SheetWorkflowPanel",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/ui/src/SheetWorkflowPanel.hx",
+     "doc": "Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia.",
+     "fields": [
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<SheetWorkflowSession>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot holding the cutting-plan workflow state for this document."
+      },
+      {
+       "name": "panel",
+       "kind": "method",
+       "signature": "(app:WorkbenchHost):View",
+       "static": true,
+       "doc": "The dock panel: the document's cutting plan, or how to make one."
+      },
+      {
+       "name": "inspectorSection",
+       "kind": "method",
+       "signature": "(app:WorkbenchHost):Null<View>",
+       "static": true,
+       "doc": "The Inspector's copy of an existing plan, which gives way to the dock panel while that is open."
+      },
+      {
+       "name": "emptyState",
+       "kind": "method",
+       "signature": "(app:WorkbenchHost):View",
+       "static": true,
+       "doc": "Says that the document has no cutting plan, and offers to create one or, before that, to save the document."
+      },
+      {
+       "name": "createPlan",
+       "kind": "method",
+       "signature": "(app:WorkbenchHost):Void",
+       "static": true,
+       "doc": "Shows the cutting plan, first creating one when the document has none. A file without plans keeps its records."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(app:WorkbenchHost):Null<View>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetWorkflowSession",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/ui/src/SheetWorkflowPanel.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "What the panel keeps per document session between frames.",
+     "fields": [
+      {
+       "name": "workflow",
+       "kind": "var",
+       "signature": ":Null<SheetWorkflowState>"
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":SheetPlanFiles",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.printing",
    "types": [
     {
@@ -54608,6 +54821,353 @@
       }
      ],
      "doc": "Beta-model NTC thermistor: R = R25 * exp(beta * (1/T - 1/T25)), T in kelvin."
+    }
+   ]
+  },
+  {
+   "name": "materia.machine.printing.ui",
+   "types": [
+    {
+     "name": "PrintJobCapability",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrintJobCapability.hx",
+     "implements": [
+      "PrintJobCarrier",
+      "CncListedProgram"
+     ],
+     "doc": "Typed runtime capability carrying a generated or programmatic `SceneArtifactPrinting` print job.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "job",
+       "kind": "var",
+       "signature": ":SceneArtifactPrinting",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(job:SceneArtifactPrinting)"
+      },
+      {
+       "name": "printJobValue",
+       "kind": "method",
+       "signature": "():SceneArtifactPrinting"
+      },
+      {
+       "name": "programSource",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "programTitle",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The heading over the listing."
+      },
+      {
+       "name": "printed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a printer runs the program: its heading then stays over the running program, and the printer's block shows."
+      },
+      {
+       "name": "skippedNotice",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What to tell when the simulation was built without the program, or null when that needs no word."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(surface:Null<MachineDocumentSurface>):Null<SceneArtifactPrinting>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PrinterCommands",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrinterCommands.hx",
+     "doc": "The commands for a printer running Klipper behind Moonraker: connect to it, send it the project's print or a Klipper\nconfig, and steer. What starts heaters, restarts the firmware or ends a print is only asked for by its command\n(`PrinterLink.confirmation`), and done when the user agrees.",
+     "fields": [
+      {
+       "name": "IDS",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "static": true,
+       "final": true,
+       "doc": "The command ids `register` adds."
+      },
+      {
+       "name": "PRINTER_ENDPOINT",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set."
+      },
+      {
+       "name": "PRINTER_CONFIG",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set."
+      },
+      {
+       "name": "defineSettings",
+       "kind": "method",
+       "signature": "(registry:SettingsRegistry):Void",
+       "static": true
+      },
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
+       "static": true,
+       "doc": "Registers the commands, and the dialog that asks before what cannot be undone, for a host with printer services."
+      },
+      {
+       "name": "heating",
+       "kind": "method",
+       "signature": "(program:String):String",
+       "static": true,
+       "doc": "The highest temperatures `program` sets, for the user to check before it runs."
+      }
+     ]
+    },
+    {
+     "name": "PrinterHostState",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrinterHostState.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Per-host live Moonraker printer connection and digital-twin mirror state, stored in `WorkbenchHost.extensions`.",
+     "fields": [
+      {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<PrinterHostState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRINTER_MIRRORING",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "mirrored",
+       "kind": "var",
+       "signature": ":Null<PrinterMirror>",
+       "doc": "The document whose printer model follows the machine `link` is connected to, and its design pose."
+      },
+      {
+       "name": "mirrorPrinter",
+       "kind": "var",
+       "signature": "(get, never):Bool"
+      },
+      {
+       "name": "mirrorNote",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "Whether the model follows the real printer, or why it stopped; null when nothing is to be told."
+      },
+      {
+       "name": "reportedSummary",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "reportedConfirmation",
+       "kind": "var",
+       "signature": ":Null<PrinterConfirmation>"
+      },
+      {
+       "name": "reportedPhase",
+       "kind": "var",
+       "signature": ":PrinterPhase"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":PrinterLink",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": "(get, never):MachineDocumentSurface",
+       "doc": "The document in front, whose print job the commands send."
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Null<PrinterHostState>",
+       "static": true,
+       "doc": "The host's printer state if it has been made, without making one."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Null<PrinterHostState>",
+       "static": true,
+       "doc": "The host's printer state, made on first access; null for a host without the printer's services."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, machine:MachineSimulationHostService, service:DocumentTabsHostService)"
+      },
+      {
+       "name": "mirrorBlocked",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "startMirror",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "stopMirror",
+       "kind": "method",
+       "signature": "(?why:String):String"
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(status:MoonrakerStatus):Void",
+       "doc": "The twin follows the machine: each state the machine reports moves the printer in the model there."
+      },
+      {
+       "name": "reported",
+       "kind": "method",
+       "signature": "(text:String, failed:Bool):Void"
+      },
+      {
+       "name": "poll",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "PrinterMirror",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrinterMirror.hx",
+     "doc": "The digital twin of a real printer: the project's printer assembly shown where the machine's nozzle is. Klipper's\n`motion_report.live_position` gives the nozzle's x, y and z in millimetres, which are the assembly's axis joints in its\nunits, and the extruder's position as millimetres of filament, which the extruder's gear turns into an angle. It is\nthe live position, not `toolhead.position`: that is the end of the last move queued, ahead of the nozzle.",
+     "fields": [
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":MachineDocumentSurface",
+       "final": true
+      },
+      {
+       "name": "blocked",
+       "kind": "method",
+       "signature": "(project:MachineDocumentSurface, simulating:Bool, previewing:Bool):Null<String>",
+       "static": true,
+       "doc": "Why `project` cannot show the machine now, or null when it can. A simulation or a geometry preview moves the same\nparts, so the two would fight over where they are."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(project:MachineDocumentSurface)",
+       "doc": "Remembers `project`'s pose, for `restore`."
+      },
+      {
+       "name": "follow",
+       "kind": "method",
+       "signature": "(status:MoonrakerStatus):Null<String>",
+       "doc": "Sets the printer's axes and extruder to where `status` says the machine is. A joint the machine has moved past its\nlimits in the model stays at the limit; the first time that happens to a joint, the result says so."
+      },
+      {
+       "name": "restore",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Puts the mirrored joints back where they stood before; a project reopened since already shows its design pose."
+      }
+     ]
+    },
+    {
+     "name": "PrinterPanelSection",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrinterPanelSection.hx",
+     "implements": [
+      "CncPrinterSection"
+     ],
+     "doc": "The state of the real printer and the orders it takes now, in the CNC panel; a disabled one says why on hover.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost)"
+      },
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Counts what the printer has had to tell; a view that reads it is described again when it changes."
+      },
+      {
+       "name": "view",
+       "kind": "method",
+       "signature": "(printing:Bool, tokens:ThemeTokens):Null<View>",
+       "doc": "The block, or null for none. `printing` says that the document has a print program."
+      }
+     ]
+    },
+    {
+     "name": "PrintingEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/printing/ui/src/PrintingEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "3D printing in the `cnc` workbench: the simulated print, and the real Klipper printer it can be sent to.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
     }
    ]
   },
@@ -58430,6 +58990,22 @@
      ]
     },
     {
+     "name": "BendOperation",
+     "kind": "interface",
+     "file": "manufacturing/machine/process/pressbrake/src/MissionBending.hx",
+     "extends": [
+      "Skill"
+     ],
+     "doc": "One running press-brake bend operation, exposing its process runner for ownership checks and diagnostics.",
+     "fields": [
+      {
+       "name": "bendRunner",
+       "kind": "method",
+       "signature": "():BendRunner"
+      }
+     ]
+    },
+    {
      "name": "DeclarativePressBrakeAxis",
      "kind": "class",
      "file": "manufacturing/machine/process/pressbrake/src/DeclarativePressBrakePlayer.hx",
@@ -58759,6 +59335,149 @@
        "kind": "method",
        "signature": "(label:String, material:String, thicknessMm:Float, widthMm:Float, lengthMm:Float, tensileMpa:Float)",
        "doc": "Sheet-metal blank specification (mm, MPa) for a declarative press-brake job."
+      }
+     ]
+    },
+    {
+     "name": "MissionBending",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/src/MissionBending.hx",
+     "implements": [
+      "MissionProcessSkill"
+     ],
+     "doc": "Press-brake bending and sheet regrip state for one mission robot: startup handshake image,\npress-owned vacuum release permissions, and latest physical bend/regrip diagnostics.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "lastBend",
+       "kind": "var",
+       "signature": "(default, null):Null<BendOperation>",
+       "doc": "Latest physical bend operation, retained for measured process diagnostics."
+      },
+      {
+       "name": "lastRegrip",
+       "kind": "var",
+       "signature": "(default, null):Null<Regrip>",
+       "doc": "Latest physical regrip operation, retained for release ownership checks."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:MissionProcessHost, adapter:Null<MissionBendingAdapter>)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(player:MissionPlayer):Null<MissionBending>",
+       "static": true,
+       "doc": "The bending skill of a player's program, or null without one."
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(player:MissionPlayer):MissionBending",
+       "static": true,
+       "doc": "The bending skill of a player's program; throws without one."
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(kind:String):Bool"
+      },
+      {
+       "name": "skill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):Skill",
+       "doc": "The skill of a step whose kind this handles."
+      },
+      {
+       "name": "initialize",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called once the player is built, before its first step."
+      },
+      {
+       "name": "processChannels",
+       "kind": "method",
+       "signature": "(mission:Null<SceneArtifactMission>, control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>>",
+       "static": true,
+       "doc": "The process channels a robot cabinet's mission works its devices through: the press handshake when it bends.\nEvery other wired channel takes its value type from its terminal."
+      },
+      {
+       "name": "releasingChannel",
+       "kind": "method",
+       "signature": "(activeStep:SceneArtifactMissionStep):Null<String>",
+       "doc": "Handling channel allowed to release its tool right now during a bend or regrip, or null."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "MissionBendingAdapter",
+     "kind": "interface",
+     "file": "manufacturing/machine/process/pressbrake/src/MissionBending.hx",
+     "doc": "Supplies press-brake bend and sheet-regrip skills backed by MachineKit's sheet-metal and stroke models.",
+     "fields": [
+      {
+       "name": "bendSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionProcessHost):BendOperation"
+      },
+      {
+       "name": "regripSkill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, host:MissionProcessHost):Regrip"
+      }
+     ]
+    },
+    {
+     "name": "MissionBendingContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/src/MissionBending.hx",
+     "implements": [
+      "MissionProcessSkillContributor"
+     ],
+     "doc": "Gives each mission program its bend and sheet-regrip skills.",
+     "fields": [
+      {
+       "name": "ADAPTER",
+       "kind": "var",
+       "signature": ":SessionKey<MissionBendingAdapter>",
+       "static": true,
+       "final": true,
+       "doc": "Press-brake bending and sheet regrip adapter, when physical sheet stocks are present."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(program:SceneArtifactMission, control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>>",
+       "doc": "Process channels the program works its devices through on `control`'s robot, or null."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, program:MissionProgram):MissionProcessSkillFactory",
+       "doc": "Builds what the program needs of the session, after the tools are mounted and before its player is made."
       }
      ]
     },
@@ -59160,12 +59879,12 @@
       {
        "name": "bendSkill",
        "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation"
+       "signature": "(step:SceneArtifactMissionStep, host:MissionProcessHost):BendOperation"
       },
       {
        "name": "regripSkill",
        "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip"
+       "signature": "(step:SceneArtifactMissionStep, host:MissionProcessHost):Regrip"
       }
      ]
     },
@@ -66332,6 +67051,74 @@
    ]
   },
   {
+   "name": "materia.machine.screwdriving.ui",
+   "types": [
+    {
+     "name": "ScrewdrivingContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/process/screwdriving/ui/src/ScrewdrivingContributor.hx",
+     "implements": [
+      "SimulationProcessContributor"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void"
+      },
+      {
+       "name": "sensorKind",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<String>"
+      },
+      {
+       "name": "bindTool",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool, robotModel:RobotModel, blueprint:RobotRuntimeBlueprint):Bool"
+      },
+      {
+       "name": "configureDevice",
+       "kind": "method",
+       "signature": "(binding:ProcessDevice):Void"
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/process/screwdriving/ui/src/ScrewdrivingEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Screwdrivers as robot tools in the `simulation` workbench, with their virtual nutrunner.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.sensing",
    "types": [
     {
@@ -69463,12 +70250,12 @@
      "implements": [
       "EditorExtension"
      ],
-     "doc": "Running machines, robots, and missions: their panels in the `simulation` workbench, the runtime services behind\nthem, and the robot launch options.",
+     "doc": "Running machines, robots, and missions: their panels in the `simulation` workbench, the runtime services behind\nthem, and the robot launch options. A process adds its own `SimulationDomainContributor` to the `simulation`\nworkbench with a `SessionProviderCapability`.",
      "fields": [
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?readWireJob:WireJobReader)"
+       "signature": "()"
       },
       {
        "name": "manifest",
@@ -69877,7 +70664,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?stepLabels:Array<MissionProcessSkillContributor>)"
       },
       {
        "name": "update",
@@ -69903,6 +70690,28 @@
        "kind": "method",
        "signature": "(controller:MissionController, tokens:ThemeTokens, ?showSteps:() -> Void):View",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "MissionStepLabelCapability",
+     "kind": "class",
+     "file": "manufacturing/machine/sim-ui/src/MachineCapabilities.hx",
+     "implements": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Contributed to the simulation workbench, supplies process-specific labels for mission steps.",
+     "fields": [
+      {
+       "name": "contributor",
+       "kind": "var",
+       "signature": ":MissionProcessSkillContributor",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(contributor:MissionProcessSkillContributor)"
       }
      ]
     },
@@ -70263,36 +71072,6 @@
        "signature": "(canvas:Canvas, camera:PerspectiveCamera, robots:Array<ViewportRobotAnnotation>, annotations:RobotAnnotationVisibility, isVisible:Null<(Vec3, Float, Float, Float, Float) -> Bool>, frame:RobotOverlayFrame, ?sharedPaths:RobotOverlayPaths):Void",
        "static": true,
        "doc": "Link frames, sensor mounts and lidar rays of `robots`; `isVisible` hides what the scene covers, null draws all."
-      }
-     ]
-    },
-    {
-     "name": "ScrewdrivingContributor",
-     "kind": "class",
-     "file": "manufacturing/machine/sim-ui/src/ScrewdrivingContributor.hx",
-     "implements": [
-      "SimulationProcessContributor"
-     ],
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "sensorKind",
-       "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool):Null<String>"
-      },
-      {
-       "name": "bindTool",
-       "kind": "method",
-       "signature": "(tool:SceneArtifactRobotTool, robotModel:RobotModel, blueprint:RobotRuntimeBlueprint):Bool"
-      },
-      {
-       "name": "configureDevice",
-       "kind": "method",
-       "signature": "(binding:ProcessDevice):Void"
       }
      ]
     },
@@ -80595,7 +81374,7 @@
     {
      "name": "CncJobCapability",
      "kind": "class",
-     "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
+     "file": "manufacturing/machine/ui/src/CncJobCapability.hx",
      "implements": [
       "CncJobCarrier"
      ],
@@ -80633,13 +81412,47 @@
      ]
     },
     {
+     "name": "CncListedProgram",
+     "kind": "interface",
+     "file": "manufacturing/machine/ui/src/CncCapabilities.hx",
+     "extends": [
+      "ExtensionCapability"
+     ],
+     "doc": "A process program attached to a document, which the CNC panel lists until the simulation runs it. A machining job\n(`CncJobCapability`) comes before it.",
+     "fields": [
+      {
+       "name": "programSource",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "programTitle",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The heading over the listing."
+      },
+      {
+       "name": "printed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether a printer runs the program: its heading then stays over the running program, and the printer's block shows."
+      },
+      {
+       "name": "skippedNotice",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What to tell when the simulation was built without the program, or null when that needs no word."
+      }
+     ]
+    },
+    {
      "name": "CncPanel",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/CncPanel.hx",
      "implements": [
       "Observable"
      ],
-     "doc": "The CNC dock panel: the running program's G-code with the executing line marked and followed,\nfeed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a project with a\nprint job also has a section for the real printer.",
+     "doc": "The CNC dock panel: the running program's G-code with the executing line marked and followed,\nfeed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a printer\nextension adds a section for the real machine.",
      "fields": [
       {
        "name": "HOST_KEY",
@@ -80663,10 +81476,10 @@
        "doc": "The line the operator picked to restart at; 0 for none."
       },
       {
-       "name": "printerControls",
+       "name": "printerSection",
        "kind": "var",
-       "signature": ":Null<PrinterControls>",
-       "doc": "The real printer's commands, once the editor has registered them."
+       "signature": ":Null<CncPrinterSection>",
+       "doc": "The real printer's block, when an extension adds one."
       },
       {
        "name": "new",
@@ -80688,8 +81501,70 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(simulation:MachineSimulationSurface, tokens:ThemeTokens, ?printer:String, ?printerLink:PrinterLink, ?onPrinterChanged:() -> Void):View",
-       "doc": "Describe the last explicit update; `printer` supplies the connected device's current summary, if any."
+       "signature": "(simulation:MachineSimulationSurface, tokens:ThemeTokens):View",
+       "doc": "Describe the last explicit update."
+      },
+      {
+       "name": "sectionTitle",
+       "kind": "method",
+       "signature": "(text:String, tokens:ThemeTokens):View",
+       "static": true,
+       "doc": "The panel's section headings."
+      },
+      {
+       "name": "explained",
+       "kind": "method",
+       "signature": "(anchor:View, text:String):View",
+       "static": true,
+       "doc": "`anchor` with `text` shown on hover."
+      }
+     ]
+    },
+    {
+     "name": "CncPrinterSection",
+     "kind": "interface",
+     "file": "manufacturing/machine/ui/src/CncCapabilities.hx",
+     "doc": "The real printer's block of a host's CNC panel.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Counts what the printer has had to tell; a view that reads it is described again when it changes."
+      },
+      {
+       "name": "view",
+       "kind": "method",
+       "signature": "(printing:Bool, tokens:ThemeTokens):Null<View>",
+       "doc": "The block, or null for none. `printing` says that the document has a print program."
+      }
+     ]
+    },
+    {
+     "name": "CncProcessCapability",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/CncCapabilities.hx",
+     "implements": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Contributed to the CNC workbench, adds the simulation session providers of a machining process. The workbench starts\n`stocks` before the machining program's own provider and `processes` after it, in the order they were contributed.",
+     "fields": [
+      {
+       "name": "processes",
+       "kind": "var",
+       "signature": ":Array<SessionProvider>",
+       "final": true
+      },
+      {
+       "name": "stocks",
+       "kind": "var",
+       "signature": ":Array<SessionProvider>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(processes:Array<SessionProvider>, ?stocks:Array<SessionProvider>)"
       }
      ]
     },
@@ -80697,7 +81572,7 @@
      "name": "CncWorkbench",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/CncWorkbench.hx",
-     "doc": "CNC / Machining workbench: stock cutting, printing, wire-cut, press-brake, and pluggable machine reports.",
+     "doc": "CNC / Machining workbench: stock cutting and machining programs, to which processes add their sessions and panels.",
      "fields": [
       {
        "name": "registerHardwareDrivers",
@@ -80705,20 +81580,6 @@
        "signature": "():Void",
        "static": true,
        "doc": "Registers native hardware display/LED drivers once per host startup."
-      },
-      {
-       "name": "existingPrinter",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost):Null<PrinterHostState>",
-       "static": true,
-       "doc": "Returns the per-host `PrinterHostState` if it has already been created, without allocating one."
-      },
-      {
-       "name": "printerOf",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost):Null<PrinterHostState>",
-       "static": true,
-       "doc": "Returns the per-host `PrinterHostState`, made on first access; null for a host without the printer's services."
       },
       {
        "name": "existingPanel",
@@ -80743,13 +81604,47 @@
      ]
     },
     {
+     "name": "DeclarativeVariantJobs",
+     "kind": "class",
+     "file": "manufacturing/machine/ui/src/DeclarativeVariantJobs.hx",
+     "implements": [
+      "VariantJobContributor"
+     ],
+     "doc": "Inspector cards and CAM posting for the 5 declarative `.job.hxon` attachment types of `materia-jobs`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "canPost",
+       "kind": "method",
+       "signature": "(payload:ExtensionCapability):Bool",
+       "doc": "Whether `post` can make a program of `payload`."
+      },
+      {
+       "name": "post",
+       "kind": "method",
+       "signature": "(payload:ExtensionCapability, format:Null<String>):Result<VariantCamProgram, String>",
+       "doc": "Posts `payload`, which `canPost` accepted, in `format` or in the job's default format."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(record:AttachedDocumentRecord, projectDir:Null<String>):Null<JobInspectorCard>",
+       "doc": "The card of the job attached as `record`, or null when the record is not one of this contributor's."
+      }
+     ]
+    },
+    {
      "name": "MachineEditorExtension",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/MachineEditorExtension.hx",
      "implements": [
       "EditorExtension"
      ],
-     "doc": "Making parts: the `cnc` workbench and cutting plans for CAD parts.",
+     "doc": "Making parts: the `cnc` workbench, its stock simulation and the machining job commands.",
      "fields": [
       {
        "name": "new",
@@ -80769,6 +81664,12 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
        "name": "thumbnailMeshProviders",
        "kind": "method",
        "signature": "():Array<ThumbnailMeshProvider>",
@@ -80780,374 +81681,35 @@
      "name": "MachiningCommands",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/MachiningCommands.hx",
-     "doc": "The CNC workbench's commands: stock to cut, the project's machining job to simulate and add to, and a printer running Klipper behind Moonraker, to connect to, send the\nproject's print or a Klipper config, and steer. What starts heaters, restarts the firmware or ends a print is only asked\nfor by its command (`PrinterLink.confirmation`), and done when the user agrees.",
+     "doc": "The CNC workbench's commands: stock to cut, and the project's machining job to simulate and add to.",
      "fields": [
-      {
-       "name": "PRINTER_ENDPOINT",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "Where a Klipper printer's Moonraker listens, `host` or `host:port`; empty until one is set."
-      },
-      {
-       "name": "PRINTER_CONFIG",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "The Klipper `printer.cfg` that Install Klipper config sends (the printer example exports one); empty until one is set."
-      },
-      {
-       "name": "defineSettings",
-       "kind": "method",
-       "signature": "(registry:SettingsRegistry):Void",
-       "static": true
-      },
       {
        "name": "register",
        "kind": "method",
        "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
        "static": true
-      },
-      {
-       "name": "heating",
-       "kind": "method",
-       "signature": "(program:String):String",
-       "static": true,
-       "doc": "The highest temperatures `program` sets, for the user to check before it runs."
       }
      ]
     },
     {
-     "name": "PrintJobCapability",
+     "name": "PrinterControlsCapability",
      "kind": "class",
-     "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
+     "file": "manufacturing/machine/ui/src/CncCapabilities.hx",
      "implements": [
-      "PrintJobCarrier"
+      "WorkbenchCapability"
      ],
-     "doc": "Typed runtime capability carrying a generated or programmatic `SceneArtifactPrinting` print job.",
+     "doc": "Contributed to the CNC workbench, adds the real printer's controls to each host's CNC panel.",
      "fields": [
       {
-       "name": "KIND",
+       "name": "create",
        "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "job",
-       "kind": "var",
-       "signature": ":SceneArtifactPrinting",
+       "signature": ":(WorkbenchHost) -> CncPrinterSection",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(job:SceneArtifactPrinting)"
-      },
-      {
-       "name": "printJobValue",
-       "kind": "method",
-       "signature": "():SceneArtifactPrinting"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(surface:Null<MachineDocumentSurface>):Null<SceneArtifactPrinting>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PrinterControls",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CncPanel.hx",
-     "doc": "The link to the real printer and the commands that steer it, which the panel's buttons run.",
-     "fields": [
-      {
-       "name": "link",
-       "kind": "var",
-       "signature": ":PrinterLink",
-       "final": true
-      },
-      {
-       "name": "commands",
-       "kind": "var",
-       "signature": ":CommandRegistry",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(link:PrinterLink, commands:CommandRegistry, mirrorNote:() -> Null<String>)"
-      },
-      {
-       "name": "mirrorNote",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "Whether the model follows the real printer, or why it stopped; null when nothing is to be told."
-      }
-     ]
-    },
-    {
-     "name": "PrinterHostState",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CncWorkbench.hx",
-     "implements": [
-      "Observable",
-      "Disposable"
-     ],
-     "doc": "Per-host live Moonraker printer connection and digital-twin mirror state, stored in `WorkbenchHost.extensions`.",
-     "fields": [
-      {
-       "name": "HOST_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<PrinterHostState>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "PRINTER_MIRRORING",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "mirrored",
-       "kind": "var",
-       "signature": ":Null<PrinterMirror>",
-       "doc": "The document whose printer model follows the machine `link` is connected to, and its design pose."
-      },
-      {
-       "name": "mirrorPrinter",
-       "kind": "var",
-       "signature": "(get, never):Bool"
-      },
-      {
-       "name": "mirrorNote",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "doc": "Whether the model follows the real printer, or why it stopped; null when nothing is to be told."
-      },
-      {
-       "name": "reportedSummary",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "reportedConfirmation",
-       "kind": "var",
-       "signature": ":Null<PrinterConfirmation>"
-      },
-      {
-       "name": "reportedPhase",
-       "kind": "var",
-       "signature": ":PrinterPhase"
-      },
-      {
-       "name": "link",
-       "kind": "var",
-       "signature": ":PrinterLink",
-       "final": true
-      },
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": "(get, never):MachineDocumentSurface",
-       "doc": "The document in front, whose print job the commands send."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost, machine:MachineSimulationHostService, service:DocumentTabsHostService)"
-      },
-      {
-       "name": "mirrorBlocked",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "startMirror",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "stopMirror",
-       "kind": "method",
-       "signature": "(?why:String):String"
-      },
-      {
-       "name": "follow",
-       "kind": "method",
-       "signature": "(status:MoonrakerStatus):Void",
-       "doc": "The twin follows the machine: each state the machine reports moves the printer in the model there."
-      },
-      {
-       "name": "reported",
-       "kind": "method",
-       "signature": "(text:String, failed:Bool):Void"
-      },
-      {
-       "name": "poll",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "PrinterMirror",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/PrinterMirror.hx",
-     "doc": "The digital twin of a real printer: the project's printer assembly shown where the machine's nozzle is. Klipper's\n`motion_report.live_position` gives the nozzle's x, y and z in millimetres, which are the assembly's axis joints in its\nunits, and the extruder's position as millimetres of filament, which the extruder's gear turns into an angle. It is\nthe live position, not `toolhead.position`: that is the end of the last move queued, ahead of the nozzle.",
-     "fields": [
-      {
-       "name": "project",
-       "kind": "var",
-       "signature": ":MachineDocumentSurface",
-       "final": true
-      },
-      {
-       "name": "blocked",
-       "kind": "method",
-       "signature": "(project:MachineDocumentSurface, simulating:Bool, previewing:Bool):Null<String>",
-       "static": true,
-       "doc": "Why `project` cannot show the machine now, or null when it can. A simulation or a geometry preview moves the same\nparts, so the two would fight over where they are."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(project:MachineDocumentSurface)",
-       "doc": "Remembers `project`'s pose, for `restore`."
-      },
-      {
-       "name": "follow",
-       "kind": "method",
-       "signature": "(status:MoonrakerStatus):Null<String>",
-       "doc": "Sets the printer's axes and extruder to where `status` says the machine is. A joint the machine has moved past its\nlimits in the model stays at the limit; the first time that happens to a joint, the result says so."
-      },
-      {
-       "name": "restore",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Puts the mirrored joints back where they stood before; a project reopened since already shows its design pose."
-      }
-     ]
-    },
-    {
-     "name": "ProcessJobCapabilities",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
-     "doc": "Helpers for attaching generated manufacturing process job capabilities to a document session.",
-     "fields": [
-      {
-       "name": "attachGenerated",
-       "kind": "method",
-       "signature": "(attach:(String, ExtensionCapability) -> Void, generated:GeneratedScene):Void",
-       "static": true,
-       "doc": "Attaches any generated CNC, printing, or hot-wire job carried by `generated`."
-      }
-     ]
-    },
-    {
-     "name": "ProcessJobDecoder",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/ProcessJobDecoder.hx",
-     "alias": "MachineJobs",
-     "doc": "Machine artifacts always include the job decoder. Older test hosts may still call register."
-    },
-    {
-     "name": "SheetWorkflowPanel",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/SheetWorkflowPanel.hx",
-     "doc": "Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia.",
-     "fields": [
-      {
-       "name": "DOC_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<SheetWorkflowSession>",
-       "static": true,
-       "final": true,
-       "doc": "Document session extension slot holding the cutting-plan workflow state for this document."
-      },
-      {
-       "name": "panel",
-       "kind": "method",
-       "signature": "(app:WorkbenchHost):View",
-       "static": true,
-       "doc": "The dock panel: the document's cutting plan, or how to make one."
-      },
-      {
-       "name": "inspectorSection",
-       "kind": "method",
-       "signature": "(app:WorkbenchHost):Null<View>",
-       "static": true,
-       "doc": "The Inspector's copy of an existing plan, which gives way to the dock panel while that is open."
-      },
-      {
-       "name": "emptyState",
-       "kind": "method",
-       "signature": "(app:WorkbenchHost):View",
-       "static": true,
-       "doc": "Says that the document has no cutting plan, and offers to create one or, before that, to save the document."
-      },
-      {
-       "name": "createPlan",
-       "kind": "method",
-       "signature": "(app:WorkbenchHost):Void",
-       "static": true,
-       "doc": "Shows the cutting plan, first creating one when the document has none. A file without plans keeps its records."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(app:WorkbenchHost):Null<View>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetWorkflowSession",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/SheetWorkflowPanel.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "What the panel keeps per document session between frames.",
-     "fields": [
-      {
-       "name": "workflow",
-       "kind": "var",
-       "signature": ":Null<SheetWorkflowState>"
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":SheetPlanFiles",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+       "signature": "(create:(WorkbenchHost) -> CncPrinterSection)"
       }
      ]
     },
@@ -81564,46 +82126,6 @@
      "file": "manufacturing/machine/ui/src/StockSimulationKind.hx",
      "alias": "(SceneEditSurface, String, String, String) -> Array<PropertyDescriptor>",
      "doc": "Supplies additional inspector properties for stock simulations whose source matches a registered URI prefix."
-    },
-    {
-     "name": "WireCutJobCapability",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
-     "implements": [
-      "WireCutJobCarrier"
-     ],
-     "doc": "Typed runtime capability carrying a generated or programmatic `WireCutJob` hot-wire cutting job.",
-     "fields": [
-      {
-       "name": "KIND",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "job",
-       "kind": "var",
-       "signature": ":WireCutJob",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(job:WireCutJob)"
-      },
-      {
-       "name": "wireCutJobValue",
-       "kind": "method",
-       "signature": "():WireCutJob"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(surface:Null<MachineDocumentSurface>):Null<WireCutJob>",
-       "static": true
-      }
-     ]
     }
    ]
   },

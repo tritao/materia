@@ -1,13 +1,14 @@
 package materia.process.session;
 
+import materia.cnc.controller.RobotCellAlarm;
+import materia.collision.CollisionBuild;
+import materia.collision.CollisionWorld;
 import materia.motion.kinematics.SixAxisConfiguration;
 import materia.motion.planner.MotionPlanner;
 import materia.motion.program.MotionOp;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.motion.robot.ManipulatorMotion;
 import materia.motion.robot.ManipulatorPlannerSpace;
-import materia.cnc.controller.RobotCellAlarm;
-import materia.collision.CollisionWorld;
 import materia.process.session.MissionJointMotions.CachedJointMotion;
 import materia.process.session.MissionRegistration.RegisteredWorkEvidence;
 import materia.project.SceneArtifact.SceneArtifactCellController;
@@ -15,7 +16,6 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.robot.collision.CollisionSceneBuilder;
-import materia.collision.CollisionBuild;
 import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.localization.Localization;
 import materia.robot.manipulation.Manipulator;

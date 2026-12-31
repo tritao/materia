@@ -27,7 +27,8 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import materia.process.screwdriving.session.ScrewdrivingMissionSkills;
+import materia.machine.sim.ui.MachineCapabilities.MissionStepLabelCapability;
+import materia.process.session.MissionProcessSkill.MissionProcessSkillContributor;
 import materia.process.session.MissionStepPresentation;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.spatial.Metres;
@@ -40,12 +41,24 @@ class MissionPanel implements Observable {
   public static final HOST_KEY = ExtensionKey<MissionPanel>("simulation.mission-panel", raw -> raw as? MissionPanel);
 
   /** Returns the per-host mission monitor panel, creating and registering it on first access. */
-  public static function of(host:WorkbenchHost):MissionPanel
-    return host.extensions.getOrCreate(HOST_KEY, () -> MissionPanel());
+  public static function of(host:WorkbenchHost):MissionPanel {
+    return host.extensions.getOrCreate(HOST_KEY, () -> {
+      final contributors:Array<MissionProcessSkillContributor> = [];
+      for (workbench in host.documentSession.workbenches().all()) {
+        if (workbench.descriptor().id != "simulation") continue;
+        for (capability in workbench.capabilities()) {
+          final label = capability as? MissionStepLabelCapability;
+          if (label != null) contributors.push(label.contributor);
+        }
+      }
+      return MissionPanel(contributors);
+    });
+  }
 
   public static inline final ROW_HEIGHT = 32.0;
   final scroll = ScrollController();
-  final model = MissionListModel();
+  final stepLabels:Array<MissionProcessSkillContributor>;
+  final model:MissionListModel;
   var source:Null<SceneArtifactMission>;
   var generation = -1;
   var selected = -1;
@@ -55,7 +68,10 @@ class MissionPanel implements Observable {
   /** What the last retry did, shown until the failure clears. */
   var retryNotice:Null<String> = null;
 
-  public function new() {}
+  public function new(?stepLabels:Array<MissionProcessSkillContributor>) {
+    this.stepLabels = stepLabels ?? [];
+    model = MissionListModel(this.stepLabels);
+  }
 
   /** Run before retained dependencies are checked; building only describes the current presentation. */
   public function update(controller:MissionController):Void {
@@ -235,7 +251,7 @@ class MissionPanel implements Observable {
       items.push(Keyed("detail",
         paragraph((selected
         >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step,
-        [ScrewdrivingMissionSkills()]))));
+        stepLabels))));
       if (step.at != null) items.push(Keyed("connector", paragraph("Connector: " + step.at.connector)));
       final pose = step.pose;
       if (pose != null) {
@@ -266,13 +282,14 @@ class MissionPanel implements Observable {
  * changed, follows the run. `MissionPanel.update` writes it between builds.
  */
 private class MissionListModel implements ListViewModel implements ListViewItemMetadata implements Observable {
+  final stepLabels:Array<MissionProcessSkillContributor>;
   var mission:Null<SceneArtifactMission> = null;
   /** The run's phase and place in the loop; an empty phase before it starts. */
   var phase = "";
   var stepIndex = -1;
   var completedInLoop = 0;
 
-  public function new() {}
+  public function new(stepLabels:Array<MissionProcessSkillContributor>) this.stepLabels = stepLabels;
 
   public function show(mission:Null<SceneArtifactMission>,
       progress:Null<materia.process.session.MissionPlayer.MissionProgress>):Void {
@@ -299,7 +316,7 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
   function described(index:Int):String {
     final currentMission = mission;
     return currentMission == null
-      ? "" : MissionStepPresentation.label(currentMission.steps[index], [ScrewdrivingMissionSkills()]);
+      ? "" : MissionStepPresentation.label(currentMission.steps[index], stepLabels);
   }
 
   /**

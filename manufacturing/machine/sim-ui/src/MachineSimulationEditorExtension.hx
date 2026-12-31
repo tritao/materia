@@ -11,7 +11,6 @@ import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.machine.sim.runtime.SimulationRuntime;
 import materia.machine.sim.ui.MachineSimulationHostService.MachineSimulationServices;
-import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.ui.SimulationHostService;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;

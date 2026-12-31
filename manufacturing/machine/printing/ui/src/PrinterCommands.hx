@@ -10,6 +10,7 @@ import haxeon.ui.settings.SettingDefinition.SettingOptions;
 import haxeon.ui.settings.SettingsRegistry;
 import materia.machine.printing.KlipperConfig;
 import materia.project.FileAccess;
+import std.collections.ReadonlyArray;
 
 /**
  * The commands for a printer running Klipper behind Moonraker: connect to it, send it the project's print or a Klipper
@@ -18,7 +19,7 @@ import materia.project.FileAccess;
  */
 class PrinterCommands {
   /** The command ids `register` adds. */
-  public static final IDS:Array<String> = [
+  public static final IDS:ReadonlyArray<String> = [
     "printer.connect",
     "printer.settings",
     "printer.reconnect",

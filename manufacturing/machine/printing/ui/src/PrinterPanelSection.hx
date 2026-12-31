@@ -51,7 +51,7 @@ class PrinterPanelSection implements CncPrinterSection {
     final actions:Array<Keyed> = [];
     final printer = state;
     if (printer != null) {
-      final link = printer.link;
+      final printerLink = printer.link;
       final commands = host.commands;
       function changed():Void {
         printer.revision++;
@@ -63,8 +63,8 @@ class PrinterPanelSection implements CncPrinterSection {
           changed();
         }, commands.get(id)?.isEnabled() ?? false), help)));
       }
-      if (link.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
-      if (link.active()) {
+      if (printerLink.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
+      if (printerLink.active()) {
         add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
       }
       else {
@@ -73,13 +73,13 @@ class PrinterPanelSection implements CncPrinterSection {
       }
       if (printing) {
         add("Upload & print…", "printer.send",
-          if (link.sendProgress() != null) "A program is still being sent." else if (link.connecting())
-          "The printer has not answered yet." else if (link.printing()) "The printer is already printing."
+          if (printerLink.sendProgress() != null) "A program is still being sent." else if (printerLink.connecting())
+          "The printer has not answered yet." else if (printerLink.printing()) "The printer is already printing."
           else "Send this program to the printer and start it");
       }
-      add("Pause print", "printer.pause", link.pauseBlocked() ?? "Pause the print on the real printer");
-      add("Resume print", "printer.resume", link.resumeBlocked() ?? "Resume the print on the real printer");
-      add("Cancel print…", "printer.cancel", link.cancelBlocked() ?? "End the print on the real printer");
+      add("Pause print", "printer.pause", printerLink.pauseBlocked() ?? "Pause the print on the real printer");
+      add("Resume print", "printer.resume", printerLink.resumeBlocked() ?? "Resume the print on the real printer");
+      add("Cancel print…", "printer.cancel", printerLink.cancelBlocked() ?? "End the print on the real printer");
     }
     if (printer != null && printer.link.dismissable()) {
       actions.push(Keyed("dismiss",

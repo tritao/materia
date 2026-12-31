@@ -43,11 +43,8 @@ class MissionBending implements MissionProcessSkill {
   public private(set) var lastBend:Null<BendOperation> = null;
   /** Latest physical regrip operation, retained for release ownership checks. */
   public private(set) var lastRegrip:Null<Regrip> = null;
-  final adapter:Null<MissionBendingAdapter>;
 
-  public function new(final host:MissionProcessHost, adapter:Null<MissionBendingAdapter>) {
-    this.adapter = adapter;
-  }
+  public function new(final host:MissionProcessHost, final adapter:Null<MissionBendingAdapter>) {}
 
   /** The bending skill of a player's program, or null without one. */
   public static function of(player:MissionPlayer):Null<MissionBending> return player.processSkill(ID) as? MissionBending;

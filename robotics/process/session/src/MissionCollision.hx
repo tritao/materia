@@ -37,7 +37,7 @@ internal typedef MissionCollisionContext = {
   handling:MissionHandling,
   depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>,
   /** What the mission's processes add to every planned motion. */
-  processPolicies:Void->Array<MissionCollisionPolicy>
+  processPolicies:() -> Array<MissionCollisionPolicy>
 };
 
 /**
@@ -56,7 +56,7 @@ internal class MissionCollision {
   final assemblyParts:SimulationAssemblyParts;
   final handling:MissionHandling;
   final depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>;
-  final processPolicies:Void->Array<MissionCollisionPolicy>;
+  final processPolicies:() -> Array<MissionCollisionPolicy>;
 
   /** `context.depositedWeldHulls` reads the runtime weld metal, in world coordinates, each time a scene is captured. */
   public function new(context:MissionCollisionContext) {

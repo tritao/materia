@@ -1,7 +1,5 @@
 package app;
 
-import materia.process.screwdriving.session.MissionFastening;
-import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
@@ -12,6 +10,8 @@ import materia.cad.modeling.AssemblyState;
 import materia.machine.sim.ui.ApplicationSimulation;
 import materia.machine.sim.ui.SensorConfiguration;
 import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.process.screwdriving.session.MissionFastening;
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifact;
 import materia.robot.execution.ProcessEventValue;

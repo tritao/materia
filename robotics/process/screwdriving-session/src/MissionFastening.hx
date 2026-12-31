@@ -90,14 +90,12 @@ class MissionFastening implements MissionProcessSkill {
   final assemblyParts:SimulationAssemblyParts;
   final localization:Localization;
   final signals:MissionCellSignals;
-  final host:MissionProcessHost;
   final registeredWork:(String) -> Null<RegisteredWorkEvidence>;
   var screwRun:Null<FasteningExecution> = null;
   var recordedScrewRun:Null<FasteningExecution> = null;
   var recordedScrew:Null<ScrewdrivingRunner> = null;
 
-  public function new(devices:MissionFasteningDevices, host:MissionProcessHost) {
-    this.host = host;
+  public function new(devices:MissionFasteningDevices, final host:MissionProcessHost) {
     this.screwdrivers = devices.screwdrivers;
     this.screwFeeders = devices.screwFeeders;
     this.blowFeeds = devices.blowFeeds;

@@ -25,7 +25,9 @@ class MissionStepPresentation {
   public static function label(step:SceneArtifactMissionStep,
       ?contributors:Array<MissionProcessSkillContributor>):String {
     var qualified:Null<String> = null;
-    if (contributors != null) for (contributor in contributors) qualified = contributor.label(step) ?? qualified;
+    if (contributors != null) {
+      for (contributor in contributors) qualified = contributor.label(step) ?? qualified;
+    }
     final action = qualified ?? switch step.kind {
       case "goTo":
         "Move base";

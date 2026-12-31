@@ -2,7 +2,6 @@ package materia.process.session;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.collision.native.NativeCollisionWorld;
-import materia.motion.event.EventValue;
 import materia.motion.program.MotionOp;
 import materia.motion.robot.ManipulatorMotion;
 import materia.process.WeldingArtifact;

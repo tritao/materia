@@ -1,6 +1,5 @@
 package app;
 
-import materia.machine.process.pressbrake.MissionBending;
 import BendingCellMotion;
 import RobotKitRuntime;
 import app.Present;
@@ -8,6 +7,7 @@ import app.project.ProjectDocumentSession;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.process.pressbrake.BendMissionSkill;
+import materia.machine.process.pressbrake.MissionBending;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.machine.sim.ui.ApplicationSimulation;

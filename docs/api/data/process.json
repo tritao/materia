@@ -14643,6 +14643,623 @@
    ]
   },
   {
+   "name": "materia.process.screwdriving.session",
+   "types": [
+    {
+     "name": "FasteningCollisionPolicy",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/FasteningCollisionPolicy.hx",
+     "implements": [
+      "MissionCollisionPolicy"
+     ],
+     "doc": "The screw contacts of a fastening mission's planned motions. `contactScrew` may touch the screwdriver's bit; `escape`\nplans away from a screw that was lost.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mission:SceneArtifactMission, ownTools:Array<SceneArtifactRobotTool>, contactScrew:Null<String> = null, escape:Null<ScrewEscape> = null)"
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(scene:CollisionSceneBuilder):Void"
+      },
+      {
+       "name": "depthLimit",
+       "kind": "method",
+       "signature": "():Null<Int>",
+       "doc": "The contact refinement depth the checked space needs, or null for its default."
+      },
+      {
+       "name": "planner",
+       "kind": "method",
+       "signature": "(context:MissionPlanningContext):Null<MotionPlanner>",
+       "doc": "A planner to use instead of the default one over `context.space`, or null."
+      }
+     ]
+    },
+    {
+     "name": "MissionFastening",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/MissionFastening.hx",
+     "implements": [
+      "MissionProcessSkill"
+     ],
+     "doc": "A mission robot's screwdriving: each `screw` step picks its screw, finds the entry (by force when the mission asks for\nit), and tightens to the joint's program, replacing a rejected screw when the job declares a recovery. Keeps the\nmeasured result of every attempt.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "results",
+       "kind": "var",
+       "signature": ":Array<TighteningResult>",
+       "final": true,
+       "doc": "Measured results from the named fastenings, including a failed pickup."
+      },
+      {
+       "name": "runs",
+       "kind": "var",
+       "signature": ":Array<FasteningRunReport>",
+       "final": true
+      },
+      {
+       "name": "screwArm",
+       "kind": "var",
+       "signature": "(default, null):Null<Manipulator>",
+       "doc": "The arm that works the screwdriver, with its spindle where it last stood; null when the mission needs none."
+      },
+      {
+       "name": "screwing",
+       "kind": "var",
+       "signature": "(default, null):Null<ScrewdrivingRunner>",
+       "doc": "The runner of the attempt running now, or of the last one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(devices:MissionFasteningDevices, host:MissionProcessHost)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(player:MissionPlayer):Null<MissionFastening>",
+       "static": true,
+       "doc": "The fastening skill of a player's program, or null without one."
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(player:MissionPlayer):MissionFastening",
+       "static": true,
+       "doc": "The fastening skill of a player's program; throws without one."
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(kind:String):Bool"
+      },
+      {
+       "name": "skill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):Skill",
+       "doc": "The skill of a step whose kind this handles."
+      },
+      {
+       "name": "finished",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, succeeded:Bool):Null<MissionStepFault>",
+       "doc": "Called for every step that succeeded or failed; a fault stops the mission after a successful one."
+      },
+      {
+       "name": "resumesAfterStop",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "doc": "Whether an emergency stop may resume the interrupted step of this kind."
+      },
+      {
+       "name": "collisionPolicy",
+       "kind": "method",
+       "signature": "():Null<MissionCollisionPolicy>",
+       "doc": "Applied to every planned motion of the mission, unless the planner is given another policy."
+      },
+      {
+       "name": "probeTool",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<MissionProbeTool>",
+       "doc": "How contact registration probes with `tool`, or null when this process does not work it."
+      },
+      {
+       "name": "armAtSpindle",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool, capability:SceneArtifactScrewdriver, tip:String, missing:String):Manipulator",
+       "doc": "The screwdriver's arm with its spindle where the mounted tool measures it now; throws `missing` without that tool."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Forgets every attempt; the mission starts over."
+      },
+      {
+       "name": "record",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Void",
+       "doc": "Records what the finished or failed `screw` step measured, once."
+      },
+      {
+       "name": "accepted",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether the finished step's fastening was accepted: installed by its run, or tightened OK by its one attempt."
+      },
+      {
+       "name": "screwSkill",
+       "kind": "method",
+       "signature": "(invocation:ScrewInvocation, configuration:Null<SixAxisConfiguration>):Skill",
+       "doc": "The skill of one `screw` step."
+      }
+     ]
+    },
+    {
+     "name": "MissionFasteningDevices",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving-session/src/MissionFastening.hx",
+     "fields": [
+      {
+       "name": "blowFeeds",
+       "kind": "var",
+       "signature": ":Array<SimulatedBlowFeed>"
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewFeeder>"
+      },
+      {
+       "name": "screwdrivers",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewdriver>"
+      }
+     ],
+     "doc": "Simulated fastening devices serving a mission robot."
+    },
+    {
+     "name": "ScrewEscape",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving-session/src/FasteningCollisionPolicy.hx",
+     "fields": [
+      {
+       "name": "contacts",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "link",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "screw",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A screw that was lost and what the spindle may still touch while it withdraws from it."
+    },
+    {
+     "name": "ScrewEscapeMargin",
+     "kind": "typedef",
+     "file": "robotics/process/screwdriving-session/src/ScrewEscapePlanner.hx",
+     "fields": [
+      {
+       "name": "air",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contact",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "margin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ]
+    },
+    {
+     "name": "ScrewEscapePlanner",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/ScrewEscapePlanner.hx",
+     "implements": [
+      "MotionPlanner"
+     ],
+     "doc": "Withdraw with measured tool orientation, then restore normal travel clearance and orientation.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(escape:PlannerSpace, normal:PlannerSpace, solver:KinematicsSolver, world:CollisionWorld, margins:Array<ScrewEscapeMargin>)"
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(start:Array<Float>, goal:Array<Float>):MotionPlan"
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingMissionSkills",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/ScrewdrivingMissionSkills.hx",
+     "implements": [
+      "MissionProcessSkillContributor"
+     ],
+     "doc": "Gives each mission program its fastening skill, with the screw feeders and blow feeds its mission names.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<String>",
+       "doc": "The user-facing label of a step this process qualifies, or null for the default one."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, program:MissionProgram):MissionProcessSkillFactory",
+       "doc": "Builds what the program needs of the session, after the tools are mounted and before its player is made."
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingToolContributor",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/ScrewdrivingToolContributor.hx",
+     "implements": [
+      "SimulatedToolContributor"
+     ],
+     "doc": "Mounts `screwdriver` robot tools as simulated screwdrivers.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Bool"
+      },
+      {
+       "name": "mount",
+       "kind": "method",
+       "signature": "(mount:SimulatedToolMount):Void"
+      }
+     ]
+    },
+    {
+     "name": "ScrewdrivingTools",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/ScrewdrivingTools.hx",
+     "implements": [
+      "SimulatedToolDevice"
+     ],
+     "doc": "The mounted screwdrivers of a session, their feeders and the probes on their tips.",
+     "fields": [
+      {
+       "name": "drivers",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewdriver>",
+       "final": true
+      },
+      {
+       "name": "screwFeeders",
+       "kind": "var",
+       "signature": ":Array<SimulatedScrewFeeder>",
+       "final": true
+      },
+      {
+       "name": "blowFeeds",
+       "kind": "var",
+       "signature": ":Array<SimulatedBlowFeed>",
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(tools:SimulatedTools):ScrewdrivingTools",
+       "static": true,
+       "doc": "The screwdriving devices of `tools`, adding an empty set when it has none."
+      },
+      {
+       "name": "driverFor",
+       "kind": "method",
+       "signature": "(simulation:Simulation, robot:AssemblyRobot, robotIndex:Int, tool:SceneArtifactRobotTool, project:SessionBuildContext):SimulatedScrewdriver",
+       "doc": "An idle observer for the authored driver. A qualified joint is configured explicitly before use."
+      },
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Before each tick."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "makeSafe",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Leaves the devices safe in a stopped session."
+      },
+      {
+       "name": "heldObjects",
+       "kind": "method",
+       "signature": "():Array<SimObject>",
+       "doc": "The objects the devices hold right now."
+      },
+      {
+       "name": "nutrunnerRobot",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The robot whose virtual device the session waits for, or -1."
+      }
+     ]
+    },
+    {
+     "name": "SimulatedBlowFeed",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/SimulatedBlowFeed.hx",
+     "implements": [
+      "ScrewFeederDevice",
+      "SimulationStepObserver"
+     ],
+     "doc": "Places the separated identified body at a named live tool socket; receipt and sealing remain physical.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":BlowFeedModel",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":SceneBlowFeed",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:SceneBlowFeed, runtime:RobotRuntime, parts:SimulationAssemblyParts, driver:SimulatedScrewdriver)"
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(job:SceneScrew):ScrewFeederDevice"
+      },
+      {
+       "name": "enable",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "request",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reading",
+       "kind": "method",
+       "signature": "():Null<ScrewFeederReading>"
+      },
+      {
+       "name": "faultDetail",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "safe",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "confirmRejected",
+       "kind": "method",
+       "signature": "(identity:String):Void",
+       "doc": "Confirms disposal only after the fastening runner completed its declared reject travel and release."
+      },
+      {
+       "name": "poll",
+       "kind": "method",
+       "signature": "(time:Float):Void"
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(timestamp:std.Int64):Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedScrewFeeder",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/SimulatedScrewFeeder.hx",
+     "implements": [
+      "SimulationStepObserver",
+      "ScrewFeederDevice"
+     ],
+     "doc": "Deposits identified inventory into a supported CAD nest; presence still comes from physical geometry.",
+     "fields": [
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":ScrewFeederModel",
+       "final": true
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":SceneScrewFeeder",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:SceneScrewFeeder, simulation:Simulation, runtime:RobotRuntime, parts:SimulationAssemblyParts, driver:SimulatedScrewdriver)"
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(identity:String):ScrewFeederDevice"
+      },
+      {
+       "name": "faultDetail",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "enable",
+       "kind": "method",
+       "signature": "(on:Bool):Void"
+      },
+      {
+       "name": "safe",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "poll",
+       "kind": "method",
+       "signature": "(now:Float):Void"
+      },
+      {
+       "name": "request",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "reading",
+       "kind": "method",
+       "signature": "():Null<ScrewFeederReading>"
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(timestamp:std.Int64):Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedToolContact",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/SimulatedToolContact.hx",
+     "implements": [
+      "SimulationStepObserver"
+     ],
+     "doc": "Publishes fresh digital contact only when the screwdriver bit's front profile touches CAD.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, sensorId:String, tcp:Transform3)"
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(sourceTimestampNs:std.Int64):Void"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedToolForceTorque",
+     "kind": "class",
+     "file": "robotics/process/screwdriving-session/src/SimulatedToolForceTorque.hx",
+     "implements": [
+      "SimulationStepObserver"
+     ],
+     "doc": "Publishes the MuJoCo contact wrench transmitted through the sensor's mounted robot link.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorLinkIndex:Int, contactLinks:Array<Int>, sensorId:String, linkFromSensor:Transform3)"
+      },
+      {
+       "name": "afterSimulationStep",
+       "kind": "method",
+       "signature": "(sourceTimestampNs:std.Int64):Void"
+      },
+      {
+       "name": "contactsForSequence",
+       "kind": "method",
+       "signature": "(sequence:std.Int64):Null<Array<RobotContact>>",
+       "doc": "Contact snapshot that produced one recent force/torque acquisition."
+      },
+      {
+       "name": "wrenchForSequence",
+       "kind": "method",
+       "signature": "(sequence:std.Int64):Null<Wrench3>",
+       "doc": "Exact wrench computed from the contacts published in one recent sensor frame."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.process.screwdriving.simulation",
    "types": [
     {
@@ -16214,18 +16831,26 @@
      "doc": "Parts, collision hulls, named frames and optional subsystems of an `AssemblyRobot`."
     },
     {
-     "name": "BendOperation",
-     "kind": "interface",
-     "file": "robotics/process/session/src/MissionBending.hx",
-     "extends": [
-      "Skill"
-     ],
-     "doc": "One running press-brake bend operation, exposing its process runner for ownership checks and diagnostics.",
+     "name": "CachedJointMotion",
+     "kind": "class",
+     "file": "robotics/process/session/src/MissionJointMotions.hx",
+     "doc": "A reusable motion controller and the native collision world its last plan ran in.",
      "fields": [
       {
-       "name": "bendRunner",
+       "name": "space",
+       "kind": "var",
+       "signature": ":Null<ManipulatorPlannerSpace>"
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":ManipulatorMotion",
+       "final": true
+      },
+      {
+       "name": "new",
        "kind": "method",
-       "signature": "():BendRunner"
+       "signature": "(motion:ManipulatorMotion)"
       }
      ]
     },
@@ -16905,151 +17530,6 @@
      ]
     },
     {
-     "name": "MissionBending",
-     "kind": "class",
-     "file": "robotics/process/session/src/MissionBending.hx",
-     "doc": "Press-brake bending and sheet regrip state for one mission robot: startup handshake image,\npress-owned vacuum release permissions, and latest physical bend/regrip diagnostics.",
-     "fields": [
-      {
-       "name": "lastBend",
-       "kind": "var",
-       "signature": "(default, null):Null<BendOperation>",
-       "doc": "Latest physical bend operation, retained for measured process diagnostics."
-      },
-      {
-       "name": "lastRegrip",
-       "kind": "var",
-       "signature": "(default, null):Null<Regrip>",
-       "doc": "Latest physical regrip operation, retained for release ownership checks."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:MissionBendingHost, ?adapter:MissionBendingAdapter)"
-      },
-      {
-       "name": "processChannels",
-       "kind": "method",
-       "signature": "(mission:Null<SceneArtifactMission>, control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>>",
-       "static": true,
-       "doc": "The process channels a robot cabinet's mission works its devices through: the press handshake when it bends.\nEvery other wired channel takes its value type from its terminal."
-      },
-      {
-       "name": "initializePressMission",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Seed the robot-owned request image before the first wire sample; safety comes from the actual runtime."
-      },
-      {
-       "name": "releasingChannel",
-       "kind": "method",
-       "signature": "(activeStep:SceneArtifactMissionStep):Null<String>",
-       "doc": "Handling channel allowed to release its tool right now during a bend or regrip, or null."
-      },
-      {
-       "name": "bendSkill",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep):BendOperation"
-      },
-      {
-       "name": "regripSkill",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep):Regrip"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "MissionBendingAdapter",
-     "kind": "interface",
-     "file": "robotics/process/session/src/MissionBending.hx",
-     "doc": "Supplies press-brake bend and sheet-regrip skills backed by MachineKit's sheet-metal and stroke models.",
-     "fields": [
-      {
-       "name": "bendSkill",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation"
-      },
-      {
-       "name": "regripSkill",
-       "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip"
-      }
-     ]
-    },
-    {
-     "name": "MissionBendingHost",
-     "kind": "typedef",
-     "file": "robotics/process/session/src/MissionBending.hx",
-     "fields": [
-      {
-       "name": "cellRobots",
-       "kind": "var",
-       "signature": ":Array<AssemblyRobot>"
-      },
-      {
-       "name": "configurationFor",
-       "kind": "var",
-       "signature": ":(SceneArtifactMissionStep) -> Null<SixAxisConfiguration>"
-      },
-      {
-       "name": "handling",
-       "kind": "var",
-       "signature": ":MissionHandling"
-      },
-      {
-       "name": "localization",
-       "kind": "var",
-       "signature": ":Localization"
-      },
-      {
-       "name": "mission",
-       "kind": "var",
-       "signature": ":SceneArtifactMission"
-      },
-      {
-       "name": "project",
-       "kind": "var",
-       "signature": ":SessionBuildContext"
-      },
-      {
-       "name": "robot",
-       "kind": "var",
-       "signature": ":AssemblyRobot"
-      },
-      {
-       "name": "robotIndex",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "signals",
-       "kind": "var",
-       "signature": ":MissionCellSignals"
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation"
-      },
-      {
-       "name": "timestep",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "viaMove",
-       "kind": "var",
-       "signature": ":(SceneArtifactMissionStep) -> Skill"
-      }
-     ],
-     "doc": "What a bending adapter reads from its mission player without depending on app or editor types."
-    },
-    {
      "name": "MissionCellServices",
      "kind": "typedef",
      "file": "robotics/process/session/src/MissionCellServices.hx",
@@ -17125,6 +17605,31 @@
        "kind": "method",
        "signature": "():Null<{alarm:RobotCellAlarm, name:String}>",
        "doc": "The CNC's alarm as the robot's cell alarm, read from its four alarm-code wires, or null when it reports none. A code\nthat names no alarm is a CNC alarm."
+      }
+     ]
+    },
+    {
+     "name": "MissionCollisionPolicy",
+     "kind": "interface",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "doc": "What a process adds to the collision scenes its robot plans in.",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(scene:CollisionSceneBuilder):Void"
+      },
+      {
+       "name": "depthLimit",
+       "kind": "method",
+       "signature": "():Null<Int>",
+       "doc": "The contact refinement depth the checked space needs, or null for its default."
+      },
+      {
+       "name": "planner",
+       "kind": "method",
+       "signature": "(context:MissionPlanningContext):Null<MotionPlanner>",
+       "doc": "A planner to use instead of the default one over `context.space`, or null."
       }
      ]
     },
@@ -17708,6 +18213,44 @@
      ]
     },
     {
+     "name": "MissionPlanningContext",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "var",
+       "signature": ":CollisionBuild"
+      },
+      {
+       "name": "kinematics",
+       "kind": "var",
+       "signature": ":ManipulatorKinematics"
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "scene",
+       "kind": "var",
+       "signature": ":CollisionSceneBuilder"
+      },
+      {
+       "name": "space",
+       "kind": "var",
+       "signature": ":ManipulatorPlannerSpace"
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":CollisionWorld"
+      }
+     ],
+     "doc": "The collision scene a planner is made for, for `MissionCollisionPolicy.planner`."
+    },
+    {
      "name": "MissionPlayer",
      "kind": "class",
      "file": "robotics/process/session/src/MissionPlayer.hx",
@@ -17866,19 +18409,6 @@
        "doc": "Steps finished since the session started."
       },
       {
-       "name": "screwResults",
-       "kind": "var",
-       "signature": ":Array<TighteningResult>",
-       "final": true,
-       "doc": "Measured results from the named fastenings, including a failed pickup."
-      },
-      {
-       "name": "screwRuns",
-       "kind": "var",
-       "signature": ":Array<FasteningRunReport>",
-       "final": true
-      },
-      {
        "name": "failure",
        "kind": "var",
        "signature": "(default, null):Null<String>",
@@ -17914,25 +18444,6 @@
        "signature": ":MissionHandling",
        "final": true,
        "doc": "The robot's handling tools and what they carry."
-      },
-      {
-       "name": "bending",
-       "kind": "var",
-       "signature": ":MissionBending",
-       "final": true,
-       "doc": "The robot's press-brake bending and sheet regrip state."
-      },
-      {
-       "name": "lastBend",
-       "kind": "var",
-       "signature": "(get, never):Null<BendOperation>",
-       "doc": "Latest physical bend operation, retained for measured process diagnostics."
-      },
-      {
-       "name": "lastRegrip",
-       "kind": "var",
-       "signature": "(get, never):Null<Regrip>",
-       "doc": "Latest physical regrip operation, retained for release ownership checks."
       },
       {
        "name": "perception",
@@ -18128,6 +18639,12 @@
        "doc": "Clear an operator-corrected fault and continue at its owning command. A failed\nwait can point to the command it protects; the finished-step count and object\nstate are deliberately retained."
       },
       {
+       "name": "processSkill",
+       "kind": "method",
+       "signature": "(id:String):Null<MissionProcessSkill>",
+       "doc": "The program's process skill with `id`, or null."
+      },
+      {
        "name": "overlay",
        "kind": "method",
        "signature": "():Null<MissionOverlay>",
@@ -18226,18 +18743,6 @@
      "file": "robotics/process/session/src/MissionPlayer.hx",
      "fields": [
       {
-       "name": "bendingAdapter",
-       "kind": "var",
-       "signature": ":MissionBendingAdapter",
-       "optional": true
-      },
-      {
-       "name": "blowFeeds",
-       "kind": "var",
-       "signature": ":Array<SimulatedBlowFeed>",
-       "optional": true
-      },
-      {
        "name": "cellInput",
        "kind": "var",
        "signature": ":(String) -> Null<EventValue>",
@@ -18274,15 +18779,9 @@
        "optional": true
       },
       {
-       "name": "screwFeeders",
+       "name": "processSkills",
        "kind": "var",
-       "signature": ":Array<SimulatedScrewFeeder>",
-       "optional": true
-      },
-      {
-       "name": "screwdrivers",
-       "kind": "var",
-       "signature": ":Array<SimulatedScrewdriver>",
+       "signature": ":Array<MissionProcessSkillFactory>",
        "optional": true
       },
       {
@@ -18365,6 +18864,306 @@
      ]
     },
     {
+     "name": "MissionProbeTool",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "fields": [
+      {
+       "name": "arm",
+       "kind": "var",
+       "signature": ":(String) -> Manipulator"
+      },
+      {
+       "name": "contactMember",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "safeOutputs",
+       "kind": "var",
+       "signature": ":Array<MotionOp>"
+      },
+      {
+       "name": "sensorId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sensorKind",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A mounted process tool that `findWork` steps can touch the work with."
+    },
+    {
+     "name": "MissionProcessHost",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "fields": [
+      {
+       "name": "assemblyParts",
+       "kind": "var",
+       "signature": ":SimulationAssemblyParts"
+      },
+      {
+       "name": "cellRobots",
+       "kind": "var",
+       "signature": ":Array<AssemblyRobot>"
+      },
+      {
+       "name": "configurationFor",
+       "kind": "var",
+       "signature": ":(SceneArtifactMissionStep) -> Null<SixAxisConfiguration>"
+      },
+      {
+       "name": "handling",
+       "kind": "var",
+       "signature": ":MissionHandling"
+      },
+      {
+       "name": "keepMotion",
+       "kind": "var",
+       "signature": ":(String, CachedJointMotion) -> Void"
+      },
+      {
+       "name": "localization",
+       "kind": "var",
+       "signature": ":Localization"
+      },
+      {
+       "name": "mission",
+       "kind": "var",
+       "signature": ":SceneArtifactMission"
+      },
+      {
+       "name": "ownTools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "planner",
+       "kind": "var",
+       "signature": ":(Manipulator, Array<Float>, Null<Map<String, String>>, Null<MissionCollisionPolicy>) -> {planner:MotionPlanner, space:ManipulatorPlannerSpace}"
+      },
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
+      },
+      {
+       "name": "registeredWork",
+       "kind": "var",
+       "signature": ":(String) -> Null<RegisteredWorkEvidence>"
+      },
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "signals",
+       "kind": "var",
+       "signature": ":MissionCellSignals"
+      },
+      {
+       "name": "simulation",
+       "kind": "var",
+       "signature": ":Simulation"
+      },
+      {
+       "name": "startingJointPositions",
+       "kind": "var",
+       "signature": ":(ManipulatorMotion, ReadonlyArray<Int>) -> Array<Float>"
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "viaMove",
+       "kind": "var",
+       "signature": ":(SceneArtifactMissionStep) -> Skill"
+      }
+     ],
+     "doc": "What a mission process skill reads and drives on its mission player."
+    },
+    {
+     "name": "MissionProcessSkill",
+     "kind": "interface",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "doc": "One process's part of a mission player: the skills of its step kinds and what they keep between steps.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "handles",
+       "kind": "method",
+       "signature": "(kind:String):Bool"
+      },
+      {
+       "name": "skill",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, configuration:Null<SixAxisConfiguration>):Skill",
+       "doc": "The skill of a step whose kind this handles."
+      },
+      {
+       "name": "initialize",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Called once the player is built, before its first step."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "finished",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep, succeeded:Bool):Null<MissionStepFault>",
+       "doc": "Called for every step that succeeded or failed; a fault stops the mission after a successful one."
+      },
+      {
+       "name": "resumesAfterStop",
+       "kind": "method",
+       "signature": "(kind:String):Bool",
+       "doc": "Whether an emergency stop may resume the interrupted step of this kind."
+      },
+      {
+       "name": "releasingChannel",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<String>",
+       "doc": "The handling channel `step` may release right now, or null."
+      },
+      {
+       "name": "collisionPolicy",
+       "kind": "method",
+       "signature": "():Null<MissionCollisionPolicy>",
+       "doc": "Applied to every planned motion of the mission, unless the planner is given another policy."
+      },
+      {
+       "name": "probeTool",
+       "kind": "method",
+       "signature": "(tool:SceneArtifactRobotTool):Null<MissionProbeTool>",
+       "doc": "How contact registration probes with `tool`, or null when this process does not work it."
+      }
+     ]
+    },
+    {
+     "name": "MissionProcessSkillContributor",
+     "kind": "interface",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "doc": "A process's share of the cell's mission programs, registered on the session build.",
+     "fields": [
+      {
+       "name": "channels",
+       "kind": "method",
+       "signature": "(program:SceneArtifactMission, control:SceneArtifactCellController):Null<Array<ProcessChannelDeclaration>>",
+       "doc": "Process channels the program works its devices through on `control`'s robot, or null."
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Null<String>",
+       "doc": "The user-facing label of a step this process qualifies, or null for the default one."
+      },
+      {
+       "name": "prepare",
+       "kind": "method",
+       "signature": "(build:SessionBuild, program:MissionProgram):MissionProcessSkillFactory",
+       "doc": "Builds what the program needs of the session, after the tools are mounted and before its player is made."
+      }
+     ]
+    },
+    {
+     "name": "MissionProcessSkillFactory",
+     "kind": "interface",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "doc": "Makes one program's `MissionProcessSkill`.",
+     "fields": [
+      {
+       "name": "usesHandling",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool",
+       "doc": "Whether `step` works a part with the robot's handling tool."
+      },
+      {
+       "name": "orientsHandlingTool",
+       "kind": "method",
+       "signature": "(step:SceneArtifactMissionStep):Bool",
+       "doc": "Whether `step` needs its handling tool seated in an explicit orientation."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(host:MissionProcessHost):MissionProcessSkill"
+      }
+     ]
+    },
+    {
+     "name": "MissionProcessSkills",
+     "kind": "class",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "doc": "Where process packages register their mission skills on a session build.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(build:SessionBuild, contributor:MissionProcessSkillContributor):Void",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Array<MissionProcessSkillContributor>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MissionProgram",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "fields": [
+      {
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "simulatedTools",
+       "kind": "var",
+       "signature": ":SimulatedTools"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":SceneArtifactMission"
+      }
+     ],
+     "doc": "One program as the session provider builds its player."
+    },
+    {
      "name": "MissionProgress",
      "kind": "typedef",
      "file": "robotics/process/session/src/MissionPlayer.hx",
@@ -18403,7 +19202,7 @@
      "implements": [
       "RobotSessionProvider"
      ],
-     "doc": "Runs one program per robot controller, with the screw feeders, blow feeds and battery it needs, and lays the weld\nmetal of the one program that welds.",
+     "doc": "Runs one program per robot controller, with the process skills and battery it needs, and lays the weld\nmetal of the one program that welds.",
      "fields": [
       {
        "name": "ID",
@@ -18464,14 +19263,6 @@
        "static": true,
        "final": true,
        "doc": "Rendered laser profiler host, when a CAD laser profiler is mounted on the cell."
-      },
-      {
-       "name": "BENDING",
-       "kind": "var",
-       "signature": ":SessionKey<MissionBendingAdapter>",
-       "static": true,
-       "final": true,
-       "doc": "Press-brake bending and sheet regrip adapter, when physical sheet stocks are present."
       },
       {
        "name": "PART_CARRIERS",
@@ -18606,6 +19397,24 @@
      ]
     },
     {
+     "name": "MissionStepFault",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionProcessSkill.hx",
+     "fields": [
+      {
+       "name": "alarm",
+       "kind": "var",
+       "signature": ":RobotCellAlarm"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ],
+     "doc": "A finished step that stops the mission."
+    },
+    {
      "name": "MissionStepPresentation",
      "kind": "class",
      "file": "robotics/process/session/src/MissionStepPresentation.hx",
@@ -18620,8 +19429,9 @@
       {
        "name": "label",
        "kind": "method",
-       "signature": "(step:SceneArtifactMissionStep):String",
-       "static": true
+       "signature": "(step:SceneArtifactMissionStep, ?contributors:Array<MissionProcessSkillContributor>):String",
+       "static": true,
+       "doc": "The label of `step`; the cell's process `contributors` may qualify it."
       }
      ]
     },
@@ -19187,6 +19997,34 @@
      ]
     },
     {
+     "name": "RegisteredWorkEvidence",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/MissionRegistration.hx",
+     "fields": [
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":ContactPoseEnvelope"
+      },
+      {
+       "name": "measurements",
+       "kind": "var",
+       "signature": ":Array<ContactMeasurement>"
+      },
+      {
+       "name": "rootWork",
+       "kind": "var",
+       "signature": ":Transform3"
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":Transform3"
+      }
+     ],
+     "doc": "A work frame accepted by contact: where it is in the map and from the arm's root, and the observations behind it."
+    },
+    {
      "name": "RigidObjectCarrier",
      "kind": "class",
      "file": "robotics/process/session/src/SimulationAssemblyParts.hx",
@@ -19605,59 +20443,6 @@
      ]
     },
     {
-     "name": "ScrewEscapeMargin",
-     "kind": "typedef",
-     "file": "robotics/process/session/src/ScrewEscapePlanner.hx",
-     "fields": [
-      {
-       "name": "air",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "contact",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "margin",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "second",
-       "kind": "var",
-       "signature": ":Int"
-      }
-     ]
-    },
-    {
-     "name": "ScrewEscapePlanner",
-     "kind": "class",
-     "file": "robotics/process/session/src/ScrewEscapePlanner.hx",
-     "implements": [
-      "MotionPlanner"
-     ],
-     "doc": "Withdraw with measured tool orientation, then restore normal travel clearance and orientation.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(escape:PlannerSpace, normal:PlannerSpace, solver:KinematicsSolver, world:CollisionWorld, margins:Array<ScrewEscapeMargin>)"
-      },
-      {
-       "name": "plan",
-       "kind": "method",
-       "signature": "(start:Array<Float>, goal:Array<Float>):MotionPlan"
-      }
-     ]
-    },
-    {
      "name": "SeamBead",
      "kind": "class",
      "file": "robotics/process/session/src/WeldBeads.hx",
@@ -19781,222 +20566,122 @@
      ]
     },
     {
-     "name": "SimulatedBlowFeed",
-     "kind": "class",
-     "file": "robotics/process/session/src/SimulatedBlowFeed.hx",
-     "implements": [
-      "ScrewFeederDevice",
-      "SimulationStepObserver"
-     ],
-     "doc": "Places the separated identified body at a named live tool socket; receipt and sealing remain physical.",
+     "name": "SimulatedToolContributor",
+     "kind": "interface",
+     "file": "robotics/process/session/src/SimulatedToolDevice.hx",
+     "doc": "Mounts the robot tools of one process, registered on the session build.",
      "fields": [
       {
-       "name": "model",
-       "kind": "var",
-       "signature": ":BlowFeedModel",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":SceneBlowFeed",
-       "final": true
-      },
-      {
-       "name": "new",
+       "name": "handles",
        "kind": "method",
-       "signature": "(definition:SceneBlowFeed, runtime:RobotRuntime, parts:SimulationAssemblyParts, driver:SimulatedScrewdriver)"
+       "signature": "(tool:SceneArtifactRobotTool):Bool"
       },
       {
-       "name": "select",
+       "name": "mount",
        "kind": "method",
-       "signature": "(job:SceneScrew):ScrewFeederDevice"
-      },
-      {
-       "name": "enable",
-       "kind": "method",
-       "signature": "(on:Bool):Void"
-      },
-      {
-       "name": "request",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reading",
-       "kind": "method",
-       "signature": "():Null<ScrewFeederReading>"
-      },
-      {
-       "name": "faultDetail",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "safe",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "confirmRejected",
-       "kind": "method",
-       "signature": "(identity:String):Void",
-       "doc": "Confirms disposal only after the fastening runner completed its declared reject travel and release."
-      },
-      {
-       "name": "poll",
-       "kind": "method",
-       "signature": "(time:Float):Void"
-      },
-      {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(timestamp:std.Int64):Void"
+       "signature": "(mount:SimulatedToolMount):Void"
       }
      ]
     },
     {
-     "name": "SimulatedScrewFeeder",
+     "name": "SimulatedToolContributors",
      "kind": "class",
-     "file": "robotics/process/session/src/SimulatedScrewFeeder.hx",
-     "implements": [
-      "SimulationStepObserver",
-      "ScrewFeederDevice"
-     ],
-     "doc": "Deposits identified inventory into a supported CAD nest; presence still comes from physical geometry.",
+     "file": "robotics/process/session/src/SimulatedToolDevice.hx",
+     "doc": "Where process packages register their simulated tools on a session build.",
      "fields": [
       {
-       "name": "model",
-       "kind": "var",
-       "signature": ":ScrewFeederModel",
-       "final": true
-      },
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":SceneScrewFeeder",
-       "final": true
-      },
-      {
-       "name": "new",
+       "name": "register",
        "kind": "method",
-       "signature": "(definition:SceneScrewFeeder, simulation:Simulation, runtime:RobotRuntime, parts:SimulationAssemblyParts, driver:SimulatedScrewdriver)"
+       "signature": "(build:SessionBuild, contributor:SimulatedToolContributor):Void",
+       "static": true
       },
       {
-       "name": "select",
+       "name": "of",
        "kind": "method",
-       "signature": "(identity:String):ScrewFeederDevice"
-      },
-      {
-       "name": "faultDetail",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "enable",
-       "kind": "method",
-       "signature": "(on:Bool):Void"
-      },
-      {
-       "name": "safe",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "poll",
-       "kind": "method",
-       "signature": "(now:Float):Void"
-      },
-      {
-       "name": "request",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "reading",
-       "kind": "method",
-       "signature": "():Null<ScrewFeederReading>"
-      },
-      {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(timestamp:std.Int64):Void"
+       "signature": "(build:SessionBuild):Array<SimulatedToolContributor>",
+       "static": true
       }
      ]
     },
     {
-     "name": "SimulatedToolContact",
-     "kind": "class",
-     "file": "robotics/process/session/src/SimulatedToolContact.hx",
-     "implements": [
-      "SimulationStepObserver"
-     ],
-     "doc": "Publishes fresh digital contact only when the screwdriver bit's front profile touches CAD.",
+     "name": "SimulatedToolDevice",
+     "kind": "interface",
+     "file": "robotics/process/session/src/SimulatedToolDevice.hx",
+     "doc": "A process's simulated devices within `SimulatedTools`, which forwards the session's lifecycle to them.",
      "fields": [
       {
-       "name": "new",
+       "name": "feed",
        "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, linkIndex:Int, sensorId:String, tcp:Transform3)"
+       "signature": "():Void",
+       "doc": "Before each tick."
       },
       {
-       "name": "afterSimulationStep",
+       "name": "beforeReset",
        "kind": "method",
-       "signature": "(sourceTimestampNs:std.Int64):Void"
+       "signature": "():Void"
       },
       {
        "name": "reset",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "makeSafe",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Leaves the devices safe in a stopped session."
+      },
+      {
+       "name": "heldObjects",
+       "kind": "method",
+       "signature": "():Array<SimObject>",
+       "doc": "The objects the devices hold right now."
+      },
+      {
+       "name": "nutrunnerRobot",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The robot whose virtual device the session waits for, or -1."
       }
      ]
     },
     {
-     "name": "SimulatedToolForceTorque",
-     "kind": "class",
-     "file": "robotics/process/session/src/SimulatedToolForceTorque.hx",
-     "implements": [
-      "SimulationStepObserver"
-     ],
-     "doc": "Publishes the MuJoCo contact wrench transmitted through the sensor's mounted robot link.",
+     "name": "SimulatedToolMount",
+     "kind": "typedef",
+     "file": "robotics/process/session/src/SimulatedToolDevice.hx",
      "fields": [
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorLinkIndex:Int, contactLinks:Array<Int>, sensorId:String, linkFromSensor:Transform3)"
+       "name": "project",
+       "kind": "var",
+       "signature": ":SessionBuildContext"
       },
       {
-       "name": "afterSimulationStep",
-       "kind": "method",
-       "signature": "(sourceTimestampNs:std.Int64):Void"
+       "name": "robot",
+       "kind": "var",
+       "signature": ":AssemblyRobot"
       },
       {
-       "name": "contactsForSequence",
-       "kind": "method",
-       "signature": "(sequence:std.Int64):Null<Array<RobotContact>>",
-       "doc": "Contact snapshot that produced one recent force/torque acquisition."
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int"
       },
       {
-       "name": "wrenchForSequence",
-       "kind": "method",
-       "signature": "(sequence:std.Int64):Null<Wrench3>",
-       "doc": "Exact wrench computed from the contacts published in one recent sensor frame."
+       "name": "robots",
+       "kind": "var",
+       "signature": ":RobotSessionBuild"
       },
       {
-       "name": "reset",
-       "kind": "method",
-       "signature": "():Void"
+       "name": "tool",
+       "kind": "var",
+       "signature": ":SceneArtifactRobotTool"
+      },
+      {
+       "name": "tools",
+       "kind": "var",
+       "signature": ":SimulatedTools"
       }
-     ]
+     ],
+     "doc": "A robot tool to mount and the robot that carries it."
     },
     {
      "name": "SimulatedTools",
@@ -20035,22 +20720,11 @@
        "final": true
       },
       {
-       "name": "screwdrivers",
+       "name": "devices",
        "kind": "var",
-       "signature": ":Array<SimulatedScrewdriver>",
-       "final": true
-      },
-      {
-       "name": "screwFeeders",
-       "kind": "var",
-       "signature": ":Array<SimulatedScrewFeeder>",
-       "final": true
-      },
-      {
-       "name": "blowFeeds",
-       "kind": "var",
-       "signature": ":Array<SimulatedBlowFeed>",
-       "final": true
+       "signature": ":Array<SimulatedToolDevice>",
+       "final": true,
+       "doc": "The simulated devices process packages have mounted."
       },
       {
        "name": "new",
@@ -20086,17 +20760,6 @@
        "doc": "The welder a `torch` robot tool describes, on the link of the assembly robot that carries the torch. The wire\ntip is the tool's contact connector and the wire runs along its +Z. Grounded CAD hulls follow either their\nrobot link or their independent scene object. Missing or disabled collision geometry is refused."
       },
       {
-       "name": "addScrewdriver",
-       "kind": "method",
-       "signature": "(driver:SimulatedScrewdriver):SimulatedScrewdriver"
-      },
-      {
-       "name": "screwdriverFor",
-       "kind": "method",
-       "signature": "(simulation:Simulation, robot:AssemblyRobot, robotIndex:Int, tool:SceneArtifactRobotTool, project:SessionBuildContext):SimulatedScrewdriver",
-       "doc": "An idle observer for the authored driver. A qualified joint is configured explicitly before use."
-      },
-      {
        "name": "heldIds",
        "kind": "method",
        "signature": "():Array<String>",
@@ -20124,7 +20787,7 @@
        "name": "makeSafe",
        "kind": "method",
        "signature": "():Void",
-       "doc": "A stopped session leaves its welders and feeders safe."
+       "doc": "A stopped session leaves its welders and process devices safe."
       },
       {
        "name": "welderRobot",
@@ -20137,11 +20800,6 @@
        "kind": "method",
        "signature": "():Int",
        "doc": "The robot of the first screwdriver, or -1 without one."
-      },
-      {
-       "name": "safeFeeders",
-       "kind": "method",
-       "signature": "():Void"
       },
       {
        "name": "safeWelders",
@@ -20185,19 +20843,12 @@
        "final": true
       },
       {
-       "name": "DRIVERS",
-       "kind": "var",
-       "signature": ":SessionKey<Map<String, SimulatedScrewdriver>>",
-       "static": true,
-       "final": true,
-       "doc": "Each mounted screwdriver and welder by its tool channel, for the programs that drive them."
-      },
-      {
        "name": "WELDERS",
        "kind": "var",
        "signature": ":SessionKey<Map<String, SimulatedWelder>>",
        "static": true,
-       "final": true
+       "final": true,
+       "doc": "Each mounted welder by its tool channel, for the programs that drive them."
       },
       {
        "name": "SUCTION_PAYLOADS",

@@ -47,7 +47,10 @@ class FasteningCollisionPolicy implements MissionCollisionPolicy {
 
   // The CAD-seated spindle envelope can start close to the active screw;
   // refine its remaining checked contacts to prove approach and retreat.
-  public function depthLimit():Null<Int> return escape != null ? 20 : contactScrew != null ? 16 : null;
+  public function depthLimit():Null<Int> {
+    if (escape != null) return 20;
+    return contactScrew != null ? 16 : null;
+  }
 
   public function planner(context:MissionPlanningContext):Null<MotionPlanner> {
     final lost = escape;
@@ -115,7 +118,8 @@ class FasteningCollisionPolicy implements MissionCollisionPolicy {
     if (distances.length != pairs.length) throw "Lost-screw escape could not measure every named contact pair";
     final escapeMargins:Array<{first:Int, second:Int, margin:Float, air:Float, contact:Float}> = [];
     for (i in 0...pairIndices.length) {
-      var pair = pairIndices[i], margin = CollisionClearance.CONTACT_MARGIN;
+      final pair = pairIndices[i];
+      var margin = CollisionClearance.CONTACT_MARGIN;
       if (i < screwPairCount && distances[i].distance > 0) margin = Math.min(margin, distances[i].distance / 2);
       escapeMargins.push({
         first: build.objects[pair.first],
