@@ -84,6 +84,13 @@ class BlueprintContextBar {
   public static function describe(blueprint:Null<BlueprintAssemblySession>,
       ?scene:SceneSurface):Null<BlueprintContextBarSummary> {
     if (blueprint == null || blueprint.closed) return null;
+    // Subscribe reactively so viewport quick-bar clicks (Mate pills, Flip, Roll, Cancel, Explode, Clash)
+    // update immediately without waiting for a window resize.
+    _ = blueprint.revision;
+    _ = blueprint.authoringToolRevision;
+    _ = blueprint.explodeRevision;
+    _ = blueprint.integrityRevision;
+    _ = blueprint.constrainedDragRevision;
     final eval = blueprint.evaluated();
     if (eval == null || eval.resolved.length == 0) return null;
     final report = blueprint.lastIntegrityReport();
@@ -133,7 +140,6 @@ class BlueprintContextBar {
     final info = describe(blueprint, scene);
     if (blueprint == null || info == null) return null;
     final pattern = BlueprintPatternDraft.active(scene, blueprint);
-    final tools = blueprint.bindViewportTools(scene);
     final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
       childGap = 6.0,
@@ -152,10 +158,12 @@ class BlueprintContextBar {
 
     final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
       Keyed("bp-snap", Button(mateLabel, null, () -> {
+        _ = blueprint.bindViewportTools(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
         Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
+      final tools = blueprint.bindViewportTools(scene);
       if (pattern != null) {
         // The draft of a copy gesture belongs to the Copy tool, which is put away with it.
         _ = tools.cancelActive();
@@ -166,6 +174,7 @@ class BlueprintContextBar {
     }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
       pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
       Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
+      final tools = blueprint.bindViewportTools(scene);
       if (!tools.deactivateIf(BlueprintCopyMode.ID)) BlueprintCopyMode.enable(scene);
       host.invalidateView();
     }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),

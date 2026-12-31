@@ -12,11 +12,11 @@ import materia.scene.GeometryData;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 
-typedef AssemblyEvaluation<Model> = {
-  final model:Model;
-  final definition:AssemblyDefinition;
-  function record():AssemblyStateRecord;
-  function worldPose(id:String):AssemblyFrame;
+interface AssemblyEvaluation<Model> {
+  public final model:Model;
+  public final definition:AssemblyDefinition;
+  public function record():AssemblyStateRecord;
+  public function worldPose(id:String):AssemblyFrame;
 }
 
 typedef ArtifactStore = {
@@ -26,7 +26,10 @@ typedef ArtifactStore = {
 }
 
 typedef TextureContributor = (SceneArtifactPart, GeometryData) -> Null<PatternTexture>;
-typedef ArtifactDecoder<Model> = (SceneArtifactData, GeneratedAssemblyScene<Model>, Null<(String) -> Bytes>) -> Void;
+interface ArtifactDecoder<Model> {
+  public function decode(artifact:SceneArtifactData, generated:GeneratedAssemblyScene<Model>,
+      programReader:Null<(String) -> Bytes>):Void;
+}
 
 /** Each load owns its evaluation and texture state. Contributors may be shared across workers. */
 interface ProjectContributors<Model> {

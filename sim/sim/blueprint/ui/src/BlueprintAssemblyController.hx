@@ -110,6 +110,7 @@ class BlueprintAssemblyController {
       resources.syncedParameterPreviewRevision = bpSession.parameterPreviewRevision;
       host.session.extensions.set(BlueprintAssemblySession.DOC_KEY, bpSession);
       host.session.extensions.set(BlueprintSessionResources.DOC_KEY, resources);
+      _ = bpSession.bindViewportTools(target);
       // After the session is set, which is what makes the host name the occurrences as blueprint objects.
       applyAssembly(host, prepared);
       bpSession.onChanged = () -> syncBlueprintScene(host, bpSession, target);

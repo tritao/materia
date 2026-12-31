@@ -181,6 +181,13 @@ class UsabilitySuite {
       run: suite -> SheetMetalAndAssemblyJourney.run(suite)
     },
     {
+      name: "cadMultiPartAssemblyAuthoring",
+      domain: "CAD & Mechanical",
+      subcategory: "Sheet Metal & Assemblies",
+      title: "Multi-Part Assembly Authoring",
+      run: suite -> CadMultiPartAssemblyJourney.run(suite)
+    },
+    {
       name: "hobberAndSketchJourney",
       domain: "CAD & Mechanical",
       subcategory: "Sketching",

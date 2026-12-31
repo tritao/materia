@@ -13,6 +13,7 @@ import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
@@ -624,7 +625,13 @@ class BlueprintInspectorPanel {
     }
 
     final rowChildren:Array<Keyed> = [
-      Keyed("meta", Row(metaItems, rowStyle(4.0)))
+      Keyed("meta", Row(metaItems, LayoutStyle {
+        width = LayoutAxis.stretch(),
+        height = LayoutAxis.fit(),
+        childGap = 4.0,
+        rowGap = 3.0,
+        wrapMode = LayoutWrapMode.Wrap
+      }))
     ];
 
     // Secondary detail line: formatted quantity value, inherited source, formula expression, or dynamic bounds

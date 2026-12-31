@@ -12,7 +12,9 @@ import app.headless.ProjectSourceLoader;
 import app.persistence.SceneObjectValidators;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.cache.DiskStore;
+import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.CompiledAssembly;
 import materia.cad.scene.CadArtifactAssembly;
 import materia.cad.scene.CadPreviewGeometry;
@@ -55,7 +57,7 @@ class MachineArtifacts implements ProjectContributors<CompiledAssembly> {
 
   public function evaluate(definition:AssemblyDefinition, state:Null<AssemblyStateRecord>,
       previous:Null<CompiledAssembly>, takeOwnership:Bool):AssemblyEvaluation<CompiledAssembly> {
-    return CadArtifactAssembly.evaluate(definition, state, previous, takeOwnership);
+    return CompiledAssemblyEvaluation(CadArtifactAssembly.evaluate(definition, state, previous, takeOwnership));
   }
   public function geometry(part:SceneArtifactPart, prepared:PreparedCadGeometry,
       scale:Float):GeometryData return CadPreviewGeometry.fromPrepared(part, prepared, scale);
@@ -63,7 +65,7 @@ class MachineArtifacts implements ProjectContributors<CompiledAssembly> {
   public function textures(artifact:SceneArtifactData,
       definition:Null<AssemblyDefinition>):TextureContributor return PrintedPatternTextures.forArtifact(artifact,
     definition);
-  public function decoders():ReadonlyArray<ArtifactDecoder<CompiledAssembly>> return [MachineJobs.decodeInto];
+  public function decoders():ReadonlyArray<ArtifactDecoder<CompiledAssembly>> return [MachineJobDecoder()];
   public function objectValidators():Array<SceneObjectValidator> return SceneObjectValidators.withExtra(CadSceneObjectValidators.all());
   public function store():Null<ArtifactStore> return DiskStore.process();
   public function verifying():Bool return DiskStore.verifying();
@@ -96,5 +98,29 @@ class MachineArtifacts implements ProjectContributors<CompiledAssembly> {
       if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       bundle.set(programFile, program);
     }
+  }
+}
+
+private class CompiledAssemblyEvaluation implements AssemblyEvaluation<CompiledAssembly> {
+  public final model:CompiledAssembly;
+  public final definition:AssemblyDefinition;
+  final state:AssemblyState;
+
+  public function new(state:AssemblyState) {
+    this.state = state;
+    this.model = state.model;
+    this.definition = state.definition;
+  }
+
+  public function record():AssemblyStateRecord return state.record();
+  public function worldPose(id:String):AssemblyFrame return state.worldPose(id);
+}
+
+private class MachineJobDecoder implements ArtifactDecoder<CompiledAssembly> {
+  public function new() {}
+
+  public function decode(artifact:SceneArtifactData, generated:GeneratedAssemblyScene<CompiledAssembly>,
+      programReader:Null<(String) -> Bytes>):Void {
+    MachineJobs.decodeInto(artifact, generated, programReader);
   }
 }

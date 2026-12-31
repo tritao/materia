@@ -163,6 +163,10 @@ class ProjectDocumentLoader {
   }
 
   public static function tryOpenDesign(session:ProjectDocumentSession, file:String):Bool {
+    if (file.endsWith(".materia")) {
+      open(session, file);
+      return true;
+    }
     if (!file.endsWith(".hxon")) return tryOpenFile(session, ScenePaths.checked(file));
     if (file.endsWith(".project.hxon")) return openDesignVariant(session, file);
     open(session, file);

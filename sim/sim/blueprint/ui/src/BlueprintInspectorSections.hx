@@ -8,6 +8,8 @@ import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -97,7 +99,15 @@ class BlueprintInspectorSections {
     })),
       Keyed("toggle-units", Button(nextLabel, null, () -> {
         _ = session.toggleDisplayUnitSystem();
-      }, enabled, ButtonVariant.Secondary, accessibilityLabel: "Toggle Display Unit System"))], rowStyle(6.0));
+      }, enabled, ButtonVariant.Secondary, accessibilityLabel: "Toggle Display Unit System"))],
+        LayoutStyle {
+          width = LayoutAxis.stretch(),
+          height = LayoutAxis.fit(),
+          childGap = 6.0,
+          rowGap = 4.0,
+          childAlignY = LayoutAlignmentY.Center,
+          wrapMode = LayoutWrapMode.Wrap
+        });
   }
 
   /** Occurrence pose-mode indicator (`Auto-Posed` vs `Pinned Pose`) with one-click Auto-Solve / Pin toggle. */
@@ -376,7 +386,13 @@ class BlueprintInspectorSections {
       if (highlightActive) session.clearIntegrityHighlights();
       else session.setIntegrityHighlightsEnabled(true);
     }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary))];
-    sectionRows.push(Keyed("integrity-action", Row(actions, rowStyle(6.0))));
+    sectionRows.push(Keyed("integrity-action", Row(actions, LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      childGap = 6.0,
+      rowGap = 4.0,
+      wrapMode = LayoutWrapMode.Wrap
+    })));
     final summary = session.massSummary;
     if (summary != null) {
       sectionRows.push(Keyed("mass-card", buildMassCard(session, summary, enabled, tokens, wrap, caption)));
@@ -502,7 +518,13 @@ class BlueprintInspectorSections {
     }, enabled && hasPorts, ButtonVariant.Secondary)),
       Keyed("roll", Button('Roll: ${Math.round(tool.rollDeg)}°', null, () -> {
       _ = tool.stepRoll();
-    }, enabled && hasPorts, ButtonVariant.Secondary))], rowStyle(4.0)))];
+    }, enabled && hasPorts, ButtonVariant.Secondary))], LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      childGap = 4.0,
+      rowGap = 4.0,
+      wrapMode = LayoutWrapMode.Wrap
+    }))];
     final preview = tool.currentPreview;
     if (preview != null) {
       final color = switch preview.status {

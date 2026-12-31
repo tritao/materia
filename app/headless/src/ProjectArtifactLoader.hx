@@ -234,7 +234,7 @@ class ProjectArtifactLoader<Model> {
       signals = artifact.signals,
       extensions = artifact.extensions
     };
-    for (decode in contributors.decoders()) decode(artifact, generated, programReader);
+    for (decoder in contributors.decoders()) decoder.decode(artifact, generated, programReader);
     return generated;
   }
 
