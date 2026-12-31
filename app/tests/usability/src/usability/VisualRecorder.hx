@@ -156,6 +156,8 @@ class VisualRecorder implements std.Disposable {
   var lastWidth:Int = 0;
   var lastHeight:Int = 0;
   var videoCanvas:Null<Bytes> = null;
+  var letterboxBg:Null<Bytes> = null;
+  var pausePacing:Bool = false;
   var pointerX:Float = 800.0;
   var pointerY:Float = 500.0;
   var hasPointer:Bool = false;
@@ -267,9 +269,26 @@ class VisualRecorder implements std.Disposable {
     }
   }
 
+  /**
+   * Runs `fn` without writing synthetic glide/hold filler frames between actions so short app debounce timers
+   * (such as Code's 0.4 s auto-apply) do not fire while `ffmpeg` encodes pacing frames on the test thread.
+   */
+  public function withoutPacing(fn:() -> Void):Void {
+    final previous = pausePacing;
+    pausePacing = true;
+    defer pausePacing = previous;
+    fn();
+  }
+
   /** Smoothly glides the synthetic pointer from its last position to `(x, y)` in video mode. */
   public function onPointerGlide(driver:UiDriver, targetX:Float, targetY:Float):Void {
     if (!options.recordVideo) return;
+    if (pausePacing) {
+      pointerX = targetX;
+      pointerY = targetY;
+      hasPointer = true;
+      return;
+    }
     if (lastRgba == null) renderSettled(driver);
     final rgba = lastRgba;
     if (rgba == null) return;
@@ -306,13 +325,17 @@ class VisualRecorder implements std.Disposable {
     final startT = currentVideoTime();
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
-    final rippleFrames = framesFor(RIPPLE_SECONDS);
-    for (i in 0...rippleFrames) {
-      final progress = (i + 1) / rippleFrames;
-      emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
+    if (pausePacing) {
+      emitVideoFrame(rendered.rgba, rendered.width, rendered.height, -1.0, clickStyle);
+    } else {
+      final rippleFrames = framesFor(RIPPLE_SECONDS);
+      for (i in 0...rippleFrames) {
+        final progress = (i + 1) / rippleFrames;
+        emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
+      }
+      // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
+      writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
     }
-    // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
-    writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
     if (actionLabel != "") addCue(startT, currentVideoTime(), "click", actionLabel);
   }
 
@@ -322,7 +345,8 @@ class VisualRecorder implements std.Disposable {
     final startT = currentVideoTime();
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
-    writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(ACTION_HOLD_SECONDS), -1.0, 0);
+    final hold = pausePacing ? 1 : framesFor(ACTION_HOLD_SECONDS);
+    writeRepeated(rendered.rgba, rendered.width, rendered.height, hold, -1.0, 0);
     if (actionLabel != "") addCue(startT, currentVideoTime(), kind, actionLabel);
   }
 
@@ -384,7 +408,18 @@ class VisualRecorder implements std.Disposable {
     // H.264 yuv420p requires even width and height.
     videoWidth = width % 2 == 0 ? width : width + 1;
     videoHeight = height % 2 == 0 ? height : height + 1;
-    videoCanvas = Bytes.alloc(videoWidth * videoHeight * 4);
+    final byteCount = videoWidth * videoHeight * 4;
+    videoCanvas = Bytes.alloc(byteCount);
+    final bg = Bytes.alloc(byteCount);
+    var i = 0;
+    while (i < byteCount) {
+      bg.set(i, 24);
+      bg.set(i + 1, 26);
+      bg.set(i + 2, 31);
+      bg.set(i + 3, 255);
+      i += 4;
+    }
+    letterboxBg = bg;
     final mp4Rel = currentJourney + "/journey.mp4";
     final mp4Path = options.outputDir + "/" + mp4Rel;
     final spawned = Command("ffmpeg")
@@ -449,7 +484,7 @@ class VisualRecorder implements std.Disposable {
     final offsetX = width < videoWidth ? ((videoWidth - width) >> 1) : 0;
     final offsetY = height < videoHeight ? ((videoHeight - height) >> 1) : 0;
     composeCanvas({bytes: canvas, width: videoWidth, height: videoHeight},
-      {bytes: rgba, width: width, height: height}, offsetX, offsetY);
+      {bytes: rgba, width: width, height: height}, offsetX, offsetY, letterboxBg);
 
     if (hasPointer && !options.cleanOverlay) {
       final px = offsetX + Math.round(pointerX * options.pixelScale);
@@ -467,7 +502,8 @@ class VisualRecorder implements std.Disposable {
     }
   }
 
-  static function composeCanvas(dstImage:RgbaImage, srcImage:RgbaImage, offsetX:Int, offsetY:Int):Void {
+  static function composeCanvas(dstImage:RgbaImage, srcImage:RgbaImage, offsetX:Int, offsetY:Int,
+      ?bg:Bytes):Void {
     final dst = dstImage.bytes;
     final dstW = dstImage.width;
     final dstH = dstImage.height;
@@ -479,14 +515,18 @@ class VisualRecorder implements std.Disposable {
       return;
     }
     // Fill letterbox background (#181A1F).
-    var i = 0;
     final total = dstW * dstH * 4;
-    while (i < total) {
-      dst.set(i, 24);
-      dst.set(i + 1, 26);
-      dst.set(i + 2, 31);
-      dst.set(i + 3, 255);
-      i += 4;
+    if (bg != null && bg.length == total) {
+      dst.blit(0, bg, 0, total);
+    } else {
+      var i = 0;
+      while (i < total) {
+        dst.set(i, 24);
+        dst.set(i + 1, 26);
+        dst.set(i + 2, 31);
+        dst.set(i + 3, 255);
+        i += 4;
+      }
     }
     final copyW = srcW < dstW ? srcW : dstW;
     final copyH = srcH < dstH ? srcH : dstH;

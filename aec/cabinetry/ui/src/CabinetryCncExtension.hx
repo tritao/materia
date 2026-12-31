@@ -308,7 +308,7 @@ class CabinetryCncExtension implements EditorExtension {
     return jobState?.profile() ?? defaultProfile();
 
   static function sheetLabel(sheet:NestedSheet):String
-    return 'Sheet ${sheet.sheetIndex} (${sheet.material} ${sheet.thicknessMm}mm)';
+    return 'Sheet ${sheet.sheetIndex} · ${sheet.thicknessMm}mm';
 
   static function resolveNesting(plan:Plan, profile:RouterProfile,
       ?jobState:CabinetryCncJobState):Null<NestingResult>

@@ -530,14 +530,19 @@ class MachineAndWorkbenchJourneys {
   /** Valid text that Redo brings back is "Restored, not applied", which is no error. */
   function restoreDraft(editor:UiDriver, text:String, at:String):Void {
     // Code applies valid text by itself 0.4 s after the last key. On a machine so busy that this comes before the
-    // Undo, there is no unapplied text to bring back, so it is typed again.
-    for (_ in 0...5) {
-      editor.replaceText("HXON source", text);
-      editor.click("Undo", AccessibilityRole.Button);
-      editor.click("Redo", AccessibilityRole.Button);
-      if (!editor.visible("In sync", AccessibilityRole.Text)) break;
-      editor.click("Undo", AccessibilityRole.Button);
-    }
+    // Undo, there is no unapplied text to bring back, so it is typed again. Skip synthetic video pacing holds around
+    // the type/Undo beat so frame encoding does not consume the 0.4 s debounce window.
+    final attempt = () -> {
+      for (_ in 0...5) {
+        editor.replaceText("HXON source", text);
+        editor.click("Undo", AccessibilityRole.Button);
+        editor.click("Redo", AccessibilityRole.Button);
+        if (!editor.visible("In sync", AccessibilityRole.Text)) break;
+        editor.click("Undo", AccessibilityRole.Button);
+      }
+    };
+    final recorder = editor.recorder;
+    if (recorder != null) recorder.withoutPacing(attempt) else attempt();
     UsabilitySuite.check(editor.visible("Restored, not applied", AccessibilityRole.Text)
       && !editor.visible("Draft has errors"),
       "text that Redo brings back waits without an error" + at);
