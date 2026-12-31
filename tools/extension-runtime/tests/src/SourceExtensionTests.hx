@@ -604,4 +604,56 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   }
   Expect.equal(bothLoaded.length, 1);
   Expect.equal(bothLoaded[0].id(), "acme.dual-tool");
+  switch bothLoaded[0].invokeCommand("acme.run", emptyInput) {
+    case Ok(val):
+      Expect.equal(val.asObject()?.bool("ok") ?? false, true);
+      Expect.equal(val.asObject()?.string("id") ?? "", "acme.dual-tool");
+    case Err(err):
+      Expect.fail('scaffolded dual command failed: ${err.describe()}');
+  }
+  Expect.equal(bothLoaded[0].logs().length, 1);
+  Expect.equal(bothLoaded[0].logs()[0].contains("acme.dual-tool"), true);
+
+  // Dual-target extensions can also call host services via shared materia.Host.callService.
+  final hostRpcDir = root.join("dual-host-rpc");
+  _ = Files.createDirectory(hostRpcDir);
+  _ = Files.writeText(hostRpcDir.join("plugin.toml"), [
+    'id = "acme.dual-rpc"',
+    'version = "0.1.0"',
+    'apiVersion = 1',
+    'source = "DualRpc.hx"',
+    'targets = ["editor", "headless"]',
+    'commandDomain = "acme"',
+    '[[commands]]',
+    'name = "acme.host_ping"',
+    'readOnly = true',
+    'handler = "runPing"'
+  ].join("\n"));
+  _ = Files.writeText(hostRpcDir.join("DualRpc.hx"), [
+    'import materia.Host;',
+    'function runPing():String {',
+    '  final reply = Host.callService("hostPing", "{\\"label\\":\\"shared\\"}");',
+    '  _ = Host.log("id=" + Host.extensionId());',
+    '  return \'{"id":"\' + Host.extensionId() + \'","reply":\' + reply + \'}\';',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+  final dualRpcLoaded = switch SourceExtensionLoader.loadPath(hostRpcDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(dual-host-rpc) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in dualRpcLoaded) ext.dispose();
+  }
+  dualRpcLoaded[0].setHostServices(ServiceDispatch.of<MockSessionCommands>(MockSessionCommandsImpl()));
+  switch dualRpcLoaded[0].invokeCommand("acme.host_ping", emptyInput) {
+    case Ok(val):
+      Expect.equal(val.asObject()?.string("id") ?? "", "acme.dual-rpc");
+      Expect.equal(val.asObject()?.string("reply") ?? "", "pong:shared");
+    case Err(err):
+      Expect.fail('dual-host-rpc command failed: ${err.describe()}');
+  }
+  Expect.equal(dualRpcLoaded[0].logs().join("|"), "id=acme.dual-rpc");
 }

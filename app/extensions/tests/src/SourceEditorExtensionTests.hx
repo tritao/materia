@@ -10,6 +10,8 @@ import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.EditorExtension;
+import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.HostServices;
@@ -28,6 +30,7 @@ import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.text.Text;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
@@ -1409,4 +1412,249 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   // Disabling the extension automatically clears its 3D viewport overlays.
   allowedList[0].setEnabled(false);
   Expect.equal(allowedList[0].viewportOverlayLayer().count(), 0);
+}
+
+private class MockBuiltinExtension implements EditorExtension {
+  public function new(final id:String) {}
+
+  public function manifest():EditorExtensionManifest return EditorExtensionManifest(id, "1.0.0", "Built-in", []);
+
+  public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle;
+}
+
+@:test function liveRescannedExtensionsReceiveOverlaysLifecycleAndResolveBuiltinDeps():Void {
+  final userDir = Files.workingDirectory().join("build/tmp-rescan-lifecycle-overlays");
+  _ = Files.removeTree(userDir);
+  _ = Files.createDirectory(userDir);
+  defer _ = Files.removeTree(userDir);
+
+  final startupDir = userDir.join("startup-ext");
+  _ = Files.createDirectory(startupDir);
+  _ = Files.writeText(startupDir.join("plugin.toml"), [
+    'id = "user.startup.hooks"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Startup.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "user.startup.ping"',
+    'label = "Startup Ping"',
+    'handler = "ping"'
+  ].join("\n"));
+  _ = Files.writeText(startupDir.join("Startup.hx"), [
+    'import materia.EditorHost;',
+    'function ping():String return "ok";',
+    'function onFrameUpdate():Void { _ = EditorHost.log("startup:frame"); }',
+    'function onDocumentChanged():Void { _ = EditorHost.log("startup:doc"); }',
+    'function onDispose():Void { _ = EditorHost.log("startup:dispose"); }',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final baseBundle = EditorPluginBundle.empty().withExtension(MockBuiltinExtension("builtin.cad"));
+  final manager = SourceEditorExtensionManager.open([], baseBundle, true, userDir);
+  defer manager.dispose();
+  Expect.equal(manager.extensions.length, 1);
+
+  final composed = manager.applyTo(baseBundle);
+  final registry = composed.createWorkbenches();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  _ = registry.registerCommands(host.commands, host);
+
+  // Collect viewport overlays ONCE at startup (same lifecycle as PresentationViewportController.configure).
+  final collectedOverlays = registry.collectViewportOverlays(app.core
+    .workbench.Workbench.WorkbenchContext(WorkbenchDescriptor.WorkbenchDomain.All));
+  Expect.equal(collectedOverlays.length, 2); // manager live overlay group + startup extension overlay
+  final startupKeySnapshot = [for (layer in collectedOverlays) layer.key()].join("||");
+
+  // Drop a new extension depending on built-in "builtin.cad" with overlays and lifecycle hooks.
+  final liveDir = userDir.join("live-ext");
+  _ = Files.createDirectory(liveDir);
+  _ = Files.writeText(liveDir.join("plugin.toml"), [
+    'id = "user.live.hooks"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Live.hx"',
+    'targets = ["editor"]',
+    'dependsOn = ["builtin.cad"]',
+    'capabilities = ["scene.overlay"]',
+    '[[commands]]',
+    'id = "user.live.draw"',
+    'label = "Live Draw"',
+    'handler = "draw"'
+  ].join("\n"));
+  _ = Files.writeText(liveDir.join("Live.hx"), [
+    'import materia.EditorHost;',
+    'function draw():String {',
+    '  _ = EditorHost.setViewportOverlays([',
+    '    {kind: "point", x: 1.0, y: 2.0, z: 3.0, x2: 0.0, y2: 0.0, z2: 0.0, label: "Live", red: 0.2, green: 0.9, blue: 0.4, alpha: 1.0, thickness: 3.0}',
+    '  ]);',
+    '  return "ok";',
+    '}',
+    'function onFrameUpdate():Void { _ = EditorHost.log("live:frame"); }',
+    'function onDocumentChanged():Void { _ = EditorHost.log("live:doc"); }',
+    'function onDispose():Void { _ = EditorHost.log("live:dispose"); }',
+    'function main():Void {}'
+  ].join("\n"));
+
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_RESCAN), true);
+  Expect.equal(manager.extensions.length, 2);
+  Expect.equal(manager.diagnostics().length, 0);
+
+  // Live-rescanned extension overlays invalidate the already-collected startup overlay stack without reconfigure.
+  final afterRescanKey = [for (layer in collectedOverlays) layer.key()].join("||");
+  Expect.equal(afterRescanKey != startupKeySnapshot, true);
+  Expect.equal(host.commands.execute("user.live.draw"), true);
+  Expect.equal(manager.extensions[1].viewportOverlayLayer().count(), 1);
+  final afterDrawKey = [for (layer in collectedOverlays) layer.key()].join("||");
+  Expect.equal(afterDrawKey != afterRescanKey, true);
+
+  // Frame, document, and dispose lifecycle hooks fire once for startup AND once for live-rescanned extensions.
+  host.consoleLog.truncate(0);
+  registry.updateFrame(host);
+  registry.notifyDocumentChanged(host);
+  registry.disposeWorkbenches(host);
+  Expect.equal(host.consoleLog.count(entry -> entry == "startup:frame"), 1);
+  Expect.equal(host.consoleLog.count(entry -> entry == "startup:doc"), 1);
+  Expect.equal(host.consoleLog.count(entry -> entry == "startup:dispose"), 1);
+  Expect.equal(host.consoleLog.count(entry -> entry == "live:frame"), 1);
+  Expect.equal(host.consoleLog.count(entry -> entry == "live:doc"), 1);
+  Expect.equal(host.consoleLog.count(entry -> entry == "live:dispose"), 1);
+}
+
+@:test function dockPanelsAvoidDoubleScrollViewWrapping():Void {
+  final root = Files.workingDirectory().join("build/tmp-panel-scroll-wrap");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final extDir = root.join("scroll-check");
+  _ = Files.createDirectory(extDir);
+  _ = Files.writeText(extDir.join("plugin.toml"), [
+    'id = "test.panel.scroll"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "ScrollPanels.hx"',
+    'targets = ["editor"]',
+    '[[panels]]',
+    'id = "col-panel"',
+    'title = "Column Panel"',
+    'handler = "renderCol"',
+    '[[panels]]',
+    'id = "scroll-panel"',
+    'title = "Scroll Panel"',
+    'handler = "renderScroll"'
+  ].join("\n"));
+  _ = Files.writeText(extDir.join("ScrollPanels.hx"), [
+    'import haxeon.ui.PluginUi;',
+    'import haxeon.ui.widgets.Keyed;',
+    'import haxeon.ui.widgets.layout.Column;',
+    'import haxeon.ui.widgets.scroll.ScrollView;',
+    'import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;',
+    'import haxeon.ui.widgets.text.Text;',
+    'function renderCol():String {',
+    '  return PluginUi.render(Column([Keyed("t", Text("plain column"))]), "col-panel");',
+    '}',
+    'function renderScroll():String {',
+    '  return PluginUi.render(ScrollView(Column([Keyed("t", Text("inner scroll"))]), null, ScrollAxis.Vertical), "scroll-panel");',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPath(extDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(scroll-check) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+
+  final colDockView = loaded[0].buildDockPanelView("col-panel", host);
+  final colScroll = colDockView as? ScrollView;
+  Expect.equal(colScroll != null, true);
+  Expect.equal(colScroll?.child?.view is Column, true);
+
+  final scrollDockView = loaded[0].buildDockPanelView("scroll-panel", host);
+  final outerScroll = scrollDockView as? ScrollView;
+  Expect.equal(outerScroll != null, true);
+  Expect.equal(outerScroll?.child?.view is ScrollView, false);
+  Expect.equal(outerScroll?.child?.view is Column, true);
+}
+
+@:test function dualTargetExtensionUsesSharedMateriaHostInDesktop():Void {
+  final root = Files.workingDirectory().join("build/tmp-dual-host-desktop");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final extDir = root.join("dual-ext");
+  _ = Files.createDirectory(extDir);
+  _ = Files.writeText(extDir.join("plugin.toml"), [
+    'id = "acme.dual-shared"',
+    'version = "0.1.0"',
+    'apiVersion = 1',
+    'displayName = "Dual Shared"',
+    'source = "DualShared.hx"',
+    'targets = ["editor", "headless"]',
+    'capabilities = ["cad.service"]',
+    'commandDomain = "acme"',
+    '[[commands]]',
+    'id = "acme.dual-shared.run"',
+    'name = "acme.run"',
+    'label = "Dual Shared: Run"',
+    'handler = "runCommand"',
+    '[[panels]]',
+    'id = "dual-shared-panel"',
+    'title = "Dual Shared"',
+    'handler = "renderPanel"'
+  ].join("\n"));
+  _ = Files.writeText(extDir.join("DualShared.hx"), [
+    'import materia.Host;',
+    'function runCommand():String {',
+    '  final extId = Host.extensionId();',
+    '  final reply = Host.callService("cad.ping", "{\\"tag\\":\\"dual\\"}");',
+    '  _ = Host.log("dual:" + extId + ":" + reply);',
+    '  return \'{"ok":true,"id":"\' + extId + \'"}\';',
+    '}',
+    'function renderPanel():String {',
+    '  return "Dual Shared ready (" + Host.extensionId() + ")";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPath(extDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(dual-ext) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  final domainRegistry = MockDomainServicesRegistry();
+  final domainHandler = MockDomainCadHandler();
+  domainRegistry.registerDomain("mock", () -> ServiceDispatch.of<MockDomainCadService>(domainHandler));
+  host.extensions.set<DomainServicesHost>(HostServices.DOMAIN_SERVICES, domainRegistry);
+
+  Expect.equal(loaded[0].executeCommand("acme.dual-shared.run", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(loaded[0].logs().length, 1);
+  Expect.equal(loaded[0].logs()[0].contains("dual:acme.dual-shared:"), true);
+  Expect.equal(loaded[0].logs()[0].contains("cad-pong:dual"), true);
+
+  final panelView = loaded[0].buildPanelView("dual-shared-panel", host);
+  final textView = panelView as? Text;
+  Expect.equal(textView != null, true);
+  Expect.equal(textView == null ? "" : textView.value.text, "Dual Shared ready (acme.dual-shared)");
+
+  final dockView = loaded[0].buildDockPanelView("dual-shared-panel", host);
+  final dockScroll = dockView as? ScrollView;
+  Expect.equal(dockScroll != null, true);
+  Expect.equal(dockScroll?.child?.view is Text, true);
 }

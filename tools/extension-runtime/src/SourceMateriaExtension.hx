@@ -53,7 +53,8 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
       manifest: manifest,
       dispatch: (method, payload) -> host.dispatch(method, payload),
       virtualSources: [
-        {path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.generateSdkSource()}
+        {path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.generateSdkSource()},
+        {path: SourceExtensionHost.COMMON_SDK_PATH, content: SourceExtensionHost.generateCommonSdkSource()}
       ],
       stdlibPath: stdlibPath,
       livePatching: true,

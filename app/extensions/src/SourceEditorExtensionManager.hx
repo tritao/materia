@@ -1,6 +1,8 @@
 package app.extensions;
 
+import app.core.editor.viewport.ViewportOverlayLayer;
 import app.core.ui.EditorStyles;
+import app.core.ui.PerspectiveCamera;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -11,7 +13,9 @@ import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
+import haxeon.ui.Canvas;
 import haxeon.ui.CornerRadii;
+import haxeon.ui.FontCollection;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -43,6 +47,26 @@ import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.JsonValue;
+
+private class LiveExtensionOverlayGroup implements ViewportOverlayLayer {
+  public function new(final liveExtensions:Array<SourceEditorExtension>) {}
+
+  public function key():String {
+    if (liveExtensions.length == 0) return "ext-live-overlays:0";
+    final parts:Array<String> = ['ext-live-overlays:${liveExtensions.length}'];
+    for (ext in liveExtensions) {
+      if (ext.enabled) parts.push(ext.viewportOverlayLayer().key());
+    }
+    return parts.join("|");
+  }
+
+  public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
+      height:Float):Void {
+    for (ext in liveExtensions) {
+      if (ext.enabled) ext.viewportOverlayLayer().paint(canvas, fonts, camera, width, height);
+    }
+  }
+}
 
 /**
  * Owns the desktop editor's runtime `.hx` extensions (from explicit `--extensions=PATH` flags and auto-discovered
@@ -88,6 +112,10 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
 
   var panelRevision:Int = 0;
 
+  @:unobservable final baselineExtensionIds:Array<String>;
+  @:unobservable final stdlibPath:Null<String>;
+  @:unobservable final liveAddedExtensions:Array<SourceEditorExtension> = [];
+  @:unobservable final liveOverlayLayer:LiveExtensionOverlayGroup;
   @:unobservable final disabledIds:Array<String> = [];
   @:unobservable var disabledStateLoaded:Bool = false;
   @:unobservable var attachedCommands:Null<CommandRegistry> = null;
@@ -95,12 +123,15 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
   @:unobservable var attachedContents:Null<Array<DockPanelContent>> = null;
   @:unobservable var disposed:Bool = false;
 
-  /** Creates a manager owning `extensions` with optional `userDirectory` and `startupDiagnostics`. */
+  /** Creates a manager owning `extensions` with optional `userDirectory`, `startupDiagnostics`, and baseline IDs. */
   public function new(extensions:Array<SourceEditorExtension>, ?userDirectory:Path,
-      ?startupDiagnostics:Array<String>) {
+      ?startupDiagnostics:Array<String>, ?baselineExtensionIds:Array<String>, ?stdlibPath:String) {
     this.extensions = extensions;
     this.userDirectory = userDirectory;
     this.startupDiagnostics = startupDiagnostics ?? [];
+    this.baselineExtensionIds = baselineExtensionIds == null ? [] : baselineExtensionIds.copy();
+    this.stdlibPath = stdlibPath;
+    liveOverlayLayer = LiveExtensionOverlayGroup(liveAddedExtensions);
   }
 
   /**
@@ -127,11 +158,17 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
       for (ext in userResult.extensions) loaded.push(ext);
       for (diag in userResult.diagnostics) diagnostics.push(diag);
     }
-    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics);
+    final baselineIds:Array<String> = existingBundle == null
+      ? [] : [for (ext in existingBundle.extensions()) ext.id];
+    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics, baselineIds, stdlibPath);
   }
 
   /** Composes this manager (panel + commands) and all loaded runtime `.hx` extensions into `bundle`. */
   public function applyTo(bundle:EditorPluginBundle):EditorPluginBundle {
+    for (ext in bundle.extensions()) {
+      if (!baselineExtensionIds.contains(ext.id)) baselineExtensionIds.push(ext.id);
+    }
+    if (!baselineExtensionIds.contains(EXTENSION_ID)) baselineExtensionIds.push(EXTENSION_ID);
     var next = bundle.withExtension(this);
     if (extensions.length > 0) next = SourceEditorExtensionLoader.applyTo(next, extensions);
     return next;
@@ -155,7 +192,11 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
         contributed: added,
         panels: [panelDescriptor],
         placements: placements,
-        registerPanels: (workspace, contents, host) -> registerPanel(workspace, contents, host)
+        registerPanels: (workspace, contents, host) -> registerPanel(workspace, contents, host),
+        viewportOverlays: _ -> [liveOverlayLayer],
+        onDocumentChanged: host -> notifyLiveDocumentChanged(host),
+        onFrameUpdate: host -> notifyLiveFrameUpdate(host),
+        onDispose: host -> notifyLiveDispose(host)
       }));
   }
 
@@ -216,8 +257,12 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
       host.log("Extensions: no user extensions folder configured");
       return 0;
     }
-    final alreadyIds = [for (ext in extensions) ext.manifest().id];
-    final result = SourceEditorExtensionLoader.loadUserDirectory(dir, null, null, alreadyIds);
+    final alreadyIds = baselineExtensionIds.copy();
+    for (ext in extensions) {
+      final id = ext.manifest().id;
+      if (!alreadyIds.contains(id)) alreadyIds.push(id);
+    }
+    final result = SourceEditorExtensionLoader.loadUserDirectory(dir, stdlibPath, null, alreadyIds);
     startupDiagnostics.truncate(0);
     for (diag in result.diagnostics) startupDiagnostics.push(diag);
     var addedCount = 0;
@@ -225,6 +270,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
       ext.autoHotReload = autoHotReload;
       if (disabledIds.contains(ext.manifest().id)) ext.setEnabled(false);
       extensions.push(ext);
+      liveAddedExtensions.push(ext);
       ext.attachLive(attachedCommands ?? host.commands, attachedWorkspace, attachedContents, host);
       addedCount++;
       host.log('Loaded new extension "${ext.manifest().id}"');
@@ -461,7 +507,23 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
   public function dispose():Void {
     if (disposed) return;
     disposed = true;
+    liveAddedExtensions.truncate(0);
     for (ext in extensions) ext.dispose();
+  }
+
+  function notifyLiveFrameUpdate(host:WorkbenchHost):Void {
+    if (disposed) return;
+    for (ext in liveAddedExtensions) ext.notifyFrameUpdate(host);
+  }
+
+  function notifyLiveDocumentChanged(host:WorkbenchHost):Void {
+    if (disposed) return;
+    for (ext in liveAddedExtensions) ext.notifyDocumentChanged(host);
+  }
+
+  function notifyLiveDispose(host:WorkbenchHost):Void {
+    if (disposed) return;
+    for (ext in liveAddedExtensions) ext.notifyDispose(host);
   }
 
   function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {

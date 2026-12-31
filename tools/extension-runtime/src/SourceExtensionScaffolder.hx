@@ -72,7 +72,7 @@ class SourceExtensionScaffolder {
 
     ensureDirectoryTree(targetDir);
     final manifestText = buildManifest(normalizedId, displayName, sourceFileName, target, slug);
-    final sourceText = buildSource(normalizedId, displayName, target, slug);
+    final sourceText = buildSource(displayName, target, slug);
 
     if (Files.writeText(manifestPath, manifestText) is Err(err)) {
       return Err('Failed to write "$manifestPath": $err');
@@ -148,7 +148,7 @@ class SourceExtensionScaffolder {
     return lines.join("\n") + "\n";
   }
 
-  static function buildSource(id:String, displayName:String, target:String, slug:String):String {
+  static function buildSource(displayName:String, target:String, slug:String):String {
     final escapedName = escapeHaxe(displayName);
     if (target == "headless") {
       return [
@@ -165,12 +165,16 @@ class SourceExtensionScaffolder {
     }
     if (target == "both") {
       return [
+        'import materia.Host;',
+        '',
         'function runCommand():String {',
-        '  return \'{"ok":true,"id":"$id"}\';',
+        '  final extId = Host.extensionId();',
+        '  _ = Host.log("$escapedName ran (" + extId + ")");',
+        '  return \'{"ok":true,"id":"\' + extId + \'"}\';',
         '}',
         '',
         'function renderPanel():String {',
-        '  return "$escapedName ready";',
+        '  return "$escapedName ready (" + Host.extensionId() + ")";',
         '}',
         '',
         'function main():Void {}',

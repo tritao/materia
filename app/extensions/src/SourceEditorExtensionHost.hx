@@ -1,15 +1,11 @@
 package app.extensions;
 
-import app.core.ui.SceneEditSurface;
-import app.core.ui.SceneSurface;
-import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
-import materia.project.scene.SceneObjectData;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
@@ -28,16 +24,6 @@ struct EditorSceneObjectSummary {
   public final height:Float;
   public final depth:Float;
   public final visible:Bool;
-}
-
-private class PendingSceneEditBatch {
-  public var selection:String;
-  public var dirty:Bool = false;
-
-  public function new(public final label:String, public final scene:SceneSurface,
-      public final editScene:SceneEditSurface, public final records:Array<SceneObjectData>, initialSelection:String) {
-    selection = initialSelection;
-  }
 }
 
 /** Typed desktop editor host RPC contract exposed to runtime `.hx` `EditorExtension` plugins. */
@@ -158,17 +144,20 @@ interface EditorExtensionHostService {
  * No global ambient host is used, so concurrent editor extensions remain completely isolated.
  */
 class SourceEditorInstanceHost implements EditorExtensionHostService implements Disposable {
-  static inline final DEFAULT_UNDO_COST = 1024;
-
   /** Active `WorkbenchHost` bound for the duration of a command, panel render, or lifecycle callback. */
-  public var activeHost:Null<WorkbenchHost> = null;
+  public var activeHost:Null<WorkbenchHost> {
+    get return sceneBridge.activeHost;
+    set {
+      sceneBridge.activeHost = value;
+    }
+  }
 
   /** Declarative 3D viewport overlay layer owned by this extension instance. */
   public final overlayLayer:ExtensionViewportOverlayLayer;
 
+  final sceneBridge = EditorSceneEditBridge();
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
   final capabilityPolicy:PluginCapabilityPolicy;
-  var pendingBatch:Null<PendingSceneEditBatch> = null;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
@@ -179,12 +168,12 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
 
   /** Discards any uncommitted scene edit batch when a plugin callback exits or throws. */
   public function cancelPendingSceneEditBatch():Void {
-    pendingBatch = null;
+    sceneBridge.cancelPendingSceneEditBatch();
   }
 
   /** Releases this host's viewport overlay layer resources. */
   public function dispose():Void {
-    pendingBatch = null;
+    sceneBridge.cancelPendingSceneEditBatch();
     overlayLayer.dispose();
   }
 
@@ -211,89 +200,24 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     return Ok(host.commands.execute(commandId));
   }
 
-  public function selectedObjectId():Result<String, String> {
-    final batch = pendingBatch;
-    if (batch != null) return Ok(batch.selection);
-    final host = activeHost;
-    return Ok(host?.selectedTreeKey() ?? "");
-  }
+  public function selectedObjectId():Result<String, String> return sceneBridge.selectedObjectId();
 
-  public function sceneObjectCount():Result<Int, String> {
-    final batch = pendingBatch;
-    if (batch != null) return Ok(batch.records.length);
-    final scene = resolveScene();
-    return Ok(scene == null ? 0 : scene.sceneItems().length);
-  }
+  public function sceneObjectCount():Result<Int, String> return sceneBridge.sceneObjectCount();
 
-  public function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String> {
-    final batch = pendingBatch;
-    if (batch != null) return Ok([for (record in batch.records) summarizeRecord(record)]);
-    final scene = resolveScene();
-    if (scene == null) return Ok([]);
-    return Ok([for (item in scene.sceneItems()) summarize(item)]);
-  }
+  public function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String>
+    return sceneBridge.listSceneObjects();
 
-  public function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String> {
-    final batch = pendingBatch;
-    if (batch != null) {
-      for (record in batch.records) {
-        if (record.id == id) return Ok(summarizeRecord(record));
-      }
-      return Ok(null);
-    }
-    final scene = resolveScene();
-    if (scene == null) return Ok(null);
-    final found = scene.sceneObject(id);
-    return Ok(found == null ? null : summarize(found));
-  }
+  public function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String>
+    return sceneBridge.sceneObject(id);
 
-  public function objectMetadata(id:String, key:String):Result<Null<String>, String> {
-    final trimmedKey = key.trim();
-    if (trimmedKey.isEmpty()) return Err("Metadata key cannot be empty");
-    final batch = pendingBatch;
-    if (batch != null) {
-      for (record in batch.records) {
-        if (record.id == id) return Ok(record.extension(trimmedKey));
-      }
-      return Ok(null);
-    }
-    final scene = resolveScene();
-    if (scene == null) return Ok(null);
-    final found = scene.sceneObject(id);
-    if (found != null) return Ok(found.extensions?.get(trimmedKey));
-    final editScene = scene as? SceneEditSurface;
-    return Ok(editScene?.objectRecord(id)?.extension(trimmedKey));
-  }
+  public function objectMetadata(id:String, key:String):Result<Null<String>, String>
+    return sceneBridge.objectMetadata(id, key);
 
-  public function selectObject(id:String):Result<Bool, String> {
-    final batch = pendingBatch;
-    if (batch != null) {
-      if (!batch.records.any(record -> record.id == id)) return Ok(false);
-      batch.selection = id;
-      return Ok(true);
-    }
-    final scene = resolveScene();
-    if (scene == null) return Ok(false);
-    final selected = scene.select(id);
-    if (selected) activeHost?.invalidateView();
-    return Ok(selected);
-  }
+  public function selectObject(id:String):Result<Bool, String> return sceneBridge.selectObject(id);
 
-  public function highlightObjects(ids:Array<String>):Result<Bool, String> {
-    final scene = resolveScene();
-    if (scene == null) return Ok(false);
-    scene.highlightObjects(ids.length == 0 ? null : ids.copy());
-    activeHost?.invalidateView();
-    return Ok(true);
-  }
+  public function highlightObjects(ids:Array<String>):Result<Bool, String> return sceneBridge.highlightObjects(ids);
 
-  public function clearHighlights():Result<Bool, String> {
-    final scene = resolveScene();
-    if (scene == null) return Ok(false);
-    scene.highlightObjects(null);
-    activeHost?.invalidateView();
-    return Ok(true);
-  }
+  public function clearHighlights():Result<Bool, String> return sceneBridge.clearHighlights();
 
   public function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String> {
     for (item in primitives) {
@@ -317,182 +241,35 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     return Ok(true);
   }
 
-  public function beginSceneEditBatch(label:String):Result<Bool, String> {
-    if (pendingBatch != null) return Err("A scene edit batch is already active");
-    final trimmed = label.trim();
-    if (trimmed.isEmpty()) return Err("Scene edit batch label cannot be empty");
-    final editable = try resolveEditableScene();
-    final snapshot = [for (record in editable.scene.records()) record.clone()];
-    pendingBatch = PendingSceneEditBatch(trimmed, editable.scene, editable.editScene, snapshot,
-      editable.scene.selectedId);
-    return Ok(true);
-  }
+  public function beginSceneEditBatch(label:String):Result<Bool, String> return sceneBridge.beginSceneEditBatch(label);
 
-  public function commitSceneEditBatch():Result<Bool, String> {
-    final batch = pendingBatch;
-    if (batch == null) return Err("No scene edit batch is active");
-    pendingBatch = null;
-    if (!batch.dirty) return Ok(false);
-    final host = activeHost;
-    if (host == null) return Err("No active editor host is bound");
-    if (host.isDocumentBlocked() || !host.canEditObjects()) return Err("Scene cannot be edited right now");
-    final cost = Math.max(DEFAULT_UNDO_COST, batch.records.length * 512).toInt();
-    return runUndoableEdit(host, batch.label,
-      () -> batch.editScene.replaceRecordsWithUndo(batch.label, batch.records, batch.selection, cost));
-  }
+  public function commitSceneEditBatch():Result<Bool, String> return sceneBridge.commitSceneEditBatch();
 
-  public function cancelSceneEditBatch():Result<Bool, String> {
-    final hadBatch = pendingBatch != null;
-    pendingBatch = null;
-    return Ok(hadBatch);
-  }
+  public function cancelSceneEditBatch():Result<Bool, String> return sceneBridge.cancelSceneEditBatch();
 
-  public function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String> {
-    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) {
-      return Err("Object coordinates must be finite numbers");
-    }
-    final editable = try resolveEditableScene();
-    if (!editable.editScene.canCreate()) return Err("Scene cannot add new objects right now");
-    final normalizedKind = kind.trim().isEmpty() ? "rectangle" : kind.trim();
-    final provider = editable.scene.objectKinds.find(normalizedKind);
-    if (provider == null) return Err('Unknown scene object kind "$normalizedKind"');
-    final id = editable.editScene.allocateSceneId(normalizedKind);
-    final record = provider.createDefaultRecord(id);
-    final trimmedLabel = label.trim();
-    if (!trimmedLabel.isEmpty()) record.label = trimmedLabel;
-    record.x = x;
-    record.y = y;
-    record.z = z;
-    final batch = pendingBatch;
-    if (batch != null) {
-      batch.records.push(record);
-      batch.selection = id;
-      batch.dirty = true;
-      return Ok(id);
-    }
-    final editLabel = 'Create ${record.label}';
-    _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, record));
-    return Ok(id);
-  }
+  public function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String>
+    return sceneBridge.createObject(kind, label, x, y, z);
 
-  public function duplicateObject(id:String):Result<String, String> {
-    final editable = try resolveEditableScene();
-    if (!editable.editScene.canCreate()) return Err("Scene cannot add new objects right now");
-    final batch = pendingBatch;
-    final source = batch != null ? findInList(batch.records, id) : findRecord(editable.scene, editable.editScene, id);
-    if (source == null) return Err('Scene object "$id" not found');
-    final prefix = source.type.trim().isEmpty() ? "object" : source.type.trim();
-    final newId = editable.editScene.allocateSceneId(prefix);
-    final copy = source.clone(newId);
-    copy.label = source.label + " copy";
-    copy.x = source.x + Math.max(0.25, Math.abs(source.width) + 0.05);
-    if (batch != null) {
-      batch.records.push(copy);
-      batch.selection = newId;
-      batch.dirty = true;
-      return Ok(newId);
-    }
-    final editLabel = 'Duplicate ${source.label}';
-    _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, copy));
-    return Ok(newId);
-  }
+  public function duplicateObject(id:String):Result<String, String> return sceneBridge.duplicateObject(id);
 
-  public function renameObject(id:String, label:String):Result<Bool, String> {
-    final trimmed = label.trim();
-    if (trimmed.isEmpty()) return Err("Object label cannot be empty");
-    return mutateRecord("Rename object", id, target -> {
-      target.label = trimmed;
-      return Ok();
-    });
-  }
+  public function renameObject(id:String, label:String):Result<Bool, String> return sceneBridge.renameObject(id, label);
 
-  public function setObjectTransform(id:String, x:Float, y:Float, z:Float):Result<Bool, String> {
-    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) {
-      return Err("Object coordinates must be finite numbers");
-    }
-    return mutateRecord("Move object", id, target -> {
-      target.x = x;
-      target.y = y;
-      target.z = z;
-      return Ok();
-    });
-  }
+  public function setObjectTransform(id:String, x:Float, y:Float, z:Float):Result<Bool, String>
+    return sceneBridge.setObjectTransform(id, x, y, z);
 
-  public function setObjectDimensions(id:String, width:Float, height:Float, depth:Float):Result<Bool, String> {
-    if (!Math.isFinite(width) || !Math.isFinite(height) || !Math.isFinite(depth)
-      || width <= 0.0 || height <= 0.0 || depth <= 0.0) {
-      return Err("Object dimensions must be positive finite numbers");
-    }
-    return mutateRecord("Resize object", id, target -> {
-      target.width = width;
-      target.height = height;
-      target.depth = depth;
-      return Ok();
-    });
-  }
+  public function setObjectDimensions(id:String, width:Float, height:Float, depth:Float):Result<Bool, String>
+    return sceneBridge.setObjectDimensions(id, width, height, depth);
 
-  public function setObjectVisibility(id:String, visible:Bool):Result<Bool, String> {
-    final editLabel = visible ? "Show object" : "Hide object";
-    return mutateRecord(editLabel, id, target -> {
-      target.visible = visible;
-      return Ok();
-    });
-  }
+  public function setObjectVisibility(id:String, visible:Bool):Result<Bool, String>
+    return sceneBridge.setObjectVisibility(id, visible);
 
-  public function setObjectColor(id:String, red:Float, green:Float, blue:Float):Result<Bool, String> {
-    if (!Math.isFinite(red) || !Math.isFinite(green) || !Math.isFinite(blue)
-      || red < 0.0 || red > 1.0 || green < 0.0 || green > 1.0 || blue < 0.0 || blue > 1.0) {
-      return Err("Object color channels must be finite numbers between 0.0 and 1.0");
-    }
-    return mutateRecord("Recolor object", id, target -> {
-      target.red = red;
-      target.green = green;
-      target.blue = blue;
-      return Ok();
-    });
-  }
+  public function setObjectColor(id:String, red:Float, green:Float, blue:Float):Result<Bool, String>
+    return sceneBridge.setObjectColor(id, red, green, blue);
 
-  public function setObjectMetadata(id:String, key:String, value:Null<String>):Result<Bool, String> {
-    final trimmedKey = key.trim();
-    if (trimmedKey.isEmpty()) return Err("Metadata key cannot be empty");
-    return mutateRecord("Update object metadata", id, target -> {
-      target.setExtension(trimmedKey, value);
-      return Ok();
-    });
-  }
+  public function setObjectMetadata(id:String, key:String, value:Null<String>):Result<Bool, String>
+    return sceneBridge.setObjectMetadata(id, key, value);
 
-  public function deleteObject(id:String):Result<Bool, String> {
-    final batch = pendingBatch;
-    if (batch != null) {
-      var index = -1;
-      for (i in 0...batch.records.length) {
-        if (batch.records[i].id == id) {
-          index = i;
-          break;
-        }
-      }
-      if (index < 0) return Err('Scene object "$id" not found');
-      batch.records.splice(index, 1);
-      if (batch.selection == id) batch.selection = "";
-      batch.dirty = true;
-      return Ok(true);
-    }
-    final editable = try resolveEditableScene();
-    final records = editable.scene.records();
-    final remaining:Array<SceneObjectData> = [];
-    var removed = false;
-    for (record in records) {
-      if (record.id == id) {
-        removed = true;
-      } else {
-        remaining.push(record);
-      }
-    }
-    if (!removed) return Err('Scene object "$id" not found');
-    final nextSelection = editable.scene.selectedId == id ? "" : editable.scene.selectedId;
-    return runUndoableEdit(editable.host, "Delete object",
-      () -> editable.editScene.replaceRecordsWithUndo("Delete object", remaining, nextSelection, DEFAULT_UNDO_COST));
-  }
+  public function deleteObject(id:String):Result<Bool, String> return sceneBridge.deleteObject(id);
 
   public function availableDomainServices():Result<Array<String>, String> {
     final registry = activeHost?.extensions?.get(HostServices.DOMAIN_SERVICES);
@@ -553,95 +330,13 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     final registry = activeHost?.extensions?.get(HostServices.DOMAIN_SERVICES);
     return registry == null ? [] : registry.methods();
   }
-
-  function resolveScene():Null<SceneSurface> {
-    final host = activeHost;
-    if (host == null) return null;
-    try {
-      return host.sceneSurface;
-    } catch (_:Exception) {
-      return null;
-    }
-  }
-
-  function resolveEditableScene():Result<{host:WorkbenchHost, scene:SceneSurface, editScene:SceneEditSurface}, String> {
-    final host = activeHost;
-    if (host == null) return Err("No active editor host is bound");
-    if (host.isDocumentBlocked() || !host.canEditObjects()) return Err("Scene cannot be edited right now");
-    final scene = resolveScene();
-    if (scene == null) return Err("No active scene is attached");
-    final editScene = scene as? SceneEditSurface;
-    if (editScene == null) return Err("Active scene does not support undoable edits");
-    return Ok({host: host, scene: scene, editScene: editScene});
-  }
-
-  function mutateRecord(editLabel:String, id:String,
-      mutate:(SceneObjectData) -> Result<Void, String>):Result<Bool, String> {
-    final batch = pendingBatch;
-    if (batch != null) {
-      final target = findInList(batch.records, id);
-      if (target == null) return Err('Scene object "$id" not found');
-      _ = try mutate(target);
-      batch.dirty = true;
-      return Ok(true);
-    }
-    final editable = try resolveEditableScene();
-    final records = editable.scene.records();
-    final target = findInList(records, id);
-    if (target == null) return Err('Scene object "$id" not found');
-    _ = try mutate(target);
-    return runUndoableEdit(editable.host, editLabel,
-      () -> editable.editScene.replaceRecordsWithUndo(editLabel, records, editable.scene.selectedId,
-      DEFAULT_UNDO_COST));
-  }
-
-  static function runUndoableEdit(host:WorkbenchHost, label:String, action:() -> Bool):Result<Bool, String> {
-    var applied = false;
-    var editError:Null<String> = null;
-    host.runSceneEdit(label, () -> {
-      try {
-        applied = action();
-        return applied;
-      } catch (error:Exception) {
-        editError = error.message;
-        throw error;
-      }
-    });
-    if (editError != null) return Err(editError);
-    if (!applied) return Err('$label was rejected by the active scene');
-    host.invalidateView();
-    return Ok(true);
-  }
-
-  static function findInList(records:Array<SceneObjectData>, id:String):Null<SceneObjectData> {
-    for (record in records) {
-      if (record.id == id) return record;
-    }
-    return null;
-  }
-
-  static function findRecord(scene:SceneSurface, editScene:SceneEditSurface, id:String):Null<SceneObjectData> {
-    final direct = editScene.objectRecord(id);
-    if (direct != null) return direct;
-    return findInList(scene.records(), id);
-  }
-
-  static function summarize(item:SceneItemView):EditorSceneObjectSummary {
-    return EditorSceneObjectSummary(item.id, item.label, item.kind, item.x, item.y, item.z, item.width, item.height,
-      item.depth, item.visible);
-  }
-
-  static function summarizeRecord(record:SceneObjectData):EditorSceneObjectSummary {
-    return EditorSceneObjectSummary(record.id, record.label, record.type, record.x, record.y, record.z, record.width,
-      record.height, record.depth, record.visible);
-  }
 }
 
 /**
  * Shared `PluginSdkGenerator` factory for desktop `.hx` `EditorExtension` plugins.
  * Injects `materia.EditorHost` generated directly from `@:service interface EditorExtensionHostService`
- * (and `haxeon.ui` via `includePluginUi: true`), plus `callService(method, argsJson)` for host-registered
- * domain services (`cad.*`, `aec.*`, `project.*`, etc.).
+ * and `materia.Host` for dual-target extensions (plus `haxeon.ui` via `includePluginUi: true`), along with
+ * `callService(method, argsJson)` for host-registered domain services (`cad.*`, `aec.*`, `project.*`, etc.).
  */
 class SourceEditorExtensionHost {
   /** Supported Materia desktop editor extension API version. */
@@ -649,6 +344,9 @@ class SourceEditorExtensionHost {
 
   /** Virtual module path for the generated `materia.EditorHost` RPC SDK. */
   public static final SDK_PATH = "materia/EditorHost.hx";
+
+  /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
+  public static final COMMON_SDK_PATH = "materia/Host.hx";
 
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
   public static function generateSdkSource():String {
@@ -661,6 +359,20 @@ class SourceEditorExtensionHost {
       apiVersion: API_VERSION,
       includeGenericCall: true
     }, methods);
+  }
+
+  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
+  public static function generateCommonSdkSource():String {
+    final template = SourceEditorInstanceHost("", []);
+    defer template.dispose();
+    final all = ServiceDispatch.of<EditorExtensionHostService>(template);
+    final common = [for (m in all) if (m.name == "extensionId" || m.name == "log") m];
+    return PluginSdkGenerator.generate({
+      packageName: "materia",
+      className: "Host",
+      apiVersion: API_VERSION,
+      includeGenericCall: true
+    }, common);
   }
 
   /** Builds the capability policy mapping desktop host and domain RPC methods to declarative `manifest.capabilities`. */

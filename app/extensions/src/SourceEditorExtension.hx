@@ -95,7 +95,11 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
         manifest: manifest,
         dispatch: (method, payload) -> host.dispatch(method, payload),
         virtualSources: [
-          {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()}
+          {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
+          {
+            path: SourceEditorExtensionHost.COMMON_SDK_PATH,
+            content: SourceEditorExtensionHost.generateCommonSdkSource()
+          }
         ],
         stdlibPath: stdlibPath,
         livePatching: true,
@@ -202,6 +206,14 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     return Text('Unknown extension panel "$panelId"');
   }
 
+  /** Evaluates a plugin-declared panel handler and returns its dock-ready `View` (wrapping non-`ScrollView` roots). */
+  public function buildDockPanelView(panelId:String, host:WorkbenchHost):View {
+    for (spec in panelSpecs) {
+      if (spec.id == panelId) return renderPanelContent(spec, host);
+    }
+    return Text('Unknown extension panel "$panelId"');
+  }
+
   /** Dispatches an interactive `haxeon.ui.PluginUi` callback (`actionId`, `valueJson`) with `host` bound. */
   public function dispatchUiAction(actionId:String, valueJson:String, host:WorkbenchHost):Bool {
     if (disposed) return false;
@@ -252,6 +264,28 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   /** Declarative 3D viewport overlay layer contributed by this extension. */
   public function viewportOverlayLayer():ExtensionViewportOverlayLayer return instanceHost.overlayLayer;
 
+  /** Runs frame-loop auto-hot-reload polling and the optional `onFrameUpdate()` plugin hook when enabled. */
+  public function notifyFrameUpdate(host:WorkbenchHost):Void {
+    if (disposed || !enabled) return;
+    if (autoHotReload && update(Clock.unixTime())) {
+      host.log('Reloaded extension "${extensionManifest.id}" (rev ${managed.revision()})');
+      host.invalidateView();
+    }
+    callOptionalLifecycle("onFrameUpdate", host);
+  }
+
+  /** Invokes the optional `onDocumentChanged()` plugin hook when enabled. */
+  public function notifyDocumentChanged(host:WorkbenchHost):Void {
+    if (disposed || !enabled) return;
+    callOptionalLifecycle("onDocumentChanged", host);
+  }
+
+  /** Invokes the optional `onDispose()` plugin hook before host shutdown. */
+  public function notifyDispose(host:WorkbenchHost):Void {
+    if (disposed) return;
+    callOptionalLifecycle("onDispose", host);
+  }
+
   /** Disposes the reloader and loaded plugin module, retiring its router token and releasing the bridge owner. */
   public function dispose():Void {
     if (disposed) return;
@@ -279,9 +313,9 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
       placements: placements,
       registerPanels: (workspace, contents, host) -> registerPanelsInto(workspace, contents, host),
       viewportOverlays: _ -> [instanceHost.overlayLayer],
-      onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
-      onFrameUpdate: host -> handleFrameUpdate(host),
-      onDispose: host -> callOptionalLifecycle("onDispose", host)
+      onDocumentChanged: host -> notifyDocumentChanged(host),
+      onFrameUpdate: host -> notifyFrameUpdate(host),
+      onDispose: host -> notifyDispose(host)
     });
   }
 
@@ -298,18 +332,9 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     return WorkbenchContribution(commandIds: [for (cmd in commandSpecs) cmd.id],
       registerCommands: (commands, host) -> registerCommandsInto(commands, host), panels:,
       viewportOverlays: _ -> [instanceHost.overlayLayer],
-      onDocumentChanged: host -> callOptionalLifecycle("onDocumentChanged", host),
-      onFrameUpdate: host -> handleFrameUpdate(host),
-      onDispose: host -> callOptionalLifecycle("onDispose", host));
-  }
-
-  function handleFrameUpdate(host:WorkbenchHost):Void {
-    if (disposed || !enabled) return;
-    if (autoHotReload && update(Clock.unixTime())) {
-      host.log('Reloaded extension "${extensionManifest.id}" (rev ${managed.revision()})');
-      host.invalidateView();
-    }
-    callOptionalLifecycle("onFrameUpdate", host);
+      onDocumentChanged: host -> notifyDocumentChanged(host),
+      onFrameUpdate: host -> notifyFrameUpdate(host),
+      onDispose: host -> notifyDispose(host));
   }
 
   function registerCommandsInto(commands:CommandRegistry, host:WorkbenchHost):Void {
@@ -434,7 +459,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
       // Subscribe the dock panel's TrackedScope to plugin UI actions, reloads, and host selection changes.
       final _rev = panelRevision;
       final _sel = host.selectedTreeKey();
-      return ScrollView(renderPanelSpec(spec, host), EditorStyles.fillStyle(), ScrollAxis.Vertical, label: spec.title);
+      return renderPanelContent(spec, host);
     });
   }
 
@@ -484,7 +509,15 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   }
 
   function renderPanelSpec(spec:SourceEditorPanelSpec, host:WorkbenchHost):View {
-    if (disposed) return Text("Extension disposed");
+    return renderPanelView(spec, host, false);
+  }
+
+  function renderPanelContent(spec:SourceEditorPanelSpec, host:WorkbenchHost):View {
+    return renderPanelView(spec, host, true);
+  }
+
+  function renderPanelView(spec:SourceEditorPanelSpec, host:WorkbenchHost, wrapInScroll:Bool):View {
+    if (disposed) return wrapDockPanel(Text("Extension disposed"), spec.title, wrapInScroll);
     var raw = "";
     var failure:Null<String> = null;
     withBoundHost(host, () -> {
@@ -496,16 +529,26 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
         failure = error.message;
       }
     });
-    if (failure != null) return Text('Panel "${spec.id}" failed: $failure');
+    if (failure != null) return wrapDockPanel(Text('Panel "${spec.id}" failed: $failure'), spec.title, wrapInScroll);
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty()) return wrapDockPanel(Text(""), spec.title, wrapInScroll);
+    if (!trimmed.startsWith("{")) return wrapDockPanel(Text(raw), spec.title, wrapInScroll);
     return switch PluginUiSchema.decode(raw) {
       case Ok(node):
-        PluginUiHydrator.hydrate(node, (actionId, valueJson) -> {
+        final hydrated = PluginUiHydrator.hydrate(node, (actionId, valueJson) -> {
           _ = dispatchUiAction(actionId, valueJson, host);
         }, commandId -> {
           _ = host.commands.execute(commandId);
         });
-      case Err(error): Text('Invalid panel "${spec.id}": $error');
+        final alreadyScroll = hydrated is ScrollView;
+        alreadyScroll ? hydrated : wrapDockPanel(hydrated, spec.title, wrapInScroll);
+      case Err(error):
+        wrapDockPanel(Text('Invalid panel "${spec.id}": $error'), spec.title, wrapInScroll);
     };
+  }
+
+  static function wrapDockPanel(view:View, title:String, wrapInScroll:Bool):View {
+    return wrapInScroll ? ScrollView(view, EditorStyles.fillStyle(), ScrollAxis.Vertical, label: title) : view;
   }
 
   function withBoundHost(host:WorkbenchHost, action:() -> Void):Void {

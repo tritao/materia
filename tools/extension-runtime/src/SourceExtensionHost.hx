@@ -81,6 +81,9 @@ class SourceExtensionHost {
   /** Virtual module path injected into every runtime `.hx` Materia extension. */
   public static final SDK_PATH = "materia/ExtensionHost.hx";
 
+  /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
+  public static final COMMON_SDK_PATH = "materia/Host.hx";
+
   /** Generates the typed `materia.ExtensionHost` virtual SDK source from `MateriaExtensionHostService`. */
   public static function generateSdkSource():String {
     final template = SourceExtensionInstanceHost("", []);
@@ -91,6 +94,19 @@ class SourceExtensionHost {
       apiVersion: API_VERSION,
       includeGenericCall: true
     }, methods);
+  }
+
+  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
+  public static function generateCommonSdkSource():String {
+    final template = SourceExtensionInstanceHost("", []);
+    final all = ServiceDispatch.of<MateriaExtensionHostService>(template);
+    final common = [for (m in all) if (m.name == "extensionId" || m.name == "log") m];
+    return PluginSdkGenerator.generate({
+      packageName: "materia",
+      className: "Host",
+      apiVersion: API_VERSION,
+      includeGenericCall: true
+    }, common);
   }
 
   /** Builds the capability policy enforced for every extension instance (fail-closed when `granted` is empty). */
