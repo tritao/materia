@@ -1,5 +1,6 @@
 package app.extensions;
 
+import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -10,24 +11,34 @@ import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
+import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.Length;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Toggle;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Divider;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import std.Disposable;
 import std.Exception;
+import std.Observable;
 import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;
@@ -38,7 +49,7 @@ import std.json.JsonValue;
  * `<configDir>/Materia/extensions`), exposing a built-in **Extensions** dock panel, persisted per-extension
  * enable/disable state (`settings.json`), live user-folder rescanning, and command palette actions.
  */
-class SourceEditorExtensionManager implements EditorExtension implements Disposable {
+class SourceEditorExtensionManager implements EditorExtension implements Observable implements Disposable {
   /** Extension ID for the built-in runtime extensions manager workbench. */
   public static inline final EXTENSION_ID = "app.runtime-extensions-manager";
 
@@ -75,12 +86,14 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   /** Whether automatic file-watch hot-reload is currently enabled for managed extensions. */
   public var autoHotReload:Bool = true;
 
-  final disabledIds:Array<String> = [];
-  var disabledStateLoaded:Bool = false;
-  var attachedCommands:Null<CommandRegistry> = null;
-  var attachedWorkspace:Null<DockWorkspaceModel> = null;
-  var attachedContents:Null<Array<DockPanelContent>> = null;
-  var disposed:Bool = false;
+  var panelRevision:Int = 0;
+
+  @:unobservable final disabledIds:Array<String> = [];
+  @:unobservable var disabledStateLoaded:Bool = false;
+  @:unobservable var attachedCommands:Null<CommandRegistry> = null;
+  @:unobservable var attachedWorkspace:Null<DockWorkspaceModel> = null;
+  @:unobservable var attachedContents:Null<Array<DockPanelContent>> = null;
+  @:unobservable var disposed:Bool = false;
 
   /** Creates a manager owning `extensions` with optional `userDirectory` and `startupDiagnostics`. */
   public function new(extensions:Array<SourceEditorExtension>, ?userDirectory:Path,
@@ -135,7 +148,8 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     final panelDescriptor = DockPanelDescriptor(PANEL_ID, "Extensions", true, true);
     final placements = Map<String, PanelDockPlacement>();
     placements.set(PANEL_ID,
-      PanelDockPlacement(defaultRegion: DockRegion.Right, menuCommandName: PANEL_ID, menuOrder: 200));
+      PanelDockPlacement(defaultRegion: DockRegion.Right, defaultOrder: 200, showNeighbours: ["inspector"],
+      menuCommandName: PANEL_ID, menuOrder: 200));
     return bundle.withExtensibleWorkbench("extensions", added -> DeclaredWorkbench(descriptor,
       (commands, host) -> registerCommands(commands, host), {
         contributed: added,
@@ -185,6 +199,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     }
     persistDisabledState(host);
     host.log('Extension "$extensionId" ${enabled ? "enabled" : "disabled"}');
+    panelRevision++;
     host.invalidateView();
     return true;
   }
@@ -219,6 +234,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     } else if (result.diagnostics.length > 0) {
       host.reportFailure(result.diagnostics[result.diagnostics.length - 1]);
     }
+    panelRevision++;
     host.invalidateView();
     return addedCount;
   }
@@ -264,6 +280,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     } else {
       host.log('Extensions: all ${extensions.length} loaded extension(s) are up to date');
     }
+    panelRevision++;
     host.invalidateView();
     return reloadedCount;
   }
@@ -277,19 +294,23 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
         case Ok(Patched(rev)):
           host.log('Patched extension "$extensionId" (rev $rev)');
           host.clearFailure();
+          panelRevision++;
           host.invalidateView();
           return true;
         case Ok(Reloaded(rev, _)):
           host.log('Reloaded extension "$extensionId" (rev $rev)');
           host.clearFailure();
+          panelRevision++;
           host.invalidateView();
           return true;
         case Ok(Unchanged):
           host.log('Extension "$extensionId" is unchanged');
+          panelRevision++;
           host.invalidateView();
           return false;
         case Err(err):
           host.reportFailure('Failed to reload "$extensionId": $err');
+          panelRevision++;
           host.invalidateView();
           return false;
       }
@@ -301,6 +322,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   public function setAutoHotReload(enabled:Bool):Void {
     autoHotReload = enabled;
     for (ext in extensions) ext.autoHotReload = enabled;
+    panelRevision++;
   }
 
   /** Logs every active startup and live extension diagnostic to `host`. */
@@ -316,12 +338,32 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   }
 
   /** Builds the interactive **Extensions** management dock panel `View`. */
-  public function buildPanelView(host:WorkbenchHost):View {
+  public function buildPanelView(host:WorkbenchHost, ?tokens:ThemeTokens):View {
+    // Subscribe `DockPanelContent.observing` scopes to reloads, rescans, and enable/disable toggles.
+    final _revision = panelRevision;
+    final autoEnabled = autoHotReload;
     syncDisabledStateFromHost(host);
+    final wrapParagraph = TextStyleOverride.paragraph(TextWrap.WordCharacter);
+    final secondaryParagraph = TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)), wrapParagraph);
+    final wrapTextStyle = LayoutStyle {width = LayoutAxis.grow()};
     final children:Array<Keyed> = [];
     final dirLabel = userDirectory == null ? "(unavailable)" : userDirectory.toString();
-    children.push(Keyed("header", Text('Loaded Extensions: ${extensions.length}')));
-    children.push(Keyed("user-dir", Text('User folder: $dirLabel')));
+
+    if (tokens != null) {
+      children.push(Keyed("section", EditorStyles.sectionHeading("EXTENSIONS", tokens)));
+    }
+    children.push(Keyed("header",
+      Text('Loaded Extensions: ${extensions.length}', wrapTextStyle, tokens?.textPrimary, wrapParagraph)));
+    children.push(Keyed("user-dir",
+      Text('User folder: $dirLabel', wrapTextStyle, tokens?.textSecondary, secondaryParagraph)));
+
+    final actionsStyle = LayoutStyle {
+      width = LayoutAxis.grow(),
+      childGap = 6.0,
+      rowGap = 6.0,
+      childAlignY = LayoutAlignmentY.Center,
+      wrapMode = LayoutWrapMode.Wrap
+    };
     children.push(Keyed("actions-primary", Row([Keyed("reload-all", Button("Reload All", onClick: () -> {
       _ = reloadAll(host);
     }, enabled: extensions.length > 0)),
@@ -330,8 +372,8 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     }, enabled: userDirectory != null)),
       Keyed("open-folder", Button("Open Folder", onClick: () -> {
       _ = openUserDirectory(host);
-    }, enabled: userDirectory != null))], LayoutStyle {childGap = 6.0})));
-    children.push(Keyed("auto-reload", Toggle("Auto Hot-Reload", autoHotReload, onChange: next -> {
+    }, enabled: userDirectory != null))], actionsStyle)));
+    children.push(Keyed("auto-reload", Toggle("Auto Hot-Reload", autoEnabled, onChange: next -> {
       setAutoHotReload(next);
       host.log('Extensions: auto hot-reload ${next ? "enabled" : "disabled"}');
       host.invalidateView();
@@ -340,7 +382,8 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
 
     if (extensions.length == 0) {
       children.push(Keyed("empty-hint",
-        Text("Place plugin.toml + .hx extensions in the user folder above, then click Rescan Folder.")));
+        Text("Place plugin.toml + .hx extensions in the user folder above, then click Rescan Folder.", wrapTextStyle,
+        tokens?.textSecondary, secondaryParagraph)));
     } else {
       for (index => ext in extensions) {
         final captured = ext;
@@ -352,30 +395,65 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
         final stateLabel = captured.enabled ? "" : " (disabled)";
         final statusText = err == null
           ? 'v${meta.version} · rev ${captured.revision()}$capsSuffix$stateLabel' : 'Error: $err';
-        children.push(Keyed('ext-$index',
-          Column([Keyed("row", Row([Keyed("toggle", Toggle('$title (${meta.id})', captured.enabled, onChange: next -> {
+        final cardStyle = LayoutStyle {
+          width = LayoutAxis.grow(),
+          childGap = 6.0,
+          padding = Insets(8.0, 6.0, 8.0, 6.0)
+        };
+        if (tokens != null) {
+          cardStyle.background = tokens.surfaceSunken;
+          cardStyle.radius = CornerRadii.all(4.0);
+        }
+        final cardChildren:Array<Keyed> = [
+          Keyed("title", Text(title, wrapTextStyle, tokens?.textPrimary, wrapParagraph))
+        ];
+        if (meta.id != title) {
+          cardChildren.push(Keyed("id", Text(meta.id, wrapTextStyle, tokens?.textSecondary, secondaryParagraph)));
+        }
+        final controlRowStyle = LayoutStyle {
+          width = LayoutAxis.grow(),
+          childGap = 8.0,
+          rowGap = 4.0,
+          childAlignY = LayoutAlignmentY.Center,
+          wrapMode = LayoutWrapMode.Wrap
+        };
+        cardChildren.push(Keyed("row",
+          Row([Keyed("toggle", Toggle(captured.enabled ? "Enabled" : "Disabled", captured.enabled, onChange: next -> {
             _ = setExtensionEnabled(meta.id, next, host);
-          })),
+          }, accessibilityLabel: 'Enable $title')),
             Keyed("reload", Button("Reload", onClick: () -> {
           _ = reloadOne(meta.id, host);
-        }, enabled: captured.enabled))], LayoutStyle {childGap = 8.0})),
-          Keyed("status", Text(statusText))], LayoutStyle {childGap = 2.0})));
+        }, enabled: captured.enabled, accessibilityLabel: 'Reload $title'))], controlRowStyle)));
+        cardChildren.push(Keyed("status", Text(statusText, wrapTextStyle, tokens?.textSecondary, secondaryParagraph)));
+        children.push(Keyed('ext-$index', Column(cardChildren, cardStyle)));
       }
     }
 
     final allDiagnostics = diagnostics();
     if (allDiagnostics.length > 0) {
       children.push(Keyed("sep-diag", Divider()));
-      children.push(Keyed("diag-hdr", Text('Diagnostics (${allDiagnostics.length}):')));
+      children.push(Keyed("diag-hdr",
+        tokens != null ? EditorStyles.sectionHeading('DIAGNOSTICS (${allDiagnostics.length})', tokens)
+        : Text('Diagnostics (${allDiagnostics.length}):', wrapTextStyle, null, wrapParagraph)));
       for (index => entry in allDiagnostics) {
-        children.push(Keyed('diag-$index', Text(entry)));
+        final diagCardStyle = LayoutStyle {
+          width = LayoutAxis.grow(),
+          padding = Insets(8.0, 6.0, 8.0, 6.0)
+        };
+        if (tokens != null) {
+          diagCardStyle.background = tokens.surfaceSunken;
+          diagCardStyle.radius = CornerRadii.all(4.0);
+        }
+        children.push(Keyed('diag-$index',
+          Column([Keyed("text", Text(entry, wrapTextStyle, tokens?.textPrimary, secondaryParagraph))], diagCardStyle)));
       }
     }
 
     return Column(children, LayoutStyle {
       width = LayoutAxis.grow(),
-      childGap = 6.0,
-      padding = Insets(8.0, 8.0, 8.0, 8.0)
+      height = LayoutAxis.fit(),
+      childGap = 8.0,
+      padding = Insets(10.0, 10.0, 10.0, 10.0)
     });
   }
 
@@ -415,7 +493,9 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     if (workspace.get(PANEL_ID) == null) {
       workspace.register(DockPanelDescriptor(PANEL_ID, "Extensions", true, true));
     }
-    contents.push(DockPanelContent.observing(PANEL_ID, _ -> buildPanelView(host)));
+    contents.push(DockPanelContent.observing(PANEL_ID,
+      context -> ScrollView(buildPanelView(host, context.theme.tokens), EditorStyles.fillStyle(), ScrollAxis.Vertical,
+      label: "Extensions manager")));
   }
 
   function syncDisabledStateFromHost(host:WorkbenchHost):Void {

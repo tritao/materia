@@ -1,6 +1,7 @@
 package usability;
 
 import app.EditorApp;
+import app.core.workbench.EditorPluginBundle;
 import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.app.PlatformClock;
 import haxeon.platform.event.EventPump;
@@ -27,6 +28,7 @@ typedef UiDriverOptions = {
   final ?demo:Bool;
   final ?theme:Theme;
   final ?recorder:VisualRecorder;
+  final ?plugins:EditorPluginBundle;
 }
 
 /** Optional configuration for `UiDriver.openPart`. */
@@ -83,7 +85,8 @@ typedef OpenPartOptions = {
     app = EditorApp(fonts, directory + "/workspace.json", options?.theme, {
       hostContext: options?.host,
       projectPath: document,
-      demo: options?.demo ?? false
+      demo: options?.demo ?? false,
+      plugins: options?.plugins
     });
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;

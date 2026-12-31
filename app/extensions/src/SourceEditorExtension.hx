@@ -1,5 +1,6 @@
 package app.extensions;
 
+import app.core.ui.EditorStyles;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -33,9 +34,12 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import std.Disposable;
 import std.Exception;
+import std.Observable;
 import std.collections.ReadonlyArray;
 import std.time.Clock;
 
@@ -66,29 +70,31 @@ private class AttachedPanelBinding {
  * Inside the plugin, `import materia.EditorHost;` provides typed, token-isolated access to the active
  * `WorkbenchHost` and `SceneSurface`.
  */
-class SourceEditorExtension implements EditorExtension implements Disposable {
+class SourceEditorExtension implements EditorExtension implements Observable implements Disposable {
   /** Parsed declarative plugin manifest (`plugin.toml`, `haxeon.toml [plugin]`, or standalone `.hx`). */
-  public final pluginManifest:PluginManifest;
+  @:unobservable public final pluginManifest:PluginManifest;
 
   /** Whether `onFrameUpdate` polls source timestamps and live-reloads edited `.hx` plugin files automatically. */
-  public var autoHotReload:Bool = true;
+  @:unobservable public var autoHotReload:Bool = true;
 
   /** Whether this extension is currently enabled (commands, panels, and lifecycle hooks active). */
   public private(set) var enabled:Bool = true;
 
-  final managed:ManagedSourcePlugin;
-  final instanceHost:SourceEditorInstanceHost;
-  final extensionManifest:EditorExtensionManifest;
-  final manifestCommands:Array<SourceEditorCommandSpec>;
-  final manifestPanels:Array<SourceEditorPanelSpec>;
-  var commandSpecs:Array<SourceEditorCommandSpec>;
-  var panelSpecs:Array<SourceEditorPanelSpec>;
-  final workbenchSpec:Null<SourceEditorWorkbenchSpec>;
-  final contributeTarget:Null<String>;
-  final attachedCommands:Array<AttachedCommandBinding> = [];
-  final attachedPanels:Array<AttachedPanelBinding> = [];
-  final logEntries:Array<String> = [];
-  var disposed:Bool = false;
+  var panelRevision:Int = 0;
+
+  @:unobservable final managed:ManagedSourcePlugin;
+  @:unobservable final instanceHost:SourceEditorInstanceHost;
+  @:unobservable final extensionManifest:EditorExtensionManifest;
+  @:unobservable final manifestCommands:Array<SourceEditorCommandSpec>;
+  @:unobservable final manifestPanels:Array<SourceEditorPanelSpec>;
+  @:unobservable var commandSpecs:Array<SourceEditorCommandSpec>;
+  @:unobservable var panelSpecs:Array<SourceEditorPanelSpec>;
+  @:unobservable final workbenchSpec:Null<SourceEditorWorkbenchSpec>;
+  @:unobservable final contributeTarget:Null<String>;
+  @:unobservable final attachedCommands:Array<AttachedCommandBinding> = [];
+  @:unobservable final attachedPanels:Array<AttachedPanelBinding> = [];
+  @:unobservable final logEntries:Array<String> = [];
+  @:unobservable var disposed:Bool = false;
 
   /** Compiles and initializes a desktop `.hx` editor extension described by `manifest`. */
   public function new(manifest:PluginManifest, ?stdlibPath:String) {
@@ -227,7 +233,10 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     withBoundHost(host, () -> {
       try {
         dispatched = managed.dispatchUiAction(actionId, valueJson);
-        if (dispatched) host.invalidateView();
+        if (dispatched) {
+          panelRevision++;
+          host.invalidateView();
+        }
       } catch (error:Exception) {
         host.reportFailure('Extension "${extensionManifest.id}" UI action failed: ${error.message}');
       }
@@ -280,8 +289,9 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     final panelDescriptors = [for (panel in panelSpecs) DockPanelDescriptor(panel.id, panel.title, true, true)];
     final placements = Map<String, PanelDockPlacement>();
     for (panel in panelSpecs) {
-      placements.set(panel.id, PanelDockPlacement(defaultRegion: panel.defaultRegion, menuCommandName: panel.id,
-        menuOrder: panel.menuOrder));
+      placements.set(panel.id,
+        PanelDockPlacement(defaultRegion: panel.defaultRegion, showNeighbours: neighboursForRegion(panel.defaultRegion),
+        menuCommandName: panel.id, menuOrder: panel.menuOrder));
     }
     return DeclaredWorkbench(descriptor, (commands, host) -> registerCommandsInto(commands, host), {
       contributed: added,
@@ -298,10 +308,11 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     final panels:Array<WorkbenchPanel> = [];
     for (spec in panelSpecs) {
       final captured = spec;
-      final placement = PanelDockPlacement(defaultRegion: captured.defaultRegion, menuCommandName: captured.id,
+      final placement = PanelDockPlacement(defaultRegion: captured.defaultRegion,
+        showNeighbours: neighboursForRegion(captured.defaultRegion), menuCommandName: captured.id,
         menuOrder: captured.menuOrder);
       panels.push(WorkbenchPanel(DockPanelDescriptor(captured.id, captured.title, true, true),
-        host -> DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)), placement));
+        host -> panelContent(captured, host), placement));
     }
     return WorkbenchContribution(commandIds: [for (cmd in commandSpecs) cmd.id],
       registerCommands: (commands, host) -> registerCommandsInto(commands, host), panels:,
@@ -349,7 +360,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
         if (workspace.get(captured.id) == null)
           workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
         removePanelContent(contents, captured.id);
-        contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)));
+        contents.push(panelContent(captured, host));
         registeredIds.push(captured.id);
       }
     }
@@ -378,6 +389,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     }
     commandSpecs = nextCommands;
     panelSpecs = nextPanels;
+    panelRevision++;
     if (enabled) syncAttachedRegistries();
   }
 
@@ -410,7 +422,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
           binding.workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
         }
         removePanelContent(binding.contents, captured.id);
-        binding.contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, binding.host)));
+        binding.contents.push(panelContent(captured, binding.host));
         binding.ids.push(captured.id);
       }
       binding.host.invalidateView();
@@ -431,6 +443,23 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       binding.ids.truncate(0);
     }
     attachedPanels.truncate(0);
+  }
+
+  function panelContent(spec:SourceEditorPanelSpec, host:WorkbenchHost):DockPanelContent {
+    return DockPanelContent.observing(spec.id, _ -> {
+      // Subscribe the dock panel's TrackedScope to plugin UI actions, reloads, and host selection changes.
+      final _rev = panelRevision;
+      final _sel = host.selectedTreeKey();
+      return ScrollView(renderPanelSpec(spec, host), EditorStyles.fillStyle(), ScrollAxis.Vertical, label: spec.title);
+    });
+  }
+
+  static function neighboursForRegion(region:Null<app.core.workbench.WorkbenchContribution.DockRegion>):Array<String> {
+    return switch region {
+      case Left: ["hierarchy"];
+      case Bottom: ["console"];
+      case Right, null: ["inspector"];
+    };
   }
 
   static function removePanelContent(contents:Array<DockPanelContent>, panelId:String):Void {

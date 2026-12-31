@@ -2,6 +2,7 @@ entry = "usability.UsabilitySuite"
 dependencies = [
   "app",
   "app-core",
+  "app-extensions",
   "haxeon-image",
   "materia-bim-ui",
   "materia-cabinetry-ui",

@@ -98,10 +98,10 @@ function renderPanel():String {
   children.push(detailRow("count", "Matching Objects", '$matchCount / ${items.length}'));
   children.push(Keyed("filter-query", TextField(InspectorState.searchQuery, onChange: next -> {
     InspectorState.searchQuery = next;
-  }, placeholder: "Filter by name or ID...")));
+  }, style: LayoutStyle {width = LayoutAxis.grow()}, label: "Filter objects", placeholder: "Filter by name or ID...")));
   children.push(Keyed("filter-kind", Select(kindOptions, InspectorState.kindFilter, onChange: next -> {
     InspectorState.kindFilter = next;
-  }, accessibilityLabel: "Filter by kind")));
+  }, style: LayoutStyle {width = LayoutAxis.grow()}, accessibilityLabel: "Filter by kind")));
   children.push(Keyed("filter-visible", Toggle("Visible Only", InspectorState.visibleOnly, onChange: next -> {
     InspectorState.visibleOnly = next;
   })));

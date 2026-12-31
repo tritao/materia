@@ -272,6 +272,13 @@ class UsabilitySuite {
       run: suite -> suite.editorSettingsAndShortcuts()
     },
     {
+      name: "extensionsManagerJourney",
+      domain: "Workspace & Shell",
+      subcategory: "Settings & Input",
+      title: "Extensions Manager",
+      run: suite -> ExtensionsManagerJourney.run(suite)
+    },
+    {
       name: "sensorsAndInspectionCamera",
       domain: "Robotics & Vision",
       subcategory: "Sensors & Automation",
@@ -1224,6 +1231,22 @@ class UsabilitySuite {
     });
     open = editor;
     step("launch");
+    return editor;
+  }
+
+  /** A fresh editor configured with an explicit `EditorPluginBundle` (e.g. including `SourceEditorExtensionManager`). */
+  function launchWithPlugins(plugins:app.core.workbench.EditorPluginBundle, ?host:UiHostContext):UiDriver {
+    final workspace = directory + "/" + workspaces++;
+    std.fs.Files.createDirectory(workspace).unwrap();
+    final effectiveHost = recorder != null ? recorder.hostContext() : host;
+    final editor = UiDriver(fonts, workspace, 1600.0, 1000.0, {
+      host: effectiveHost,
+      demo: false,
+      theme: theme(),
+      recorder: recorder,
+      plugins: plugins
+    });
+    open = editor;
     return editor;
   }
 
