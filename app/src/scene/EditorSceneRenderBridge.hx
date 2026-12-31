@@ -1,7 +1,7 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.editor.ObjectKindRegistry;
-import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.project.Appearance;
@@ -116,11 +116,7 @@ internal class EditorSceneRenderBridge {
     } catch (error:Exception) {
       owner.renderContributors.disposeAll(owner);
       owner.extensions.dispose();
-      final cad = SceneCadAdapter.existing(owner);
-      if (cad != null) {
-        for (session in cad.cadSessions) session.close();
-        cad.cadSessions = Map();
-      }
+      SceneModelingSurfaces.existing(owner)?.closeModels();
       owner.presentation.spatial.dispose();
       owner.presentation.snapshot.dispose();
       owner.bridge.dispose();
@@ -352,7 +348,7 @@ internal class EditorSceneRenderBridge {
       revision: owner.revision,
       canUndo: owner.document.canUndo,
       canRedo: owner.document.canRedo,
-      dirty: owner.document.isDirty || SceneCadAdapter.existing(owner)?.hasUnsavedSketchDraftChanges() == true
+      dirty: owner.document.isDirty || SceneModelingSurfaces.existing(owner)?.hasUnsavedSketchDraftChanges() == true
     });
   }
 

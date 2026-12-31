@@ -1,14 +1,13 @@
 package app.viewport;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.scene.SceneVisibility;
-import materia.cad.ui.SceneCadAdapter;
 
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.viewport.ViewportOrientationCube.OrientationTarget;
 import app.viewport.ViewportState.ViewportPresentationState;
 import app.viewport.ViewportState.ViewportStates;
-import materia.cad.ui.CadFeatureEditing.SheetCameraTiltTracker;
 import materia.scene.DepthPrecision;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
@@ -24,7 +23,6 @@ class ViewportCameraController implements std.Disposable {
   /** A view closer than this to a sheet's normal (the cosine of 20 degrees) hardly shows its thin side faces. */
   static inline final FACING_SHEET = 0.94;
 
-  final sheetTiltTracker = SheetCameraTiltTracker();
   var savedSketchCamera:Null<Array<Float>> = null;
   final clipBoundsScratch:Array<Array<Float>> = [];
   final clipBounds:Array<Array<Float>> = [];
@@ -51,8 +49,7 @@ class ViewportCameraController implements std.Disposable {
    */
   function tiltToNewSheet(vp:EditorPerspectiveViewport):Bool {
     final item = vp.scene.object(vp.scene.selectedId);
-    final cad = SceneCadAdapter.existing(vp.scene);
-    final normal = cad == null ? null : sheetTiltTracker.pendingNormal(cad, vp.camera.animating(),
+    final normal = vp.sketchOverlay.pendingCameraTilt(vp.camera.animating(),
       item == null || vp.presentationHost.hasPresentation() || vp.simulationActive);
     if (normal == null || item == null) return false;
     final backward = vp.camera.viewDirection();
@@ -112,7 +109,7 @@ class ViewportCameraController implements std.Disposable {
   /** Active GPU clip plane for the current viewport state (sketch Slice takes precedence over section clip). */
   public function activeClipPlane(vp:EditorPerspectiveViewport):Null<ViewportClipPlane> {
     if (vp.isSliced()) {
-      final space = SceneCadAdapter.of(vp.scene).sketchSpace();
+      final space = SceneModelingSurfaces.of(vp.scene).sketchPlaneView();
       if (space == null) return null;
       final normal = space.worldNormal();
       final origin = space.toWorld(0, 0);
@@ -252,13 +249,13 @@ class ViewportCameraController implements std.Disposable {
    * zoom. False outside sketch edit.
    */
   public function lookAtSketch(vp:EditorPerspectiveViewport, fit:Bool = false):Bool {
-    final space = SceneCadAdapter.of(vp.scene).sketchSpace();
+    final space = SceneModelingSurfaces.of(vp.scene).sketchPlaneView();
     if (space == null) return false;
     ViewportFraming.focusOnSketch(vp.camera, space);
     final start = vp.camera.state();
     ViewportFraming.faceSketch(vp.camera, space);
     if (fit)
-      ViewportFraming.frameSketch(vp.camera, space, SceneCadAdapter.of(vp.scene).sketchOverlay(0.5), vp.aspect());
+      ViewportFraming.frameSketch(vp.camera, space, space.curves(0.5), vp.aspect());
     // The view glides there from where it was.
     final goal = vp.camera.state();
     vp.camera.restore(start);

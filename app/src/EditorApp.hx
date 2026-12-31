@@ -1,7 +1,7 @@
 package app;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.ui.HxonCodeFont;
-import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.SimulationPlaybackHost;
 import app.core.ui.SimulationPlaybackHost.NullSimulationPlaybackHost;
 import app.core.project.DocumentSessionSurface;
@@ -347,6 +347,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   internal var projectUiError:Null<String> = null;
   public var projectInitialAction:Null<String> = null;
   internal var sketchScopeActive:Bool = false;
+  /** The modeling kit's command scope pushed for the open sketch. */
+  internal var sketchScope:Null<String> = null;
   internal var planScopeActive:Bool = false;
   /** The workbenches whose commands are in `commands`, and the ids of those. */
   internal var commandWorkbenches:Null<WorkbenchRegistry>;
@@ -661,7 +663,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
-    && SceneCadAdapter.existing(scene)?.part == null && !session.hasScriptOwnership() && !documents.blocked()
+    && SceneModelingSurfaces.existing(scene)?.partDocument() == null && !session.hasScriptOwnership() && !documents.blocked()
     && !playback.isActive() && !playback.isPreviewOpen()
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
@@ -670,8 +672,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   /** Follows the current document's scene: its selection, and the objects created in it. */
   internal function observeScene():Void {
     scene.onSelectionChanged = updateCommandContext;
-    final cadAdapter = SceneCadAdapter.existing(scene);
-    if (cadAdapter != null) cadAdapter.onSketchRefused = reason -> reportFailure("Could not apply sketch: " + reason);
+    SceneModelingSurfaces.existing(scene)?.setSketchRefusedListener(reason ->
+      reportFailure("Could not apply sketch: " + reason));
     scene.model.onCreated = id -> PresentationViewportController.revealCreated(this, id);
   }
 

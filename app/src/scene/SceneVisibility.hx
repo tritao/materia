@@ -1,8 +1,8 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.persistence.HiddenByMasks;
 import haxeon.ui.editing.EditHistory.EditOperation;
-import materia.cad.ui.SceneCadAdapter;
 
 typedef VisibilityState = {
   final id:String;
@@ -109,7 +109,7 @@ class SceneVisibility {
     return edit(scene, "Isolate selected", after);
   }
   static function edit(scene:EditorScene, label:String, after:Array<VisibilityState>):Bool {
-    if (SceneCadAdapter.existing(scene)?.part != null) return false;
+    if (SceneModelingSurfaces.existing(scene)?.partDocument() != null) return false;
     final before = snapshot(scene);
     var changed = false;
     for (i in 0...before.length) {

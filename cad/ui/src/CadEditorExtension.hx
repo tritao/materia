@@ -1,6 +1,11 @@
 package materia.cad.ui;
 
+import app.core.project.SceneInstallSurface;
+import app.core.project.PartDocumentOpener.PartDocumentOpeners;
+import app.core.project.PartDocumentOpener;
+import app.core.project.DocumentSessionSurface;
 import app.core.ui.SceneAuthoringSurface;
+import app.core.ui.SceneDisplaySettings;
 import app.core.ui.SceneSurface;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
@@ -23,7 +28,7 @@ import materia.cad.ui.SectionPlaneViewport.SectionPlaneInput;
 
 /** Part modeling, sketching, and drawings: the `cad` and `sketch` workbenches and the viewport tools of parts. */
 class CadEditorExtension implements EditorExtension {
-  public static inline final COSMETIC_THREADS:String = "editors/3d/show_cosmetic_threads";
+  public static inline final COSMETIC_THREADS:String = SceneDisplaySettings.COSMETIC_THREADS;
 
   public static function defineSettings(registry:SettingsRegistry):Void {
     final threads = SettingOptions {
@@ -61,6 +66,10 @@ class CadEditorExtension implements EditorExtension {
     }
   }
 
+  public function onSessionInit(session:DocumentSessionSurface):Void {
+    session.extensions.set<PartDocumentOpener>(PartDocumentOpeners.KEY, CadPartDocumentOpener());
+  }
+
   public function onSceneInit(scene:SceneSurface):Void {
     final host = scene as? SceneAuthoringSurface;
     if (host != null) SceneCadAdapter.register(host);
@@ -79,4 +88,25 @@ private class DefaultCadHostService implements CadHostService {
   public function drawingAssembly():Null<DrawingAssemblySource> return null;
   public function canExportAssemblyStep():Bool return false;
   public function exportAssemblyStep():Void {}
+}
+
+/** Opens a `.part.hxon` source as a scene that edits the part. */
+private class CadPartDocumentOpener implements PartDocumentOpener {
+  public function new() {}
+
+  public function openPart(session:SceneInstallSurface, absolute:Null<String>, source:String):Void {
+    final owner = session.createViewDocument();
+    var createdScene:Null<SceneAuthoringSurface> = null;
+    final opened = HxonPartProject.openWith(source, owner, (item, document, meshes) -> {
+      final scene = session.prepareScene([item], meshes, document);
+      createdScene = scene;
+      return SceneCadAdapter.of(scene);
+    });
+    final partScene = createdScene ?? throw Exception("Expected a part scene");
+    try session.installPreparedScene(partScene, owner, absolute)
+    catch (failure:Exception) {
+      opened.part.close();
+      throw failure;
+    }
+  }
 }

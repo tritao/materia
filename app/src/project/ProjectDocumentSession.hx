@@ -1,5 +1,13 @@
 package app.project;
 
+import app.scene.GeneratedMeshes;
+import app.persistence.ProjectSessionSource;
+import app.persistence.ProjectDeltas.ProjectSaveData;
+import app.core.ui.SceneAuthoringSurface;
+import app.core.project.PartDocumentOpener.PartDocumentOpeners;
+import app.core.project.DocumentRecipe.DocumentRecipeDecoders;
+import app.core.project.DocumentRecipe;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.editor.ObjectKindRegistry;
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.AssemblyDocumentSurface;
@@ -43,8 +51,6 @@ import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.cad.parametric.CompiledBlueprintCache;
-import materia.cad.ui.SceneCadAdapter;
 import materia.material.MaterialDef;
 import materia.presentation.AssemblyPresentation;
 import materia.project.LiveDisplay.LiveJog;
@@ -65,7 +71,7 @@ import std.collections.ReadonlyMap;
 import std.document.DocumentVariant;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements DocumentLifecycleSession implements AssemblyDocumentSurface implements SceneInstallSurface implements Observable implements std.Disposable {
+class ProjectDocumentSession implements DocumentLifecycleSession implements AssemblyDocumentSurface implements SceneInstallSurface implements ProjectSessionSource implements Observable implements std.Disposable {
   public static inline final MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline final MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -73,6 +79,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   static final DESIGN_PROJECT_KEY = ExtensionKey<DesignProject>("project.design-project", raw -> raw as? DesignProject);
 
   public final extensions = ExtensionMap();
+  public final resources = ExtensionMap();
   public var sceneSurface:SceneSurface {
     get return scene;
   }
@@ -83,7 +90,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var document:EditorDocument;
   public private(set) var edits:ProjectEditCoordinator;
   public private(set) var scene:EditorScene;
-  public private(set) var recipeDocument:Null<materia.cad.parametric.Document> = null;
+  public private(set) var recipe:Null<DocumentRecipe> = null;
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
   @:borrowed public var scriptOwnership:Null<ScriptOwnership> {
@@ -156,7 +163,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     robotMotions = motions;
   }
   internal function setVariant(value:Null<DocumentVariant>):Void variant = value;
-  internal function setRecipeDocument(value:Null<materia.cad.parametric.Document>):Void recipeDocument = value;
+  public function documentRecipe():Null<DocumentRecipe> return recipe;
+  public function setDocumentRecipe(value:Null<DocumentRecipe>):Void recipe = value;
   internal function setProjectReference(value:Null<String>):Void projectReference = value;
   internal function setProjectVariant(value:Null<String>):Void projectVariant = value;
 
@@ -174,7 +182,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public function adoptSavedSource(source:Null<String>):Void savedSource = source;
   public function markSaved():Void {
     document.markSaved();
-    SceneCadAdapter.existing(scene)?.markSaved();
+    SceneModelingSurfaces.existing(scene)?.markSaved();
   }
 
   /** The open document as the kit that owns it sees it; null for a plain scene. */
@@ -230,7 +238,6 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     scene = EditorScene(demoContent ? null : [], document, plugins: this.plugins, objectKinds:);
     surfaces = SessionSurfaces(this);
     surfaces.createDocumentState(document).bind(this);
-    surfaces.bindExtensionInputs();
     this.plugins.notifySessionInit(this);
   }
 
@@ -284,7 +291,6 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     default: null;
   };
 
-  @:unobservable public final sharedBlueprintCache:CompiledBlueprintCache = CompiledBlueprintCache(128);
   internal function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>, ?owner:DesignProject,
       ?importBase:String):Void ProjectDocumentLoader.openDesign(this, absolute, source, parts, owner, importBase);
 
@@ -346,7 +352,30 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
       absolute:Null<String>, document:EditorDocument):SceneEditSurface
     return ProjectSceneInstaller.installViewScene(this, records, meshes, absolute, document);
 
-  internal function openPart(absolute:Null<String>, source:String):Void surfaces.openPart(absolute, source);
+  internal function openPart(absolute:Null<String>, source:String):Void {
+    final opener = extensions.get(PartDocumentOpeners.KEY)
+      ?? throw Exception("No installed workbench opens part documents");
+    opener.openPart(this, absolute, source);
+  }
+
+  public function prepareScene(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
+      document:EditorDocument):SceneAuthoringSurface
+    return EditorScene(records, document, null, GeneratedMeshes(meshes), plugins: plugins, objectKinds: objectKinds);
+
+  public function installPreparedScene(scene:SceneAuthoringSurface, document:EditorDocument,
+      absolute:Null<String>):Void
+    replaceDocument({
+      scene: scene as? EditorScene ?? throw Exception("The scene was not prepared by this session"),
+      sensors: surfaces.createDocumentState(document, empty: true),
+      file: absolute,
+      ownership: null,
+      document: document,
+      preserveRuntime: false
+    });
+
+  /** The saved recipe's text decoded by the installed kit; null without a recipe or a kit that reads it. */
+  internal function decodeRecipe(text:Null<String>):Null<DocumentRecipe>
+    return text == null ? null : extensions.get(DocumentRecipeDecoders.KEY)?.decode(text);
 
   /** Installs a new document, scene, and sensors in place of the open ones. */
   internal function replaceDocument(replacement:SessionReplacement):Void
@@ -478,11 +507,10 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     projectReference = null;
     projectVariant = null;
     scene.sourceMap = null;
-    final cad = SceneCadAdapter.existing(scene);
-    cad?.histories?.clear();
+    SceneModelingSurfaces.existing(scene)?.clearHistories();
     navigation = null;
     presentationGeometryFingerprint = "";
-    recipeDocument = null;
+    recipe = null;
     projectBaseline = null;
     staleProjectEdits = [];
     staleProjectRecord = null;
@@ -498,8 +526,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     generation++;
   }
 
-  internal function projectSaveData(destination:String):{record:ProjectSceneRecord,
-    authored:Array<SceneObjectData>} return ProjectPersistence.projectSaveData(this, destination);
+  public function projectSaveData(destination:String):ProjectSaveData
+    return ProjectPersistence.projectSaveData(this, destination);
 
   static function addDeltas(result:Array<ProjectFieldOverride>, id:String, item:SceneObjectData,
       source:SceneObjectData, includePose:Bool):Void
@@ -521,11 +549,11 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     final ownership = scriptOwnership;
     // Disposes every vertical session state, sensors and retained frame recipes included.
     extensions.dispose();
-    SceneCadAdapter.existing(scene)?.part?.close();
-    sharedBlueprintCache.dispose();
+    SceneModelingSurfaces.existing(scene)?.partDocument()?.close();
     scene.dispose();
     ownership?.dispose();
-    surfaces.closeRecipe(recipeDocument);
+    recipe?.close();
+    resources.dispose();
   }
 
   internal static function createDocument():EditorDocument return EditorDocument("project",

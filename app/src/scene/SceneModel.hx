@@ -1,10 +1,9 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
-import materia.cad.ui.CadRenderContributor;
-import materia.cad.ui.SceneCadAdapter;
 import materia.project.scene.SceneObjectData;
 
 typedef SceneRecordChange = {
@@ -118,7 +117,7 @@ class SceneModel {
     if (source == null) return false;
     final id = allocateId(owner);
     final cadGraph = owner.isCadKind(source.type)
-      ? SceneCadAdapter.of(owner).currentCadGraph(source.id) : source.cadGraph;
+      ? SceneModelingSurfaces.of(owner).savedModel(source.id) : source.cadGraph;
     data.push(SceneObjectData {
       id,
       label = source.label + " copy",
@@ -169,7 +168,7 @@ class SceneModel {
       final item = objects[index];
       if (!afterIds.exists(item.id)) {
         final previous = SceneModel.recordForObject(item);
-        if (owner.isCadKind(previous.type)) previous.cadGraph = SceneCadAdapter.of(owner).currentCadGraph(previous.id);
+        if (owner.isCadKind(previous.type)) previous.cadGraph = SceneModelingSurfaces.of(owner).savedModel(previous.id);
         changes.push({id: previous.id, before: previous, after: null, beforeIndex: index, afterIndex: -1});
       }
     }
@@ -316,21 +315,9 @@ class SceneModel {
   public function recordsForSave(owner:EditorScene):Array<SceneObjectData> {
     final result = records();
     for (record in result) {
-      if (owner.isCadKind(record.type)) record.cadGraph = SceneCadAdapter.of(owner).currentCadGraph(record.id);
+      if (owner.isCadKind(record.type)) record.cadGraph = SceneModelingSurfaces.of(owner).savedModel(record.id);
     }
-    final cad = SceneCadAdapter.existing(owner);
-    final draft = cad?.activeSketchEdit;
-    if (cad != null && draft != null) {
-      final encoded = CadRenderContributor.encodeSketchDraft(cad, draft);
-      var foundOwner = false;
-      for (record in result) {
-        if (record.id == cad.activeSketchObjectId) {
-          record.sketchDraft = encoded;
-          foundOwner = true;
-        }
-      }
-      if (!foundOwner) throw "sketch draft owner is no longer in the scene";
-    }
+    SceneModelingSurfaces.existing(owner)?.saveSketchDraft(result);
     return result;
   }
 

@@ -1,5 +1,7 @@
 package app.commands;
 
+import app.core.ui.SceneDisplaySettings;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.core.ui.AppSettings;
 import app.viewport.ViewportOrientationCube;
@@ -9,8 +11,6 @@ import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.properties.PropertyValue;
-import materia.cad.ui.CadEditorExtension;
-import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.SimulationEditorExtension;
 
 /**
@@ -67,7 +67,7 @@ class SceneViewCommands {
       app.log("View state copied");
     }, null, () -> !app.documents.blocked() && app.perspectiveViewport != null));
     app.commands.register(Command("scene.toggle-cosmetic-threads", "Cosmetic Threads", () -> {
-      app.preferences.store.set(CadEditorExtension.COSMETIC_THREADS, PropertyValue.Bool(!app.cosmeticThreadsVisible));
+      app.preferences.store.set(SceneDisplaySettings.COSMETIC_THREADS, PropertyValue.Bool(!app.cosmeticThreadsVisible));
     }, null, null, () -> app.cosmeticThreadsVisible));
     registerLightingPreset(app, "scene.lighting-studio", "Lighting: Studio", 0);
     registerLightingPreset(app, "scene.lighting-soft", "Lighting: Soft", 1);
@@ -131,7 +131,7 @@ class SceneViewCommands {
 
     }, Shortcut(UiKey.Escape), () -> (app.perspectiveViewport != null
       && app.perspectiveViewport.dragging())
-      || SceneCadAdapter.existing(app.scene)?.hasActiveSketchEdit() == true));
+      || SceneModelingSurfaces.existing(app.scene)?.hasActiveSketchEdit() == true));
   }
 
   static function registerGridSpacing(app:EditorApp, id:String, label:String, spacing:Float):Void {

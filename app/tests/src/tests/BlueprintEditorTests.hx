@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.ui.CadSessionSlots;
 import materia.sim.blueprint.ui.AssemblyWorkbench;
 import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.SensorConfiguration;
@@ -2201,15 +2202,15 @@ assembly "Locked Drive Cell" {
 
       // Verify zero-recompile kinematic sweep (`runIntegritySweep` -> `BlueprintIntegrity.checkSweepCompiled`)
       // and unified port-frame resolution (`resolvePortLocalPose` / `resolvePortWorldPose`).
-      final sweepMissesBefore = docSession.sharedBlueprintCache.misses;
+      final sweepMissesBefore = CadSessionSlots.blueprintCache(docSession).misses;
       final sweepReport = bp.runIntegritySweep(3).unwrap();
       final directSweep = BlueprintIntegrity.checkSweep(bp.assembly ?? throw Exception("Missing assembly"),
-        bp.registry, 3, {cache: docSession.sharedBlueprintCache}).unwrap();
+        bp.registry, 3, {cache: CadSessionSlots.blueprintCache(docSession)}).unwrap();
       check(sweepReport.jointsSwept == 1 && sweepReport.samplesChecked == 3
         && sweepReport.collisionSamples.length == directSweep.collisionSamples.length,
         'runIntegritySweep matches BlueprintIntegrity.checkSweep (joints=${sweepReport.jointsSwept}, '
         + 'samples=${sweepReport.samplesChecked}, collisions=${sweepReport.collisionSamples.length})');
-      check(docSession.sharedBlueprintCache.misses == sweepMissesBefore,
+      check(CadSessionSlots.blueprintCache(docSession).misses == sweepMissesBefore,
         'runIntegritySweep reused session solids with 0 extra OCCT cache misses');
       final shuttleOcc = bp.assembly?.occurrence("tote_shuttle") ?? throw Exception("Missing tote_shuttle");
       final shuttlePorts = bp.resolvePortPosesForOccurrence(shuttleOcc);
@@ -2416,18 +2417,18 @@ assembly "Locked Drive Cell" {
       defer docSession.dispose();
       docSession.open(path1);
       final bp1 = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing bp1");
-      check(bp1.compileCount == 2 && docSession.sharedBlueprintCache.size() == 2,
+      check(bp1.compileCount == 2 && CadSessionSlots.blueprintCache(docSession).size() == 2,
         'cell1 compiled 2 unique solids into sharedBlueprintCache '
-        + '(compiles=${bp1.compileCount}, cache=${docSession.sharedBlueprintCache.size()})');
+        + '(compiles=${bp1.compileCount}, cache=${CadSessionSlots.blueprintCache(docSession).size()})');
 
       // Switch to cell2 with identical part blueprints at different pose -> 0 OCCT compiles!
       docSession.open(path2);
       final bp2 = docSession.extensions.get(BlueprintAssemblySession.DOC_KEY) ?? throw Exception("Missing bp2");
-      check(bp1.closed && !docSession.sharedBlueprintCache.closed,
+      check(bp1.closed && !CadSessionSlots.blueprintCache(docSession).closed,
         "switching documents closed bp1 while keeping sharedBlueprintCache warm");
-      check(bp2.compileCount == 0 && docSession.sharedBlueprintCache.hits >= 2,
+      check(bp2.compileCount == 0 && CadSessionSlots.blueprintCache(docSession).hits >= 2,
         'cell2 hit sharedBlueprintCache with 0 OCCT compiles '
-        + '(compiles=${bp2.compileCount}, hits=${docSession.sharedBlueprintCache.hits})');
+        + '(compiles=${bp2.compileCount}, hits=${CadSessionSlots.blueprintCache(docSession).hits})');
     }
 
     final finalCounts = CadKit.resourceCountsGetChecked();

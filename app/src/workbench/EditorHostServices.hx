@@ -1,5 +1,6 @@
 package app.workbench;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
@@ -18,7 +19,6 @@ import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
-import materia.cad.ui.SceneCadAdapter;
 import materia.project.LiveDisplay.LiveJog;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.EditorSimulationHostService.SimulationShellBridge;
@@ -87,7 +87,7 @@ private class AppSimulationShellBridge implements SimulationShellBridge {
 
   public function machineDocument():MachineDocumentSurface return app.session.surfaces.machine;
   public function missionController():MissionController return app.missionController;
-  public function isPartDocument():Bool return SceneCadAdapter.existing(app.scene)?.part != null;
+  public function isPartDocument():Bool return SceneModelingSurfaces.existing(app.scene)?.partDocument() != null;
   public function isDemoDocument():Bool return app.session.demoContent;
   public function isSimulationPending():Bool return app.isSimulationPending();
   public function prepareSimulation(?after:() -> Void):Void app.prepareSimulation(after);

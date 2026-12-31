@@ -1,5 +1,6 @@
 package materia.cad.ui;
 
+import app.core.ui.SceneObjectModel;
 import CadKit;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
@@ -18,7 +19,7 @@ import materia.cad.sketch.ConstrainedSketch;
 import materia.scene.GeometryData;
 
 /** Long-lived editor owner for one authored CadKit document and its published viewport result. */
-class CadDocumentSession {
+class CadDocumentSession implements SceneObjectModel {
   public final document:Document;
   public private(set) var revision:Int = 0;
   public private(set) var diagnostics:Array<String> = [];

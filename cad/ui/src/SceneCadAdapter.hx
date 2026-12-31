@@ -4,6 +4,16 @@ import app.core.ui.ForwardingSceneSurface;
 import app.core.ui.SceneAuthoringSurface;
 import app.core.ui.SceneAuthoringSurface.ScenePartHooks;
 import app.core.ui.SceneAuthoringSurface.ScenePartHookSlots;
+import app.core.editor.ObjectKindRegistry;
+import app.core.ui.PerspectiveCamera;
+import app.core.ui.SceneModelingSurface;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.ui.SceneObjectModel;
+import app.core.ui.ScenePartDocument;
+import app.core.ui.ViewportSketchLayer;
+import app.core.ui.ViewportSketchLayer.SketchPlaneView;
+import app.core.ui.ViewportSketchLayer.SceneVector;
+import haxeon.ui.FontCollection;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.editing.EditorDocument;
@@ -11,8 +21,10 @@ import materia.cad.Shape;
 import materia.cad.modeling.Plane;
 import materia.cad.parametric.Feature;
 import materia.cad.parametric.TopologyFingerprint;
+import materia.cad.sketch.edit.SketchSpace;
 import materia.cad.ui.CadEditSurface.CadEditSurfaces;
 import materia.cad.ui.CadEditSurface.CadSceneQueries;
+import materia.cad.ui.CadFeatureEditing.CadFeatureSceneSurface;
 import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import materia.cad.ui.CadReferenceRepair.PendingReferenceChoice;
 import materia.cad.ui.CadRenderContributor.CadOverlayScene;
@@ -32,7 +44,7 @@ import std.Disposable;
 import std.Observable;
 
 /** The CAD features, sketches, and part projects of one editable scene: their state and the surface CAD tools edit. */
-class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadSceneQueries implements CadOverlayScene implements ScenePartHooks implements Observable {
+class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPickingSurface implements CadEditSurface implements CadSceneQueries implements CadOverlayScene implements ScenePartHooks implements SceneModelingSurface implements Observable {
   public static final SCENE_KEY = ExtensionKey<SceneCadAdapter>("cad.scene-adapter",
     raw -> raw as? SceneCadAdapter);
   static final CLEANUP_KEY = ExtensionKey<SceneCadCleanup>("cad.scene-adapter-cleanup",
@@ -61,6 +73,7 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
     host.extensions.set<CadEditSurface>(CadEditSurfaces.KEY, adapter);
     host.extensions.set<CadSceneQueries>(CadEditSurfaces.QUERIES_KEY, adapter);
     host.extensions.set<ScenePartHooks>(ScenePartHookSlots.KEY, adapter);
+    host.extensions.set<SceneModelingSurface>(SceneModelingSurfaces.KEY, adapter);
     return adapter;
   }
 
@@ -234,6 +247,97 @@ class SceneCadAdapter extends ForwardingSceneSurface implements CadSketchPicking
   public function canRollForward():Bool return CadSketchPicking.canRollForward(this);
   public function rollForward():Bool return CadSketchPicking.rollForward(this);
 
+  // ---- The editor shell's modeling surface ----
+  public function partDocument():Null<ScenePartDocument> return part;
+
+  public function createModel(kinds:ObjectKindRegistry, kind:String, saved:Null<String>, width:Float, height:Float,
+      depth:Float):SceneObjectModel
+    return CadRenderContributor.createCadSession(kinds, saved, width, height, depth, kind);
+  public function models():Map<String, SceneObjectModel> {
+    final result:Map<String, SceneObjectModel> = Map();
+    for (id => session in cadSessions) result.set(id, session);
+    return result;
+  }
+  public function attachModel(id:String, model:SceneObjectModel):Void cadSessions.set(id, sessionOf(model));
+  public function adoptModels(models:Map<String, SceneObjectModel>):Void {
+    final next:Map<String, CadDocumentSession> = Map();
+    for (id => model in models) next.set(id, sessionOf(model));
+    cadSessions = next;
+  }
+  static function sessionOf(model:SceneObjectModel):CadDocumentSession
+    return model as? CadDocumentSession ?? throw Exception("The model is not a CAD document session");
+  public function closeModels():Void closeSessions();
+  public function savedModel(id:String):String return currentCadGraph(id);
+  public function resizeModel(id:String, width:Float, height:Float, depth:Float):Void {
+    final before = requireCadSession(id).model.sceneDimensions();
+    if (before.width == width && before.height == height && before.depth == depth) return;
+    applyCadEdit(id, "Edit CAD dimensions", session -> session.model.setSceneDimensions(width, height, depth),
+      session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
+  }
+  public function modelFaceGeometry(id:String, face:Int):Null<GeometryData> {
+    final session = cadSessions.get(id);
+    if (session == null) return null;
+    final currentShape = session.document.outputFeatureOrNull()?.currentShape();
+    if (currentShape == null) return null;
+    final shape:Shape = currentShape.subshape(CadKit.ShapeKind.Face, face);
+    defer shape.close();
+    return session.model.geometryFor(shape, true);
+  }
+  public function advanceMeshRefinement():Bool return advanceCadMeshRefinement();
+  public function isModeledPart(id:String):Bool return isCadPart(id);
+  public function collisionHull(id:String):CollisionHullResult return cadCollisionHull(id);
+
+  public function featureCount(id:String):Int return cadFeatureCount(id);
+  public function featureName(id:String, index:Int):String return cadFeatureNameAt(id, index);
+  public function registerHistory(id:String, document:String, centre:Array<Float>, metresPerUnit:Float):Void
+    histories.register(id, document, centre, metresPerUnit);
+  public function clearHistories():Void histories.clear();
+
+  public function clearSelectedFace():Void clearSelectedCadFace();
+  public function captureFaceSelection():Null<(id:String) -> Int> {
+    final fingerprint = selectedCadFaceFingerprint;
+    if (fingerprint == null) return null;
+    return id -> {
+      final session = cadSessions.get(id);
+      return session == null ? -1 : remapSelectedCadFace(session, selectedCadFace, fingerprint);
+    };
+  }
+  public function setPartEdges(mesh:Null<GeometryData>, indices:Array<Int>):Void
+    CadSketchPicking.setPartEdgesFromGeometry(this, mesh, indices);
+  public function selectFaceHit(id:String, face:Int, x:Float, y:Float):Void
+    CadSketchPicking.selectCadFaceHit(this, id, face, x, y);
+  public function hasSourceOccurrence(id:String):Bool return CadSketchPicking.hasSourcePreviewOccurrence(this, id);
+  public function faceName(id:String, index:Int):Null<String> return CadSketchPicking.cadFaceName(this, id, index);
+
+  public function sketchObjectId():Null<String> return activeSketchEdit == null ? null : activeSketchObjectId;
+  public function cancelSketchEdit():Bool return cancelSelectedSketchEdit();
+  public function canSketchUndo():Bool return sketchEditor()?.canUndo() == true;
+  public function canSketchRedo():Bool return sketchEditor()?.canRedo() == true;
+  public function sketchPlaneView():Null<SketchPlaneView> {
+    final space = sketchSpace();
+    return space == null ? null : CadSketchPlaneView(space, this);
+  }
+  public function sketchCommandScope():String return SketchCommands.SCOPE;
+  public function setSketchRefusedListener(listener:(String) -> Void):Void onSketchRefused = listener;
+  public function saveSketchDraft(records:Array<SceneObjectData>):Void {
+    final draft = activeSketchEdit;
+    if (draft == null) return;
+    final encoded = CadRenderContributor.encodeSketchDraft(this, draft);
+    var foundOwner = false;
+    for (record in records) {
+      if (record.id == activeSketchObjectId) {
+        record.sketchDraft = encoded;
+        foundOwner = true;
+      }
+    }
+    if (!foundOwner) throw "sketch draft owner is no longer in the scene";
+  }
+
+  public function displayModeLabel():String return CadRenderContributor.edgeModeLabel(host);
+  public function cycleDisplayMode():Void CadRenderContributor.cycleEdgeMode(host);
+  public function createViewportLayer(camera:PerspectiveCamera, fonts:FontCollection):ViewportSketchLayer
+    return ViewportSketchOverlay(this, camera, fonts);
+
   // ---- Sketch drafts ----
   public function activeSketchEditFor(id:String):Null<CadSketchEditSession>
     return activeSketchObjectId == id ? activeSketchEdit : null;
@@ -282,4 +386,20 @@ private class SceneCadCleanup implements Disposable {
   public function new(final adapter:SceneCadAdapter) {}
 
   public function dispose():Void adapter.closeCadState();
+}
+
+/** The open sketch's plane, as the shell's view framing reads it. */
+private class CadSketchPlaneView implements SketchPlaneView {
+  public function new(final space:SketchSpace, final scene:CadFeatureSceneSurface) {}
+
+  public function worldNormal():SceneVector {
+    final normal = space.worldNormal();
+    return {x: normal.x, y: normal.y, z: normal.z};
+  }
+  public function toWorld(x:Float, y:Float):SceneVector {
+    final point = space.toWorld(x, y);
+    return {x: point.x, y: point.y, z: point.z};
+  }
+  public function curves(deflection:Float):Array<Array<Float>>
+    return [for (curve in scene.sketchOverlay(deflection)) curve.points];
 }

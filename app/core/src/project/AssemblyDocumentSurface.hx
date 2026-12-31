@@ -43,6 +43,9 @@ interface AssemblyDocumentSurface extends DocumentSessionSurface {
   public private(set) var presentationGeometryFingerprint:String;
 
   public function isDirty():Bool;
+  public function documentRecipe():Null<DocumentRecipe>;
+  /** Replaces the recipe without closing the previous one, which undo history may still hold. */
+  public function setDocumentRecipe(recipe:Null<DocumentRecipe>):Void;
   public function assemblyOccurrenceId(sceneId:String):Null<String>;
   public function setProjectPhysical(value:Null<AssemblyPhysicalData>):Void;
   /** The generated records that saving compares the scene with, or null for a document without a generator. */

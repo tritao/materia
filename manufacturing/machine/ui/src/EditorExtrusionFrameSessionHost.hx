@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.persistence.ProjectSessionSource;
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblySceneSurface;
@@ -19,36 +20,9 @@ import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import std.Observable;
 
-/**
- * The recipe and saved-project state of a session that no domain-free contract can name; everything else comes from the
- * session's surfaces and assembly runtime.
- */
-typedef ExtrusionFrameBindings = {
-  final projectSaveData:(String) -> ProjectSaveData;
-  final recipeDocument:() -> Null<Document>;
-  final setRecipeDocument:(Null<Document>) -> Void;
-}
-
-/** Non-disposable holder for `ExtrusionFrameBindings` read by `MachineEditorExtension.onSessionInit`. */
-final class ExtrusionFrameBindingsRef {
-  public function new(public final bindings:ExtrusionFrameBindings) {}
-}
-
-/** Slot of `DocumentSessionSurface.extensions` holding `ExtrusionFrameBindings`. */
-class ExtrusionFrameBindingsSlot {
-  public static final KEY = ExtensionKey<ExtrusionFrameBindingsRef>("machine.extrusion-frame-bindings",
-    raw -> raw as? ExtrusionFrameBindingsRef);
-
-  public static function bind(session:DocumentSessionSurface, bindings:ExtrusionFrameBindings):Void
-    session.extensions.set(KEY, ExtrusionFrameBindingsRef(bindings));
-
-  public static function of(session:DocumentSessionSurface):Null<ExtrusionFrameBindings>
-    return session.extensions.get(KEY)?.bindings;
-}
-
-/** The generated extrusion frame of the open recipe, backed by the session's surfaces and `ExtrusionFrameBindings`. */
+/** The generated extrusion frame of the open recipe, backed by the session's surfaces. */
 class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface implements Observable {
-  public function new(final session:AssemblyDocumentSurface, final bindings:ExtrusionFrameBindings) {}
+  public function new(final session:AssemblyDocumentSurface, final saves:ProjectSessionSource) {}
 
   public var edits:ProjectEditCoordinator {
     get return session.edits;
@@ -57,7 +31,7 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
     get return session.projectReference;
   }
   @:borrowed public var recipeDocument:Null<Document> {
-    get return bindings.recipeDocument();
+    get return RecipeDocuments.of(session);
   }
   public var projectAssemblyDefinition:Null<AssemblyDefinition> {
     get return session.projectAssemblyDefinition;
@@ -73,7 +47,7 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
 
   public function retainFrameRecipe(recipe:Document):Void {
     session.extensions.getOrCreate(ExtrusionFrameEditing.DOC_KEY,
-      () -> ExtrusionFrameRecipes(() -> bindings.recipeDocument())).retain(recipe);
+      () -> ExtrusionFrameRecipes(() -> RecipeDocuments.of(session))).retain(recipe);
   }
 
   public function refreshRecipeSceneForEdit():Void session.refreshRecipeScene();
@@ -81,12 +55,12 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
   public function extrusionFrameResizeContext():ExtrusionFrameResizeContext {
     final reference = session.projectReference;
     if (reference == null) throw "Frame project has no source reference";
-    final saved = bindings.projectSaveData(session.path ?? reference + ".materia");
+    final saved = saves.projectSaveData(session.path ?? reference + ".materia");
     final baseline = session.generatedBaseline();
     final definitionBefore = session.projectAssemblyDefinition;
     final assembly = CadAssemblyRuntimes.find(session);
     final centers = assembly?.localCenters();
-    final recipeBefore = bindings.recipeDocument();
+    final recipeBefore = RecipeDocuments.of(session);
     final runtime = assembly?.kinematicState();
     final physical = session.projectPhysical;
     if (assembly == null || baseline == null || definitionBefore == null || centers == null || recipeBefore == null
@@ -114,11 +88,11 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
   }
 
   public function applyResizedFrame(payload:ResizedFramePayload):Void {
-    final oldRecipe = bindings.recipeDocument();
+    final oldRecipe = RecipeDocuments.of(session);
     try {
       final scene = assemblyScene();
       scene.refreshGenerated(payload.data, payload.evaluated.geometryBySnapshot);
-      bindings.setRecipeDocument(payload.recipe);
+      session.setDocumentRecipe(RecipeDocuments.wrap(payload.recipe));
       session.adoptGeneratedBaseline(payload.evaluated.objects);
       final assembly = CadAssemblyRuntimes.of(session);
       assembly.configureScene(scene, payload.definition);
@@ -127,7 +101,7 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
       session.setProjectPhysical(payload.evaluated.physical);
       scene.refreshAssemblyProperties();
     } catch (failure:Exception) {
-      bindings.setRecipeDocument(oldRecipe);
+      session.setDocumentRecipe(RecipeDocuments.wrap(oldRecipe));
       throw failure;
     }
   }

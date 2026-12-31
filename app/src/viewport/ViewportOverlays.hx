@@ -1,5 +1,6 @@
 package app.viewport;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneCollisionPair;
@@ -9,7 +10,6 @@ import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
-import materia.cad.ui.SceneCadAdapter;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.spatial.Vec3;
@@ -42,7 +42,7 @@ class ViewportOverlays {
       canvas.strokeTransient(yAxis.build(), Color.rgba(0.18, 0.52, 0.35, 0.72), 1.5);
     }
     // Seen straight down, the Z axis is a point; a hair off it, perspective stretches it across the sketch.
-    if (SceneCadAdapter.existing(scene)?.hasActiveSketchEdit() == true) return;
+    if (SceneModelingSurfaces.existing(scene)?.hasActiveSketchEdit() == true) return;
     final zAxis = PathBuilder();
     if (appendWorldSegment(zAxis, projection, Vec3(0.0, 0.0, 0.0),
       Vec3(0.0, 0.0, Math.min(extent, Math.max(1.0, camera.distance))), width, height)) {

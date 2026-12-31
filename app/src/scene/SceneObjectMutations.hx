@@ -1,13 +1,12 @@
 package app.scene;
 
+import app.core.ui.SceneObjectModel;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.SceneAssemblyDrag;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.properties.PropertyDescriptor;
-import materia.cad.ui.CadDocumentSession;
-import materia.cad.ui.CadRenderContributor;
-import materia.cad.ui.SceneCadAdapter;
 import materia.project.Appearance;
 import materia.project.PatternTexture;
 import materia.project.scene.ProjectSceneId;
@@ -41,12 +40,12 @@ class SceneObjectMutations {
     var phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
     final geometry = s.scene.createGeometry();
     EditorSceneRenderBridge.profileLoadEnd(s, "geometryHandle", phaseStarted);
-    var session:Null<CadDocumentSession> = null;
+    var session:Null<SceneObjectModel> = null;
     var storedCadGraph = data.cadGraph;
     var geometryData:GeometryData;
     phaseStarted = EditorSceneRenderBridge.profileLoadStart(s);
     if (s.isCadKind(kind)) {
-      session = CadRenderContributor.createCadSession(s.objectKinds, storedCadGraph, width, height, depth, kind);
+      session = SceneModelingSurfaces.of(s).createModel(s.objectKinds, kind, storedCadGraph, width, height, depth);
       if (storedCadGraph == null) storedCadGraph = session.encode();
       geometryData = session.geometry();
     } else if (s.objectKinds.require(kind).hasGeneratedGeometry()) {
@@ -81,7 +80,7 @@ class SceneObjectMutations {
         s.bridge.attach(id, node, geometry, material);
         if (data.type == "") data.type = kind;
         s.appendObject(EditorSceneObject(data, storedCadGraph));
-        if (session != null) SceneCadAdapter.of(s).cadSessions.set(id, session);
+        if (session != null) SceneModelingSurfaces.of(s).attachModel(id, session);
         EditorSceneRenderBridge.profileLoadEnd(s, "applicationBookkeeping", phaseStarted);
       } catch (error:Exception) {
         transaction.dispose();
@@ -104,7 +103,7 @@ class SceneObjectMutations {
     final candidates:Array<EditorSceneObject> = [];
     var preparationStarted = EditorSceneRenderBridge.profileLoadStart(s);
     for (item in data) {
-      var session:Null<CadDocumentSession> = null;
+      var session:Null<SceneObjectModel> = null;
       var storedCadGraph = item.cadGraph;
       var geometryIndex:Null<Int> = null;
       if (s.objectKinds.require(item.type).hasGeneratedGeometry()
@@ -112,12 +111,12 @@ class SceneObjectMutations {
         geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
       }
       if (geometryIndex == null && s.isCadKind(item.type)) {
-        session = CadRenderContributor.createCadSession(s.objectKinds, storedCadGraph, item.width, item.height,
-          item.depth, item.type);
+        session = SceneModelingSurfaces.of(s).createModel(s.objectKinds, item.type, storedCadGraph, item.width, item.height,
+          item.depth);
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
         geometryData.push(session.geometry());
-        SceneCadAdapter.of(s).cadSessions.set(item.id, session);
+        SceneModelingSurfaces.of(s).attachModel(item.id, session);
       } else if (geometryIndex == null && s.objectKinds.require(item.type).hasGeneratedGeometry()) {
         final meshSnapshot = item.meshSnapshot;
         if (meshSnapshot == null) throw "CAD preview object has no mesh snapshot";
@@ -205,7 +204,7 @@ class SceneObjectMutations {
       for (key => mesh in old) s.generatedGeometry.set(key, mesh);
       throw failure;
     }
-    SceneCadAdapter.existing(s)?.clearSelectedCadFace();
+    SceneModelingSurfaces.existing(s)?.clearSelectedFace();
   }
 
   public static function refreshGenerated(s:EditorScene,
@@ -428,13 +427,7 @@ class SceneObjectMutations {
     final target = s.object(id);
     if (target == null) throw "Unknown scene object: " + id;
     if (s.isCadKind(target.kind)) {
-      final cad = SceneCadAdapter.of(s);
-      final before = cad.requireCadSession(id).model.sceneDimensions();
-      if (before.width == width && before.height == height && before.depth == chosenDepth) return;
-      cad.applyCadEdit(id,
-        "Edit CAD dimensions",
-        session -> session.model.setSceneDimensions(width, height, chosenDepth),
-        session -> session.model.setSceneDimensions(before.width, before.height, before.depth));
+      SceneModelingSurfaces.of(s).resizeModel(id, width, height, chosenDepth);
       return;
     }
     if (s.objectKinds.require(target.kind).isPrimitive()) {
@@ -543,7 +536,7 @@ class SceneObjectMutations {
   }
 
   public static function deleteSelected(owner:EditorScene):Bool {
-    if (SceneCadAdapter.existing(owner)?.part != null) return false;
+    if (SceneModelingSurfaces.existing(owner)?.partDocument() != null) return false;
     if (owner.extrusion.extrusionPlacement.dependents(owner.selectedId).length > 0) {
       throw "Detach mounted accessories before deleting their profile";
     }

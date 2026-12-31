@@ -1,7 +1,7 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
-import materia.cad.ui.SceneCadAdapter;
 import app.core.ui.EditorStyles;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -48,10 +48,10 @@ class HierarchyPanel {
     final item = scene.object(key);
     if (item != null) {
       if (has(tree.visibilityLabel(key)) || has(item.kind) || has(scene.objectDetail(key))) return true;
-      final cad = SceneCadAdapter.existing(scene);
+      final cad = SceneModelingSurfaces.existing(scene);
       if (cad != null) {
-        for (index in 0...cad.cadFeatureCount(key)) {
-          if (has(cad.cadFeatureNameAt(key, index))) return true;
+        for (index in 0...cad.featureCount(key)) {
+          if (has(cad.featureName(key, index))) return true;
         }
       }
       final map = scene.sourceMap;

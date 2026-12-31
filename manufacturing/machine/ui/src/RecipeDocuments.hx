@@ -1,5 +1,8 @@
 package materia.machine.ui;
 
+import app.core.project.DocumentRecipe.DocumentRecipeDecoder;
+import app.core.project.DocumentRecipe;
+import app.core.project.AssemblyDocumentSurface;
 import materia.cad.parametric.Document;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
@@ -14,6 +17,13 @@ import materia.project.SceneArtifact;
 class RecipeDocuments {
   public static function encode(recipe:Null<Document>):Null<String>
     return recipe == null ? null : MachineKitRecipes.encode(recipe);
+
+  /** The machine recipe document that `session` carries, or null. */
+  @:borrowed public static function of(session:AssemblyDocumentSurface):Null<Document>
+    return (session.documentRecipe() as? MachineDocumentRecipe)?.document;
+
+  public static function wrap(recipe:Null<Document>):Null<DocumentRecipe>
+    return recipe == null ? null : MachineDocumentRecipe(recipe);
 
   public static function decode(text:Null<String>):Null<Document> {
     if (text == null) return null;
@@ -63,4 +73,21 @@ class RecipeDocuments {
     },
       reconcile: reconcile};
   }
+}
+
+/** A MachineKit recipe as the document session holds it. */
+class MachineDocumentRecipe implements DocumentRecipe {
+  public function new(public final document:Document) {}
+
+  public function encode():String return MachineKitRecipes.encode(document);
+
+  public function close():Void RecipeDocuments.forgetAndClose(document);
+}
+
+/** Decodes the MachineKit recipe of a project document. */
+class MachineRecipeDecoder implements DocumentRecipeDecoder {
+  public function new() {}
+
+  public function decode(text:String):DocumentRecipe
+    return MachineDocumentRecipe(RecipeDocuments.decode(text) ?? throw Exception("Missing machine recipe"));
 }

@@ -1,11 +1,10 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import CadKit;
-import materia.cad.ui.SceneCadAdapter;
 import app.core.editor.viewport.ViewportSectionState;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
-import materia.cad.Shape;
 import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.scene.ChangeSet;
@@ -175,17 +174,7 @@ class ScenePresentation {
 
   /** Common face-hover geometry boundary for live CAD and serialized preview objects. */
   function faceHoverGeometry(owner:EditorScene, id:String, item:EditorSceneObject, faceIndex:Int):Null<GeometryData> {
-    if (owner.isCadKind(item.kind)) {
-      final cad = SceneCadAdapter.existing(owner);
-      final session = cad?.cadSessions?.get(id);
-      if (session == null) return null;
-      final output = session.document.outputFeatureOrNull();
-      final currentShape = output?.currentShape();
-      if (currentShape == null) return null;
-      final face:Shape = currentShape.subshape(CadKit.ShapeKind.Face, faceIndex);
-      defer face.close();
-      return session.model.geometryFor(face, true);
-    }
+    if (owner.isCadKind(item.kind)) return SceneModelingSurfaces.existing(owner)?.modelFaceGeometry(id, faceIndex);
     if (item.kind == "cad-preview"
       && item.meshSnapshot != null) {
       return owner.previewGeometry(item.meshSnapshot).subelementGeometry(faceIndex);
@@ -267,7 +256,7 @@ class ScenePresentation {
     }
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
-      if (SceneCadAdapter.existing(owner)?.part?.focusedStep != null || owner.partEdgeSegments != null) continue;
+      if (SceneModelingSurfaces.existing(owner)?.partDocument()?.hasFocusedStep() == true || owner.partEdgeSegments != null) continue;
       final customHighlight = owner.renderContributors.highlightNodesFor(owner, selected.id);
       final selectedMaterial = selectionMaterial;
       if (customHighlight == null) {

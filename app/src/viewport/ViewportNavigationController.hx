@@ -1,7 +1,7 @@
 package app.viewport;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.scene.SceneVisibility;
-import materia.cad.ui.SceneCadAdapter;
 
 import app.viewport.EditorPerspectiveViewport.PerspectivePointer;
 import haxeon.ui.core.UiEvent;
@@ -331,7 +331,7 @@ class ViewportNavigationController {
 
   public static function visibilityKey(vp:EditorPerspectiveViewport, event:UiEvent):Bool {
     if (event.key != UiKey.Space || !event.modifiers.isEmpty() || flying(vp)
-      || SceneCadAdapter.existing(vp.scene)?.hasActiveSketchEdit() == true) {
+      || SceneModelingSurfaces.existing(vp.scene)?.hasActiveSketchEdit() == true) {
       return false;
     }
     event.preventDefault();

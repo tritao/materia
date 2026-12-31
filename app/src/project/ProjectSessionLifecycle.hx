@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.SceneFileDialogs;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.core.workbench.Workbench.WorkbenchContext;
@@ -10,7 +11,6 @@ import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.cad.ui.SceneCadAdapter;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -121,7 +121,7 @@ internal class ProjectSessionLifecycle {
   public static function workbenchContext(session:ProjectDocumentSession,
       ?files:SceneFileDialogs):WorkbenchContext {
     return session.openDocument()?.workbenchContext(files)
-      ?? WorkbenchContext(if (SceneCadAdapter.existing(session.scene)?.hasActiveSketchEdit() == true) Sketch else Cad,
+      ?? WorkbenchContext(if (SceneModelingSurfaces.existing(session.scene)?.hasActiveSketchEdit() == true) Sketch else Cad,
       session.scene, null, files);
   }
 
@@ -166,7 +166,7 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function isDirty(session:ProjectDocumentSession):Bool
-    return session.document.isDirty || SceneCadAdapter.existing(session.scene)?.hasUnsavedSketchDraftChanges() == true
+    return session.document.isDirty || SceneModelingSurfaces.existing(session.scene)?.hasUnsavedSketchDraftChanges() == true
       || session.openDocument()?.hasUnsavedChanges() == true;
 
   public static function replace(session:ProjectDocumentSession, replacement:SessionReplacement):Void {
@@ -193,16 +193,15 @@ internal class ProjectSessionLifecycle {
     session.fileWatcher?.stop();
     final previous = session.scene;
     final previousOwnership = session.scriptOwnership;
-    final previousRecipe = session.recipeDocument;
+    final previousRecipe = session.recipe;
     // Before the fields reset: disposing the retained frame recipes spares the one still open.
     session.extensions.clear();
     session.resetDocumentFields(replacement);
     nextSensors.bind(session);
-    session.surfaces.bindExtensionInputs();
     session.plugins.notifySessionInit(session);
-    SceneCadAdapter.existing(previous)?.part?.close();
+    SceneModelingSurfaces.existing(previous)?.partDocument()?.close();
     previous.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
-    session.surfaces.closeRecipe(previousRecipe);
+    previousRecipe?.close();
   }
 }

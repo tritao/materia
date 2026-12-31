@@ -20,6 +20,7 @@ import materia.cad.ui.HxonPartDraftSupport.PartFailure;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.SheetBendOverlayLayer.SheetBendOverlaySource;
 import materia.cad.ui.SheetMetalAuthoring.SheetBendRow;
+import app.core.ui.ScenePartDocument;
 import haxeon.ui.editing.EditorDocument;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
@@ -67,7 +68,7 @@ interface CadPartSceneSurface extends SceneSurface, DrawingSceneSource, SheetBen
 }
 
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
-class HxonPartProject implements std.Observable {
+class HxonPartProject implements ScenePartDocument implements std.Observable {
   /** Typed scene extension key storing the open `.part.hxon` project on `SceneSurface.extensions`. */
   public static final SCENE_KEY = ExtensionKey<HxonPartProject>("cad.hxon-part-project",
     raw -> raw as? HxonPartProject);
@@ -308,6 +309,29 @@ class HxonPartProject implements std.Observable {
   }
 
   public function faceName(index:Int):Null<String> return editingFeature ? null : faces.names.get(index);
+
+  public function hasFocusedStep():Bool return focusedStep != null;
+  public function focusedStepId():Null<String> return focusedStep?.id;
+  public function beginFocusedFeature():Void {
+    final step = focusedStep;
+    if (step != null) beginFeature(timeline.indexOf(step));
+  }
+  public function overlaySketchId():Null<String> return overlaySketch?.id;
+  public function sketchWantsFaceView():Bool return activeSketch?.onOutput == true && !editingOnlyDimension;
+  public function hasFeatureDraft():Bool return featureDraft != null;
+  public function advanceDraftPreview(now:Float, waiting:() -> Void):Bool {
+    final draft = featureDraft;
+    if (draft == null || !draft.pending) return false;
+    if (!draft.ready(now)) {
+      waiting();
+      return false;
+    }
+    previewFeature();
+    return true;
+  }
+  public function offerPreviewScheduler(scheduler:Scheduler):Void {
+    if (previewScheduler == null) previewScheduler = scheduler;
+  }
 
   /** A real face pick retains its exact index and hit point for sketch-on-face. */
   public function focusPickedFace(index:Int):Bool {

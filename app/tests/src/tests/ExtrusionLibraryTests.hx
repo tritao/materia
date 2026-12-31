@@ -1,5 +1,6 @@
 package tests;
 
+import materia.machine.ui.RecipeDocuments;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import materia.cad.ui.SceneCadAdapter;
@@ -396,7 +397,7 @@ class ExtrusionLibraryTests {
     final retained = CadExtrusionModel.readSupplierProduct(model);
     check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
     saved.dispose();
-    final report = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
+    final report = ExtrusionProjectSchedule(session.scene.extrusion, RecipeDocuments.of(session));
     check(report.schedule.componentCount == 1 && report.unitemized == 0,
       "Supplier STEP is itemized in the project BOM");
     check(report.schedule.bomCsv().contains('"Motedis","1076","20x20 I-Typ Nut 5"'),
@@ -473,14 +474,14 @@ class ExtrusionLibraryTests {
     final id = session.scene.selectedId;
     ExtrusionEditing.insertExtrusion(session.scene.extrusion, "nut:I5:M4", 100);
     session.scene.createRectangle();
-    final live = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
+    final live = ExtrusionProjectSchedule(session.scene.extrusion, RecipeDocuments.of(session));
     check(live.schedule.componentCount == 2 && live.unitemized == 1, "Export reports objects without recipes");
     near(live.schedule.totalLength, 123.5, "Fractional cut length is preserved");
     session.scene.extrusion.setExtrusionLength(id, 200);
-    near(ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument).schedule.totalLength, 200,
+    near(ExtrusionProjectSchedule(session.scene.extrusion, RecipeDocuments.of(session)).schedule.totalLength, 200,
       "Export reads current edited recipes");
     session.scene.document.undo();
-    near(ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument).schedule.totalLength, 123.5,
+    near(ExtrusionProjectSchedule(session.scene.extrusion, RecipeDocuments.of(session)).schedule.totalLength, 123.5,
       "Export follows recipe undo");
   }
 
@@ -561,7 +562,7 @@ class ExtrusionLibraryTests {
     defer session.dispose();
     session.openGeneratedProject(MachineArtifacts.artifactLoader(SkipExtensions).load(bytes), path);
     check(session.scene.items().length == 100, "Generated frame opens all parts in the editor");
-    final report = ExtrusionProjectSchedule(session.scene.extrusion, session.recipeDocument);
+    final report = ExtrusionProjectSchedule(session.scene.extrusion, RecipeDocuments.of(session));
     check(report.schedule.componentCount == 100 && report.unitemized == 0,
       "Generated frame BOM includes all recipes once");
     near(report.schedule.totalLength, 3680, "Generated frame cut list matches the source plan");

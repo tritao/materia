@@ -1,5 +1,6 @@
 package app.core.project;
 
+import app.core.ui.SceneAuthoringSurface;
 import app.core.ui.SceneEditSurface;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.scene.SceneObjectData;
@@ -19,4 +20,10 @@ interface SceneInstallSurface extends DocumentSessionSurface {
   /** Opens a view-only scene of `records` as `document` and returns it. */
   public function installViewScene(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
       absolute:Null<String>, document:EditorDocument):SceneEditSurface;
+  /** Builds a scene of `records` for `document` without opening it. */
+  public function prepareScene(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
+      document:EditorDocument):SceneAuthoringSurface;
+  /** Opens a scene from `prepareScene` as an editable document with no saved document state. */
+  public function installPreparedScene(scene:SceneAuthoringSurface, document:EditorDocument,
+      absolute:Null<String>):Void;
 }

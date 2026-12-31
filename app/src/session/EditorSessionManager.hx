@@ -1,5 +1,7 @@
 package app.session;
 
+import app.core.ui.SceneDisplaySettings;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.scene.EditorSceneTree;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.PresentationViewportController;
@@ -27,9 +29,6 @@ import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
-import materia.cad.ui.CadEditorExtension;
-import materia.cad.ui.SceneCadAdapter;
-import materia.cad.ui.SketchCommands;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
@@ -186,7 +185,7 @@ class EditorSessionManager {
       viewport.setLightingPreset(app.lightingPreset);
       PresentationViewportController.configure(app);
     }
-    for (line in if (SceneCadAdapter.existing(app.scene)?.part != null) [
+    for (line in if (SceneModelingSurfaces.existing(app.scene)?.partDocument() != null) [
       "Part ready",
       "Double-click a dimension, type a value and press Enter to apply it. Escape cancels."
     ] else if (startup.demo) [
@@ -340,12 +339,14 @@ class EditorSessionManager {
 
   /** Synchronizes sketch and plan command scopes and sketch dock panel with the active document state. */
   public static function syncScopes(app:EditorApp):Void {
-    final cad = SceneCadAdapter.existing(app.scene);
+    final cad = SceneModelingSurfaces.existing(app.scene);
     final sketching = cad?.hasActiveSketchEdit() == true;
     if (sketching != app.sketchScopeActive) {
       app.sketchScopeActive = sketching;
       if (sketching) {
-        app.commands.pushScope(SketchCommands.SCOPE);
+        final scope = (cad ?? throw Exception("Missing modeling surface")).sketchCommandScope();
+        app.sketchScope = scope;
+        app.commands.pushScope(scope);
         // The sketch panel opens beside the inspector while sketching and goes away with it.
         app.workspace.open("sketch", "inspector");
         // The sketch is drawn in the 3D view, so bring it forward if another tab (the Start page) is showing.
@@ -353,14 +354,15 @@ class EditorSessionManager {
         app.workspace.activate("sketch");
         // Starting a sketch turns the view to face its plane; the Look at button does it again after orbiting.
         // In a part only a face sketch turns the view, and it keeps the zoom so the face stays in sight.
-        final part = cad?.part;
+        final part = cad?.partDocument();
         // In a scene part, leaving the sketch keeps the flat view so creating a sheet base can tilt to 3/4 cleanly;
         // in a `.part.hxon` file, a face sketch saves and restores the user's 3D view.
         if (part == null) app.perspectiveViewport?.lookAtSketch(true);
-        else if (part.activeSketch?.onOutput == true && !part.editingOnlyDimension)
+        else if (part.sketchWantsFaceView())
           app.perspectiveViewport?.enterSketchView();
       } else {
-        app.commands.popScope(SketchCommands.SCOPE);
+        final scope = app.sketchScope;
+        if (scope != null) _ = app.commands.popScope(scope);
         if (app.workspace.isOpen("sketch")) app.workspace.close("sketch");
         app.perspectiveViewport?.leaveSketchView();
       }
@@ -593,7 +595,7 @@ class EditorSessionManager {
         nextViewport.setLightingPreset(app.lightingPreset);
         PresentationViewportController.configure(app);
         app.activeDomain()?.onDocumentLoaded(app.session, app.workspace, nextViewport);
-        if (SceneCadAdapter.existing(app.scene)?.part != null) {
+        if (SceneModelingSurfaces.existing(app.scene)?.partDocument() != null) {
           app.workspace.activate("perspective");
           app.scene.select("scene");
           nextViewport.frameSelected();
@@ -733,7 +735,7 @@ class EditorSessionManager {
   public static function readViewSettings(app:EditorApp):Void {
     final store = app.preferences.store;
     app.gridVisible = store.getBool(AppSettings.GRID_VISIBLE);
-    app.cosmeticThreadsVisible = store.getBool(CadEditorExtension.COSMETIC_THREADS);
+    app.cosmeticThreadsVisible = store.getBool(SceneDisplaySettings.COSMETIC_THREADS);
     app.simulationOverlaysVisible = store.getBool(SimulationEditorExtension.SIMULATION_OVERLAYS);
     app.collisionsVisible = store.getBool(SimulationEditorExtension.COLLISIONS_VISIBLE);
     app.collisionNearMillimetres = store.getFloat(SimulationEditorExtension.COLLISION_NEAR);

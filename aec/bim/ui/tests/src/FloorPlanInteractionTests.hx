@@ -390,6 +390,7 @@ class FloorPlanInteractionTests {
 /** A session with a document to edit, and nothing else. */
 private class PlanSession implements DocumentSessionSurface {
   public final extensions = ExtensionMap();
+  public final resources:ExtensionMap = ExtensionMap();
   public final plugins = EditorPluginBundle.empty();
   public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
   public var sceneSurface:SceneSurface {

@@ -1,10 +1,10 @@
 package app.scene;
 
+import app.core.editor.LegacyAssemblyVisibility;
+import app.core.editor.AssemblyHierarchy;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.editor.SceneHierarchyProvider;
-import materia.cad.ui.SceneCadAdapter;
 import app.core.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import materia.cad.ui.AssemblyHierarchy;
-import materia.cad.ui.LegacyAssemblyVisibility;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.collections.TreeView;
@@ -282,8 +282,8 @@ class EditorSceneTree implements TreeViewModel {
         case Ok(v): (v:Null<Int>);
         case Err(_): null;
       });
-      if (index != null && index >= 0 && index < SceneCadAdapter.of(scene).cadFeatureCount(id))
-        return "Feature " + (index + 1) + " · " + SceneCadAdapter.of(scene).cadFeatureNameAt(id, index);
+      if (index != null && index >= 0 && index < SceneModelingSurfaces.of(scene).featureCount(id))
+        return "Feature " + (index + 1) + " · " + SceneModelingSurfaces.of(scene).featureName(id, index);
       return "Feature";
     }
     return displayLabel(key);
@@ -351,7 +351,7 @@ class EditorSceneTree implements TreeViewModel {
         for (feature in features) add("source:" + feature.id, feature.label, key, within);
       }
       if (group == null) {
-        for (index in 0...SceneCadAdapter.of(scene).cadFeatureCount(key)) {
+        for (index in 0...SceneModelingSurfaces.of(scene).featureCount(key)) {
           final feature = key + ":feature:" + index;
           add(feature, itemName(feature), key, within);
         }
@@ -439,8 +439,8 @@ class EditorSceneTree implements TreeViewModel {
           }
         }
       }
-      for (index in 0...SceneCadAdapter.of(scene).cadFeatureCount(key)) {
-        if (SceneCadAdapter.of(scene).cadFeatureNameAt(key,
+      for (index in 0...SceneModelingSurfaces.of(scene).featureCount(key)) {
+        if (SceneModelingSurfaces.of(scene).featureName(key,
           index).toLowerCase().contains(filter)) {
           return true;
         }
@@ -482,9 +482,9 @@ class EditorSceneTree implements TreeViewModel {
         }
       }
       if (!isGroup(parentKey)) {
-        for (index in 0...SceneCadAdapter.of(scene).cadFeatureCount(parentKey)) {
+        for (index in 0...SceneModelingSurfaces.of(scene).featureCount(parentKey)) {
           final key = parentKey + ":feature:" + index;
-          if (filter == "" || key == selectionKey() || SceneCadAdapter.of(scene).cadFeatureNameAt(parentKey,
+          if (filter == "" || key == selectionKey() || SceneModelingSurfaces.of(scene).featureName(parentKey,
             index).toLowerCase().contains(filter)) {
             result.push(key);
           }
@@ -681,7 +681,7 @@ class EditorSceneTree implements TreeViewModel {
     if (scene.sourceMap != null && scene.items().length == 1 && childCount(key) > 0) return true;
     if (provider != null) return false;
     final item = scene.object(key);
-    return item != null && (SceneCadAdapter.existing(scene)?.isCadPart(item.id) == true || children.exists(item.id));
+    return item != null && (SceneModelingSurfaces.existing(scene)?.isModeledPart(item.id) == true || children.exists(item.id));
   }
   public function estimatedExtent():Float return 28.0;
   public function extentIsUniform():Bool return true;

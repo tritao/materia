@@ -1,9 +1,13 @@
 package materia.cad.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.editor.viewport.DrawingSurface;
 import app.core.editor.viewport.ViewportInferenceOverlay;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
+import app.core.ui.ViewportSketchLayer;
+import app.core.ui.ViewportSketchLayer.SceneVector;
+import app.core.ui.ViewportSketchLayer.SketchGrid;
 import haxeon.ui.Canvas;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -14,6 +18,8 @@ import materia.cad.sketch.SolveDiagnostic;
 import materia.cad.sketch.SolvedSketch;
 import materia.cad.sketch.edit.SketchPreview;
 import materia.cad.sketch.edit.SketchSpace;
+import materia.cad.ui.CadFeatureEditing.CadFeatureSceneSurface;
+import materia.cad.ui.CadFeatureEditing.SheetCameraTiltTracker;
 import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 
 /** Summary of a sketch's current constraint degrees-of-freedom state for HUD display and tests. */
@@ -29,7 +35,7 @@ typedef SketchDofSummary = {
  * or the outline and dimensions of the sketch a part document shows. Everything goes through the sketch's own space, so
  * units and the part's placement are right.
  */
-class ViewportSketchOverlay implements std.Disposable {
+class ViewportSketchOverlay implements ViewportSketchLayer {
   static final CONSTRUCTION_COLOR = Color.rgba(0.55, 0.62, 0.7, 0.9);
   static final SELECTED_COLOR = Color.rgba(1.0, 0.45, 0.2, 1.0);
   static final HOVER_COLOR = Color.rgba(1.0, 0.95, 0.6, 1.0);
@@ -55,9 +61,20 @@ class ViewportSketchOverlay implements std.Disposable {
 
   final hudSurface = DrawingSurface();
   var annotations:Null<SketchAnnotationPainter> = null;
+  final sheetTilt = SheetCameraTiltTracker();
 
   public function new(final scene:CadPartSceneSurface, final camera:PerspectiveCamera,
       @:borrowed final fonts:FontCollection) {}
+
+  public function attachInputs(inputs:ExtensionMap):Void
+    inputs.set(SketchViewportInputHandler.OVERLAY_KEY, this);
+
+  public function pendingCameraTilt(cameraAnimating:Bool, blocked:Bool):Null<SceneVector> {
+    final features = scene as? CadFeatureSceneSurface;
+    if (features == null) return null;
+    final normal = sheetTilt.pendingNormal(features, cameraAnimating, blocked);
+    return normal == null ? null : {x: normal.x, y: normal.y, z: normal.z};
+  }
 
   /** Releases the shaped text; the next paint shapes it again. */
   public function dispose():Void {
@@ -476,16 +493,6 @@ class ViewportSketchOverlay implements std.Disposable {
     }
   }
 
-  /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
-  public static function gridSpacing(pixel:Float):Float {
-    final target = Math.max(pixel * 60.0, 1e-12);
-    final power = Math.pow(10.0, Math.floor(Math.log(target) / Math.log(10.0)));
-    for (factor in [1.0, 2.0, 5.0, 10.0]) {
-      if (power * factor >= target) return power * factor;
-    }
-    return power * 10.0;
-  }
-
   /** The lines of the sketch plane's grid across the view (sketch units), skipped when the plane is seen edge on. */
   function paintGrid(canvas:Canvas, space:SketchSpace,
       project:(Float, Float) -> Null<PerspectiveScreenPoint>, width:Float, height:Float, pixel:Float):Void {
@@ -498,7 +505,7 @@ class ViewportSketchOverlay implements std.Disposable {
       low = [Math.min(low[0], at.x), Math.min(low[1], at.y)];
       high = [Math.max(high[0], at.x), Math.max(high[1], at.y)];
     }
-    final step = gridSpacing(pixel);
+    final step = SketchGrid.spacing(pixel);
     final columns = Math.ceil((high[0] - low[0]) / step);
     final rows = Math.ceil((high[1] - low[1]) / step);
     if (columns > 200 || rows > 200 || !Math.isFinite(columns) || !Math.isFinite(rows)) return;

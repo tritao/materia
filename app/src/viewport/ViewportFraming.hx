@@ -1,9 +1,8 @@
 package app.viewport;
 
+import app.core.ui.ViewportSketchLayer.SketchPlaneView;
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene.EditorSceneObject;
-import materia.cad.sketch.edit.SketchSpace;
-import materia.cad.ui.SketchOverlayCurve;
 import materia.scene.Transform;
 import materia.spatial.Transform3;
 
@@ -82,7 +81,7 @@ class ViewportFraming {
   }
 
   /** Moves the camera's focus to the nearest point of the sketch plane, keeping its angle and distance. */
-  public static function focusOnSketch(camera:PerspectiveCamera, space:SketchSpace):Void {
+  public static function focusOnSketch(camera:PerspectiveCamera, space:SketchPlaneView):Void {
     final normal = space.worldNormal();
     final origin = space.toWorld(0, 0);
     // The focus is the point of the plane nearest the current focus, so the view stays where the work is.
@@ -93,7 +92,7 @@ class ViewportFraming {
   }
 
   /** Turns the camera about its focus to look along the sketch plane's negative normal. */
-  public static function faceSketch(camera:PerspectiveCamera, space:SketchSpace):Void {
+  public static function faceSketch(camera:PerspectiveCamera, space:SketchPlaneView):Void {
     final normal = space.worldNormal();
     camera.lookAlong(-normal.x, -normal.y, -normal.z);
     // Straight along Z has no yaw of its own: face it the way the Top preset does, so the sketch's x runs to the right and y up.
@@ -101,7 +100,7 @@ class ViewportFraming {
   }
 
   /** Zooms to the sketch's geometry (or a default patch of the plane when it is empty), keeping the angle. */
-  public static function frameSketch(camera:PerspectiveCamera, space:SketchSpace, curves:Array<SketchOverlayCurve>,
+  public static function frameSketch(camera:PerspectiveCamera, space:SketchPlaneView, curves:Array<Array<Float>>,
       aspect:Float):Void {
     var minX = Math.POSITIVE_INFINITY;
     var minY = Math.POSITIVE_INFINITY;
@@ -109,11 +108,11 @@ class ViewportFraming {
     var maxY = Math.NEGATIVE_INFINITY;
     for (curve in curves) {
       var index = 0;
-      while (index + 1 < curve.points.length) {
-        minX = Math.min(minX, curve.points[index]);
-        maxX = Math.max(maxX, curve.points[index]);
-        minY = Math.min(minY, curve.points[index + 1]);
-        maxY = Math.max(maxY, curve.points[index + 1]);
+      while (index + 1 < curve.length) {
+        minX = Math.min(minX, curve[index]);
+        maxX = Math.max(maxX, curve[index]);
+        minY = Math.min(minY, curve[index + 1]);
+        maxY = Math.max(maxY, curve[index + 1]);
         index += 2;
       }
     }

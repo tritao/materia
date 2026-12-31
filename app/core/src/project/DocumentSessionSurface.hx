@@ -15,6 +15,8 @@ import std.document.DocumentVariant;
  */
 interface DocumentSessionSurface {
   public final extensions:ExtensionMap;
+  /** What kits keep for the whole session, across replaced documents. Disposed with the session. */
+  public final resources:ExtensionMap;
   public final plugins:EditorPluginBundle;
   public final objectKinds:ObjectKindRegistry;
   public var sceneSurface:SceneSurface {

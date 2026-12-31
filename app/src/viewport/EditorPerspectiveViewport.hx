@@ -1,7 +1,9 @@
 package app.viewport;
 
+import app.core.ui.ViewportSketchLayer.SketchGrid;
+import app.core.ui.ViewportSketchLayer;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.scene.EditorScene;
-import materia.cad.ui.SceneCadAdapter;
 
 import app.scene.EditorSceneTree;
 
@@ -24,7 +26,6 @@ import app.scene.EditorScene.EditorSceneObject;
 import app.viewport.ViewportClipPlane.SectionClipState;
 import app.viewport.ViewportNavigationController.BenchmarkInput;
 import app.workbench.BuiltinWorkbenches;
-import materia.cad.ui.ViewportSketchOverlay;
 import haxeon.ui.Canvas;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.ResolvedLayoutItem;
@@ -79,7 +80,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal final camera:PerspectiveCamera = PerspectiveCamera();
   internal final overlays:ViewportOverlays;
   /** Kept in `extensions`, which disposes of it. */
-  @:borrowed internal final sketchOverlay:ViewportSketchOverlay;
+  @:borrowed internal final sketchOverlay:ViewportSketchLayer;
   internal final orientationCube:ViewportOrientationCube = ViewportOrientationCube();
   public final sectionClip:SectionClipState = SectionClipState();
   public final extensions:ExtensionMap = ExtensionMap();
@@ -239,7 +240,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal var assemblyDragRevision:Int = 0;
   internal var matePickRevision:Int = 0;
   @:unobservable internal var lastPartClick:Null<{
-    step:materia.cad.parametric.DocumentHxon.HxonTimelineStep,
+    step:String,
     face:Int,
     x:Float,
     y:Float,
@@ -280,9 +281,9 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
     inputHandlers = bundle.createViewportInputHandlers();
     presentationHost = bundle.createViewportPresentation();
     overlays = ViewportOverlays(scene, camera);
-    sketchOverlay = ViewportSketchOverlay(SceneCadAdapter.of(scene), camera, host.fonts);
+    sketchOverlay = SceneModelingSurfaces.of(scene).createViewportLayer(camera, host.fonts);
     this.style = style ?? ViewportRenderSurface.defaultStyle();
-    inputHost.extensions.set(materia.cad.ui.SketchViewportInputHandler.OVERLAY_KEY, sketchOverlay);
+    sketchOverlay.attachInputs(inputHost.extensions);
   }
 
   public function lightingPresetId():Int return lightingPreset;
@@ -372,7 +373,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
    * Slice: while sketching, the part of the model between the camera and the sketch plane is cut away, so the geometry behind the plane
    * can be seen and snapped to. It is one clip plane in every render and pick view (the renderer clips per fragment).
    */
-  public function isSliced():Bool return sliceEnabled && SceneCadAdapter.existing(scene)?.hasActiveSketchEdit() == true;
+  public function isSliced():Bool return sliceEnabled && SceneModelingSurfaces.existing(scene)?.hasActiveSketchEdit() == true;
 
   public function toggleSlice():Void {
     sliceEnabled = !sliceEnabled;
@@ -617,7 +618,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
       null, -1, null, cosmeticThreadsVisible));
 
   /** The spacing of a sketch grid line for a pixel size: 1, 2 or 5 times a power of ten, about sixty pixels apart. */
-  public static function gridSpacing(pixel:Float):Float return ViewportSketchOverlay.gridSpacing(pixel);
+  public static function gridSpacing(pixel:Float):Float return SketchGrid.spacing(pixel);
 
   public function aspect():Float return viewportWidth / viewportHeight;
 

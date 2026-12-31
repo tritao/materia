@@ -1,7 +1,7 @@
 package app.workbench;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.scene.EditorScene;
-import materia.cad.ui.CadEditSurface.CadEditSurfaces;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.project.scene.SceneObjectData;
@@ -53,12 +53,12 @@ class SceneSimulationAdapter implements SimulationSceneHost implements SceneColl
   public function objectRotation(id:String):Null<Array<Float>> return scene.objectRotation(id);
   public function objectFlags(id:String):Null<{final dynamicBody:Bool, final collisionEnabled:Bool}>
     return scene.objectFlags(id);
-  public function isCadPart(id:String):Bool return CadEditSurfaces.queries(scene).isCadPart(id);
-  public function hasCollisionBody(id:String):Bool return CadEditSurfaces.queries(scene).hasCollisionBody(id);
+  public function isCadPart(id:String):Bool return SceneModelingSurfaces.of(scene).isModeledPart(id);
+  public function hasCollisionBody(id:String):Bool return SceneModelingSurfaces.of(scene).hasCollisionBody(id);
   public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return CadEditSurfaces.queries(scene).partCollisionBounds(id);
+    return SceneModelingSurfaces.of(scene).partCollisionBounds(id);
   public function cadCollisionHull(id:String):CollisionHullResult
-    return CadEditSurfaces.queries(scene).cadCollisionHull(id);
+    return SceneModelingSurfaces.of(scene).collisionHull(id);
   public function setWorkerVisualsVisible(visible:Bool):Void scene.setRuntimeVisualsVisible(visible);
   public function prepareFrame(cosmeticThreads:Bool = true):Void scene.prepareFrame(cosmeticThreads);
   public function renderSnapshot():SceneSnapshot return scene.renderSnapshot();

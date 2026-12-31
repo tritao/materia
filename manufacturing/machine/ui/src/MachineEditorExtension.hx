@@ -1,10 +1,13 @@
 package materia.machine.ui;
 
+import materia.machine.ui.RecipeDocuments.MachineRecipeDecoder;
+import app.persistence.ProjectSessionSource;
+import app.core.project.DocumentRecipe.DocumentRecipeDecoders;
+import app.core.project.DocumentRecipe.DocumentRecipeDecoder;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblyOccurrenceContributor;
 import app.core.project.AssemblyOccurrenceContributor.AssemblyOccurrenceContributors;
 import app.core.project.DocumentSessionSurface;
-import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindingsSlot;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.core.workbench.EditorExtension;
@@ -49,11 +52,12 @@ class MachineEditorExtension implements EditorExtension {
   public function onSessionInit(session:DocumentSessionSurface):Void {
     session.extensions.set<AssemblyOccurrenceContributor>(AssemblyOccurrenceContributors.KEY,
       ExtrusionOccurrenceContributor(session));
-    final bindings = ExtrusionFrameBindingsSlot.of(session);
+    session.extensions.set<DocumentRecipeDecoder>(DocumentRecipeDecoders.KEY, MachineRecipeDecoder());
+    final saves = session as? ProjectSessionSource;
     final assembly = session as? AssemblyDocumentSurface;
-    if (bindings != null && assembly != null) {
+    if (saves != null && assembly != null) {
       session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY,
-        EditorExtrusionFrameSessionHost(assembly, bindings));
+        EditorExtrusionFrameSessionHost(assembly, saves));
     }
   }
 

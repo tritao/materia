@@ -1,4 +1,4 @@
-package materia.cad.ui;
+package app.core.editor;
 
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyDefinition;

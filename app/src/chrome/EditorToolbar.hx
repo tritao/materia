@@ -1,5 +1,6 @@
 package app.chrome;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import haxeon.ui.widgets.layout.Box;
 
 import app.EditorApp;
@@ -10,7 +11,6 @@ import app.viewport.SceneControlsCard;
 import app.viewport.ViewportOrientationCube;
 import app.viewport.ViewportOrientationCube.ViewportOrientationCubeWidget;
 import app.viewport.ViewportShortcutStrip;
-import materia.cad.ui.CadRenderContributor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -63,7 +63,8 @@ class EditorToolbar {
   /** Navigation, grid and display tools, which drop their labels and then their gaps as the view narrows. */
   static function toolbar(app:EditorApp, context:BuildContext, availableWidth:Float):View {
     final simulate = app.mode == EditorMode.Simulate;
-    final edgeLabel = CadRenderContributor.edgeModeLabel(app.scene);
+    final modeling = SceneModelingSurfaces.existing(app.scene);
+    final edgeLabel = modeling?.displayModeLabel() ?? "";
     final spacing = app.gridSpacingLabel();
     final navigation = [
       {key: "frame", command: "scene.frame-selected", label: "Frame", icon: IconName.Inspect},
@@ -204,7 +205,7 @@ class EditorToolbar {
       : visibility;
     controls.push(Keyed("visibility", visibilityTip));
     final edgeMode = Button(compact ? "" : edgeLabel, toolStyle, () -> {
-      CadRenderContributor.cycleEdgeMode(app.scene);
+      modeling?.cycleDisplayMode();
       app.invalidateView();
     }, null, ButtonVariant.Navigation, null, [EditorStyles.ToolbarButton], IconName.Cube, null, null, null, null, null,
       Length.px(12.0), "CAD display: "

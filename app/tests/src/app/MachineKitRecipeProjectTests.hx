@@ -1,5 +1,6 @@
 package app;
 
+import materia.machine.ui.RecipeDocuments;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.DocumentCodec;
@@ -268,7 +269,7 @@ class MachineKitRecipeProjectTests {
         physical: generated.physical,
         recipeText: generated.recipeDocument
       });
-      final target:InstanceElement = Present.of(occurrence(Present.of(session.recipeDocument), "bearingB"));
+      final target:InstanceElement = Present.of(occurrence(Present.of(RecipeDocuments.of(session)), "bearingB"));
       // The bearings differ in outside diameter; mesh keys also change between equal rebuilds.
       function size():Float {
         final shown = Present.of(session.scene.object("project:bearingB"));
@@ -351,7 +352,7 @@ class MachineKitRecipeProjectTests {
         physical: generated.physical,
         recipeText: generated.recipeDocument
       });
-      final recipe = session.recipeDocument ?? throw Exception("Missing generated recipe");
+      final recipe = RecipeDocuments.of(session) ?? throw Exception("Missing generated recipe");
       final bearing = occurrence(recipe, "bearingB");
       check(bearing != null, "bearing instance is editable");
       final target:InstanceElement = Present.of(bearing);
@@ -372,7 +373,7 @@ class MachineKitRecipeProjectTests {
       // must preserve its existing edits and leave new definition inputs at defaults.
       std.fs.Files.writeText(destination, removeToolInputs(std.fs.Files.readText(destination).unwrap())).unwrap();
       session.open(destination);
-      final reopened = session.recipeDocument ?? throw Exception("Missing reopened recipe");
+      final reopened = RecipeDocuments.of(session) ?? throw Exception("Missing reopened recipe");
       final persisted = occurrence(reopened, "bearingB")?.resolvedToken("designation") == "6000";
       check(persisted, "reopened project retains edited dimensions");
       final project = json(std.fs.Files.readText(destination).unwrap());
@@ -410,7 +411,7 @@ class MachineKitRecipeProjectTests {
       std.fs.Files.writeText(destination,
         jsonText(withField(project, "recipeDocument", JsonValue.Text(jsonText(savedWithOrphan))))).unwrap();
       session.open(destination);
-      final reconciled = session.recipeDocument ?? throw Exception("Missing reconciled recipe");
+      final reconciled = RecipeDocuments.of(session) ?? throw Exception("Missing reconciled recipe");
       check(occurrence(reconciled, "bearingB")?.resolvedToken("designation") == "6000",
         "duplicate names preserve edits through occurrence IDs");
       check(occurrence(Present.of(reconciled), "ring") != null,

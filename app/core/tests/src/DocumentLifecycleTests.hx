@@ -32,6 +32,7 @@ class DocumentLifecycleTests {
 /** A session with extension slots and a document, and nothing else. */
 private class RecordsSession implements DocumentSessionSurface {
   public final extensions = ExtensionMap();
+  public final resources:ExtensionMap = ExtensionMap();
   public final plugins = EditorPluginBundle.empty();
   public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
   public var sceneSurface:SceneSurface {

@@ -1,10 +1,10 @@
 package app.viewport;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
 import app.core.ui.ViewportPresentationHost.PresentationDocumentContext;
-import materia.cad.ui.SceneCadAdapter;
 import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationEditorExtension;
@@ -146,8 +146,7 @@ class PresentationViewportController {
     final collected = app.session.workbenches().collectViewportOverlays(wbContext);
     activeViewport.overlayLayers.clear();
     for (layer in collected) activeViewport.overlayLayers.add(layer);
-    final part = SceneCadAdapter.existing(app.scene)?.part;
-    if (part != null && part.previewScheduler == null) part.previewScheduler = activeViewport.host.scheduler;
+    SceneModelingSurfaces.existing(app.scene)?.partDocument()?.offerPreviewScheduler(activeViewport.host.scheduler);
     if (activeViewport.parameters == null) {
       final handles = app.session.workbenches().collectViewportHandles(wbContext);
       if (handles.length > 0) {

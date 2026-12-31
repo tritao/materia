@@ -1,5 +1,7 @@
 package materia.sim.blueprint.ui;
 
+import materia.sim.blueprint.ui.EditorBlueprintOpenHost.BlueprintSessionBindings;
+import app.persistence.ProjectSessionSource;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblySessionHost;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
@@ -62,7 +64,8 @@ class AssemblyEditorExtension implements EditorExtension {
     _ = session.extensions.getOrCreate(PresentationSessionHosts.KEY,
       () -> (AssemblyPresentationStore(doc):PresentationSessionHost));
     final target = session as? SceneInstallSurface;
-    final bindings = BlueprintSessionKit.bindingsOf(session);
+    final source = session as? ProjectSessionSource;
+    final bindings:Null<BlueprintSessionBindings> = source == null ? null : {designProject: () -> source.designProject};
     if (target == null || bindings == null) return;
     BlueprintSessionKit(doc, target, bindings, SessionContributors(session)).register();
   }

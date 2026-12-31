@@ -1,5 +1,6 @@
 package app.project;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.AssemblySessionHost.PreparedAssembly;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
@@ -12,7 +13,6 @@ import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
-import materia.cad.ui.SceneCadAdapter;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.material.MaterialDef;
@@ -64,8 +64,7 @@ class ProjectSceneInstaller {
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
       generated:MachineScene):Void {
     session.scene.partNumbers = generated.partNumbers ?? Map();
-    final cad = SceneCadAdapter.existing(session.scene);
-    cad?.histories?.clear();
+    SceneModelingSurfaces.existing(session.scene)?.clearHistories();
     final histories = generated.histories;
     final definition = generated.assemblyDefinition;
     if (histories == null || definition == null) return;
@@ -83,7 +82,7 @@ class ProjectSceneInstaller {
       if (document == null) continue;
       final centre = generated.localCentersByDefinition.get(occurrence.definition);
       if (centre != null) {
-        SceneCadAdapter.of(session.scene).histories.register("project:" + occurrence.id, document, centre,
+        SceneModelingSurfaces.of(session.scene).registerHistory("project:" + occurrence.id, document, centre,
           generated.metresPerUnit);
       }
     }
@@ -130,7 +129,7 @@ class ProjectSceneInstaller {
       nextSensors?.dispose();
       throw error;
     }
-    final nextRecipe = session.surfaces.decodeRecipe(recipeText);
+    final nextRecipe = session.decodeRecipe(recipeText);
     ProjectSessionLifecycle.replace(session, {
       scene: next,
       sensors: nextSensors,
@@ -139,7 +138,7 @@ class ProjectSceneInstaller {
       document: nextDocument,
       preserveRuntime: false
     });
-    session.setRecipeDocument(nextRecipe);
+    session.setDocumentRecipe(nextRecipe);
     final faceDescriptors = options?.faceDescriptors ?? Map<String, String>();
     AssemblySessionHosts.of(session).install({
       definition: assemblyDefinition,
@@ -210,7 +209,7 @@ class ProjectSceneInstaller {
       nextSensors?.dispose();
       throw error;
     }
-    final nextRecipe = session.surfaces.decodeRecipe(generated.recipeDocument);
+    final nextRecipe = session.decodeRecipe(generated.recipeDocument);
     ProjectSessionLifecycle.replace(session, {
       scene: next,
       sensors: nextSensors,
@@ -219,7 +218,7 @@ class ProjectSceneInstaller {
       document: nextDocument,
       preserveRuntime: false
     });
-    session.setRecipeDocument(nextRecipe);
+    session.setDocumentRecipe(nextRecipe);
     session.setProjectReference(opened.reference);
     session.projectBaseline = baseline;
     session.setProjectVariant(generated.projectVariant);

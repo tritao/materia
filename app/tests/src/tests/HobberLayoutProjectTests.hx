@@ -1,5 +1,6 @@
 package tests;
 
+import materia.machine.ui.RecipeDocuments;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
@@ -24,7 +25,7 @@ class HobberLayoutProjectTests {
   }
 
   static function layout(session:ProjectDocumentSession):InstanceElement {
-    final recipe = session.recipeDocument;
+    final recipe = RecipeDocuments.of(session);
     if (recipe == null) throw "the hobber project has no recipe document";
     for (element in recipe.allElements()) {
       final identity = element.property("machinekit.occurrence");

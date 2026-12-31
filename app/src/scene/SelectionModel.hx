@@ -1,10 +1,9 @@
 package app.scene;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import std.Observable;
 
 import app.scene.SelectionReference.PickedFace;
-import materia.cad.ui.CadSketchPicking;
-import materia.cad.ui.SceneCadAdapter;
 
 /** Selection state has its own revision, independent of scene content. */
 class SelectionModel implements Observable {
@@ -47,13 +46,11 @@ class SelectionModel implements Observable {
   public function select(scene:EditorScene, id:String):Bool {
     if (id != "scene" && scene.object(id) == null) return false;
     if (id == selectedId && selectedFeatureKey == null) return false;
-    final cad = SceneCadAdapter.existing(scene);
+    final cad = SceneModelingSurfaces.existing(scene);
     if (cad != null) {
-      if (cad.activeSketchEdit != null
-        && (id != cad.activeSketchObjectId || selectedFeatureKey != null)) {
-        cad.cancelSelectedSketchEdit();
-      }
-      cad.clearSelectedCadFace();
+      final sketched = cad.sketchObjectId();
+      if (sketched != null && (id != sketched || selectedFeatureKey != null)) cad.cancelSketchEdit();
+      cad.clearSelectedFace();
     } else {
       clearPartEdgeAndFace();
     }
@@ -70,13 +67,11 @@ class SelectionModel implements Observable {
     final id = pair.before;
     final item = scene.object(id);
     if (item == null || !scene.isCadKind(item.kind)) return false;
-    final cad = SceneCadAdapter.existing(scene);
-    if (cad != null && cad.activeSketchEdit != null
-      && (id != cad.activeSketchObjectId || key != selectedFeatureKey)) {
-      cad.cancelSelectedSketchEdit();
-    }
+    final cad = SceneModelingSurfaces.existing(scene);
+    final sketched = cad?.sketchObjectId();
+    if (sketched != null && (id != sketched || key != selectedFeatureKey)) cad?.cancelSketchEdit();
     if (selectedId == id && selectedFeatureKey == key) return false;
-    if (cad != null) cad.clearSelectedCadFace();
+    if (cad != null) cad.clearSelectedFace();
     else clearPartEdgeAndFace();
     selectedId = id;
     selectedFeatureKey = key;
@@ -85,20 +80,20 @@ class SelectionModel implements Observable {
   }
 
   public function partFocusChanged(scene:EditorScene):Void {
-    final cad = SceneCadAdapter.existing(scene);
-    final project = cad?.part;
+    final cad = SceneModelingSurfaces.existing(scene);
+    final project = cad?.partDocument();
     if (cad == null || project == null) return;
-    if (scene.select(project.focusedStep == null ? "scene" : project.objectId)) return;
-    CadSketchPicking.clearSelectedCadFace(cad);
+    if (scene.select(!project.hasFocusedStep() ? "scene" : project.objectId)) return;
+    cad.clearSelectedFace();
     scene.refreshSelectionRevision();
   }
 
   public function selectTreeKeyWithPart(scene:EditorScene, key:String):Bool {
-    final cad = SceneCadAdapter.existing(scene);
-    final project = cad?.part;
+    final cad = SceneModelingSurfaces.existing(scene);
+    final project = cad?.partDocument();
     if (cad != null && project != null && (key == "scene" || key == project.objectId)
       && project.focusPickedFace(-1)) {
-      CadSketchPicking.clearSelectedCadFace(cad);
+      cad.clearSelectedFace();
       if (!selectTreeKey(scene, key)) scene.refreshSelectionRevision();
       return true;
     }

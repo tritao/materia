@@ -1,5 +1,6 @@
 package app.viewport;
 
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.editor.viewport.ViewportSectionState;
 import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
@@ -21,7 +22,6 @@ import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.semantics.Semantics;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import materia.cad.ui.SceneCadAdapter;
 import materia.project.CanonicalJson;
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
@@ -91,8 +91,8 @@ class ViewportRenderSurface {
   public function presentationKey(vp:EditorPerspectiveViewport):String {
     return vp.scene.visualRevision + ":" + vp.parameterKey() + ":" + vp.camera.revision + ":" + vp.lightingRevision
       + ":" + vp.sliceRevision + ":" + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":"
-      + vp.sketchDragRevision + ":" + (SceneCadAdapter.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
-      + (SceneCadAdapter.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":"
+      + vp.sketchDragRevision + ":" + (SceneModelingSurfaces.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
+      + (SceneModelingSurfaces.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":"
       + vp.assemblyDragRevision + ":"
       + vp.matePickRevision + ":" + vp.presentationRevision() + ":" + vp.hoverRevision + ":"
       + vp.orientationCube.revision
@@ -122,13 +122,13 @@ class ViewportRenderSurface {
 
   internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision() + ":"
-    + SceneCadAdapter.existing(vp.scene)?.part?.overlaySketch?.id + ":cosmetic:" + vp.cosmeticThreadsVisible
+    + SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.overlaySketchId() + ":cosmetic:" + vp.cosmeticThreadsVisible
     + ":overlays:"
     + vp.overlaysVisible
     + ":annotations:" + vp.annotations.key() + ":" + vp.sliceRevision + ":"
     + vp.sectionClip.revision + ":section:" + sectionRevision(vp) + ":" + vp.sketchDragRevision + ":"
-    + (SceneCadAdapter.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
-    + (SceneCadAdapter.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":" + vp.assemblyDragRevision
+    + (SceneModelingSurfaces.existing(vp.scene)?.sketchRevision() ?? 0) + ":"
+    + (SceneModelingSurfaces.existing(vp.scene)?.sketchPreviewRevision() ?? 0) + ":" + vp.assemblyDragRevision
     + ":hover:"
     + vp.hoverRevision + ":"
     + vp.orientationCube.revision + ":" + vp.overlayLayers.key() + ":" + vp.camera.revision + ":orbit:" + vp.orbiting()
@@ -398,7 +398,7 @@ class ViewportRenderSurface {
       + vp.runtimeRevision + ":" + vp.simulationActive
       + ":" + vp.presentationRevision() + ":" + vp.lightingRevision + ":" + vp.sliceRevision + ":"
       + vp.sectionClip.revision + ":" + sectionRevision(vp) + ":" + vp.camera.orthographic + ":"
-      + (SceneCadAdapter.existing(vp.scene)?.hasActiveSketchEdit() == true) + ":" + vp.hoverRevision + ":"
+      + (SceneModelingSurfaces.existing(vp.scene)?.hasActiveSketchEdit() == true) + ":" + vp.hoverRevision + ":"
       + vp.collisionRevision
       + ":" + vp.cosmeticThreadsVisible + ":" + vp.readOnly + ":" + vp.gridVisible + ":" + vp.gridStep + ":dark:"
       + vp.darkBackdrop + ":" + vp.previewKey();
@@ -412,7 +412,7 @@ class ViewportRenderSurface {
         vp.hoveredObjectId, vp.hoveredFaceIndex, vp.collisionPairs, vp.cosmeticThreadsVisible));
       final sourceSelection = vp.scene.sourceSelection;
       final sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(vp.readOnly || SceneCadAdapter.existing(vp.scene)?.part?.focusedStep != null
+      view.setFullDetail(vp.readOnly || SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.hasFocusedStep() == true
         || (sourceFeatures != null && sourceFeatures.length > 0));
       vp.visiblePreview()?.applyPreview(view);
       retainedRenderView = view;

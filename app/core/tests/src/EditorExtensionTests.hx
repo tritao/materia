@@ -375,6 +375,7 @@ private class LifecycleExtension implements EditorExtension {
 
 private class StubSession implements DocumentSessionSurface {
   public final extensions = ExtensionMap();
+  public final resources:ExtensionMap = ExtensionMap();
   public final plugins = EditorPluginBundle.empty();
   public final objectKinds = ObjectKindRegistry();
   public var sceneSurface:SceneSurface {
