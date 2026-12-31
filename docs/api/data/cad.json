@@ -7425,6 +7425,40 @@
        "doc": "Rollup counters for a unified verification run."
       }
      ]
+    },
+    {
+     "name": "SheetMetalExtension",
+     "kind": "class",
+     "file": "cad/blueprint/commands/src/SheetMetalExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes the sheet metal `.part.hxon` blocks to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "partExtensions",
+       "kind": "method",
+       "signature": "():Array<PartHxonExtension>",
+       "doc": "Parametric `.part.hxon` block extensions contributed by this extension."
+      }
+     ]
     }
    ]
   },

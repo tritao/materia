@@ -8851,6 +8851,51 @@
      ]
     }
    ]
+  },
+  {
+   "name": "materia.building.extension",
+   "types": [
+    {
+     "name": "AecDeliveryExtension",
+     "kind": "class",
+     "file": "aec/building/extension/src/AecDeliveryExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes the AEC kit blueprints and the `aec` delivery commands to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "doc": "Register blueprint component descriptors contributed by this extension into `registry`."
+      },
+      {
+       "name": "sessionCommandDomains",
+       "kind": "method",
+       "signature": "(access:ExtensionSessionAccess):Array<ExtensionCommandDomain>",
+       "doc": "Optional session-bound MCP / JSON-RPC command domains contributed by this extension."
+      }
+     ]
+    }
+   ]
   }
  ]
 }

@@ -16609,7 +16609,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -18964,6 +18964,229 @@
      "doc": "A part's printed faces as texture coordinates for its mesh, one per vertex (float32 u, v), and their texture."
     },
     {
+     "name": "ProcessClaims",
+     "kind": "class",
+     "file": "robotics/process/session/src/ProcessClaims.hx",
+     "doc": "The robotics and manufacturing programs a session can run, and which of them exclude each other.",
+     "fields": [
+      {
+       "name": "CNC",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRINT",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRESS",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "AXIS_PROGRAM",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "DIGITAL_PROGRAM",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MOTION_TRACK",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MISSION",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WELD",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WIRE_CUTTING",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "ProcessSessionOrder",
+     "kind": "class",
+     "file": "robotics/process/session/src/ProcessSessionOrder.hx",
+     "doc": "The lifecycle slots of the robotics and manufacturing session members: the one place their feed order and\nretirement orders are declared. Order 18 and clear order 0 belong to the people working in the cell.",
+     "fields": [
+      {
+       "name": "GRAVITY",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Servo gravity compensation of every simulated robot's drives."
+      },
+      {
+       "name": "TOOL_RUNTIMES",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Independent removable CAD tool runtimes and their initial mounts."
+      },
+      {
+       "name": "SIGNALS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "The cell's wired controller signals."
+      },
+      {
+       "name": "MOTIONS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "The document's robot motion tracks."
+      },
+      {
+       "name": "TOOLS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "The simulated tools on the robots."
+      },
+      {
+       "name": "SHEETS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Physical sheet-metal stock bodies."
+      },
+      {
+       "name": "POWER",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "A mobile power system's battery."
+      },
+      {
+       "name": "CNC",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "CNC jobs."
+      },
+      {
+       "name": "GUARD",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Enclosure guards."
+      },
+      {
+       "name": "HOBBING",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Gear hobbing."
+      },
+      {
+       "name": "PRINT",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Print jobs."
+      },
+      {
+       "name": "WIRE_CUTTING",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Wire-cutting jobs."
+      },
+      {
+       "name": "MACHINE_PROGRAM",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "A machine's axis program."
+      },
+      {
+       "name": "DIGITAL_PROGRAM",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "A machine's digital program."
+      },
+      {
+       "name": "PRESS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Press programs."
+      },
+      {
+       "name": "MISSIONS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "One program per robot controller. A mission finishes its planning while its native worlds still exist."
+      },
+      {
+       "name": "BEADS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "The weld metal a welding program lays."
+      },
+      {
+       "name": "LASERS",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Rendered laser profilers that observe the plant after beads publish geometry."
+      }
+     ]
+    },
+    {
      "name": "RigidObjectCarrier",
      "kind": "class",
      "file": "robotics/process/session/src/SimulationAssemblyParts.hx",
@@ -19012,6 +19235,47 @@
        "kind": "method",
        "signature": "(robotIndex:Int, linkIndex:Int):Void",
        "doc": "Excludes these bodies from one robot link's rigid-body contacts."
+      }
+     ]
+    },
+    {
+     "name": "RobotLinkBounds",
+     "kind": "class",
+     "file": "robotics/process/session/src/RobotLinkBounds.hx",
+     "implements": [
+      "DynamicObstacleSource"
+     ],
+     "doc": "The session's robots as moving obstacles: a bounding sphere for each authored link collision shape.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(robots:RobotSessionBuild)"
+      },
+      {
+       "name": "obstacles",
+       "kind": "method",
+       "signature": "():Array<DynamicObstacle>",
+       "doc": "Every obstacle of what has been built so far."
+      },
+      {
+       "name": "shapes",
+       "kind": "method",
+       "signature": "(model:RobotModel):Array<{link:Int, offset:Array<Float>, radius:Float, shape:Int}>",
+       "static": true
+      },
+      {
+       "name": "radius",
+       "kind": "method",
+       "signature": "(shape:CollisionShape):Float",
+       "static": true
+      },
+      {
+       "name": "worldCenter",
+       "kind": "method",
+       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):Transform3",
+       "static": true,
+       "doc": "Applies a link's world rotation to a link-local collision centre."
       }
      ]
     },

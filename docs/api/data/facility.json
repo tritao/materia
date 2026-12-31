@@ -1,0 +1,715 @@
+{
+ "kit": "facility",
+ "packages": [
+  {
+   "name": "materia.facility",
+   "types": [
+    {
+     "name": "Charger",
+     "kind": "class",
+     "file": "sim/facility/src/Charger.hx",
+     "extends": [
+      "Station"
+     ],
+     "doc": "Station with a known charging interface and rated power.",
+     "fields": [
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maximumPowerKilowatts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, connector:String, maximumPowerKilowatts:Float)"
+      }
+     ]
+    },
+    {
+     "name": "Facility",
+     "kind": "class",
+     "file": "sim/facility/src/Facility.hx",
+     "doc": "Facility topology kept above RobotWorld and RobotKit's live robot model.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String)"
+      },
+      {
+       "name": "addZone",
+       "kind": "method",
+       "signature": "(zone:Zone):Void"
+      },
+      {
+       "name": "addStation",
+       "kind": "method",
+       "signature": "(station:Station):Void"
+      },
+      {
+       "name": "addRack",
+       "kind": "method",
+       "signature": "(rack:Rack):Void"
+      },
+      {
+       "name": "addCharger",
+       "kind": "method",
+       "signature": "(charger:Charger):Void"
+      },
+      {
+       "name": "addLane",
+       "kind": "method",
+       "signature": "(lane:Lane):Void"
+      },
+      {
+       "name": "addIntersection",
+       "kind": "method",
+       "signature": "(intersection:Intersection):Void"
+      },
+      {
+       "name": "zone",
+       "kind": "method",
+       "signature": "(id:String):Null<Zone>"
+      },
+      {
+       "name": "station",
+       "kind": "method",
+       "signature": "(id:String):Null<Station>"
+      },
+      {
+       "name": "lane",
+       "kind": "method",
+       "signature": "(id:String):Null<Lane>"
+      },
+      {
+       "name": "intersection",
+       "kind": "method",
+       "signature": "(id:String):Null<Intersection>"
+      },
+      {
+       "name": "rack",
+       "kind": "method",
+       "signature": "(id:String):Null<Rack>"
+      },
+      {
+       "name": "charger",
+       "kind": "method",
+       "signature": "(id:String):Null<Charger>"
+      },
+      {
+       "name": "zones",
+       "kind": "method",
+       "signature": "():Array<Zone>"
+      },
+      {
+       "name": "stations",
+       "kind": "method",
+       "signature": "():Array<Station>"
+      },
+      {
+       "name": "lanes",
+       "kind": "method",
+       "signature": "():Array<Lane>"
+      },
+      {
+       "name": "intersections",
+       "kind": "method",
+       "signature": "():Array<Intersection>"
+      }
+     ]
+    },
+    {
+     "name": "FacilityRoute",
+     "kind": "class",
+     "file": "sim/facility/src/FacilityRoute.hx",
+     "doc": "Shortest-time lane sequence and composed path through one facility frame.",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":FloorPath",
+       "final": true
+      },
+      {
+       "name": "facilityId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fromStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "maximumSpeedMetersPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(facilityId:String, fromStationId:String, toStationId:String, legs:Array<FacilityRouteLeg>, path:FloorPath, speedLimits:Array<RouteSpeedLimit>, maximumSpeedMetersPerSecond:Float)"
+      },
+      {
+       "name": "legs",
+       "kind": "method",
+       "signature": "():ReadonlyArray<FacilityRouteLeg>"
+      },
+      {
+       "name": "speedLimits",
+       "kind": "method",
+       "signature": "():ReadonlyArray<RouteSpeedLimit>"
+      }
+     ]
+    },
+    {
+     "name": "FacilityRouteLeg",
+     "kind": "class",
+     "file": "sim/facility/src/FacilityRouteLeg.hx",
+     "doc": "One directed traversal of a facility lane.",
+     "fields": [
+      {
+       "name": "lane",
+       "kind": "var",
+       "signature": ":Lane",
+       "final": true
+      },
+      {
+       "name": "fromStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "reversed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lane:Lane, fromStationId:String, toStationId:String, reversed:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "FacilityRouter",
+     "kind": "class",
+     "file": "sim/facility/src/FacilityRouter.hx",
+     "doc": "Plans the minimum-travel-time lane route between named facility stations.",
+     "fields": [
+      {
+       "name": "facility",
+       "kind": "var",
+       "signature": ":Facility",
+       "final": true
+      },
+      {
+       "name": "endpointToleranceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(facility:Facility, endpointToleranceMeters:Float = 0.1)"
+      },
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(fromStationId:String, toStationId:String, ?unavailableLaneIds:Array<String>, ?laneSpeedLimits:Map<String, Float>):FacilityRoute",
+       "doc": "Returns the least-time route, respecting lane speeds and one-way direction."
+      }
+     ]
+    },
+    {
+     "name": "FloorPath",
+     "kind": "class",
+     "file": "sim/facility/src/FloorPath.hx",
+     "doc": "Immutable polyline of planar poses expressed in one named frame.",
+     "fields": [
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(waypoints:Array<Pose2>, frameId:String = \"map\")"
+      },
+      {
+       "name": "distanceAtWaypoint",
+       "kind": "method",
+       "signature": "(index:Int):Float",
+       "doc": "The accumulated arc length at one authored waypoint."
+      },
+      {
+       "name": "start",
+       "kind": "method",
+       "signature": "():Pose2"
+      },
+      {
+       "name": "goal",
+       "kind": "method",
+       "signature": "():Pose2"
+      },
+      {
+       "name": "poses",
+       "kind": "method",
+       "signature": "():Array<Pose2>"
+      }
+     ]
+    },
+    {
+     "name": "FloorPolygon",
+     "kind": "class",
+     "file": "sim/facility/src/FloorPolygon.hx",
+     "doc": "Immutable counter-clockwise polygon on the floor, as positions in its owner's frame.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<Pose2>)"
+      },
+      {
+       "name": "vertices",
+       "kind": "method",
+       "signature": "():Array<Pose2>"
+      },
+      {
+       "name": "rectangle",
+       "kind": "method",
+       "signature": "(length:Float, width:Float):FloorPolygon",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Intersection",
+     "kind": "class",
+     "file": "sim/facility/src/Intersection.hx",
+     "doc": "Shared conflict region whose configured lanes require exclusive passage.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "zoneId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, laneIds:Array<String>)"
+      },
+      {
+       "name": "lanes",
+       "kind": "method",
+       "signature": "():ReadonlyArray<String>"
+      }
+     ]
+    },
+    {
+     "name": "Lane",
+     "kind": "class",
+     "file": "sim/facility/src/Lane.hx",
+     "doc": "Directed travel corridor connecting two facility stations.",
+     "fields": [
+      {
+       "name": "centerline",
+       "kind": "var",
+       "signature": ":FloorPath",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fromStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toStationId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "widthMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumSpeedMetersPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bidirectional",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, fromStationId:String, toStationId:String, centerline:FloorPath, widthMeters:Float, maximumSpeedMetersPerSecond:Float, bidirectional:Bool = true)"
+      }
+     ]
+    },
+    {
+     "name": "Rack",
+     "kind": "class",
+     "file": "sim/facility/src/Rack.hx",
+     "extends": [
+      "Station"
+     ],
+     "doc": "Storage station with identified three-dimensional slots.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, slots:Array<RackSlot>, ?surface:Surface)",
+       "doc": "The rack's pose is the rack itself; its optional surface is the top its slots sit on, usually centred on it."
+      },
+      {
+       "name": "slots",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Slot IDs retained for existing facility callers."
+      },
+      {
+       "name": "hasSlot",
+       "kind": "method",
+       "signature": "(slotId:String):Bool"
+      },
+      {
+       "name": "slot",
+       "kind": "method",
+       "signature": "(slotId:String):Null<RackSlot>"
+      },
+      {
+       "name": "slotPose",
+       "kind": "method",
+       "signature": "(slotId:String):RackSlotPose",
+       "doc": "Slot pose in the rack's facility frame, including rack yaw."
+      }
+     ]
+    },
+    {
+     "name": "RackSlot",
+     "kind": "class",
+     "file": "sim/facility/src/RackSlot.hx",
+     "doc": "Identified slot with a pose relative to its rack, and optionally the size of what it holds.",
+     "fields": [
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":RackSlotPose",
+       "final": true
+      },
+      {
+       "name": "itemHalfExtents",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true,
+       "doc": "Half the extents (x, y, z) of the item kept here, or null when the facility does not say."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, pose:RackSlotPose, ?itemHalfExtents:Array<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "RackSlotPose",
+     "kind": "class",
+     "file": "sim/facility/src/RackSlotPose.hx",
+     "doc": "Rack slot pose in a named facility frame, metres and yaw radians.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, yaw:Float = 0.0)"
+      }
+     ]
+    },
+    {
+     "name": "RouteSpeedLimit",
+     "kind": "class",
+     "file": "sim/facility/src/RouteSpeedLimit.hx",
+     "doc": "Maximum travel speed allowed over one arc-length interval of a `FloorPath`.",
+     "fields": [
+      {
+       "name": "startDistanceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "endDistanceMeters",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maximumSpeedMetersPerSecond",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(startDistanceMeters:Float, endDistanceMeters:Float, maximumSpeedMetersPerSecond:Float)"
+      }
+     ]
+    },
+    {
+     "name": "Station",
+     "kind": "class",
+     "file": "sim/facility/src/Station.hx",
+     "doc": "A named operational location in a zone. A station's pose is where a person stands to work at it; the\noptional surface is the top they work over, placed relative to that pose.",
+     "fields": [
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Pose2",
+       "final": true
+      },
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":Null<Surface>",
+       "final": true,
+       "doc": "The work top at this station, or null when the facility does not describe one."
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "zoneId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, zoneId:String, frameId:String, pose:Pose2, ?surface:Surface)"
+      }
+     ]
+    },
+    {
+     "name": "Surface",
+     "kind": "class",
+     "file": "sim/facility/src/Surface.hx",
+     "doc": "The flat, rectangular top of a rack or table: what a person reaches over and must stand clear of.\nIts position is relative to the pose of whatever owns it. A rack's pose is the rack itself, so its\ntop is usually centred on it; a station's pose is where a person stands, so its table sits ahead of\nthat pose. Metres and radians.",
+     "fields": [
+      {
+       "name": "halfWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Half the top's extent along its own x axis, and along its y axis."
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Height of the top above the floor."
+      },
+      {
+       "name": "offsetX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The top's centre and turn in its owner's frame."
+      },
+      {
+       "name": "halfDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offsetY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yaw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(halfWidth:Float, halfDepth:Float, top:Float, offsetX:Float = 0.0, offsetY:Float = 0.0, yaw:Float = 0.0)"
+      },
+      {
+       "name": "centerIn",
+       "kind": "method",
+       "signature": "(owner:Pose2):{x:Float, y:Float, yaw:Float}",
+       "doc": "The top's centre in the owner's frame, given the owner's pose there, with its turn including the owner's."
+      }
+     ]
+    },
+    {
+     "name": "Zone",
+     "kind": "class",
+     "file": "sim/facility/src/Zone.hx",
+     "doc": "Named planar work area with a boundary expressed in a facility frame.",
+     "fields": [
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":FloorPolygon",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frameId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, frameId:String, boundary:FloorPolygon)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

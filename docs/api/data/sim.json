@@ -3694,6 +3694,40 @@
      ]
     },
     {
+     "name": "SimkitBlueprintExtension",
+     "kind": "class",
+     "file": "sim/sim/blueprint/src/SimkitBlueprintExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes SimKit-backed MJCF export of blueprint assemblies to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "Optional domain-specific capabilities contributed by this extension."
+      }
+     ]
+    },
+    {
      "name": "SimkitMjcfExportCapability",
      "kind": "class",
      "file": "sim/sim/blueprint/src/BlueprintMjcfExport.hx",
@@ -15473,6 +15507,66 @@
      "doc": "Box collision bounds for an object whose collision shape differs from its authored extents (e.g. a CAD part)."
     },
     {
+     "name": "DynamicObstacle",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/DynamicObstacles.hx",
+     "doc": "A moving sphere in the session, such as one link of a machine, that others in the cell must stay clear of.",
+     "fields": [
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":() -> Transform3",
+       "final": true
+      },
+      {
+       "name": "ownerId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ownerId:String, radius:Float, center:() -> Transform3)"
+      }
+     ]
+    },
+    {
+     "name": "DynamicObstacleSource",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/DynamicObstacles.hx",
+     "doc": "The moving obstacles of a session; `center` samples an obstacle's current world pose.",
+     "fields": [
+      {
+       "name": "obstacles",
+       "kind": "method",
+       "signature": "():Array<DynamicObstacle>",
+       "doc": "Every obstacle of what has been built so far."
+      }
+     ]
+    },
+    {
+     "name": "DynamicObstacles",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/DynamicObstacles.hx",
+     "doc": "Where a session build shares its moving obstacles.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":SessionKey<DynamicObstacleSource>",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
      "name": "GeometryOverlay",
      "kind": "class",
      "file": "sim/sim/runtime/src/GeometryOverlay.hx",
@@ -15992,8 +16086,8 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(id:String, member:SessionMember, order:Int):Void",
-       "doc": "Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says."
+       "signature": "(id:String, member:SessionMember, slot:SessionSlot):Void",
+       "doc": "Adds `member` under provider `id`, fed and retired as `slot` says."
       },
       {
        "name": "membersOf",
@@ -16199,54 +16293,54 @@
     },
     {
      "name": "SessionClaimKind",
-     "kind": "enum",
+     "kind": "class",
      "file": "sim/sim/runtime/src/SessionClaim.hx",
-     "doc": "What a provider runs on a robot, or once in the cell.",
+     "doc": "One kind of thing a provider runs on an owner (a robot), or once in the cell. A domain declares its own.",
      "fields": [
       {
-       "name": "Cnc",
-       "kind": "case",
-       "signature": ""
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Identifies the kind."
       },
       {
-       "name": "Print",
-       "kind": "case",
-       "signature": ""
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The kind's name: \"CNC job\"."
       },
       {
-       "name": "Press",
-       "kind": "case",
-       "signature": ""
+       "name": "article",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The article `name` takes: \"a\" or \"an\"."
       },
       {
-       "name": "AxisProgram",
-       "kind": "case",
-       "signature": ""
+       "name": "conflictsWith",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true,
+       "doc": "Ids of the kinds that cannot share an owner with this one; either side of a pair may declare it."
       },
       {
-       "name": "DigitalProgram",
-       "kind": "case",
-       "signature": ""
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, name:String, article:String, ?conflictsWith:Array<String>)"
       },
       {
-       "name": "MotionTrack",
-       "kind": "case",
-       "signature": ""
+       "name": "noun",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The name with its article: \"a CNC job\"."
       },
       {
-       "name": "Mission",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Weld",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "WireCutting",
-       "kind": "case",
-       "signature": ""
+       "name": "excludes",
+       "kind": "method",
+       "signature": "(other:SessionClaimKind):Bool",
+       "doc": "Whether this kind and `other` cannot hold together on one owner."
       }
      ]
     },
@@ -16270,20 +16364,32 @@
        "signature": "(owner:String, held:SessionClaimKind, claimed:SessionClaimKind):Bool",
        "static": true,
        "doc": "Whether `claimed` cannot join `held` on one robot (or, for `CELL`, whether a kind may be held once only)."
+      }
+     ]
+    },
+    {
+     "name": "SessionClearPhase",
+     "kind": "enum",
+     "file": "sim/sim/runtime/src/SessionSlot.hx",
+     "doc": "When a member is retired as its session is cleared.",
+     "fields": [
+      {
+       "name": "Never",
+       "kind": "case",
+       "signature": "",
+       "doc": "Clearing the session does not retire it."
       },
       {
-       "name": "noun",
-       "kind": "method",
-       "signature": "(kind:SessionClaimKind):String",
-       "static": true,
-       "doc": "The kind with its article: \"a CNC job\"."
+       "name": "BeforeParticipants",
+       "kind": "case",
+       "signature": "",
+       "doc": "First, before the session's participants leave."
       },
       {
-       "name": "name",
-       "kind": "method",
-       "signature": "(kind:SessionClaimKind):String",
-       "static": true,
-       "doc": "The kind's name: \"CNC job\"."
+       "name": "AfterParticipants",
+       "kind": "case",
+       "signature": "",
+       "doc": "After the participants have left."
       }
      ]
     },
@@ -16344,7 +16450,7 @@
      "name": "SessionEntry",
      "kind": "class",
      "file": "sim/sim/runtime/src/SessionBuild.hx",
-     "doc": "A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`.",
+     "doc": "A member a provider added to a session, under the provider's id and its kind's slot.",
      "fields": [
       {
        "name": "id",
@@ -16359,15 +16465,15 @@
        "final": true
       },
       {
-       "name": "order",
+       "name": "slot",
        "kind": "var",
-       "signature": ":Int",
+       "signature": ":SessionSlot",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, member:SessionMember, order:Int)"
+       "signature": "(id:String, member:SessionMember, slot:SessionSlot)"
       }
      ]
     },
@@ -16427,7 +16533,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -16442,206 +16548,6 @@
        "kind": "method",
        "signature": "(id:String):Array<SessionMember>",
        "doc": "The members provider `id` added, in feed order."
-      }
-     ]
-    },
-    {
-     "name": "SessionOrder",
-     "kind": "class",
-     "file": "sim/sim/runtime/src/SessionOrder.hx",
-     "doc": "Where each kind of session member stands in its session's lifecycle: the order members are fed and\npresented in, and when each is retired as its session is replaced, cleared or abandoned half built.\nThis is the one place those orders are declared; providers add their members under these kinds.",
-     "fields": [
-      {
-       "name": "GRAVITY",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "Servo gravity compensation of every simulated robot's drives."
-      },
-      {
-       "name": "TOOL_RUNTIMES",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "Independent removable CAD tool runtimes and their initial mounts."
-      },
-      {
-       "name": "SIGNALS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "The cell's wired controller signals."
-      },
-      {
-       "name": "MOTIONS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "The document's robot motion tracks."
-      },
-      {
-       "name": "TOOLS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "The simulated tools on the robots."
-      },
-      {
-       "name": "SHEETS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "Physical sheet-metal stock bodies."
-      },
-      {
-       "name": "POWER",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "A mobile power system's battery."
-      },
-      {
-       "name": "CNC",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "GUARD",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "HOBBING",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "PRINT",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "WIRE_CUTTING",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MACHINE_PROGRAM",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "A machine's axis program."
-      },
-      {
-       "name": "DIGITAL_PROGRAM",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "PRESS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "MISSIONS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "One program per robot controller."
-      },
-      {
-       "name": "BEADS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "The weld metal a welding program lays."
-      },
-      {
-       "name": "LASERS",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true,
-       "doc": "Rendered laser profilers that observe the plant after beads publish geometry."
-      },
-      {
-       "name": "WORKFORCE",
-       "kind": "var",
-       "signature": ":Int",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "REPLACE_BEFORE_WORLD",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired on replace before the old robots leave the world: a mission finishes its planning while the\nnative worlds it plans in are still there."
-      },
-      {
-       "name": "REPLACE_AFTER_INSTALL",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired on replace once the new session is installed, in this order."
-      },
-      {
-       "name": "REPLACE_AFTER_VISUALS",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired on replace after the scene's worker visuals are hidden again, before the old space is released."
-      },
-      {
-       "name": "CLEAR_FIRST",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired first when the session is cleared, before its participants leave."
-      },
-      {
-       "name": "CLEAR_AFTER",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired after the participants have left a cleared session, in this order."
-      },
-      {
-       "name": "FAILED_BUILD",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Int>",
-       "static": true,
-       "final": true,
-       "doc": "Retired when a build fails after creating them: those that hold native resources of their own."
       }
      ]
     },
@@ -16752,6 +16658,91 @@
      ]
     },
     {
+     "name": "SessionReplacePhase",
+     "kind": "enum",
+     "file": "sim/sim/runtime/src/SessionSlot.hx",
+     "doc": "When a member is retired as its session is replaced by a new one.",
+     "fields": [
+      {
+       "name": "Never",
+       "kind": "case",
+       "signature": "",
+       "doc": "Replacing the session does not retire it."
+      },
+      {
+       "name": "BeforeWorld",
+       "kind": "case",
+       "signature": "",
+       "doc": "Before the old robots leave the world, while the native worlds it works in are still there."
+      },
+      {
+       "name": "AfterInstall",
+       "kind": "case",
+       "signature": "",
+       "doc": "Once the new session is installed."
+      },
+      {
+       "name": "AfterVisuals",
+       "kind": "case",
+       "signature": "",
+       "doc": "After the new session's authored visuals are shown again, before the old space is released."
+      }
+     ]
+    },
+    {
+     "name": "SessionRetirement",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionRetirement.hx",
+     "doc": "Retires a session's members as their slots declare.",
+     "fields": [
+      {
+       "name": "retire",
+       "kind": "method",
+       "signature": "(entries:Array<SessionEntry>, point:SessionRetirementPoint, ?releases:Array<() -> Void>):Void",
+       "static": true,
+       "doc": "Disposes the members of `entries` whose slot names `point`, in that point's order."
+      }
+     ]
+    },
+    {
+     "name": "SessionRetirementPoint",
+     "kind": "enum",
+     "file": "sim/sim/runtime/src/SessionRetirement.hx",
+     "doc": "A point in a session's lifecycle at which some of its members are retired.",
+     "fields": [
+      {
+       "name": "ReplaceBeforeWorld",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ReplaceAfterInstall",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ReplaceAfterVisuals",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ClearBeforeParticipants",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "ClearAfterParticipants",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BuildFailed",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "SessionRetry",
      "kind": "interface",
      "file": "sim/sim/runtime/src/SessionCapabilities.hx",
@@ -16842,6 +16833,50 @@
        "kind": "method",
        "signature": "(changed:Map<String, Map<Int, Transform>>):Void",
        "doc": "Moves parts of several objects in one batch."
+      }
+     ]
+    },
+    {
+     "name": "SessionSlot",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionSlot.hx",
+     "doc": "Where one kind of session member stands in its session's lifecycle. Each domain declares the slots of the\nmembers it adds; the session feeds, presents and retires members by them alone.",
+     "fields": [
+      {
+       "name": "order",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "replacePhase",
+       "kind": "var",
+       "signature": ":SessionReplacePhase",
+       "final": true
+      },
+      {
+       "name": "clearPhase",
+       "kind": "var",
+       "signature": ":SessionClearPhase",
+       "final": true
+      },
+      {
+       "name": "clearOrder",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "retireOnFailedBuild",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(order:Int, replacePhase:SessionReplacePhase = SessionReplacePhase.Never, clearPhase:SessionClearPhase = SessionClearPhase.Never, clearOrder:Int = 0, retireOnFailedBuild:Bool = false)",
+       "doc": "`order`: members are fed and presented in ascending order, and retired in it when the session is replaced\nor abandoned half built; members of equal order keep the order they were added in.\n`clearOrder`: members of one clear phase are retired in ascending clear order, which may differ from\n`order`.\n`retireOnFailedBuild`: retired when a build fails after creating it, because it holds native resources of\nits own."
       }
      ]
     },

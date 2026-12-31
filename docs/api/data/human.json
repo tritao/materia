@@ -3129,12 +3129,12 @@
      "name": "FacilityWalk",
      "kind": "class",
      "file": "sim/human/facility/src/FacilityWalk.hx",
-     "doc": "Bridges AutomationKit's facility routing to HumanWalker. HumanKit itself\ndoes not depend on RobotKit or AutomationKit; this small package is the\none place that knows about both, so a person can walk a FacilityRoute (or\nany robotkit Path) planned above it.",
+     "doc": "Bridges facility routing to HumanWalker, so a person can walk a FacilityRoute (or any floor path).\nHumanKit itself does not depend on the facility model; this small package is the one place that knows both.",
      "fields": [
       {
        "name": "routeFromPath",
        "kind": "method",
-       "signature": "(path:Path):Array<Array<Float>>",
+       "signature": "(path:FloorPath):Array<Array<Float>>",
        "static": true,
        "doc": "Floor points ([x, y], metres) along path's waypoints in order, for\nHumanWalker.follow. Consecutive waypoints closer than a millimetre are\ncollapsed, so a route never carries a zero-length final segment that\nwould leave the walker's ending heading undefined."
       },
@@ -3764,7 +3764,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -4041,7 +4041,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(session:SimSession, scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets, objectsById:Map<String, SimObject>, robots:WorkforceRobots):HumanWorkforce",
+       "signature": "(session:SimSession, scene:WorkforceScene, workers:Array<WorkforceWorker>, targets:HumanJobTargets, objectsById:Map<String, SimObject>, obstacles:Array<DynamicObstacle>):HumanWorkforce",
        "static": true,
        "doc": "Builds a worker for every worker object in the scene, placed in `session`\namong the environment objects. Throws when a worker cannot be built; nothing\nmade for the workers outlives a throw."
       },
@@ -4125,33 +4125,6 @@
        "name": "contains",
        "kind": "method",
        "signature": "(x:Float, y:Float):Bool"
-      }
-     ]
-    },
-    {
-     "name": "RobotLinkBounds",
-     "kind": "class",
-     "file": "sim/human/sim/src/RobotLinkBounds.hx",
-     "doc": "Bounding spheres for a robot model's authored link collision shapes.",
-     "fields": [
-      {
-       "name": "shapes",
-       "kind": "method",
-       "signature": "(model:RobotModel):Array<{link:Int, offset:Array<Float>, radius:Float, shape:Int}>",
-       "static": true
-      },
-      {
-       "name": "radius",
-       "kind": "method",
-       "signature": "(shape:CollisionShape):Float",
-       "static": true
-      },
-      {
-       "name": "worldCenter",
-       "kind": "method",
-       "signature": "(position:Array<Float>, rotation:Array<Float>, offset:Array<Float>):Transform3",
-       "static": true,
-       "doc": "Applies a link's world rotation to a link-local collision centre."
       }
      ]
     },
@@ -4363,29 +4336,6 @@
      ]
     },
     {
-     "name": "WorkforceRobots",
-     "kind": "typedef",
-     "file": "sim/human/sim/src/HumanWorkforce.hx",
-     "fields": [
-      {
-       "name": "ids",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "models",
-       "kind": "var",
-       "signature": ":Array<RobotModel>"
-      },
-      {
-       "name": "simulation",
-       "kind": "var",
-       "signature": ":Simulation"
-      }
-     ],
-     "doc": "Robot models and live simulation handle shared with a workforce for link clearance tracking."
-    },
-    {
      "name": "WorkforceScene",
      "kind": "interface",
      "file": "sim/human/sim/src/WorkforceScene.hx",
@@ -4451,6 +4401,14 @@
        "signature": ":String",
        "static": true,
        "final": true
+      },
+      {
+       "name": "SLOT",
+       "kind": "var",
+       "signature": ":SessionSlot",
+       "static": true,
+       "final": true,
+       "doc": "Workers act after every machine of the tick, and leave first when the session is cleared."
       },
       {
        "name": "INPUT",

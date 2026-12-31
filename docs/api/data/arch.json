@@ -1288,6 +1288,56 @@
      ]
     },
     {
+     "name": "BuildingExtensionCapability",
+     "kind": "class",
+     "file": "aec/arch/src/BuildingExtensionCapability.hx",
+     "implements": [
+      "ExtensionCapability"
+     ],
+     "doc": "The `BuildingExtension`s an extension contributes, and plan loading with all those of a set of capabilities.",
+     "fields": [
+      {
+       "name": "extensions",
+       "kind": "var",
+       "signature": ":Array<BuildingExtension>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(extensions:Array<BuildingExtension>)"
+      },
+      {
+       "name": "extensionsIn",
+       "kind": "method",
+       "signature": "(capabilities:Array<ExtensionCapability>):Array<BuildingExtension>",
+       "static": true,
+       "doc": "All `BuildingExtension`s carried by `capabilities`."
+      },
+      {
+       "name": "framingIn",
+       "kind": "method",
+       "signature": "(capabilities:Array<ExtensionCapability>):Null<FramingExtension>",
+       "static": true,
+       "doc": "First `FramingExtension` carried by `capabilities`, if any."
+      },
+      {
+       "name": "loadPlan",
+       "kind": "method",
+       "signature": "(source:String, capabilities:Array<ExtensionCapability>):Result<Plan, String>",
+       "static": true,
+       "doc": "Load an architectural `.hxon` plan with the `BuildingExtension`s of `capabilities` active."
+      },
+      {
+       "name": "loadPlanWithImports",
+       "kind": "method",
+       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String, capabilities:Array<ExtensionCapability>):Result<Plan, String>",
+       "static": true,
+       "doc": "`loadPlan` with relative imports."
+      }
+     ]
+    },
+    {
      "name": "BuildingFurnitureStyle",
      "kind": "class",
      "file": "aec/arch/src/BuildingSceneStyle.hx",

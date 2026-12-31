@@ -9888,6 +9888,45 @@
    ]
   },
   {
+   "name": "materia.framing.extension",
+   "types": [
+    {
+     "name": "FramingExtensionPlugin",
+     "kind": "class",
+     "file": "aec/framing/extension/src/FramingExtensionPlugin.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes structural framing to the building plans of an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "capabilities",
+       "kind": "method",
+       "signature": "():Array<ExtensionCapability>",
+       "doc": "Optional domain-specific capabilities contributed by this extension."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.framing.geometry",
    "types": [
     {

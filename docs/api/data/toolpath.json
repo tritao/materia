@@ -2037,7 +2037,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -2530,7 +2530,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },

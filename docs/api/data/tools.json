@@ -5,32 +5,10 @@
    "name": "materia.extensions",
    "types": [
     {
-     "name": "BuildingExtensionCapability",
-     "kind": "class",
-     "file": "tools/extensions/src/MateriaExtensions.hx",
-     "implements": [
-      "ExtensionCapability"
-     ],
-     "doc": "Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `cad/blueprint/commands` to `materia.arch`.",
-     "fields": [
-      {
-       "name": "extensions",
-       "kind": "var",
-       "signature": ":Array<BuildingExtension>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(extensions:Array<BuildingExtension>)"
-      }
-     ]
-    },
-    {
      "name": "MateriaExtensions",
      "kind": "class",
      "file": "tools/extensions/src/MateriaExtensions.hx",
-     "doc": "Built-in Materia domain extension bundle composed above the domain kits so\n`cad/blueprint/commands` remains free of concrete domain dependencies.",
+     "doc": "The list of extensions Materia ships with, composed above the domain packages that own them.",
      "fields": [
       {
        "name": "createBuiltin",
@@ -38,34 +16,6 @@
        "signature": "():ExtensionCatalog",
        "static": true,
        "doc": "`ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions."
-      },
-      {
-       "name": "buildingExtensions",
-       "kind": "method",
-       "signature": "(?catalog:ExtensionCatalog):Array<BuildingExtension>",
-       "static": true,
-       "doc": "All `materia.arch.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`)."
-      },
-      {
-       "name": "framingExtension",
-       "kind": "method",
-       "signature": "(?catalog:ExtensionCatalog):Null<FramingExtension>",
-       "static": true,
-       "doc": "First `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any."
-      },
-      {
-       "name": "loadPlan",
-       "kind": "method",
-       "signature": "(source:String, ?catalog:ExtensionCatalog):Result<Plan, String>",
-       "static": true,
-       "doc": "Load an architectural `.hxon` plan with all `BuildingExtension`s active."
-      },
-      {
-       "name": "loadPlanWithImports",
-       "kind": "method",
-       "signature": "(source:String, resolveImport:ImportResolver, sourcePath:String = \"\", ?catalog:ExtensionCatalog):Result<Plan, String>",
-       "static": true,
-       "doc": "Load an architectural `.hxon` plan with relative imports and all `BuildingExtension`s active."
       }
      ]
     }

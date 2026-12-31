@@ -24345,6 +24345,45 @@
    ]
   },
   {
+   "name": "materia.machine.extension",
+   "types": [
+    {
+     "name": "MechanicalBlueprintsExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/extension/src/MechanicalBlueprintsExtension.hx",
+     "implements": [
+      "MateriaExtension"
+     ],
+     "doc": "Contributes the MachineKit component blueprints to an `ExtensionCatalog`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Stable unique identifier for this extension (e.g. `\"materia.cad.sheetmetal\"`, `\"materia.framing.authoring\"`)."
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "This extension's metadata and dependencies, under the same id as `id()`."
+      },
+      {
+       "name": "registerBlueprints",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "doc": "Register blueprint component descriptors contributed by this extension into `registry`."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.machine.extrusion",
    "types": [
     {
@@ -52871,7 +52910,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -54608,7 +54647,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -56266,7 +56305,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       },
       {
        "name": "feed",
@@ -56791,7 +56830,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
@@ -57903,7 +57942,7 @@
        "name": "dispose",
        "kind": "method",
        "signature": "(?releases:Array<() -> Void>):Void",
-       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+       "doc": "Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
       }
      ]
     },
