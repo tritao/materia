@@ -82,6 +82,7 @@ private typedef RecordedStep = {
   final height:Int;
   final findings:Int;
   final videoTimeSeconds:Float;
+  final inVideo:Bool;
 }
 
 private typedef RecordedJourney = {
@@ -244,7 +245,8 @@ class VisualRecorder implements std.Disposable {
       ?actionableFindings:Array<UiFinding>, ?narration:String):Void {
     if (journey != currentJourney) return;
     final activeFindings = actionableFindings ?? report.findings;
-    final rendered = renderSettled(driver);
+    final inVideo = !videoPaused;
+    final rendered = renderSettled(driver, inVideo);
     final index = currentSteps.length;
     final prefix = (index < 10 ? "0" : "") + index;
     final slug = sanitize(stepName);
@@ -282,7 +284,8 @@ class VisualRecorder implements std.Disposable {
       width: rendered.width,
       height: rendered.height,
       findings: activeFindings.length,
-      videoTimeSeconds: videoTime
+      videoTimeSeconds: videoTime,
+      inVideo: inVideo
     });
 
     if (options.recordVideo && !videoPaused) {
@@ -328,7 +331,10 @@ class VisualRecorder implements std.Disposable {
       hasPointer = true;
       return;
     }
-    if (lastRgba == null) renderSettled(driver);
+    final scale = options.pixelScale;
+    final expectedW = Math.max(1.0, Math.round(driver.frame.width * scale)).toInt();
+    final expectedH = Math.max(1.0, Math.round(driver.frame.height * scale)).toInt();
+    if (lastRgba == null || lastWidth != expectedW || lastHeight != expectedH) renderSettled(driver);
     final rgba = lastRgba;
     if (rgba == null) return;
     ensureVideoStarted(lastWidth, lastHeight);
@@ -432,7 +438,7 @@ class VisualRecorder implements std.Disposable {
 
   // GPU rendering + settle loop
 
-  function renderSettled(driver:UiDriver):{rgba:Bytes, width:Int, height:Int} {
+  function renderSettled(driver:UiDriver, updateLastFrame:Bool = true):{rgba:Bytes, width:Int, height:Int} {
     final scale = options.pixelScale;
     final logicalW = driver.frame.width;
     final logicalH = driver.frame.height;
@@ -448,12 +454,14 @@ class VisualRecorder implements std.Disposable {
     }
 
     final needed = fbW * fbH * 4;
-    var target = lastRgba;
+    var target = updateLastFrame ? lastRgba : null;
     if (target == null || target.length != needed) target = Bytes.alloc(needed);
     host.readRgba(target);
-    lastRgba = target;
-    lastWidth = fbW;
-    lastHeight = fbH;
+    if (updateLastFrame) {
+      lastRgba = target;
+      lastWidth = fbW;
+      lastHeight = fbH;
+    }
     return {rgba: target, width: fbW, height: fbH};
   }
 
@@ -788,7 +796,8 @@ class VisualRecorder implements std.Disposable {
       JsonField("width", JsonValue.Integer(step.width)),
       JsonField("height", JsonValue.Integer(step.height)),
       JsonField("findings", JsonValue.Integer(step.findings)),
-      JsonField("videoTimeSeconds", JsonValue.Number(step.videoTimeSeconds))
+      JsonField("videoTimeSeconds", JsonValue.Number(step.videoTimeSeconds)),
+      JsonField("inVideo", JsonValue.Bool(step.inVideo))
     ]))])));
     return JsonValue.Object(JsonObject.of(fields));
   }

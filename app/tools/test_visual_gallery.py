@@ -350,9 +350,57 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertEqual(j["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
             self.assertEqual(j["narratedCaptions"], "basicSceneEditing/journey-narrated.vtt")
 
-            # Verify gallery picks up narratedVideo metadata.
+            # Verify gallery picks up narratedVideo metadata, embedded cues, and shifted narrated chapter timestamps.
             gdata = vg.build_gallery_data(cap)
-            self.assertEqual(gdata["journeys"][0]["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+            gj = gdata["journeys"][0]
+            self.assertEqual(gj["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+            self.assertEqual(len(gj["cues"]), 1)
+            self.assertEqual(gj["cues"][0]["text"], "Add a rectangle.")
+            self.assertEqual(len(gj["narratedCues"]), 2)
+            self.assertIn("Add a rectangle to the scene", gj["narratedCues"][0]["text"])
+            self.assertGreater(gj["narratedCues"][1]["start"], 1.5)
+            self.assertAlmostEqual(gj["steps"][0]["narratedVideoTimeSeconds"], 0.0, places=2)
+
+    def test_walkthrough_chapter_filtering_and_in_video_inference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            jdir = cap / "basicSceneEditing"
+            Image.new("RGB", (1600, 1000), (240, 240, 240)).save(jdir / "00-wide.png")
+            Image.new("RGB", (900, 720), (240, 240, 240)).save(jdir / "01-narrow.png")
+            (jdir / "00-wide.json").write_text(
+                json.dumps({"logicalWidth": 1600, "logicalHeight": 1000, "findings": [], "widgets": []}),
+                encoding="utf-8",
+            )
+            (jdir / "01-narrow.json").write_text(
+                json.dumps({"logicalWidth": 900, "logicalHeight": 720, "findings": [], "widgets": []}),
+                encoding="utf-8",
+            )
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["journeys"][0]["tier"] = "walkthrough"
+            manifest["journeys"][0]["steps"] = [
+                {
+                    "index": 0, "name": "new part sketch at 1600x1000", "slug": "wide",
+                    "image": "basicSceneEditing/00-wide.png", "meta": "basicSceneEditing/00-wide.json",
+                    "width": 1600, "height": 1000, "findings": 0, "videoTimeSeconds": 1.0,
+                },
+                {
+                    "index": 1, "name": "new part sketch at 900x720", "slug": "narrow",
+                    "image": "basicSceneEditing/01-narrow.png", "meta": "basicSceneEditing/01-narrow.json",
+                    "width": 900, "height": 720, "findings": 0, "videoTimeSeconds": 3.0,
+                },
+                {
+                    "index": 2, "name": "explicitly excluded", "slug": "excl",
+                    "image": "basicSceneEditing/00-wide.png", "meta": "basicSceneEditing/00-wide.json",
+                    "width": 1600, "height": 1000, "findings": 0, "videoTimeSeconds": 4.0, "inVideo": False,
+                },
+            ]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            gdata = vg.build_gallery_data(cap)
+            flags = [s["inVideo"] for s in gdata["journeys"][0]["steps"]]
+            self.assertEqual(flags, [True, False, False])
 
 
 if __name__ == "__main__":

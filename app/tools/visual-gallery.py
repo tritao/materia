@@ -23,6 +23,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -189,10 +190,14 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     manifest = load_json(manifest_path)
 
     dark_steps = {}
+    dark_step_times = {}
+    dark_narrated_step_times = {}
     dark_videos = {}
     dark_captions = {}
     dark_narrated_videos = {}
     dark_narrated_captions = {}
+    dark_cues = {}
+    dark_narrated_cues = {}
     if dark_dir and (dark_dir / "manifest.json").is_file():
         dark_manifest = load_json(dark_dir / "manifest.json")
         rel_dark = os.path.relpath(dark_dir, capture_dir).replace("\\", "/")
@@ -202,12 +207,18 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
                 dark_videos[jname] = f"{rel_dark}/{journey['video']}"
             if journey.get("captions"):
                 dark_captions[jname] = f"{rel_dark}/{journey['captions']}"
+                dark_cues[jname] = parse_vtt(dark_dir / journey["captions"])
             if journey.get("narratedVideo"):
                 dark_narrated_videos[jname] = f"{rel_dark}/{journey['narratedVideo']}"
             if journey.get("narratedCaptions"):
                 dark_narrated_captions[jname] = f"{rel_dark}/{journey['narratedCaptions']}"
+                dark_narrated_cues[jname] = parse_vtt(dark_dir / journey["narratedCaptions"])
             for step in journey.get("steps", []):
                 dark_steps[(jname, step["name"])] = f"{rel_dark}/{step['image']}"
+                if "videoTimeSeconds" in step:
+                    dark_step_times[(jname, step["name"])] = step["videoTimeSeconds"]
+                if "narratedVideoTimeSeconds" in step:
+                    dark_narrated_step_times[(jname, step["name"])] = step["narratedVideoTimeSeconds"]
 
     baseline_steps = {}
     if baseline_dir and (baseline_dir / "manifest.json").is_file():
@@ -263,10 +274,27 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
                 "logicalHeight": meta.get("logicalHeight", step["height"]),
                 "pixelScale": meta.get("pixelScale", manifest.get("pixelScale", 1.0)),
                 "videoTimeSeconds": step.get("videoTimeSeconds", 0.0),
+                "narratedVideoTimeSeconds": step.get("narratedVideoTimeSeconds"),
+                "darkVideoTimeSeconds": dark_step_times.get((jname, step["name"])),
+                "darkNarratedVideoTimeSeconds": dark_narrated_step_times.get((jname, step["name"])),
+                "inVideo": step.get("inVideo"),
                 "findings": findings,
                 "widgets": widgets,
                 "diff": diff_info,
             })
+
+        max_logical_w = max((s["logicalWidth"] for s in enriched_steps), default=0)
+        for s in enriched_steps:
+            if s["inVideo"] is None:
+                is_secondary_resize = (
+                    tier == "walkthrough"
+                    and max_logical_w >= 1200
+                    and s["logicalWidth"] < max_logical_w
+                    and bool(re.search(r"\s+at\s+\d+x\d+$", s["name"]))
+                )
+                s["inVideo"] = not is_secondary_resize
+            else:
+                s["inVideo"] = bool(s["inVideo"])
 
         cover_step = None
         if enriched_steps:
@@ -276,6 +304,11 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
                 cover_step = pool[0]
             else:
                 cover_step = pool[len(pool) // 2]
+
+        cues = parse_vtt(capture_dir / journey["captions"]) if journey.get("captions") else []
+        narrated_cues = (
+            parse_vtt(capture_dir / journey["narratedCaptions"]) if journey.get("narratedCaptions") else []
+        )
 
         enriched_journeys.append({
             "name": jname,
@@ -288,12 +321,16 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             "durationMs": journey.get("durationMs", 0),
             "video": journey.get("video"),
             "captions": journey.get("captions"),
+            "cues": cues,
             "narratedVideo": journey.get("narratedVideo"),
             "narratedCaptions": journey.get("narratedCaptions"),
+            "narratedCues": narrated_cues,
             "darkVideo": dark_videos.get(jname),
             "darkCaptions": dark_captions.get(jname),
+            "darkCues": dark_cues.get(jname, []),
             "darkNarratedVideo": dark_narrated_videos.get(jname),
             "darkNarratedCaptions": dark_narrated_captions.get(jname),
+            "darkNarratedCues": dark_narrated_cues.get(jname, []),
             "coverImage": cover_step["image"] if cover_step else None,
             "coverDarkImage": cover_step["darkImage"] if cover_step else None,
             "findingCount": total_findings,
@@ -718,6 +755,7 @@ const state = {
   expandedDomains: new Set(DOMAINS.length <= 2 ? DOMAINS : [DOMAINS[0]]),
   showVideo: true,
   preferAudio: true,
+  showOverlayCaptions: false,
   showQa: false,
   playbackRate: 1.0,
   pauseAtSteps: false,
@@ -1318,10 +1356,16 @@ function renderJourney(app) {
   const silentCaps = (state.preferDark && j.darkCaptions) ? j.darkCaptions : j.captions;
   const narratedVideo = (state.preferDark && j.darkNarratedVideo) ? j.darkNarratedVideo : j.narratedVideo;
   const narratedCaps = (state.preferDark && j.darkNarratedCaptions) ? j.darkNarratedCaptions : j.narratedCaptions;
+  const silentCues = (state.preferDark && j.darkCues && j.darkCues.length) ? j.darkCues : (j.cues || []);
+  const narratedCues = (state.preferDark && j.darkNarratedCues && j.darkNarratedCues.length)
+    ? j.darkNarratedCues : (j.narratedCues || []);
   const hasNarrated = Boolean(narratedVideo);
   const usingNarrated = hasNarrated && state.preferAudio;
   const videoSrc = usingNarrated ? narratedVideo : (silentVideo || narratedVideo);
   const captionSrc = usingNarrated ? (narratedCaps || silentCaps) : (silentCaps || narratedCaps);
+  const activeCues = usingNarrated
+    ? (narratedCues.length ? narratedCues : silentCues)
+    : (silentCues.length ? silentCues : narratedCues);
   if (videoSrc) {
     const vCard = document.createElement("div");
     vCard.className = "video-card";
@@ -1372,6 +1416,21 @@ function renderJourney(app) {
     };
     vControls.appendChild(pauseStepBtn);
 
+    if (captionSrc) {
+      const ccBtn = document.createElement("button");
+      ccBtn.className = state.showOverlayCaptions ? "active" : "";
+      ccBtn.textContent = "CC";
+      ccBtn.title = "Toggle subtitles directly over the video frame (useful in fullscreen)";
+      ccBtn.onclick = () => {
+        state.showOverlayCaptions = !state.showOverlayCaptions;
+        ccBtn.classList.toggle("active", state.showOverlayCaptions);
+        if (vidRef && vidRef.textTracks && vidRef.textTracks.length > 0) {
+          vidRef.textTracks[0].mode = state.showOverlayCaptions ? "showing" : "hidden";
+        }
+      };
+      vControls.appendChild(ccBtn);
+    }
+
     const toggleBtn = document.createElement("button");
     toggleBtn.textContent = state.showVideo ? "Collapse video" : "Show video";
     toggleBtn.onclick = () => { state.showVideo = !state.showVideo; render(false); };
@@ -1391,9 +1450,28 @@ function renderJourney(app) {
       const narrationBar = document.createElement("div");
       narrationBar.className = "video-narration empty";
       narrationBar.setAttribute("aria-live", "polite");
-      narrationBar.textContent = captionSrc ? "Press play to follow milestone narration." : "";
+      narrationBar.textContent = (activeCues.length || captionSrc) ? "Press play to follow milestone narration." : "";
       let activeTrack = null;
+      const cueForTime = (cues, t) => {
+        if (!cues || !cues.length) return null;
+        for (const c of cues) {
+          if (t >= c.start - 0.05 && t < c.end) return c;
+        }
+        let last = cues[0];
+        for (const c of cues) {
+          if (c.start <= t + 0.05) last = c;
+        }
+        return last;
+      };
       const syncNarration = () => {
+        if (activeCues.length > 0) {
+          const cue = cueForTime(activeCues, vid.currentTime || 0);
+          if (cue) {
+            narrationBar.textContent = cue.text;
+            narrationBar.classList.remove("empty");
+            return;
+          }
+        }
         if (!activeTrack) return;
         const cues = activeTrack.activeCues;
         if (cues && cues.length > 0) {
@@ -1410,12 +1488,14 @@ function renderJourney(app) {
         track.src = captionSrc; track.default = true;
         vid.appendChild(track);
         track.addEventListener("load", () => {
-          track.track.mode = "hidden";
+          if (state.showOverlayCaptions) track.track.mode = "showing";
+          else track.track.mode = "hidden";
           activeTrack = track.track;
           track.track.oncuechange = syncNarration;
           syncNarration();
         });
       }
+      syncNarration();
       const chapters = document.createElement("div");
       chapters.className = "chapters";
       const chapterBtns = [];
@@ -1427,26 +1507,39 @@ function renderJourney(app) {
         }
         return idx;
       };
+      const videoSteps = j.steps.filter(s => s.inVideo !== false);
+      const chapterSteps = videoSteps.length ? videoSteps : j.steps;
+      const stepVideoTime = (s) => {
+        if (usingNarrated) {
+          if (state.preferDark && typeof s.darkNarratedVideoTimeSeconds === "number") return s.darkNarratedVideoTimeSeconds;
+          if (typeof s.narratedVideoTimeSeconds === "number") return s.narratedVideoTimeSeconds;
+        }
+        if (state.preferDark && typeof s.darkVideoTimeSeconds === "number") return s.darkVideoTimeSeconds;
+        return s.videoTimeSeconds || 0;
+      };
+      const chapterLabel = (s) => j.tier !== "qa" ? s.name.replace(/\\s+at\\s+\\d+x\\d+$/, "") : s.name;
       let lastStepIdx = 0;
-      for (let i = 0; i < j.steps.length; i++) {
-        const s = j.steps[i];
+      for (let i = 0; i < chapterSteps.length; i++) {
+        const s = chapterSteps[i];
+        const tSec = stepVideoTime(s);
         const btn = document.createElement("button");
-        btn.className = "chapter";
-        btn.innerHTML = `<span>${s.index}. ${esc(s.name)}${s.findings.length ? ` <strong style="color:var(--err)">(${s.findings.length})</strong>` : ""}</span>
-                         <span class="time">${fmtTime(s.videoTimeSeconds)}</span>`;
+        btn.className = "chapter" + (i === 0 ? " current" : "");
+        btn.innerHTML = `<span>${i + 1}. ${esc(chapterLabel(s))}${s.findings.length ? ` <strong style="color:var(--err)">(${s.findings.length})</strong>` : ""}</span>
+                         <span class="time">${fmtTime(tSec)}</span>`;
         btn.onclick = () => {
           lastStepIdx = i;
-          vid.currentTime = s.videoTimeSeconds;
+          vid.currentTime = tSec;
           vid.playbackRate = state.playbackRate;
+          syncNarration();
           vid.play().catch(() => {});
         };
         chapters.appendChild(btn);
-        chapterBtns.push({ btn, time: s.videoTimeSeconds });
+        chapterBtns.push({ btn, time: tSec });
       }
       vid.onloadedmetadata = () => {
         vid.playbackRate = state.playbackRate;
         if (vid.textTracks && vid.textTracks.length > 0) {
-          vid.textTracks[0].mode = "hidden";
+          vid.textTracks[0].mode = state.showOverlayCaptions ? "showing" : "hidden";
           activeTrack = vid.textTracks[0];
           activeTrack.oncuechange = syncNarration;
         }
@@ -1474,7 +1567,7 @@ function renderJourney(app) {
         }
       };
       vidCol.appendChild(vid);
-      if (captionSrc) vidCol.appendChild(narrationBar);
+      if (activeCues.length || captionSrc) vidCol.appendChild(narrationBar);
       vp.appendChild(vidCol);
       vp.appendChild(chapters);
       vCard.appendChild(vp);
@@ -2196,6 +2289,40 @@ def _probe_duration(video_path: Path) -> float:
     return float(out)
 
 
+_VTT_TIME_RE = re.compile(
+    r"^(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})"
+)
+
+
+def _parse_vtt_seconds(hr, mn, sec, ms) -> float:
+    return (int(hr or 0) * 3600) + (int(mn) * 60) + int(sec) + (int(ms) / 1000.0)
+
+
+def parse_vtt(vtt_path: Path) -> list:
+    """Parses a WebVTT file into JSON-serializable `[{start, end, text}]` cues for reliable browser playback."""
+    if not vtt_path or not vtt_path.is_file():
+        return []
+    cues = []
+    lines = vtt_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    i = 0
+    while i < len(lines):
+        m = _VTT_TIME_RE.match(lines[i].strip())
+        if m:
+            start = _parse_vtt_seconds(m.group(1), m.group(2), m.group(3), m.group(4))
+            end = _parse_vtt_seconds(m.group(5), m.group(6), m.group(7), m.group(8))
+            i += 1
+            text_lines = []
+            while i < len(lines) and lines[i].strip() != "":
+                text_lines.append(lines[i].strip())
+                i += 1
+            text = " ".join(text_lines).strip()
+            if text:
+                cues.append({"start": round(start, 3), "end": round(end, 3), "text": text})
+        else:
+            i += 1
+    return cues
+
+
 def _format_vtt_time(seconds: float) -> str:
     total_ms = max(0, int(round(seconds * 1000.0)))
     ms = total_ms % 1000
@@ -2354,6 +2481,7 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
         "originalDuration": round(orig_dur, 3),
         "narratedDuration": round(total_dur, 3),
         "padAdded": round(cum_pad, 3),
+        "padPoints": [(item["origStart"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
         "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
         "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
     }
@@ -2391,6 +2519,11 @@ def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
         j["narratedCaptions"] = stats["narratedCaptions"]
         j["ttsEngine"] = engine
         j["ttsVoice"] = chosen_voice
+        pad_points = stats.get("padPoints", [])
+        for step in j.get("steps", []):
+            orig_t = float(step.get("videoTimeSeconds", 0.0))
+            shift = sum(pad for orig_s, pad in pad_points if orig_s < orig_t - 1e-3)
+            step["narratedVideoTimeSeconds"] = round(orig_t + shift, 3)
         changed = True
         narrated += 1
         print(
