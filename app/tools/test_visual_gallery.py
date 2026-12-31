@@ -402,6 +402,81 @@ class VisualGalleryTests(unittest.TestCase):
             flags = [s["inVideo"] for s in gdata["journeys"][0]["steps"]]
             self.assertEqual(flags, [True, False, False])
 
+    def test_range_http_server_supports_video_seeking(self):
+        import threading
+        import urllib.error
+        import urllib.request
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            payload = bytes(range(64))
+            (root / "clip.mp4").write_bytes(payload)
+            server = vg.make_gallery_server(root, host="127.0.0.1", port=0)
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                base = f"http://127.0.0.1:{port}/clip.mp4"
+                head_req = urllib.request.Request(base, method="HEAD")
+                with urllib.request.urlopen(head_req) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Accept-Ranges"), "bytes")
+                    self.assertEqual(resp.headers.get("Content-Length"), "64")
+
+                r1 = urllib.request.Request(base, headers={"Range": "bytes=10-19"})
+                with urllib.request.urlopen(r1) as resp:
+                    self.assertEqual(resp.status, 206)
+                    self.assertEqual(resp.headers.get("Content-Range"), "bytes 10-19/64")
+                    self.assertEqual(resp.read(), payload[10:20])
+
+                r2 = urllib.request.Request(base, headers={"Range": "bytes=50-"})
+                with urllib.request.urlopen(r2) as resp:
+                    self.assertEqual(resp.status, 206)
+                    self.assertEqual(resp.headers.get("Content-Range"), "bytes 50-63/64")
+                    self.assertEqual(resp.read(), payload[50:])
+
+                r_bad = urllib.request.Request(base, headers={"Range": "bytes=200-300"})
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(r_bad)
+                self.assertEqual(ctx.exception.code, 416)
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_narrate_hold_aware_after_vs_before_phases(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            cap = base / "cap"
+            cache = base / "tts-cache"
+            write_capture(cap, (28, 32, 40), theme="dark")
+            jdir = cap / "basicSceneEditing"
+            src_mp4 = jdir / "journey.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=#202838:s=160x100:r=15:d=8.0",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    str(src_mp4),
+                ],
+                check=True,
+            )
+            # Cue 1 ("after", hold=1.0s, gap=5.0s) must pad its 1.0s hold even though full gap is 5.0s.
+            # Cue 2 ("before", gap=3.0s) uses the full 3.0s window across its actions before padding.
+            events = [
+                {"startSeconds": 0.0, "endSeconds": 5.0, "kind": "step", "phase": "after", "holdSeconds": 1.0,
+                 "text": "Extrude the sketch twelve millimeters to create a solid rectangular block."},
+                {"startSeconds": 5.0, "endSeconds": 8.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Save the file cleanly."},
+            ]
+            (jdir / "events.json").write_text(json.dumps(events), encoding="utf-8")
+            stats = vg.narrate_journey(jdir, src_mp4, jdir / "events.json", "mock", "mock-v1", cache)
+            self.assertFalse(stats["skipped"])
+            # Cue 1's mock TTS duration is ~3.5s, so with holdSeconds=1.0 it MUST freeze-pad > 2.0s.
+            self.assertGreater(stats["padAdded"], 2.0)
+            self.assertEqual(len(stats["padPoints"]), 1)
+            self.assertAlmostEqual(stats["padPoints"][0][0], 0.05, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,8 @@ Examples:
 import argparse
 import hashlib
 import html
+from http import HTTPStatus
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
 import os
@@ -2376,25 +2378,40 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
             synthesized += 1
         clip_info.append({
             "origStart": max(0.0, min(orig_dur, float(cue.get("startSeconds", 0.0)))),
+            "phase": str(cue.get("phase", "after")),
+            "holdSeconds": max(0.0, float(cue.get("holdSeconds", 0.0))),
             "text": text,
             "wav": wav_path,
             "clipDur": _wav_duration(wav_path),
         })
 
-    # Compute freeze-pad duration needed after each milestone anchor so spoken audio + breathing room fits cleanly.
+    # Compute freeze-pad duration needed so spoken audio + breathing room never overlaps or bleeds across steps:
+    # - "after" cues with a known holdSeconds pad their settled hold frame before the next step's actions begin.
+    # - "before" cues speak naturally over the actions they introduce, padding at the end of their step if needed.
     cum_pad = 0.0
     shifted_cues = []
     segments = []
     cursor = 0.0
     for i, item in enumerate(clip_info):
         next_start = clip_info[i + 1]["origStart"] if i + 1 < len(clip_info) else orig_dur
-        available_gap = max(0.0, next_start - item["origStart"])
+        full_gap = max(0.0, next_start - item["origStart"])
+        if item["phase"] == "after" and item["holdSeconds"] > 0.05:
+            available_gap = min(full_gap, item["holdSeconds"])
+        else:
+            available_gap = full_gap
         needed_gap = item["clipDur"] + breath_seconds
         pad_dur = max(0.0, needed_gap - available_gap)
         item["pad"] = pad_dur
         item["newStart"] = item["origStart"] + cum_pad
 
-        anchor = min(orig_dur, item["origStart"] + 0.05) if pad_dur > 0.01 else next_start
+        if pad_dur > 0.01:
+            if item["phase"] == "before":
+                anchor = min(orig_dur, max(item["origStart"] + 0.05, next_start - 0.05))
+            else:
+                anchor = min(orig_dur, item["origStart"] + 0.05)
+        else:
+            anchor = next_start
+        item["padAnchor"] = anchor
         if anchor > cursor + 0.005:
             segments.append((cursor, anchor, 0.0))
             cursor = anchor
@@ -2481,7 +2498,7 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
         "originalDuration": round(orig_dur, 3),
         "narratedDuration": round(total_dur, 3),
         "padAdded": round(cum_pad, 3),
-        "padPoints": [(item["origStart"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
+        "padPoints": [(item["padAnchor"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
         "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
         "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
     }
@@ -2610,6 +2627,119 @@ def cmd_lab(args) -> int:
     return 0
 
 
+_RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+
+
+class RangeRequestHandler(SimpleHTTPRequestHandler):
+    """HTTP/1.1 static file handler with RFC 7233 byte-range support so HTML5 <video> scrubbing works cleanly."""
+    protocol_version = "HTTP/1.1"
+
+    def send_head(self):
+        path = self.translate_path(self.path)
+        if os.path.isdir(path) or not os.path.isfile(path):
+            return super().send_head()
+
+        ctype = self.guess_type(path)
+        try:
+            f = open(path, "rb")
+        except OSError:
+            self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+            return None
+
+        try:
+            fs = os.fstat(f.fileno())
+            size = fs.st_size
+            range_hdr = self.headers.get("Range")
+            self._byte_range = None
+
+            if range_hdr:
+                m = _RANGE_RE.match(range_hdr.strip())
+                if not m or (m.group(1) == "" and m.group(2) == ""):
+                    f.close()
+                    self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return None
+                if m.group(1) == "":
+                    suffix = int(m.group(2))
+                    start = max(0, size - suffix)
+                    end = size - 1
+                else:
+                    start = int(m.group(1))
+                    end = int(m.group(2)) if m.group(2) else size - 1
+                if size == 0 or start >= size or start > end:
+                    f.close()
+                    self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return None
+                end = min(end, size - 1)
+                length = end - start + 1
+                f.seek(start)
+                self._byte_range = (start, length)
+                self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                self.send_header("Content-type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.send_header("Content-Length", str(length))
+                self.send_header("Last-Modified", self.date_time_string(fs.st_mtime))
+                self.end_headers()
+                return f
+
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(size))
+            self.send_header("Last-Modified", self.date_time_string(fs.st_mtime))
+            self.end_headers()
+            return f
+        except Exception:
+            f.close()
+            raise
+
+    def copyfile(self, source, outputfile):
+        byte_range = getattr(self, "_byte_range", None)
+        try:
+            if byte_range is None:
+                shutil.copyfileobj(source, outputfile)
+                return
+            remaining = byte_range[1]
+            while remaining > 0:
+                chunk = source.read(min(65536, remaining))
+                if not chunk:
+                    break
+                outputfile.write(chunk)
+                remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+def make_gallery_server(directory: Path, host: str = "127.0.0.1", port: int = 4322) -> ThreadingHTTPServer:
+    root = str(directory.resolve())
+
+    class _BoundHandler(RangeRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=root, **kwargs)
+
+    return ThreadingHTTPServer((host, port), _BoundHandler)
+
+
+def cmd_serve(args) -> int:
+    directory = args.directory.resolve()
+    server = make_gallery_server(directory, host=args.bind, port=args.port)
+    actual_port = server.server_address[1]
+    print(f"Serving {directory} at http://{args.bind}:{actual_port}/ (HTTP/1.1 with Range support)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -2663,6 +2793,13 @@ def main() -> int:
     p_nar.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to narrate (repeatable)")
     p_nar.add_argument("--no-gallery", action="store_true", help="skip regenerating index.html")
     p_nar.set_defaults(func=cmd_narrate)
+
+    p_srv = sub.add_parser("serve", help="serve a gallery directory over HTTP/1.1 with byte-range video seeking")
+    p_srv.add_argument("--dir", dest="directory", type=Path, default=ROOT / "app/build",
+                       help="directory to serve (default: app/build)")
+    p_srv.add_argument("--bind", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    p_srv.add_argument("--port", type=int, default=4322, help="TCP port (default: 4322)")
+    p_srv.set_defaults(func=cmd_serve)
 
     args = parser.parse_args()
     return args.func(args)

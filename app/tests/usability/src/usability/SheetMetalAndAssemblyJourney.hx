@@ -180,13 +180,11 @@ class SheetMetalAndAssemblyJourney {
   /** Clicks the middle of the sheet's side that most faces the camera. */
   function clickSheetSide():Void {
     final view:EditorPerspectiveViewport = editor.app.perspectiveViewport ?? throw "The editor has no 3D view";
-    function waitForCamera():Void
-      if (view.cameraAnimating()) _ = editor.waitFor("the view to stop turning", _ -> !view.cameraAnimating(), 5.0);
     // The sketch turned the view to look straight down, which shows no side. A reset before it has turned is lost.
-    waitForCamera();
+    editor.settleCamera();
     editor.click("Reset perspective view", AccessibilityRole.Button);
     editor.click("Frame", AccessibilityRole.Button);
-    waitForCamera();
+    editor.settleCamera();
     final feature =
       materia.cad.ui.CadFeatureEditing.selectedSheetFeature(materia.cad.ui.SceneCadAdapter.of(editor.app.scene))
       ?? throw "No sheet is selected";

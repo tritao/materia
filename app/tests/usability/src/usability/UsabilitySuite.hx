@@ -1537,6 +1537,9 @@ class UsabilitySuite {
     return rec == null ? fn() : rec.withVideoPaused(fn);
   }
 
+  /** Emits a pre-action narration cue so voiceover introduces upcoming actions as the cursor moves. */
+  function narrate(text:String):Void recorder?.narrate(text);
+
   /**
    * Audits the frame the journey has reached. `repeats` are the controls, as `UiDriver.describe` names them, that may
    * share their name with another in this frame; every other rule still holds for them.
@@ -1544,6 +1547,7 @@ class UsabilitySuite {
   function step(name:String, ?repeats:Array<String>, ?narration:String):Void {
     final editor = open;
     if (editor == null) return;
+    if (recorder != null) recorder.finishCameraTransition(editor) else editor.settleCamera();
     audits++;
     final report = UiAudit.inspect(editor.tree(), editor.frame, fonts);
     final actionable:Array<UiFinding> = [];

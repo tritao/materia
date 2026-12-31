@@ -75,6 +75,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal var collisionPairs:Array<SceneCollisionPair> = [];
   internal var collisionRevision:Int = 0;
   internal var lightingRevision:Int = 0;
+  internal var cameraRevision:Int = 0;
   internal var lightingPreset:Int = 0;
   @:unobservable internal var darkBackdrop:Bool = false;
   internal final camera:PerspectiveCamera = PerspectiveCamera();
@@ -362,9 +363,16 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal function sectionView(view:SceneView):SceneView return cameraController.sectionView(this, view);
 
   /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
-  public function advanceCamera():Bool return cameraController.advanceCamera(this);
+  public function advanceCamera():Bool {
+    final moving = cameraController.advanceCamera(this);
+    if (cameraRevision != camera.revision) cameraRevision = camera.revision;
+    return moving;
+  }
 
   public function cameraAnimating():Bool return camera.animating();
+
+  /** Overrides the clock used by camera transitions (useful for deterministic headless test/video stepping). */
+  public function setCameraClock(clock:() -> Float):Void cameraController.nowSeconds = clock;
 
   /** Changes with every step of a camera transition, so a cached panel holding the viewport is rebuilt (and repainted) while it moves. */
   public function animationRevision():Int return camera.animating() ? camera.revision : 0;
@@ -448,7 +456,10 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   public function applyOrientationTarget(target:ViewportOrientationCube.OrientationTarget):Void
     cameraController.applyOrientationTarget(this, target);
 
-  public function viewAngleLabel():String return camera.angleLabel();
+  public function viewAngleLabel():String {
+    final _ = cameraRevision;
+    return camera.angleLabel();
+  }
 
   public function setPlacementOptions(snap:Bool, step:Float, ?visible:Bool = true):Void {
     if (gridStep != step || gridVisible != visible) renderSurface.invalidate();

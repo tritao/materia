@@ -395,7 +395,7 @@ struct ViewportOrientationCubeWidget implements View {
 
   public function build(context:BuildContext):ViewRoot {
     final palette = ViewportPalette.fromTokens(context.theme.tokens);
-    final _ = viewport.camera.revision + viewport.orientationCube.revision;
+    final _ = viewport.cameraRevision + viewport.camera.revision + viewport.orientationCube.revision;
     final style = LayoutStyle {
       width = LayoutAxis.fixed(ViewportOrientationCube.WIDGET_WIDTH),
       height = LayoutAxis.fixed(ViewportOrientationCube.WIDGET_HEIGHT)

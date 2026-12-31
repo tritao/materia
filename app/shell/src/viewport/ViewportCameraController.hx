@@ -23,6 +23,9 @@ class ViewportCameraController implements std.Disposable {
   /** A view closer than this to a sheet's normal (the cosine of 20 degrees) hardly shows its thin side faces. */
   static inline final FACING_SHEET = 0.94;
 
+  /** Clock source for camera transitions; defaults to wall clock and can be replaced with a deterministic clock in tests. */
+  public var nowSeconds:() -> Float = Clock.unixTime;
+
   /** Tracks whether the active `.part.hxon` already had a solid, to frame the first extruded body once. */
   var trackedPartId:Null<String> = null;
   var trackedPartHadSolid:Bool = false;
@@ -40,7 +43,7 @@ class ViewportCameraController implements std.Disposable {
 
   /** Steps a camera transition; call once per frame before the view is built. True while it is still moving. */
   public function advanceCamera(vp:EditorPerspectiveViewport):Bool {
-    var moving = vp.camera.advance(Clock.unixTime());
+    var moving = vp.camera.advance(nowSeconds());
     if (tiltToNewSheet(vp)) moving = true;
     if (frameFirstPartSolid(vp)) moving = true;
     if (moving) vp.host.requestFrame();
@@ -80,7 +83,7 @@ class ViewportCameraController implements std.Disposable {
       bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2], vp.aspect());
     final goal = vp.camera.state();
     vp.camera.restore(start);
-    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, nowSeconds());
     return true;
   }
 
@@ -103,7 +106,7 @@ class ViewportCameraController implements std.Disposable {
       bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2], vp.aspect());
     final goal = vp.camera.state();
     vp.camera.restore(start);
-    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, nowSeconds());
     return true;
   }
 
@@ -256,7 +259,7 @@ class ViewportCameraController implements std.Disposable {
     vp.camera.setAngle(yaw, pitch);
     final goal = vp.camera.state();
     vp.camera.restore(start);
-    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, nowSeconds());
     vp.host.requestFrame();
   }
 
@@ -280,7 +283,7 @@ class ViewportCameraController implements std.Disposable {
     final saved = savedSketchCamera;
     savedSketchCamera = null;
     if (saved == null) return false;
-    vp.camera.transitionTo(saved, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    vp.camera.transitionTo(saved, CAMERA_TRANSITION_SECONDS, nowSeconds());
     vp.host.requestFrame();
     return true;
   }
@@ -300,7 +303,7 @@ class ViewportCameraController implements std.Disposable {
     // The view glides there from where it was.
     final goal = vp.camera.state();
     vp.camera.restore(start);
-    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, Clock.unixTime());
+    vp.camera.transitionTo(goal, CAMERA_TRANSITION_SECONDS, nowSeconds());
     vp.sketchDragRevision++;
     vp.host.requestFrame();
     return true;

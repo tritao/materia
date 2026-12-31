@@ -39,6 +39,7 @@ class CadFirstPartJourney {
     savePartThroughDialog(suite, editor, savedPath);
     suite.closeEditor();
 
+    suite.narrate("Reopen the saved file to confirm every timeline feature and the exact solid volume survive round-trip.");
     final reopened = suite.launchDocument(folder, savedPath);
     reopened.waitFor("reopened part timeline", _ -> reopened.timelineSteps().length == expectedSteps.length);
     for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
@@ -52,8 +53,7 @@ class CadFirstPartJourney {
         final actualVolume = partVolume(reopened);
         check(Math.abs(actualVolume - expectedVolume) < Math.max(1e-6, expectedVolume * 1e-6),
           'reopened part preserves solid volume ($expectedVolume vs $actualVolume)$at');
-        suite.step("reopened saved part" + at, null,
-          "Reopen the saved .part.hxon file and confirm every feature and solid volume survived round-trip.");
+        suite.step("reopened saved part" + at);
       };
       if (i == 0) checkReopened() else suite.withVideoPaused(checkReopened);
     }
@@ -62,6 +62,7 @@ class CadFirstPartJourney {
 
   /** Opens the Start page, clicks New part, and checks the initial XY sketch opens ready to draw. */
   static function startNewPart(suite:UsabilitySuite, editor:UiDriver):Void {
+    suite.narrate("Open the Start page and create a new parametric part; it opens ready with an initial XY sketch.");
     editor.click("More editor actions");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     editor.click("New part", AccessibilityRole.Button);
@@ -77,8 +78,7 @@ class CadFirstPartJourney {
         UsabilitySuite.checkPartLeads(editor, "Part", at);
         check(editor.shows("Draw a closed profile, then Apply and Pad"),
           "PART TOOLS guides the first sketch" + at);
-        suite.step("new part sketch" + at, UsabilitySuite.SKETCH_PANEL_REPEATS,
-          "Create a new parametric part from the Start page; it opens ready with an initial XY sketch.");
+        suite.step("new part sketch" + at, UsabilitySuite.SKETCH_PANEL_REPEATS);
       };
       if (i == 0) auditStart() else suite.withVideoPaused(auditStart);
     }
@@ -87,6 +87,7 @@ class CadFirstPartJourney {
 
   /** Draws a rectangle on XY, adds and edits a driving dimension, and verifies P0-4 constraint delete + undo. */
   static function drawAndConstrainRectangle(suite:UsabilitySuite, editor:UiDriver):Void {
+    suite.narrate("Select Rectangle and click two opposite corners on the XY plane; automatic constraints keep the profile fully defined.");
     editor.clickNode(editor.sketchTool("Rectangle"));
     check(editor.activeSketchTool() == "rectangle", "Rectangle tool is active");
     editor.clickSketch(-30.0, -20.0);
@@ -97,10 +98,10 @@ class CadFirstPartJourney {
       "the dimensioned rectangle is fully defined out of the box, got " + editor.sketchStatus());
     final afterRect = editor.sketchConstraints();
     check(afterRect.length > 0, "the rectangle created geometric and dimensional constraints");
-    suite.step("rectangle drawn", UsabilitySuite.SKETCH_PANEL_REPEATS,
-      "Draw a dimensioned rectangle on the XY plane; constraints keep the profile fully defined.");
+    suite.step("rectangle drawn", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
     // Edit the rectangle's driving width dimension (distance = 60 -> 80).
+    suite.narrate("Select the 60 millimeter width constraint in the list and update it to 80 millimeters.");
     final dimRows = [for (row in afterRect) if (row.contains("distance") && row.contains(" = 60")) row];
     check(dimRows.length == 1,
       "the dimensioned rectangle lists its width distance = 60: " + afterRect.join(" | "));
@@ -114,10 +115,10 @@ class CadFirstPartJourney {
       row];
     check(editedDimRows.length >= 1,
       "editing the dimension updates it to 80, got " + editor.sketchConstraints().join(" | "));
-    suite.step("dimension edited", UsabilitySuite.SKETCH_PANEL_REPEATS,
-      "Update the driving width from 60 mm to 80 mm directly in the constraint list.");
+    suite.step("dimension edited", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
     // P0-4: Delete a selected constraint with the Delete key, Undo restores it, then Delete button + Undo too.
+    suite.narrate("Select a geometric constraint and press Delete to remove it without closing the sketch, then Undo to restore it.");
     final beforeDelete = editor.sketchConstraints();
     final targetRows = [for (row in beforeDelete) if (!row.contains(" = ")) row];
     check(targetRows.length >= 1, "at least one geometric constraint is available to test P0-4 delete");
@@ -131,8 +132,7 @@ class CadFirstPartJourney {
       'Delete key removes only "$target" (${beforeDelete.length} -> ${afterKeyDelete.length}): '
       + afterKeyDelete.join(" | "));
     check(editor.sketching(), "Delete in a part sketch keeps sketching open (P0-4)");
-    suite.step("constraint deleted", UsabilitySuite.SKETCH_PANEL_REPEATS,
-      "Press Delete to remove a single geometric constraint without closing the sketch, then Undo.");
+    suite.step("constraint deleted", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
     editor.click("Undo", AccessibilityRole.Button);
     check(editor.sketchConstraints().join("|") == beforeDelete.join("|"),
@@ -140,27 +140,31 @@ class CadFirstPartJourney {
     check(editor.sketchStatus() == "Fully defined",
       "sketch Undo restores Fully defined status after constraint delete (P0-4)");
 
-    editor.clickNode(editor.reveal(target, AccessibilityRole.Button));
-    final deleteBtn = findSketchPanelButton(editor, "Delete")
-      ?? throw "Sketch panel shows a Delete button (P0-4)";
-    check(UiDriver.isEnabled(deleteBtn), "Sketch panel Delete button is enabled (P0-4)");
-    editor.clickNode(deleteBtn);
-    check(editor.sketchConstraints().length == beforeDelete.length - 1,
-      "Sketch panel Delete button removes the selected constraint (P0-4)");
-    editor.click("Undo", AccessibilityRole.Button);
-    check(editor.sketchConstraints().join("|") == beforeDelete.join("|"),
-      "sketch Undo restores the constraint deleted via button (P0-4)");
+    // QA regression check for the panel Delete button (paused in video to avoid showing a duplicate delete/undo).
+    suite.withVideoPaused(() -> {
+      editor.clickNode(editor.reveal(target, AccessibilityRole.Button));
+      final deleteBtn = findSketchPanelButton(editor, "Delete")
+        ?? throw "Sketch panel shows a Delete button (P0-4)";
+      check(UiDriver.isEnabled(deleteBtn), "Sketch panel Delete button is enabled (P0-4)");
+      editor.clickNode(deleteBtn);
+      check(editor.sketchConstraints().length == beforeDelete.length - 1,
+        "Sketch panel Delete button removes the selected constraint (P0-4)");
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.sketchConstraints().join("|") == beforeDelete.join("|"),
+        "sketch Undo restores the constraint deleted via button (P0-4)");
+    });
   }
 
   /** Applies the sketch, pads it to 12 mm, and checks the new 3D solid body is on the timeline. */
   static function applyAndPad(suite:UsabilitySuite, editor:UiDriver):Void {
+    suite.narrate("Click Apply to commit the sketch as the first feature on the parametric timeline.");
     editor.click("Apply", AccessibilityRole.Button);
     check(!editor.sketching(), "Apply closes the initial sketch");
     check(editor.timelineSteps().length == 1,
       "the applied sketch appears as step 1 on the timeline, got " + editor.timelineSteps().join(" | "));
-    suite.step("sketch applied", null,
-      "Apply the sketch to add it as the first feature on the parametric timeline.");
+    suite.step("sketch applied");
 
+    suite.narrate("Open Pad, set the depth to 12 millimeters, and click Apply to extrude a solid 80 by 40 by 12 millimeter block.");
     editor.click("Inspector", AccessibilityRole.Tab);
     editor.clickNode(editor.reveal("Pad", AccessibilityRole.Button));
     check(editor.find("ADD • Pad", AccessibilityRole.Text) != null
@@ -175,14 +179,13 @@ class CadFirstPartJourney {
     final vol = partVolume(editor);
     check(Math.abs(vol - 80.0 * 40.0 * 12.0) < 1.0,
       'padded 80x40x12 mm solid has volume ~38400 mm^3, got $vol');
-    waitForCamera(editor);
 
-    suite.stepAtEverySize("padded solid",
-      "Extrude the sketch 12 mm with Pad to create a solid 80 by 40 by 12 mm block.");
+    suite.stepAtEverySize("padded solid");
   }
 
   /** Picks the top flat face of the padded solid and adds a through Hole. */
   static function addHoleOnTopFace(suite:UsabilitySuite, editor:UiDriver):Void {
+    suite.narrate("Click the top flat face to reveal Face Tools, then drill a 10 millimeter through hole.");
     clickTopFlatFace(editor);
     check(editor.shows("FACE TOOLS"), "picking the top flat face shows FACE TOOLS");
     check(UsabilitySuite.isEnabledAfterReveal(editor, "Sketch on face"),
@@ -202,12 +205,12 @@ class CadFirstPartJourney {
     check(afterVol < beforeVol - 100.0,
       'through Hole removes material from the solid ($beforeVol -> $afterVol)');
 
-    suite.stepAtEverySize("hole added",
-      "Pick the top flat face and drill a 10 mm through hole directly from Face Tools.");
+    suite.stepAtEverySize("hole added");
   }
 
   /** Edits Pad thickness in the Inspector, renames the Hole, and verifies Undo/Redo. */
   static function editRenameAndUndo(suite:UsabilitySuite, editor:UiDriver):Void {
+    suite.narrate("Select Pad 1 in the timeline and change its thickness from 12 to 18 millimeters in the Inspector.");
     editor.selectStep("Pad 1");
     editor.click("Inspector", AccessibilityRole.Tab);
     final beforeVol = partVolume(editor);
@@ -216,8 +219,10 @@ class CadFirstPartJourney {
     final afterVol = partVolume(editor);
     check(afterVol > beforeVol, 'increasing pad thickness grows the solid volume ($beforeVol -> $afterVol)');
     check(editor.partSource().contains("amount = 18mm"), "Inspector edit writes 18mm into HXON source");
+    suite.step("pad thickness edited");
 
     // Rename Hole 2 -> Center bore, then Undo & Redo.
+    suite.narrate("Now rename Hole 2 to Center bore and verify Undo and Redo round-trip cleanly.");
     editor.selectStep("Hole 2");
     editor.clickNode(editor.reveal("Rename feature", AccessibilityRole.Button));
     editor.replaceText("Feature name", "Center bore");
@@ -231,12 +236,12 @@ class CadFirstPartJourney {
     check(editor.timelineSteps().exists(step -> step.contains("Center bore")),
       "Redo restores the renamed feature");
 
-    suite.stepAtEverySize("edited and renamed",
-      "Change the pad thickness to 18 mm, rename the hole to Center bore, and verify Undo and Redo.");
+    suite.stepAtEverySize("edited and renamed");
   }
 
   /** Saves through the editor's Save button using a stubbed save dialog so no OS window opens. */
   static function savePartThroughDialog(suite:UsabilitySuite, editor:UiDriver, savedPath:String):Void {
+    suite.narrate("Save the part to disk as a .part.hxon file and clear the unsaved tab indicator.");
     final prevDialog = editor.app.documents.chooseSaveDialog;
     var suggested:Null<String> = null;
     editor.app.documents.chooseSaveDialog = (_, _, name, complete) -> {
@@ -258,16 +263,7 @@ class CadFirstPartJourney {
       "the saved tab clears its unsaved marker");
     check(diskSource == editor.partSource(),
       "the saved file on disk matches the open part source");
-    suite.step("saved part", null,
-      "Save the part cleanly to disk as a .part.hxon file and clear the unsaved tab indicator.");
-  }
-
-  static function waitForCamera(editor:UiDriver):Void {
-    final maybeViewport = editor.app.perspectiveViewport;
-    if (maybeViewport == null) return;
-    final viewport:EditorPerspectiveViewport = maybeViewport;
-    if (viewport.cameraAnimating())
-      _ = editor.waitFor("camera to settle", _ -> !viewport.cameraAnimating(), 5.0);
+    suite.step("saved part");
   }
 
   /** Projects the center of the solid's top flat face into the 3D view and sends a real click. */
@@ -280,7 +276,7 @@ class CadFirstPartJourney {
     final high = box.get_max();
     final scale = doc.document.metresPerUnit;
     final viewport:EditorPerspectiveViewport = editor.app.perspectiveViewport ?? throw "No 3D view";
-    waitForCamera(editor);
+    editor.settleCamera();
     // HxonPartDraftSupport places the object at center * scale, so world coords match un-centered shape coords * scale.
     final worldX = (low.get_x() + high.get_x()) * 0.5 * scale;
     final worldY = (low.get_y() + high.get_y()) * 0.5 * scale;
@@ -288,9 +284,7 @@ class CadFirstPartJourney {
     final shown = editor.require(UiDriver.MODEL_VIEW, AccessibilityRole.Image).viewportBounds();
     final pt = viewport.camera.project(worldX, worldY, worldZ, shown.width, shown.height)
       ?? throw "Top face center is behind the camera";
-    editor.clock += UiDriver.CLICK_SPACING;
-    editor.press({x: shown.x + pt.x, y: shown.y + pt.y}, 0, 0.0);
-    editor.settle();
+    editor.clickAt(shown.x + pt.x, shown.y + pt.y, "Pick top face");
   }
 
   /** Finds the editable text field for the selected dimension constraint in the Sketch panel. */

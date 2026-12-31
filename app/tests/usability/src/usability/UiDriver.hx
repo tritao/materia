@@ -69,6 +69,8 @@ typedef OpenPartOptions = {
   @:borrowed final ui:UiContext;
   final recorder:Null<VisualRecorder>;
   var clock:Float;
+  var cameraClock:Float;
+  var boundCameraViewport:Null<EditorPerspectiveViewport> = null;
 
   /**
    * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
@@ -91,6 +93,8 @@ typedef OpenPartOptions = {
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;
     clock = PlatformClock.now();
+    cameraClock = std.time.Clock.unixTime();
+    ensureCameraClock();
     settle();
   }
 
@@ -131,10 +135,29 @@ typedef OpenPartOptions = {
   /** Current text in the editor console buffer, regardless of whether the Console dock panel is open. */
   public function consoleText():String return app.console.document.text;
 
+  function ensureCameraClock():Void {
+    final vp = app.perspectiveViewport;
+    if (vp == null || vp == boundCameraViewport) return;
+    final wall = std.time.Clock.unixTime();
+    if (cameraClock < wall) cameraClock = wall;
+    boundCameraViewport = vp;
+    vp.setCameraClock(() -> cameraClock);
+  }
+
   /** Advances the editor by one frame and returns the tree it shows. */
   public function submit():RenderNode {
+    ensureCameraClock();
     app.tick();
-    return app.submit(frame);
+    final root = app.submit(frame);
+    ensureCameraClock();
+    return root;
+  }
+
+  /** Advances the deterministic 3D camera transition clock by `deltaSeconds` and submits one frame. */
+  public function advanceCameraClock(deltaSeconds:Float):RenderNode {
+    ensureCameraClock();
+    cameraClock += deltaSeconds;
+    return submit();
   }
 
   /** Resizes the window and lets the layout settle. */
@@ -483,11 +506,40 @@ typedef OpenPartOptions = {
    * this way, because the view only learns where they are by painting them. Two clicks at one place in quick succession
    * are a double click, which the view tells by the wall clock and not by `CLICK_SPACING`.
    */
+  /** Clicks the open sketch at `x`, `y` in its own units, routed through `VisualRecorder` pointer glide and ripple. */
   public function clickSketch(x:Float, y:Float):RenderNode {
     final at = sketchPoint(x, y);
+    return clickAt(at.x, at.y, 'Sketch ($x, $y)');
+  }
+
+  /** Glides the synthetic pointer to window coordinates `(x, y)`, clicks, settles, and notifies `VisualRecorder`. */
+  public function clickAt(x:Float, y:Float, actionLabel:String = "", clickStyle:Int = 0):RenderNode {
+    recorder?.onPointerGlide(this, x, y);
     clock += CLICK_SPACING;
-    press(at, 0, 0.0);
-    return settle();
+    press({x: x, y: y}, 0, 0.0);
+    final root = settle();
+    recorder?.onClickComplete(this, x, y, actionLabel, clickStyle);
+    return root;
+  }
+
+  /** True while the 3D viewport camera is mid-transition. */
+  public function cameraAnimating():Bool {
+    ensureCameraClock();
+    final viewport = app.perspectiveViewport;
+    if (viewport == null) return false;
+    final view:EditorPerspectiveViewport = viewport;
+    return view.cameraAnimating();
+  }
+
+  /** Advances the deterministic camera clock until any active 3D viewport transition finishes and the UI settles. */
+  public function settleCamera():Void {
+    ensureCameraClock();
+    var steps = 0;
+    while (cameraAnimating() && steps < 100) {
+      advanceCameraClock(0.05);
+      steps++;
+    }
+    if (steps > 0) settle();
   }
 
   /** Where in the window the open sketch's point is; fails when it is out of sight or under a control. */
@@ -495,7 +547,7 @@ typedef OpenPartOptions = {
     final viewport = app.perspectiveViewport;
     if (viewport == null) throw "The editor has no 3D view: open it with a host";
     final view:EditorPerspectiveViewport = viewport;
-    if (view.cameraAnimating()) waitFor("the view to stop turning", _ -> !view.cameraAnimating(), 5.0);
+    settleCamera();
     final space = SceneCadAdapter.of(app.scene).sketchSpace();
     if (space == null) throw "No sketch is open to click in";
     final node = require(MODEL_VIEW, AccessibilityRole.Image);

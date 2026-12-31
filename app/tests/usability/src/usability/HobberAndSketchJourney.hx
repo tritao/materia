@@ -347,7 +347,7 @@ class HobberAndSketchJourney {
 
   function waitForCamera():Void {
     editor.settle();
-    if (view().cameraAnimating()) _ = editor.waitFor("the view to stop turning", _ -> !view().cameraAnimating(), 5.0);
+    editor.settleCamera();
   }
 
   /** Clicks the middle of the sheet's side that most faces the camera, from wherever the view is. */

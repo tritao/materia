@@ -69,6 +69,8 @@ private typedef RecordedCue = {
   final startSeconds:Float;
   final endSeconds:Float;
   final kind:String;
+  final phase:String;
+  final holdSeconds:Float;
   final text:String;
 }
 
@@ -107,12 +109,12 @@ private typedef RecordedJourney = {
 class VisualRecorder implements std.Disposable {
   static inline final MAX_GPU_SETTLE_PASSES = 3;
   // Human-readable pacing durations (in seconds at pace = 1.0), scaled by `options.fps * options.pace`.
-  static inline final GLIDE_SECONDS = 0.45;
-  static inline final PRE_CLICK_HOLD_SECONDS = 0.15;
+  static inline final PRE_CLICK_HOLD_SECONDS = 0.16;
   static inline final RIPPLE_SECONDS = 0.30;
-  static inline final POST_CLICK_HOLD_SECONDS = 0.45;
+  static inline final POST_CLICK_HOLD_SECONDS = 0.50;
   static inline final ACTION_HOLD_SECONDS = 0.65;
   static inline final STEP_HOLD_SECONDS = 1.80;
+  static inline final LAUNCH_HOLD_SECONDS = 0.40;
   static inline final END_HOLD_SECONDS = 1.50;
 
   // 12x18 classic arrow cursor mask: '1' = dark outline, '2' = white fill, '.' = transparent.
@@ -162,6 +164,7 @@ class VisualRecorder implements std.Disposable {
   var letterboxBg:Null<Bytes> = null;
   var pausePacing:Bool = false;
   var videoPaused:Bool = false;
+  var pendingPreActionCue:Bool = false;
   var activeHudKind:Null<String> = null;
   var activeHudText:Null<String> = null;
   var pointerX:Float = 800.0;
@@ -191,6 +194,7 @@ class VisualRecorder implements std.Disposable {
     videoFramesWritten = 0;
     videoFailed = false;
     videoPaused = false;
+    pendingPreActionCue = false;
     activeHudKind = null;
     activeHudText = null;
     lastRgba = null;
@@ -216,6 +220,8 @@ class VisualRecorder implements std.Disposable {
           startSeconds: last.startSeconds,
           endSeconds: endT,
           kind: last.kind,
+          phase: last.phase,
+          holdSeconds: last.holdSeconds,
           text: last.text
         };
       }
@@ -240,12 +246,52 @@ class VisualRecorder implements std.Disposable {
     writeJourneyManifest(journeys[journeys.length - 1]);
   }
 
+  /**
+   * Emits a pre-action narration cue at the current video timestamp so voiceover introduces what the cursor is about
+   * to do while the gesture unfolds, rather than speaking retroactively after the step completes.
+   */
+  public function narrate(text:String):Void {
+    if (!options.recordVideo || videoPaused) return;
+    final trimmed = text.trim();
+    if (trimmed == "") return;
+    final start = currentVideoTime();
+    addMilestoneCue(start, start + STEP_HOLD_SECONDS, trimmed, "before", 0.0);
+    pendingPreActionCue = true;
+  }
+
+  /**
+   * Finishes any active 3D viewport camera transition before a milestone audit or hold. In video mode, steps the
+   * deterministic camera clock at `1 / fps` so camera glides are smooth, frame-exact, and immune to host load.
+   */
+  public function finishCameraTransition(driver:UiDriver):Void {
+    if (!driver.cameraAnimating()) return;
+    if (options.recordVideo && !videoPaused && !pausePacing) {
+      final stepSec = options.fps > 0 ? 1.0 / options.fps : (1.0 / 30.0);
+      final maxFrames = Math.ceil(3.0 / stepSec);
+      var frames = 0;
+      while (driver.cameraAnimating() && frames < maxFrames) {
+        driver.advanceCameraClock(stepSec);
+        final frame = renderSettled(driver);
+        ensureVideoStarted(frame.width, frame.height);
+        emitVideoFrame(frame.rgba, frame.width, frame.height, -1.0, 0);
+        frames++;
+      }
+      driver.settleCamera();
+      final settled = renderSettled(driver);
+      ensureVideoStarted(settled.width, settled.height);
+      emitVideoFrame(settled.rgba, settled.width, settled.height, -1.0, 0);
+    } else {
+      driver.settleCamera();
+    }
+  }
+
   /** Renders the live GPU UI + 3D viewports, saves PNG + metadata, and appends video hold frames. */
   public function captureStep(journey:String, stepName:String, driver:UiDriver, report:UiAuditReport,
       ?actionableFindings:Array<UiFinding>, ?narration:String):Void {
     if (journey != currentJourney) return;
     final activeFindings = actionableFindings ?? report.findings;
     final inVideo = !videoPaused;
+    finishCameraTransition(driver);
     final rendered = renderSettled(driver, inVideo);
     final index = currentSteps.length;
     final prefix = (index < 10 ? "0" : "") + index;
@@ -291,10 +337,19 @@ class VisualRecorder implements std.Disposable {
     if (options.recordVideo && !videoPaused) {
       ensureVideoStarted(rendered.width, rendered.height);
       final holdStart = currentVideoTime();
-      final cueText = if (narration != null && narration.trim() != "") narration.trim()
-        else deriveStepTitle(stepName);
-      addMilestoneCue(holdStart, holdStart + STEP_HOLD_SECONDS, cueText);
-      writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(STEP_HOLD_SECONDS), -1.0, 0);
+      final isBoilerplateLaunch = (narration == null || narration.trim() == "")
+        && stepName.trim().toLowerCase() == "launch";
+      final holdSec = isBoilerplateLaunch ? LAUNCH_HOLD_SECONDS : STEP_HOLD_SECONDS;
+      final effectiveHold = holdSec * (options.pace > 0.0 ? options.pace : 1.0);
+      if (narration != null && narration.trim() != "") {
+        addMilestoneCue(holdStart, holdStart + effectiveHold, narration.trim(), "after", effectiveHold);
+        pendingPreActionCue = false;
+      } else if (pendingPreActionCue) {
+        pendingPreActionCue = false;
+      } else if (!isBoilerplateLaunch) {
+        addMilestoneCue(holdStart, holdStart + effectiveHold, deriveStepTitle(stepName), "after", effectiveHold);
+      }
+      writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(holdSec), -1.0, 0);
       activeHudKind = null;
       activeHudText = null;
     }
@@ -341,15 +396,31 @@ class VisualRecorder implements std.Disposable {
     final startX = hasPointer ? pointerX : targetX;
     final startY = hasPointer ? pointerY : targetY;
     hasPointer = true;
-    final dist = Math.sqrt((targetX - startX) * (targetX - startX) + (targetY - startY) * (targetY - startY));
+    final dx = targetX - startX;
+    final dy = targetY - startY;
+    final dist = Math.sqrt(dx * dx + dy * dy);
     if (dist > 4.0) {
-      final glideFrames = framesFor(GLIDE_SECONDS);
+      // Fitts's-law distance-scaled duration: crisp on neighboring buttons, smooth on cross-screen sweeps.
+      final durationSec = Math.max(0.22, Math.min(0.72, 0.18 + 0.14 * Math.log(1.0 + dist / 40.0)));
+      final glideFrames = framesFor(durationSec);
+      // Subtle deterministic quadratic Bézier wrist arc perpendicular to travel, clamped inside the viewport.
+      final nx = -dy / dist;
+      final ny = dx / dist;
+      final sign = (dx + dy) >= 0.0 ? 1.0 : -1.0;
+      final arc = Math.min(44.0, dist * 0.08) * sign;
+      final maxW = Math.max(16.0, driver.frame.width - 8.0);
+      final maxH = Math.max(16.0, driver.frame.height - 8.0);
+      final ctrlX = Math.max(8.0, Math.min(maxW, (startX + targetX) * 0.5 + nx * arc));
+      final ctrlY = Math.max(8.0, Math.min(maxH, (startY + targetY) * 0.5 + ny * arc));
       for (i in 1...(glideFrames + 1)) {
         final t = i / glideFrames;
-        // Smoothstep ease-in-out.
-        final ease = t * t * (3.0 - 2.0 * t);
-        pointerX = startX + (targetX - startX) * ease;
-        pointerY = startY + (targetY - startY) * ease;
+        // Front-loaded minimum-jerk ease: brisk acceleration, smooth homing deceleration onto target.
+        final minJerk = t * t * t * (10.0 - 15.0 * t + 6.0 * t * t);
+        final decel = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+        final u = minJerk * 0.65 + decel * 0.35;
+        final inv = 1.0 - u;
+        pointerX = inv * inv * startX + 2.0 * inv * u * ctrlX + u * u * targetX;
+        pointerY = inv * inv * startY + 2.0 * inv * u * ctrlY + u * u * targetY;
         emitVideoFrame(rgba, lastWidth, lastHeight, -1.0, 0);
       }
     } else {
@@ -380,8 +451,12 @@ class VisualRecorder implements std.Disposable {
         final progress = (i + 1) / rippleFrames;
         emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
       }
+      if (driver.cameraAnimating()) finishCameraTransition(driver);
+      final settledRgba = lastRgba ?? rendered.rgba;
+      final settledW = lastRgba != null ? lastWidth : rendered.width;
+      final settledH = lastRgba != null ? lastHeight : rendered.height;
       // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
-      writeRepeated(rendered.rgba, rendered.width, rendered.height, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
+      writeRepeated(settledRgba, settledW, settledH, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
     }
   }
 
@@ -404,8 +479,12 @@ class VisualRecorder implements std.Disposable {
     }
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
+    if (!pausePacing && driver.cameraAnimating()) finishCameraTransition(driver);
+    final settledRgba = lastRgba ?? rendered.rgba;
+    final settledW = lastRgba != null ? lastWidth : rendered.width;
+    final settledH = lastRgba != null ? lastHeight : rendered.height;
     final hold = pausePacing ? 1 : framesFor(ACTION_HOLD_SECONDS);
-    writeRepeated(rendered.rgba, rendered.width, rendered.height, hold, -1.0, 0);
+    writeRepeated(settledRgba, settledW, settledH, hold, -1.0, 0);
     if (!isHudAction) {
       activeHudKind = prevKind;
       activeHudText = prevText;
@@ -804,7 +883,8 @@ class VisualRecorder implements std.Disposable {
 
   function currentVideoTime():Float return options.fps > 0 ? videoFramesWritten / options.fps : 0.0;
 
-  function addMilestoneCue(startSec:Float, minEndSec:Float, text:String):Void {
+  function addMilestoneCue(startSec:Float, minEndSec:Float, text:String, phase:String = "after",
+      holdSec:Float = 0.0):Void {
     final s = Math.max(0.0, startSec);
     final e = Math.max(s + 0.5, minEndSec);
     // Extend the previous milestone cue continuously until this milestone begins so narration never blinks off.
@@ -814,10 +894,19 @@ class VisualRecorder implements std.Disposable {
         startSeconds: prev.startSeconds,
         endSeconds: Math.max(prev.startSeconds + 0.2, s),
         kind: prev.kind,
+        phase: prev.phase,
+        holdSeconds: prev.holdSeconds,
         text: prev.text
       };
     }
-    currentCues.push({startSeconds: s, endSeconds: e, kind: "step", text: text});
+    currentCues.push({
+      startSeconds: s,
+      endSeconds: e,
+      kind: "step",
+      phase: phase,
+      holdSeconds: holdSec,
+      text: text
+    });
   }
 
   static function formatHudLabel(kind:String, actionLabel:String):String {
@@ -852,6 +941,8 @@ class VisualRecorder implements std.Disposable {
       JsonField("startSeconds", JsonValue.Number(cue.startSeconds)),
       JsonField("endSeconds", JsonValue.Number(cue.endSeconds)),
       JsonField("kind", JsonValue.Text(cue.kind)),
+      JsonField("phase", JsonValue.Text(cue.phase)),
+      JsonField("holdSeconds", JsonValue.Number(cue.holdSeconds)),
       JsonField("text", JsonValue.Text(cue.text))
     ]))]);
     Files.writeText(journeyDir(name) + "/events.json", Json.print(events, "  ") + "\n").unwrap();
