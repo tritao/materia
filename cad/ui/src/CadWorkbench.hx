@@ -389,7 +389,7 @@ class CadWorkbench {
         style: style,
         controller: inspectorService?.inspectorController(stateKey),
         enabled: enabled,
-        labelWidth: 96.0
+        labelWidth: host.viewportWidthPx() < 1180.0 ? 96.0 : 140.0
       });
       inspectorService?.inspectorBuilt(inspector);
       content = inspector;

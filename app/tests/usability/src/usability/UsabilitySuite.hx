@@ -15,6 +15,11 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyDescriptor.PropertyType;
+import haxeon.ui.properties.PropertyEditor;
+import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.Keyed;
@@ -1162,11 +1167,35 @@ class UsabilitySuite {
       Keyed("open", Button("Open", box(80.0, 28.0)))
     ]));
     check(sound.controls == 2 && sound.findings.length == 0, "a correct screen is clean: " + sound.format());
+
+    final holeDesc = PropertyDescriptor("hole_diameter", "Hole diameter", PropertyType.Float,
+      () -> PropertyValue.Float(0.025), (_, _) -> {}, PropertyDescriptorOptions {
+        unit = "m",
+        description = "Specifies the bore diameter across the mounting flange, measured in metres for CNC drilling."
+      });
+    final guardDesc = PropertyDescriptor("guard_height", "Guard height", PropertyType.Float,
+      () -> PropertyValue.Float(1.1), (_, _) -> {}, PropertyDescriptorOptions {
+        unit = "m",
+        description = "Vertical clearance required above the finished floor surface for safety rail compliance."
+      });
+    final editorBox = box(360.0, 300.0);
+    final crampedDesktop = auditOf(PropertyEditor([holeDesc], editorBox, null, true, 52.0, false, "", false),
+      1400.0, 800.0);
+    check(crampedDesktop.count(WrappedFormLabel) == 1,
+      "wrapped-form-label fires on cramped form label at desktop width: " + crampedDesktop.format());
+    final crampedNarrow = auditOf(PropertyEditor([holeDesc], editorBox, null, true, 52.0, false, "", false),
+      900.0, 720.0);
+    check(crampedNarrow.count(WrappedFormLabel) == 0,
+      "wrapped-form-label stays silent below 1280px: " + crampedNarrow.format());
+    final spaciousDesktop = auditOf(PropertyEditor([holeDesc, guardDesc], editorBox, null, true, 140.0, false, "",
+      false), 1400.0, 800.0);
+    check(spaciousDesktop.count(WrappedFormLabel) == 0,
+      "wrapped-form-label stays silent on normal labels and multi-line descriptions: " + spaciousDesktop.format());
   }
 
-  function auditOf(view:View):UiAuditReport {
+  function auditOf(view:View, width:Float = 400.0, height:Float = 300.0):UiAuditReport {
     final ui = UiContext(null, fonts);
-    final frame = LayoutFrame(400.0, 300.0);
+    final frame = LayoutFrame(width, height);
     final report = UiAudit.inspect(ui.submit(view, frame), frame, fonts);
     ui.dispose();
     return report;

@@ -304,7 +304,7 @@ class ArchKitPanel {
       Keyed("title", Text("PLAN DISPLAY", null, tokens.textSecondary, headingStyle)),
       Keyed("list", ScrollView(Column(rows, listStyle), viewport, label: "Plan display options",
         containScroll: true))
-    ], tokens, LayoutAxis.grow(0.0, 236.0, 1.0, 0.0), Insets(10.0, 8.0, 10.0, 10.0), 8.0);
+    ], tokens, LayoutAxis.grow(0.0, 264.0, 1.0, 0.0), Insets(10.0, 8.0, 10.0, 10.0), 8.0);
     return ViewportOverlayCard.cornerLayer("plan-display-popover", card, LayoutAlignmentX.End,
       LayoutDistribution.Start);
   }
@@ -717,7 +717,7 @@ class ArchKitPanel {
 
     bodyRows.push(Keyed("inspector",
       HxonSchemaInspector.render(sections: ArchitectureInspector.sections(state, scene.selectedId),
-      options: {label: "HXON properties", labelWidth: 112.0})));
+      options: {label: "HXON properties", labelWidth: 140.0})));
     rows.push(Keyed("body", Column(bodyRows, bodyWrap)));
     return Column(rows, growStyle());
   }

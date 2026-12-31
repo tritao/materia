@@ -129,7 +129,7 @@ class InspectorPanel {
       "Selected object inspector",
       enabled: ownership == null && !playback.isActive() && !playback.isPreviewOpen()
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
-      labelWidth: if (widthClass == 0) 56.0 else if (widthClass == 1) 76.0 else 108.0,
+      labelWidth: if (widthClass == 0) 56.0 else if (widthClass == 1) 76.0 else 130.0,
       scrollable: false);
     app.sceneInspector = inspector;
     final rows:Array<Keyed> = [Keyed("heading", ObservableInspectorHeading(app, selected))];

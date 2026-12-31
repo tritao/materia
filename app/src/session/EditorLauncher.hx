@@ -96,6 +96,9 @@ class EditorLauncher {
     }
 
     if (args.contains("--snapshot")) return runSnapshot(args, contributors, bundle);
+    for (arg in args) {
+      if (arg.startsWith("--lab-capture=")) return LabCapture.run(arg.removePrefix("--lab-capture="), args);
+    }
     final live = open(args, bundle);
     while (live.tick()) {}
     return live.close();
@@ -104,6 +107,7 @@ class EditorLauncher {
   static function ownsCoreArgument(arg:String):Bool
     return Runtime.ownsArgument(arg) || arg == "--reset-workspace" || arg == "--snapshot"
       || arg == "--simulate" || arg == "--orbit-benchmark" || arg == "--lab"
+      || arg.startsWith("--lab-capture=")
       || arg == "--dark" || arg == "--inspection-camera" || arg == "--perspective"
       || arg == "--demo" || arg.startsWith("--story=") || arg.startsWith("--width=")
       || arg.startsWith("--height=") || arg.startsWith("--capture-dir=") || arg.startsWith("--frames=")
@@ -117,7 +121,7 @@ class EditorLauncher {
     final extras = contributors.usageSummaries();
     final suffix = extras.length == 0 ? "" : " " + extras.join(" ");
     return "Usage: materia [--reset-workspace] [--snapshot [--simulate]] [--demo] "
-      + "[--lab] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
+      + "[--lab] [--lab-capture=DIR] [--dark] [--perspective] [--story=ID] [--width=PX] [--height=PX] "
       + "[--capture-dir=PATH] [--frames=N|--capture-seconds=N] [--orbit-benchmark] [--msaa=SAMPLES] [--frame=OBJECT-ID] "
       + "[--setup-script=REFERENCE] [--project=PATH] [--project-action=ID] [--record[=PATH]] [--extensions=PATH] [--no-user-extensions]"
       + suffix + " [--example=ID[,ID...] [--example-settle=SECONDS] [--example-play]]";

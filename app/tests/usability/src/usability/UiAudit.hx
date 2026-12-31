@@ -3,9 +3,11 @@ package usability;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.Rect;
 import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle.FontWeight;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.RenderNode.LayoutVisualKind;
 import haxeon.ui.core.RenderNode.TextTruncation;
@@ -19,6 +21,7 @@ enum UiRule {
   TextOverflow;
   DuplicateLabel;
   LowContrast;
+  WrappedFormLabel;
 }
 
 /** One thing in a shown frame that would trip a user. */
@@ -102,6 +105,7 @@ class UiAudit {
     case TextOverflow: "text-overflow";
     case DuplicateLabel: "duplicate-label";
     case LowContrast: "low-contrast";
+    case WrappedFormLabel: "wrapped-form-label";
   }
 
   /** The menu or dialog on top, which paints last; null when none is open. */
@@ -196,6 +200,7 @@ class UiAudit {
       if (resolved != null && resolved.shownText != null && resolved.shownText != node.text) ellipsized++;
       return;
     }
+    checkWrappedFormLabel(node);
     if (node.textRuns != null) {
       unmeasured++;
       return;
@@ -272,6 +277,87 @@ class UiAudit {
       report(LowContrast, node, 'contrast ${ratio.roundTo(2)}:1 is below ${minRatio}:1 '
         + '(fg ${hexColor(fgR, fgG, fgB)} on bg ${hexColor(bgR, bgG, bgB)})');
     }
+  }
+
+  static inline final DESKTOP_MIN_WIDTH = 1280.0;
+  static inline final WRAP_HEIGHT_RATIO = 1.6;
+  static inline final MAX_FORM_LABEL_CHARS = 18;
+
+  /** Flags short Inspector/form field labels that wrap across multiple lines at desktop window widths. */
+  function checkWrappedFormLabel(node:RenderNode):Void {
+    if (frame.width < DESKTOP_MIN_WIDTH) return;
+    if (!isFormLabel(node)) return;
+    final resolved = node.resolved;
+    if (resolved == null) return;
+    final padding = node.style.padding;
+    final contentHeight = resolved.height - padding.top - padding.bottom;
+    if (contentHeight <= node.textStyle.fontSize * 1.4) return;
+    final explicitLine = node.paragraphStyle.lineHeight;
+    final lineHeight = if (explicitLine != null && explicitLine > 0.0) {
+      explicitLine;
+    } else {
+      final single = TextLayout.create(fonts, node.text, 10000.0, node.textStyle,
+        node.paragraphStyle.withWrap(TextWrap.None));
+      final measured = single.measure().height;
+      single.dispose();
+      measured > 0.0 ? measured : node.textStyle.fontSize * 1.25;
+    };
+    if (contentHeight > lineHeight * WRAP_HEIGHT_RATIO) {
+      report(WrappedFormLabel, node, 'form label wraps across multiple lines ('
+        + pixels(contentHeight) + ' height vs ' + pixels(lineHeight) + ' line height in '
+        + pixels(resolved.width) + ' width)');
+    }
+  }
+
+  static function isFormLabel(node:RenderNode):Bool {
+    final text = node.text.trim();
+    if (text == "" || text.contains("\n") || text.codePointCount() > MAX_FORM_LABEL_CHARS) return false;
+    if (text.endsWith(".") || text.endsWith("!") || text.endsWith("?")) return false;
+    if (isInsideInteractive(node)) return false;
+    final parent = node.parent;
+    if (parent == null || parent.style.direction != LayoutDirection.LeftToRight) return false;
+    if (parent.children.length < 2 || parent.children[0] != node) return false;
+    final inPropertyRow = parent.styleId == "row"
+      || (parent.parent != null && parent.parent.styleId == "row");
+    if (inPropertyRow) return hasSiblingMatching(parent, node, UiDriver.isInteractive);
+    return hasSiblingMatching(parent, node, isFormInput);
+  }
+
+  static function isInsideInteractive(node:RenderNode):Bool {
+    var current = node.parent;
+    while (current != null) {
+      if (UiDriver.isInteractive(current)) return true;
+      current = current.parent;
+    }
+    return false;
+  }
+
+  static function isFormInput(node:RenderNode):Bool {
+    final semantics = node.semantics;
+    if (semantics == null) return false;
+    return switch semantics.role {
+      case AccessibilityRole.TextField | AccessibilityRole.ComboBox | AccessibilityRole.Checkbox
+        | AccessibilityRole.Radio | AccessibilityRole.Switch | AccessibilityRole.Slider:
+        true;
+      default:
+        false;
+    };
+  }
+
+  static function hasSiblingMatching(parent:RenderNode, skip:RenderNode, predicate:(RenderNode) -> Bool):Bool {
+    for (child in parent.children) {
+      if (child == skip) continue;
+      if (subtreeMatches(child, predicate)) return true;
+    }
+    return false;
+  }
+
+  static function subtreeMatches(root:RenderNode, predicate:(RenderNode) -> Bool):Bool {
+    if (predicate(root)) return true;
+    for (child in root.children) {
+      if (subtreeMatches(child, predicate)) return true;
+    }
+    return false;
   }
 
   static function linearize(c:Float):Float
