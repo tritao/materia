@@ -20,7 +20,7 @@ import std.time.DateTime;
 
 /** Pricing model applied to a placed building on a multi-building site. */
 enum BuildingBudgetKind:String {
-  /** Residential building priced with the Pataias housing catalogue and HousingAccounting. */
+  /** Residential building priced with the Pataias housing catalogue and its steel accounting. */
   Housing = "housing";
   /** General or industrial building priced via generalized materials + waste + labour BuildingBudget. */
   General = "general";
@@ -149,7 +149,8 @@ class SiteBudget {
       if (plan == null) return Err('Missing loaded plan for placed building #${placed.id}');
       final footprint = placed.footprintAreaM2();
       final floor = placed.building.areaM2();
-      final budget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision);
+      final budget = try BuildingBudget.compute(plan, resolvedBuildingCfg, catalog, resolvedDate, revision,
+        doc.domains);
       final lining = budget.wallLining;
       final liningTotal = lining?.grandTotalIncVat ?? 0.0;
       final steelKg = budget.totalSteelKg;
@@ -158,7 +159,9 @@ class SiteBudget {
       final cost = if (baseRates != null)(if (prices != null) budget.priceWith(prices) else baseRates) else null;
 
       if (cost != null) {
-        final buildingAccount = try HousingAccounting.read(plan, cost, option:, revision:);
+        final steel = doc.domains.steel;
+        if (steel == null) return Err('Building #${placed.id} has a rate sheet but no steel to account for');
+        final buildingAccount = try steel.accounting(plan, cost, option, revision);
         try account.merge(buildingAccount, 'building/${placed.id}', '${placed.id}:');
         final selfEur = cost.get("self_house");
         final hiredEur = cost.get("hired_house");

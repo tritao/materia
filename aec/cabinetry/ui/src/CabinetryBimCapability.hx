@@ -1,5 +1,8 @@
 package materia.cabinetry.ui;
 
+import materia.bim.ui.BimCapabilities.BuildingDomainContributor;
+import materia.building.BuildingDomains;
+import materia.building.delivery.CabinetryMillwork;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
@@ -31,8 +34,11 @@ import std.collections.ReadonlyMap;
 import std.text.Numbers;
 
 /** Base and wall cabinets as the building editor sees them: their panels, placement, Inspector rows and cut list. */
-class CabinetryBimCapability implements WallContributionCapability implements CabinetUiContributor {
+class CabinetryBimCapability implements WallContributionCapability implements CabinetUiContributor implements BuildingDomainContributor {
   public function new() {}
+
+  public function contribute(domains:BuildingDomains):BuildingDomains
+    return domains with {millwork: CabinetryMillwork()};
 
   public function namedWallContributions():ReadonlyMap<String, WallContribution> {
     final none = Map<String, WallContribution>();

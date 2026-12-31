@@ -425,7 +425,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     serviceTool.clear();
     tool = name;
     if (name == "Quantities") quantities.refresh(plan, session.sceneSurface);
-    if (name == "Verify") buildingState.refreshFromPlan(plan, session.path);
+    if (name == "Verify") refreshBuildingState(session.path);
     if (name == "Section") section.picking = true;
     if (name == "Sheet") sheets.open(plan, sheets.active);
     beamStart = null;
@@ -687,6 +687,12 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
 
   public function reportFramingStatus(text:String):Void status = text;
 
+  /** Checks the building again with what the workbenches know about it now. */
+  public function refreshBuildingState(?path:String):Void {
+    buildingState.domains = BimCapabilities.domains(workbenches);
+    buildingState.refreshFromPlan(plan, path);
+  }
+
   function syncCodeContext():Void {
     final path = sourcePath;
     final normalized = path == null || path.trim() == "" ? null : path.replace("\\", "/");
@@ -744,7 +750,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     pending = false;
     restored = false;
     deadline = 0;
-    if (tool != "Verify") buildingState.refreshFromPlan(plan, session.path);
+    if (tool != "Verify") refreshBuildingState(session.path);
     return Ok(plan);
   }
 
@@ -919,7 +925,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     }
     if (drainEdit != null || lineIndex != -2 || ringIndex >= 0) beginSurveyPath(-2);
     if (tool == "Quantities") quantities.refresh(plan, session.sceneSurface);
-    if (tool == "Verify") buildingState.refreshFromPlan(plan, session.path);
+    if (tool == "Verify") refreshBuildingState(session.path);
     chooseAssembly();
     floorIndex = 0;
     for (i in 0...plan.levels.length) {

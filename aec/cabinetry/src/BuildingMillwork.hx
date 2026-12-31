@@ -1,5 +1,6 @@
-package materia.building;
+package materia.cabinetry;
 
+import materia.arch.FramingExtension;
 import materia.arch.Plan;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceLayout.ServicePoint;
@@ -42,7 +43,6 @@ import materia.cabinetry.PanelNesting;
 import materia.cabinetry.PanelNesting.NestingResult;
 import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import materia.cabinetry.PanelNesting.SheetCuttingMode;
-import materia.framing.authoring.FramingAuthoring;
 import std.Comparison;
 import std.text.Numbers;
 import std.text.StringBuilder;
@@ -236,7 +236,7 @@ class BuildingMillwork {
    * CNC millwork units, hardware & edge-banding BOM, 2D sheet-stock nesting, and MEP clearance audit.
    */
   public static function analyze(plan:Plan, ?board:SheetBoardSpec,
-      ?auditConfig:MepAuditConfig):BuildingMillworkReport {
+      ?auditConfig:MepAuditConfig, ?framing:FramingExtension):BuildingMillworkReport {
     final acc:MillworkAccumulator = {units: [], placed: [], origins: []};
 
     for (storey in plan.building.storeys) {
@@ -269,7 +269,7 @@ class BuildingMillwork {
       }
     }
 
-    final servicePoints = mepServicePoints(plan);
+    final servicePoints = mepServicePoints(plan, framing);
     final cfg = auditConfig ?? MepAuditConfig();
     final mepIssues = CabinetMepAudit.audit(MepAuditInput(acc.placed, plan.building.serviceBoxes,
       plan.building.serviceFrames, servicePoints, cfg));
@@ -873,12 +873,12 @@ class BuildingMillwork {
   }
 
   /** Project authored BIM service points in `plan` into `CabinetMepAudit` service points. */
-  public static function mepServicePoints(plan:Plan):Array<MepServicePoint> {
+  public static function mepServicePoints(plan:Plan, ?framing:FramingExtension):Array<MepServicePoint> {
     final authored = switch ServiceLayout.authoredPoints(plan) {
       case Ok(pts): pts;
       case Err(_): return [];
     };
-    final routes:Null<ServiceRoutes> = switch ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension()) {
+    final routes:Null<ServiceRoutes> = switch ServiceLayout.routes(plan, plan.framing ?? framing) {
       case Ok(r): r;
       case Err(_): null;
     };

@@ -1,9 +1,9 @@
 import materia.arch.ElectricalLayout;
+import materia.building.delivery.HousingTakeoff;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceReview;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -17,7 +17,7 @@ import std.test.Expect;
   final devices = ElectricalLayout.csv(FramingPipeline.load(models[0]).unwrap());
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
-    final m = HousingMeasures.read(plan).unwrap();
+    final m = HousingTakeoff.read(plan).unwrap();
     final review = ServiceReview(ServiceLayout.resolve(plan).unwrap());
     Expect.equal(ElectricalLayout.csv(plan), devices);
     Expect.equal(review.peak, 10);

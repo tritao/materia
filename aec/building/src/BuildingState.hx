@@ -5,12 +5,9 @@ import materia.arch.ServiceReview;
 import materia.arch.ServiceReview.ServiceClash;
 import materia.building.KitLockfile.KitBlueprintPin;
 import materia.building.KitLockfile.KitLockReport;
-import materia.codes.pt.Rule.RuleResult;
-import materia.codes.pt.Rule.RuleStatus;
-import materia.framing.ConnectionAudit;
-import materia.framing.ConnectionAudit.AuditFinding;
-import materia.framing.ResolvedFraming;
-import materia.framing.authoring.FramingAuthoring;
+import materia.building.BuildingRules.BuildingRuleResult;
+import materia.building.BuildingRules.BuildingRuleStatus;
+import materia.building.BuildingSteel.BuildingSteelFinding;
 import std.Exception;
 import std.Observable;
 import std.document.Document;
@@ -32,7 +29,7 @@ class BuildingState implements Observable {
   public private(set) var houseCheckError:Null<String> = null;
   public private(set) var serviceClashes:Array<ServiceClash> = [];
   public private(set) var clashCount:Int = 0;
-  public private(set) var steelFindings:Array<AuditFinding> = [];
+  public private(set) var steelFindings:Array<BuildingSteelFinding> = [];
   public private(set) var steelErrorCount:Int = 0;
   public private(set) var steelWarningCount:Int = 0;
   public private(set) var steelSummary:String = "";
@@ -40,7 +37,7 @@ class BuildingState implements Observable {
   public private(set) var rulesPassed:Int = 0;
   public private(set) var rulesFailed:Int = 0;
   public private(set) var rulesReview:Int = 0;
-  public private(set) var ruleResults:Array<RuleResult> = [];
+  public private(set) var ruleResults:Array<BuildingRuleResult> = [];
   public private(set) var housingCost:Null<HousingCost> = null;
   public private(set) var buildingBudget:Null<BuildingBudget> = null;
   public private(set) var teamHouseCost:Null<Float> = null;
@@ -105,7 +102,12 @@ class BuildingState implements Observable {
     }
   }
 
-  public function new() {}
+  /** The framing, codes and cabinetry that the checks are made with. Set before refreshing. */
+  public var domains:BuildingDomains;
+
+  public function new(?domains:BuildingDomains) {
+    this.domains = domains ?? BuildingDomains();
+  }
 
   public function reset():Void {
     buildingLabel = "";
@@ -182,7 +184,7 @@ class BuildingState implements Observable {
     houseCheck = null;
     houseCheckError = null;
     try {
-      switch BuildingCheck.read(plan, before) {
+      switch BuildingCheck.read(plan, before, domains) {
         case Ok(check): houseCheck = check;
         case Err(reason): houseCheckError = reason;
       }
@@ -190,24 +192,28 @@ class BuildingState implements Observable {
       houseCheckError = e.message;
     }
 
-    serviceClashes = switch ServiceReview.clashes(plan, plan.framing ?? FramingAuthoring.extension()) {
+    serviceClashes = switch ServiceReview.clashes(plan, plan.framing ?? domains.framing) {
       case Ok(found): found;
       case Err(_): [];
     };
     clashCount = serviceClashes.length;
 
-    try {
-      final audit = ConnectionAudit(ResolvedFraming(plan.building));
-      steelFindings = audit.findings.filter(f -> f.severity == "error" || f.severity == "warning"
-        || f.severity == "review");
-      steelErrorCount = audit.errors;
-      steelWarningCount = audit.findings.count(f -> f.severity == "warning");
-      steelSummary = audit.summary();
-    } catch (e:Exception) {
-      steelFindings = [];
-      steelErrorCount = 0;
-      steelWarningCount = 0;
-      steelSummary = e.message;
+    steelFindings = [];
+    steelErrorCount = 0;
+    steelWarningCount = 0;
+    steelSummary = "";
+    final steel = domains.steel;
+    if (steel != null) {
+      try {
+        final audit = steel.audit(plan.building);
+        steelFindings = audit.findings.filter(f -> f.severity == "error" || f.severity == "warning"
+          || f.severity == "review");
+        steelErrorCount = audit.errors;
+        steelWarningCount = audit.findings.count(f -> f.severity == "warning");
+        steelSummary = audit.summary;
+      } catch (e:Exception) {
+        steelSummary = e.message;
+      }
     }
 
     ruleResults = [];
@@ -215,14 +221,16 @@ class BuildingState implements Observable {
     rulesPassed = 0;
     rulesFailed = 0;
     rulesReview = 0;
-    if (RuleResult.all(plan) is Ok(results)) {
-      ruleResults = results;
-      rulesTotal = results.length;
-      for (r in results) {
-        switch r.status {
-          case RuleStatus.Pass: rulesPassed++;
-          case RuleStatus.Fail: rulesFailed++;
-          case RuleStatus.Review: rulesReview++;
+    for (set in domains.rules) {
+      if (set.evaluate(plan) is Ok(results)) {
+        ruleResults = ruleResults.concat(results);
+        rulesTotal += results.length;
+        for (r in results) {
+          switch r.status {
+            case BuildingRuleStatus.Pass: rulesPassed++;
+            case BuildingRuleStatus.Fail: rulesFailed++;
+            case BuildingRuleStatus.Review: rulesReview++;
+          }
         }
       }
     }
@@ -241,7 +249,7 @@ class BuildingState implements Observable {
     wallLiningBudget = null;
     wallLiningError = null;
     try {
-      switch BuildingBudget.compute(plan) {
+      switch BuildingBudget.compute(plan, domains:) {
         case Err(reason):
           costError = reason;
           accountingError = reason;
@@ -253,7 +261,9 @@ class BuildingState implements Observable {
             housingCost = rateSheet;
             teamHouseCost = rateSheet.get("self_house");
             hiredHouseCost = rateSheet.get("hired_house");
-            switch HousingAccounting.read(plan, rateSheet) {
+            final accounted = domains.steel?.accounting(plan, rateSheet, "self", "")
+              ?? Err("No structural steel to account for");
+            switch accounted {
               case Ok(account):
                 accounting = account;
                 accountedCount = account.items.length;
@@ -294,7 +304,7 @@ class BuildingState implements Observable {
     kitLockReport = null;
     kitLockError = null;
     try {
-      switch KitLockfile.pinsFromPlan(plan) {
+      switch KitLockfile.pinsFromPlan(plan, domains:) {
         case Err(reason):
           kitLockError = reason;
         case Ok(pins):
@@ -316,7 +326,7 @@ class BuildingState implements Observable {
 
   /** Capture a canonical `.lock.hxon` for `plan` and immediately verify it in state. */
   public function captureKitLockfile(plan:Plan):Result<String, String> {
-    final captured = switch KitLockfile.capturePlan(plan) {
+    final captured = switch KitLockfile.capturePlan(plan, domains:) {
       case Ok(text): text;
       case Err(reason):
         kitLockError = reason;
@@ -324,7 +334,7 @@ class BuildingState implements Observable {
         return Err(reason);
     };
     lockfileSource = captured;
-    final pins = switch KitLockfile.pinsFromPlan(plan) {
+    final pins = switch KitLockfile.pinsFromPlan(plan, domains:) {
       case Ok(list): list;
       case Err(reason):
         kitLockError = reason;
@@ -349,7 +359,7 @@ class BuildingState implements Observable {
   public function verifyKitLockfile(plan:Plan, lockSource:String, ?lockPath:String):Result<KitLockReport, String> {
     lockfileSource = lockSource;
     if (lockPath != null) lockfilePath = lockPath;
-    final pins = switch KitLockfile.pinsFromPlan(plan) {
+    final pins = switch KitLockfile.pinsFromPlan(plan, domains:) {
       case Ok(list): list;
       case Err(reason):
         kitLockReport = null;
@@ -377,7 +387,7 @@ class BuildingState implements Observable {
   public function refreshSitePath(sitePath:String):Result<SiteCheck, String> {
     reset();
     sourcePath = sitePath;
-    return switch SiteDocument.load(sitePath) {
+    return switch SiteDocument.load(sitePath, domains) {
       case Err(reason):
         siteError = reason;
         revision++;
@@ -392,7 +402,7 @@ class BuildingState implements Observable {
       sitePath:String = ""):Result<SiteCheck, String> {
     reset();
     sourcePath = sitePath == "" ? null : sitePath;
-    return switch SiteDocument.loadText(source, loader, sitePath) {
+    return switch SiteDocument.loadText(source, loader, sitePath, domains) {
       case Err(reason):
         siteError = reason;
         revision++;

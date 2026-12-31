@@ -1,5 +1,7 @@
 package aec.web;
 
+import materia.framing.authoring.FramingAuthoring;
+import materia.building.delivery.AecBuildingDefaults;
 import aec.web.AecWebJson.errorJson;
 import aec.web.AecWebJson.millworkToJson;
 import aec.web.AecWebJson.okJson;
@@ -12,7 +14,7 @@ import materia.arch.DrawingSet;
 import materia.arch.Plan;
 import materia.arch.Sheets;
 import materia.building.BuildingBudget;
-import materia.building.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork;
 import materia.building.BuildingVerify;
 import materia.building.BuildingVerify.BuildingVerifyOptions;
 import materia.building.BuildingVerify.BuildingVerifyResult;
@@ -59,15 +61,15 @@ internal class AecWebEvaluate {
       case Ok(r): r;
       case Err(e): return errorJson('Framing/MEP pipeline failed: $e');
     };
-    final budget = switch BuildingBudget.compute(pipe.plan) {
+    final budget = switch BuildingBudget.compute(pipe.plan, domains: AecBuildingDefaults.domains()) {
       case Ok(b): b;
       case Err(e): return errorJson('BuildingBudget failed: $e');
     };
 
     final building = pipe.plan.building;
     final residential = BuildingBudget.isResidential(building);
-    final millwork = BuildingMillwork.analyze(pipe.plan);
-    final verifyRes = switch BuildingVerify.verifyPlan(pipe.plan) {
+    final millwork = BuildingMillwork.analyze(pipe.plan, framing: FramingAuthoring.extension());
+    final verifyRes = switch BuildingVerify.verifyPlan(pipe.plan, domains: AecBuildingDefaults.domains()) {
       case Ok(v): v;
       case Err(e): return errorJson('Verification failed: $e');
     };
@@ -169,7 +171,7 @@ internal class AecWebEvaluate {
         case Ok(p): p;
         case Err(e): return errorJson(e);
       };
-      switch BuildingVerify.verifyPlan(plan, opts) {
+      switch BuildingVerify.verifyPlan(plan, opts, AecBuildingDefaults.domains()) {
         case Ok(v): v;
         case Err(e): return errorJson('Building verification failed: $e');
       }

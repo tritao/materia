@@ -1,6 +1,6 @@
 import materia.bim.core.QuantitySchedule;
+import materia.building.delivery.HousingTakeoff;
 import materia.bim.core.Section;
-import materia.building.HousingMeasures;
 import materia.framing.RoomCourse;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
@@ -51,7 +51,7 @@ import std.test.Expect;
 }
 
 @:test function raftEdgeIsMeasuredOnceForPricing():Void {
-  final m = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
+  final m = HousingTakeoff.read(HouseFiles.load("housing-t2.hxon")).unwrap();
   // Middle of the insulation, 32 mm outside the raft face.
   final perimeter = 2 * (10.98 + 8.58) + 4 * 2 * 0.032;
   Expect.that(Math.abs(m.get("raft_edge_insulation_m2") - perimeter * 0.48) < 0.0001);

@@ -15,11 +15,9 @@ import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceLayout;
 import materia.bim.core.FootprintPart;
 import materia.bim.core.Space;
-import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
-import materia.framing.authoring.FramingAuthoring;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentLockfile;
 import std.collections.ReadonlyArray;
@@ -126,23 +124,24 @@ struct KitUpgradeResult {
  */
 class KitLockfile {
   /** Register all standard AEC and cabinetry component descriptors into `registry` (idempotent). */
-  public static function registerDefaultBlueprints(registry:ComponentRegistry):Result<Void, String> {
+  public static function registerDefaultBlueprints(registry:ComponentRegistry,
+      ?domains:BuildingDomains):Result<Void, String> {
     for (descriptor in AecComponentRegistry.descriptors()) {
       if (!registry.has(descriptor.id, descriptor.version)) {
         _ = try registry.register(descriptor);
       }
     }
-    final cabinet = KitchenCabinetBlueprint.descriptor();
-    if (!registry.has(cabinet.id, cabinet.version)) {
+    final cabinet = domains?.millwork?.kitchenCabinetBlueprint();
+    if (cabinet != null && !registry.has(cabinet.id, cabinet.version)) {
       _ = try registry.register(cabinet);
     }
     return Ok();
   }
 
   /** Fresh scoped registry populated with all standard AEC and cabinetry component descriptors. */
-  public static function defaultRegistry():ComponentRegistry {
+  public static function defaultRegistry(?domains:BuildingDomains):ComponentRegistry {
     final registry = ComponentRegistry(CadPartFormatProvider());
-    if (registerDefaultBlueprints(registry) is Err(error)) {
+    if (registerDefaultBlueprints(registry, domains) is Err(error)) {
       throw Exception('Failed to register default AEC blueprints: $error');
     }
     return registry;
@@ -154,8 +153,9 @@ class KitLockfile {
    * sanitary fixtures, kitchen cabinets, prefabricated water service frames, and explicit
    * ADR-006 `plan.components` entries authored via `use`/`component` blocks.
    */
-  public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String> {
-    final reg = registry ?? defaultRegistry();
+  public static function pinsFromPlan(plan:Plan, ?registry:ComponentRegistry,
+      ?domains:BuildingDomains):Result<Array<KitBlueprintPin>, String> {
+    final reg = registry ?? defaultRegistry(domains);
     final pins:Array<KitBlueprintPin> = [];
     final seenPinIds = Map<String, Bool>();
 
@@ -263,7 +263,7 @@ class KitLockfile {
 
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
     if (allServicePoints.length > 0) {
-      final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
+      final routes = try ServiceLayout.routes(plan, plan.framing ?? domains?.framing);
       final circuitsByCode = Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
       final spInputById = Map<String, ServicePointInput>();
@@ -294,6 +294,7 @@ class KitLockfile {
     }
 
     // 4. Sanitary fixtures & modular kitchen cabinets from space furniture roles.
+    final cabinet = domains?.millwork?.kitchenCabinetBlueprint();
     for (storey in plan.building.storeys) {
       for (space in storey.spaces) {
         for (item in space.furniture) {
@@ -314,7 +315,7 @@ class KitLockfile {
             continue;
           }
           final cabKind = kitchenCabinetKind(role);
-          if (cabKind != null) {
+          if (cabKind != null && cabinet != null) {
             final isWall = cabKind == "wall_unit";
             final isTall = cabKind == "tall";
             final minWidth = if (cabKind == "hob_base") 600.0 else if (cabKind == "sink_base") 450.0 else 300.0;
@@ -328,7 +329,7 @@ class KitLockfile {
               "doorStyle" => Text("slab"),
               "facing" => Text(cabinetFacing(space, item.bounds))
             ];
-            addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', KitchenCabinetBlueprint.ID, inputs,
+            addPin(try buildPin('${storey.id}/${space.id}/${item.bounds.id}', cabinet.id, inputs,
               Map()));
           }
         }
@@ -484,9 +485,10 @@ class KitLockfile {
     return ComponentLockfile.capture(assembly);
 
   /** Captures a canonical `.lock.hxon` for all pinned AEC blueprint occurrences in `plan`. */
-  public static function capturePlan(plan:Plan, ?registry:ComponentRegistry):Result<String, String> {
-    final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, registry);
+  public static function capturePlan(plan:Plan, ?registry:ComponentRegistry,
+      ?domains:BuildingDomains):Result<String, String> {
+    final reg = registry ?? defaultRegistry(domains);
+    final pins = try pinsFromPlan(plan, registry, domains);
     return captureBlueprints(pins, reg);
   }
 
@@ -668,9 +670,10 @@ class KitLockfile {
 
   /** Verifies an AEC `Plan` against an existing `.lock.hxon` lockfile. */
   public static function verifyPlan(plan:Plan, lockSource:String,
-      ?registry:ComponentRegistry):Result<KitLockReport, String> {
-    final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, registry);
+      ?registry:ComponentRegistry,
+      ?domains:BuildingDomains):Result<KitLockReport, String> {
+    final reg = registry ?? defaultRegistry(domains);
+    final pins = try pinsFromPlan(plan, registry, domains);
     return verify(lockSource, pins, reg);
   }
 
@@ -737,9 +740,9 @@ class KitLockfile {
 
   /** Upgrades a building's `.lock.hxon` to match the current live building and registry. */
   public static function upgradePlan(plan:Plan, lockSource:String,
-      ?registry:ComponentRegistry):Result<KitUpgradeResult, String> {
-    final reg = registry ?? defaultRegistry();
-    final pins = try pinsFromPlan(plan, registry);
+      ?registry:ComponentRegistry, ?domains:BuildingDomains):Result<KitUpgradeResult, String> {
+    final reg = registry ?? defaultRegistry(domains);
+    final pins = try pinsFromPlan(plan, registry, domains);
     return upgrade(lockSource, pins, reg);
   }
 

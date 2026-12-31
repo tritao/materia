@@ -3,6 +3,7 @@ package materia.building.extension;
 import materia.building.KitLockfile;
 import materia.building.commands.AecCommandHandler;
 import materia.building.commands.AecCommandService.aecCommands;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionCommandDomain;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
 import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
@@ -18,7 +19,7 @@ class AecDeliveryExtension implements MateriaExtension {
   public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Building delivery");
 
   public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
-    return KitLockfile.registerDefaultBlueprints(registry);
+    return KitLockfile.registerDefaultBlueprints(registry, AecBuildingDefaults.domains());
 
   public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [
     {

@@ -1,14 +1,16 @@
 import materia.arch.Plan;
+import materia.building.delivery.CabinetryMillwork;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.building.BuildingBudget;
-import materia.building.BuildingMillwork;
-import materia.building.BuildingMillwork.CncExportOptions;
-import materia.building.BuildingMillwork.CncHoldDownMode;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.WarningTarget;
 import materia.building.BuildingCheck;
-import materia.building.BuildingPackage;
-import materia.building.BuildingPackage.BuildingPackageOptions;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import materia.cabinetry.CabinetUnits.MillworkKind;
@@ -148,7 +150,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.that(!noDxfPkg.files.exists(f -> f.name.endsWith(".dxf")));
 
   // Companion millwork takeoff on BuildingBudget without affecting existing budget lines.
-  final t2Budget = BuildingBudget.compute(t2Plan, revision: "R-MW-T2").unwrap();
+  final t2Budget = BuildingBudget.compute(t2Plan, revision: "R-MW-T2", domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(t2Budget.millwork != null);
   Expect.that(t2Budget.millworkSummary().contains("nested sheets"));
 
@@ -164,7 +166,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   Expect.that(!whPkg.millwork.hasMillwork());
   Expect.that(!whPkg.files.exists(f -> f.name.startsWith("millwork/")));
   Expect.that(!whPkg.index.contains("millwork/"));
-  final whBudget = BuildingBudget.compute(whPlan, revision: "R-MW-WH").unwrap();
+  final whBudget = BuildingBudget.compute(whPlan, revision: "R-MW-WH", domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(whBudget.millwork == null);
   Expect.equal(whBudget.millworkSummary(), "");
 }
@@ -236,21 +238,21 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     && i.code == CabinetMepAudit.CODE_SERVICE_BEHIND_TALL && i.serviceId == "sb_clash"));
 
   // BuildingCheck surfaces the MEP conflict in millworkIssues and problems.
-  final check = BuildingCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(check.millworkIssues.exists(i -> i.code == CabinetMepAudit.CODE_SERVICE_BEHIND_TALL));
   Expect.that(check.problems.exists(p -> p.contains(CabinetMepAudit.CODE_SERVICE_BEHIND_TALL)
     && p.contains("sb_clash")));
   Expect.that(check.report().contains("Millwork:"));
 
   // BuildingWarnings exposes the conflict for the desktop editor's PlanChecksPopover.
-  final mwWarnings = BuildingWarnings.millworkWarnings(plan);
+  final mwWarnings = BuildingWarnings.millworkWarnings(CabinetryMillwork().summarize(plan));
   Expect.that(mwWarnings.length >= 1);
   Expect.that(mwWarnings[0].target.match(WarningTarget.MillworkIssue(0)));
   Expect.equal(mwWarnings[0].levelId, "l0");
   Expect.equal(mwWarnings[0].elementId, "kit");
   Expect.that(mwWarnings[0].reason.contains("sb_clash"));
-  final allWarnings = BuildingWarnings.all(plan);
-  Expect.equal(BuildingWarnings.count(plan), allWarnings.length);
+  final allWarnings = BuildingWarnings.all(plan, AecBuildingDefaults.domains());
+  Expect.equal(BuildingWarnings.count(plan, AecBuildingDefaults.domains()), allWarnings.length);
   Expect.that(allWarnings.exists(w -> w.reason.contains("sb_clash")));
 
   // Also verify a wall-hosted `baseRun` (`CabinetRun`) detects a socket trapped below worktop behind the run.
@@ -297,7 +299,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
   final runReport = BuildingMillwork.analyze(runPlan);
   Expect.that(runReport.mepIssues.exists(i -> i.code == CabinetMepAudit.CODE_SERVICE_BELOW_WORKTOP
     && i.serviceId == "sp_low"));
-  Expect.that(BuildingWarnings.millworkWarnings(runPlan).exists(w -> w.elementId == "w1"
+  Expect.that(BuildingWarnings.millworkWarnings(CabinetryMillwork().summarize(runPlan)).exists(w -> w.elementId == "w1"
     && w.reason.contains("sp_low")));
 }
 
@@ -346,9 +348,10 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
     Expect.that(report.hasMillwork() == c.expectMillwork, '${c.name} hasMillwork');
     Expect.that(report.mepErrorCount() == 0,
       '${c.name} millwork MEP errors: ${[for (i in report.mepIssues) i.message].join("; ")}');
-    Expect.that(BuildingWarnings.millworkWarnings(plan).length == 0, '${c.name} millwork warnings');
+    Expect.that(BuildingWarnings.millworkWarnings(CabinetryMillwork().summarize(plan)).length == 0,
+      '${c.name} millwork warnings');
 
-    final check = BuildingCheck.read(plan).unwrap();
+    final check = BuildingCheck.read(plan, domains: AecBuildingDefaults.domains()).unwrap();
     Expect.that(check.millworkIssues.length == 0, '${c.name} BuildingCheck millwork issues');
     if (c.residential) {
       Expect.that(check.problems.length == 0, '${c.name} BuildingCheck problems: ${check.problems.join("; ")}');

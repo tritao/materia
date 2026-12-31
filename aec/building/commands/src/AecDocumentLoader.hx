@@ -4,6 +4,7 @@ import haxeon.mcp.CommandError;
 import materia.arch.Plan;
 import materia.building.BuildingState;
 import materia.building.SiteDocument;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.framing.authoring.FramingPipeline;
 import materia.project.HxonInput;
 import materia.supply.SupplyCatalog;
@@ -47,10 +48,12 @@ internal class AecDocumentLoader {
     try {
       return switch choice {
         case FromPath(p):
-          SiteDocument.load(HxonInput.absolutePath(p)).mapErr(msg -> CommandError("load_failed", msg));
+          SiteDocument.load(HxonInput.absolutePath(p),
+            AecBuildingDefaults.domains()).mapErr(msg -> CommandError("load_failed", msg));
         case FromSource(text):
           final base = sourcePath == null ? "" : HxonInput.absolutePath(sourcePath);
-          SiteDocument.loadText(text, readFile, base).mapErr(msg -> CommandError("load_failed", msg));
+          SiteDocument.loadText(text, readFile, base,
+            AecBuildingDefaults.domains()).mapErr(msg -> CommandError("load_failed", msg));
       };
     } catch (error:Exception) {
       return Err(CommandError("load_failed", error.message));

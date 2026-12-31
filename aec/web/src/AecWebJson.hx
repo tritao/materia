@@ -1,7 +1,7 @@
 package aec.web;
 
-import materia.building.BuildingMillwork;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
 import materia.building.BuildingVerify.BuildingVerifyResult;
 import std.json.JsonField;
 import std.json.JsonObject;

@@ -1,5 +1,10 @@
-package materia.building;
+package materia.building.delivery;
 
+import materia.building.BuildingBudget;
+import materia.building.BuildingCheck;
+import materia.building.SiteBudget;
+import materia.building.SiteCheck;
+import materia.building.SiteDocument;
 import materia.supply.SupplyPlan;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
@@ -62,7 +67,7 @@ class SitePackage {
       final plan = doc.plans.get(placed.id);
       if (plan == null) return Err('Missing loaded plan for building #${placed.id}');
       if (BuildingBudget.isResidential(plan.building)) {
-        final check = try BuildingCheck.read(plan);
+        final check = try BuildingCheck.read(plan, domains: doc.domains);
         buildingChecks.push(BuildingCheckSummary(placed.id, placed.displayLabel(), true, check.problems.length,
           check.brief(placed.id), check.report()));
       } else {
@@ -95,7 +100,7 @@ class SitePackage {
   /** Load a site HXON document from disk, build the package, and write every file to `directory`. */
   public static function write(sitePath:String, directory:String, option:String = "self"):Result<String, String> {
     final source = try Files.readText(sitePath).mapErr(e -> 'Cannot read $sitePath: ${e.describe()}');
-    final doc = try SiteDocument.load(sitePath);
+    final doc = try SiteDocument.load(sitePath, AecBuildingDefaults.domains());
     final digest = Sha256.digest(Bytes.ofString(source)).toHex();
     final revision = "S-" + digest.slice(digest.startIndex(), digest.utf8Bytes().textIndex(10));
     final pack = try build(doc, option, revision);

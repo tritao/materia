@@ -1,10 +1,11 @@
 import materia.arch.ServiceLayout;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.ServiceReview;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
 import materia.building.SiteBudget;
 import materia.building.SiteDocument;
-import materia.building.SitePackage;
+import materia.building.delivery.SitePackage;
 import materia.cabinetry.CabinetModel;
 import materia.codes.pt.Rule.RuleResult;
 import materia.codes.pt.Rule.RuleStatus;
@@ -77,13 +78,13 @@ import materia.terrain.Terrain.SurveyPoint;
 
   // 7. BuildingBudget + SupplyPlan + BuildingCheck purely in memory.
   final today = DateTime.parseIso("2026-12-24").unwrap();
-  final budget = BuildingBudget.compute(plan, null, catalog, today, "R-WASM").unwrap();
+  final budget = BuildingBudget.compute(plan, null, catalog, today, "R-WASM", AecBuildingDefaults.domains()).unwrap();
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.equal(budget.account.unresolved().length, 0);
   Expect.that(budget.grandTotalIncVat > 40000.0);
   final supplyPlan = SupplyPlan.read(catalog, budget.supplies(plan).unwrap(), today).unwrap();
   Expect.that(supplyPlan.shoppingList().contains("Wall linings"));
-  final check = BuildingCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(check.problems.length, 0);
 
   // 8. Multi-building SiteDocument + SiteBudget + SitePackage purely in memory.
@@ -97,7 +98,7 @@ import materia.terrain.Terrain.SurveyPoint;
       case "../../arch/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
       case "warehouse-500.hxon": Ok(Embed.text("../../examples/warehouse-500.hxon"));
       default: Err('Unexpected site import $path');
-    }).unwrap();
+    }, domains: AecBuildingDefaults.domains()).unwrap();
   final siteBudget = SiteBudget.compute(siteDoc, {option: "self", revision: "S-WASM"}).unwrap();
   Expect.equal(siteBudget.buildings.length, 3);
   Expect.that(siteBudget.account.verifyComplete().isOk());

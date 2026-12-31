@@ -1,4 +1,5 @@
 import materia.arch.DrawingSet;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.OpeningSchedule;
 import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.RoomSchedule;
@@ -6,10 +7,10 @@ import materia.arch.RoomSchedule.RoomQuery;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
 import materia.building.BuildingBudget;
-import materia.building.BuildingCli;
+import materia.building.delivery.BuildingCli;
 import materia.building.BuildingCheck;
-import materia.building.BuildingPackage;
-import materia.building.BuildingPackage.BuildingPackageOptions;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
 import std.bytes.Bytes;
@@ -32,7 +33,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
   Expect.that(BuildingCli.defaultHouses.contains("housing-t3.hxon"));
 
   final plan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
-  final check = BuildingCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(check.problems.length, 0);
   final report = check.report();
   Expect.that(report.contains("Clashes: none"));
@@ -344,7 +345,8 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 
   // 2-storey Casa Serra: unified takeoff + BuildingBudget + Pataias rate-sheet comparison + SupplyPlan.
   final serraPlan = BuildingCli.loadHouse(twoStoreyHipPath).unwrap();
-  final serraBudget = BuildingBudget.compute(serraPlan, null, catalog, today, "R-SERRA").unwrap();
+  final serraBudget = BuildingBudget.compute(serraPlan, null, catalog, today, "R-SERRA",
+    AecBuildingDefaults.domains()).unwrap();
   Expect.that(serraBudget.account.verifyComplete().isOk());
   Expect.that(serraBudget.rateSheet != null);
   Expect.that(serraBudget.teamTotalIncVat() > 100000.0);
@@ -361,7 +363,8 @@ function bytesContainAscii(haystack:Bytes, needle:String):Bool {
 
   // Industrial Warehouse 500: unified takeoff + BuildingBudget (general, no residential rateSheet) + SupplyPlan.
   final whPlan = BuildingCli.loadHouse(warehouse500Path).unwrap();
-  final whBudget = BuildingBudget.compute(whPlan, null, catalog, today, "R-WH500").unwrap();
+  final whBudget = BuildingBudget.compute(whPlan, null, catalog, today, "R-WH500",
+    AecBuildingDefaults.domains()).unwrap();
   Expect.that(whBudget.account.verifyComplete().isOk());
   Expect.that(whBudget.rateSheet == null);
   Expect.equal(whBudget.teamTotalIncVat(), whBudget.grandTotalIncVat);

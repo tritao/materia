@@ -8,7 +8,7 @@ import materia.bim.ui.BimCapabilities.PlanClearance;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
-import materia.building.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.CabinetMepIssue;
 import materia.cabinetry.CabinetMepAudit.MepAuditConfig;

@@ -1,4 +1,5 @@
 import materia.building.SiteCheck;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.building.SiteDocument;
 import std.schema.Schema;
 import std.test.Expect;
@@ -27,7 +28,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-3):Void
   Expect.that((actual - expected).abs() < tol, '$actual, not $expected');
 
 @:test function multiBuildingPlotLoadsAndPassesSiteCheck():Void {
-  final doc = SiteDocument.loadText(estateSource, exampleLoader).unwrap();
+  final doc = SiteDocument.loadText(estateSource, exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final site = doc.site;
 
   Expect.equal(site.id, "estate-1");
@@ -74,7 +75,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-3):Void
   // Move house-1 west to x = 2m, violating the 4m west setback.
   final violated = estateSource.replace("x = 6m\n    y = 34m", "x = 2m\n    y = 34m");
   Expect.that(violated != estateSource);
-  final doc = SiteDocument.loadText(violated, exampleLoader).unwrap();
+  final doc = SiteDocument.loadText(violated, exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final check = SiteCheck.read(doc.site);
 
   Expect.that(!doc.site.allSetbacksCompliant());
@@ -87,7 +88,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-3):Void
   // Move house-2 on top of house-1 so both footprints and foundations overlap.
   final overlapped = estateSource.replace("x = 22m\n    y = 34m", "x = 10m\n    y = 34m");
   Expect.that(overlapped != estateSource);
-  final doc = SiteDocument.loadText(overlapped, exampleLoader).unwrap();
+  final doc = SiteDocument.loadText(overlapped, exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final check = SiteCheck.read(doc.site);
 
   Expect.that(doc.site.hasBuildingConflicts());
@@ -113,7 +114,7 @@ Site "Excavation Merge" #merge-1 {
     elevation = 1000mm
   }
 ';
-  final one = SiteDocument.loadText(baseSite + "}\n", exampleLoader).unwrap();
+  final one = SiteDocument.loadText(baseSite + "}\n", exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final two = SiteDocument.loadText(baseSite
     + '
   building "House B" #h2 {
@@ -124,7 +125,7 @@ Site "Excavation Merge" #merge-1 {
   }
 }
 ',
-    exampleLoader).unwrap();
+    exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
 
   final c1 = SiteCheck.read(one.site);
   final c2 = SiteCheck.read(two.site);
@@ -153,7 +154,7 @@ Site #missing-1 {
   }
 }
 ';
-  final result = SiteDocument.loadText(missing, exampleLoader);
+  final result = SiteDocument.loadText(missing, exampleLoader, domains: AecBuildingDefaults.domains());
   Expect.that(result.isErr());
 }
 
@@ -185,7 +186,7 @@ Site #variant-drain {
   }
 }
 ';
-  final doc = SiteDocument.loadText(variantSite, exampleLoader).unwrap();
+  final doc = SiteDocument.loadText(variantSite, exampleLoader, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(doc.site.label, "Variant and Drainage Check");
   Expect.equal(doc.site.buildings.length, 1);
 

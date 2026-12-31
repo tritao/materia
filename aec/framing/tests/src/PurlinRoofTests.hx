@@ -1,7 +1,7 @@
 import materia.arch.Plan;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.PurlinRoof;
 import materia.framing.authoring.FramingPipeline;
 import std.document.DocumentVariant;
@@ -33,9 +33,9 @@ function rejects(from:String, to:String, reason:String):Void {
 }
 
 @:test function variantSwapsOnlyTheRoofSteel():Void {
-  final before = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
+  final before = HousingTakeoff.read(HouseFiles.load("housing-t2.hxon")).unwrap();
   final plan = house().unwrap();
-  final after = HousingMeasures.read(plan).unwrap();
+  final after = HousingTakeoff.read(plan).unwrap();
   Expect.equal(plan.label, "Casa Pátio T2 · Z purlin roof");
   for (key in [
     "wall_kg",

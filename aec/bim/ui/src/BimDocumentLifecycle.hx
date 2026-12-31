@@ -127,7 +127,7 @@ private class OpenBuildingDocument implements OpenDocument {
 
   function refreshReport(path:String):Bool {
     if (!building.buildingState.hasBuildingReport) return false;
-    building.buildingState.refreshFromPlan(building.plan, path);
+    building.refreshBuildingState(path);
     return true;
   }
 

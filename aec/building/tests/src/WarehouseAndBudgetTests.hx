@@ -1,4 +1,5 @@
 import materia.arch.Plan;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.building.BuildingBudget;
 import materia.building.BuildingBudget.BudgetCategory;
 import materia.building.BuildingBudget.BuildingBudgetConfig;
@@ -6,7 +7,7 @@ import materia.building.SiteBudget;
 import materia.building.SiteBudget.BuildingBudgetKind;
 import materia.building.SiteCheck;
 import materia.building.SiteDocument;
-import materia.building.SitePackage;
+import materia.building.delivery.SitePackage;
 import materia.framing.ConnectionAudit;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ResolvedFraming;
@@ -94,7 +95,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that(mfg.totalKg() > 5000.0);
 
   // Generalized BuildingBudget covers all 6 categories with zero Unresolved items.
-  final budget = BuildingBudget.compute(plan, revision: "W500-R1").unwrap();
+  final budget = BuildingBudget.compute(plan, revision: "W500-R1", domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.equal(budget.account.unresolved().length, 0);
 
@@ -144,7 +145,8 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   final date = DateTime.parseIso("2026-12-20").unwrap();
 
   // Works on standard Pataias house with generic catalog offers.
-  final houseBudget = BuildingBudget.compute(housePlan, null, catalog, date, "H-R1").unwrap();
+  final houseBudget = BuildingBudget.compute(housePlan, null, catalog, date, "H-R1",
+    AecBuildingDefaults.domains()).unwrap();
   Expect.that(houseBudget.account.verifyComplete().isOk());
   Expect.that(houseBudget.shopSteelKg > 2000.0);
   Expect.that(houseBudget.totalConcreteM3 > 15.0);
@@ -155,7 +157,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   // Works on Z-purlin roof variant and captures bought-in roof steel kg alongside shop steel.
   final zVariant = DocumentVariant.load("housing-t2-z-roof.hxon", plotLoader).unwrap();
   final zPlan = Plan.load(zVariant?.source ?? zRoofSource).unwrap();
-  final zBudget = BuildingBudget.compute(zPlan, revision: "HZ-R1").unwrap();
+  final zBudget = BuildingBudget.compute(zPlan, revision: "HZ-R1", domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());
   Expect.that(zBudget.shopSteelKg > 1500.0);
   Expect.that(zBudget.roofSteelKg > 200.0);
@@ -163,12 +165,12 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 
   // Double-counting waste on top of Ordered steel quantities is rejected by QuantityAccount.verify().
   final badCfg = BuildingBudgetConfig(null, null, 5.0, "BAD");
-  final doubleWaste = BuildingBudget.compute(housePlan, badCfg);
+  final doubleWaste = BuildingBudget.compute(housePlan, badCfg, domains: AecBuildingDefaults.domains());
   Expect.that(doubleWaste.isErr());
 }
 
 @:test function plotTwoHousesWarehousePassesTruckAccessAndRollsUpAllBuildings():Void {
-  final doc = SiteDocument.loadText(plotSource, plotLoader).unwrap();
+  final doc = SiteDocument.loadText(plotSource, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(doc.accessRoutes.length, 1);
   near(doc.accessRoutes[0].widthMm, 4000.0);
   near(doc.accessRoutes[0].turningRadiusMm, 9000.0);
@@ -210,28 +212,28 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   final blocked = plotSource.replace("x = 19400mm y = 49500mm", "x = 14000mm y = 49500mm")
     .replace("x = 19400mm y = 32000mm", "x = 14000mm y = 32000mm");
   Expect.that(blocked != plotSource);
-  final blockedDoc = SiteDocument.loadText(blocked, plotLoader).unwrap();
+  final blockedDoc = SiteDocument.loadText(blocked, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final blockedCheck = SiteCheck.forDocument(blockedDoc);
   Expect.that(!blockedCheck.accessChecks[0].compliant());
   Expect.that(blockedCheck.problems.exists(p -> p.contains("blocked by") && p.contains("house-1")));
 
   // 2. Narrow truck corridor below statutory 3.5 m minimum.
   final narrow = plotSource.replace("width = 4000mm", "width = 2800mm");
-  final narrowDoc = SiteDocument.loadText(narrow, plotLoader).unwrap();
+  final narrowDoc = SiteDocument.loadText(narrow, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final narrowCheck = SiteCheck.forDocument(narrowDoc);
   Expect.that(!narrowCheck.accessChecks[0].compliant());
   Expect.that(narrowCheck.problems.exists(p -> p.contains("below minimum clear width")));
 
   // 3. Route extending outside the parcel boundary.
   final outside = plotSource.replace("x = 19400mm y = 49500mm", "x = 19400mm y = 52000mm");
-  final outsideDoc = SiteDocument.loadText(outside, plotLoader).unwrap();
+  final outsideDoc = SiteDocument.loadText(outside, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final outsideCheck = SiteCheck.forDocument(outsideDoc);
   Expect.that(!outsideCheck.accessChecks[0].compliant());
   Expect.that(outsideCheck.problems.exists(p -> p.contains("outside property parcel boundary")));
 
   // 4. Turning apron pushed into warehouse west facade.
   final badApron = plotSource.replace("x = 26000mm y = 18000mm", "x = 34000mm y = 18000mm");
-  final badApronDoc = SiteDocument.loadText(badApron, plotLoader).unwrap();
+  final badApronDoc = SiteDocument.loadText(badApron, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final badApronCheck = SiteCheck.forDocument(badApronDoc);
   Expect.that(!badApronCheck.accessChecks[0].compliant());
   Expect.that(badApronCheck.problems.exists(p -> p.contains("turning apron") && p.contains("warehouse-1")));
@@ -243,7 +245,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
     + '    point "Warehouse Loading Apron" #ap3 { x = 26000mm y = 18000mm }',
     '    path = "19.4,49.5; 19.4,32; 19.4,18; 26,18"');
   Expect.that(inlinePath != plotSource);
-  final inlineDoc = SiteDocument.loadText(inlinePath, plotLoader).unwrap();
+  final inlineDoc = SiteDocument.loadText(inlinePath, plotLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final inlineCheck = SiteCheck.forDocument(inlineDoc);
   Expect.equal(inlineCheck.problems.length, 0);
   Expect.that(inlineCheck.accessChecks[0].compliant());

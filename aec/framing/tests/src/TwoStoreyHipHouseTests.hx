@@ -1,4 +1,5 @@
 import materia.arch.Plan;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceReview;
 import materia.building.BuildingBudget;
@@ -110,7 +111,7 @@ function codeFailureSummary(plan:Plan):String {
   Expect.that(rules.exists(r -> r.rule == "Conduta da cobertura ao ATI" && r.status == RuleStatus.Pass));
 
   // BuildingBudget: 0 unresolved items, realistic positive total & steel kg.
-  final budget = BuildingBudget.compute(plan).unwrap();
+  final budget = BuildingBudget.compute(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.equal(budget.account.unresolved().length, 0);
   Expect.that(budget.totalSteelKg > 1500.0);
@@ -119,10 +120,10 @@ function codeFailureSummary(plan:Plan):String {
   Expect.that(budget.grandTotalIncVat > 30000.0);
 
   // KitLockfile deterministic round-trip with 0 drift.
-  final lockA = KitLockfile.capturePlan(plan).unwrap();
-  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  final lockA = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  final lockB = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(lockA, lockB);
-  Expect.that(KitLockfile.verifyPlan(plan, lockA).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(plan, lockA, domains: AecBuildingDefaults.domains()).unwrap().clean);
 }
 
 @:test function twoStoreyHipHouseIdFieldProvenanceUpdatesDependents():Void {

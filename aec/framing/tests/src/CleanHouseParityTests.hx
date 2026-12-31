@@ -1,4 +1,6 @@
 import materia.arch.DoorBlueprint;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.HousingTakeoff;
 import materia.arch.ElectricalCabinetBlueprint;
 import materia.arch.HvacUnitBlueprint;
 import materia.arch.Plan;
@@ -10,8 +12,7 @@ import materia.arch.WindowBlueprint;
 import materia.building.BlueprintBomBridge;
 import materia.building.BlueprintBomBridge.BlueprintBomOptions;
 import materia.building.BuildingBudget;
-import materia.building.BuildingCli;
-import materia.building.HousingMeasures;
+import materia.building.delivery.BuildingCli;
 import materia.building.KitLockfile;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.codes.pt.Rule.RuleResult;
@@ -97,7 +98,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal([for (s in plan.levels[0].spaces) s.id].join(","), roomIds.join(","));
 
   // Exact structural steel and budget baselines.
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   approx(measures.get("steel_kg"), expectedSteelKg, 0.002);
 
   // Confirm every bedroom window has the 1200x1400 (sill 850mm) daylight specification.
@@ -110,13 +111,13 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(bedWindows, expectedBedroomWindows);
 
   // KitLockfile deterministic round-trip.
-  final lockA = KitLockfile.capturePlan(plan).unwrap();
-  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  final lockA = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  final lockB = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(lockA, lockB);
-  Expect.that(KitLockfile.verifyPlan(plan, lockA).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(plan, lockA, domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   // BuildingBudget: 0 unresolved items and exact baseline.
-  final budget = BuildingBudget.compute(plan).unwrap();
+  final budget = BuildingBudget.compute(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(budget.account.verifyComplete().isOk());
   Expect.equal(budget.account.unresolved().length, 0);
   approx(budget.totalSteelKg, expectedSteelKg, 0.002);
@@ -275,11 +276,11 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.equal(zSteel.parts.count(p -> p.role == "post"), 6);
   Expect.equal(zSteel.parts.count(p -> p.role == "carrier"), 12);
 
-  final zBudget = BuildingBudget.compute(zPlan).unwrap();
+  final zBudget = BuildingBudget.compute(zPlan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(zBudget.account.verifyComplete().isOk());
   Expect.equal(zBudget.account.unresolved().length, 0);
-  final zLock = KitLockfile.capturePlan(zPlan).unwrap();
-  Expect.that(KitLockfile.verifyPlan(zPlan, zLock).unwrap().clean);
+  final zLock = KitLockfile.capturePlan(zPlan, domains: AecBuildingDefaults.domains()).unwrap();
+  Expect.that(KitLockfile.verifyPlan(zPlan, zLock, domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   // Workshop panel + Z-purlin roof variant: 23 lorry-safe shop panels + 2 IPE160 girders + 0 clashes!
   final wText = Files.readText(Path.of(t2WorkshopPath)).unwrap();
@@ -298,7 +299,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   final wSteel = PurlinRoof.resolve(wPlan.building)[0];
   Expect.equal(wSteel.parts.count(p -> p.role == "girder"), 2);
   Expect.equal(wSteel.parts.count(p -> p.role == "purlin"), 8);
-  final wBudget = BuildingBudget.compute(wPlan).unwrap();
+  final wBudget = BuildingBudget.compute(wPlan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(wBudget.account.verifyComplete().isOk());
   Expect.equal(wBudget.account.unresolved().length, 0);
 }
@@ -324,7 +325,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 @:test function canonicalHouseAdr006LockfileAndBomReconciliation():Void {
   HouseFiles.ensureVirtualFs();
   final plan = FramingPipeline.loadFile(t2Path).unwrap();
-  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
 
   function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);
   Expect.equal(countKind(WindowBlueprint.ID), 6);
@@ -340,27 +341,29 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   Expect.that(pins.exists(p -> p.id == "10/component/c_ited_ati"));
   Expect.that(pins.exists(p -> p.id == "10/component/c_sf_bath"));
 
-  final lockA = KitLockfile.capturePlan(plan).unwrap();
-  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  final lockA = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  final lockB = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(lockA, lockB);
-  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(cleanReport.clean);
   Expect.equal(cleanReport.cleanEntries().length, 31);
 
   final mutated = loadT2WithSource(t2Embedded,
     t2PlanEmbedded.replace("value = 12000", "value = 18000"));
-  final drift = KitLockfile.verifyPlan(mutated, lockA).unwrap();
+  final drift = KitLockfile.verifyPlan(mutated, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(!drift.clean);
   Expect.equal(drift.drifted().length, 1);
   Expect.equal(drift.drifted()[0].id, "10/component/c_ac_liv");
   Expect.equal(drift.cleanEntries().length, 30);
 
-  final upgraded = KitLockfile.upgradePlan(mutated, lockA).unwrap();
+  final upgraded = KitLockfile.upgradePlan(mutated, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(upgraded.updatedIds.length, 1);
   Expect.equal(upgraded.updatedIds[0], "10/component/c_ac_liv");
-  Expect.that(KitLockfile.verifyPlan(mutated, upgraded.lockSource).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(mutated, upgraded.lockSource,
+    domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   final opts = BlueprintBomOptions({
+    domains: AecBuildingDefaults.domains(),
     supplyLines: [
       WindowBlueprint.ID => "LOT-WINDOWS",
       DoorBlueprint.ID => "LOT-DOORS",

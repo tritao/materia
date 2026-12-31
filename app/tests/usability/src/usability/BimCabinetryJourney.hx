@@ -3,7 +3,7 @@ package usability;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.bim.core.CabinetRun;
-import materia.building.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.ui.CabinetryCncExtension;
 import materia.machine.ui.StockSimulationKind;
 import materia.machine.ui.StockSimulationRenderContributor;

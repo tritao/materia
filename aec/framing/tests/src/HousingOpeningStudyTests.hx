@@ -1,6 +1,6 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.building.HousingOpenings;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
@@ -15,7 +15,7 @@ import std.test.Expect;
   ];
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
-    final m = HousingMeasures.read(plan).unwrap();
+    final m = HousingTakeoff.read(plan).unwrap();
     final cost = HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);
     Expect.equal(cost.get("self_house"), 125544.59);

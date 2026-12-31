@@ -12,14 +12,20 @@ import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallContribution;
 import materia.bim.core.WallNetwork;
+import materia.bim.geometry.LiveModel;
+import materia.bim.ifc.BuildingIfc;
 import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.BimCapabilities.ArchitectureAuditContributor;
 import materia.bim.ui.BimCapabilities.ArchitectureSceneContributor;
 import materia.bim.ui.BimCapabilities.ArchitectureSceneProjection;
 import materia.bim.ui.BimCapabilities.ArchitectureSceneTarget;
 import materia.bim.ui.BimCapabilities.BimFieldPolicyContributor;
+import materia.bim.ui.BimCapabilities.BuildingDomainContributor;
+import materia.bim.ui.BimCapabilities.BuildingIfcContributor;
 import materia.bim.ui.BimCapabilities.PlanAuthoringContributor;
 import materia.bim.ui.BimCapabilities.WallContributionCapability;
+import materia.building.BuildingDomains;
+import materia.building.delivery.FramingSteel;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.BuildingWarning;
 import materia.framing.ConnectionAudit;
@@ -34,7 +40,7 @@ import std.collections.ReadonlyMap;
 import std.document.Block;
 
 /** Light-gauge steel framing as the building editor sees it: its walls, scene, audit, fields and source rules. */
-class FramingBimCapability implements WallContributionCapability implements ArchitectureSceneContributor implements ArchitectureAuditContributor implements BimFieldPolicyContributor implements PlanAuthoringContributor {
+class FramingBimCapability implements WallContributionCapability implements ArchitectureSceneContributor implements ArchitectureAuditContributor implements BimFieldPolicyContributor implements PlanAuthoringContributor implements BuildingDomainContributor implements BuildingIfcContributor {
   static final RESOLVED = ExtensionKey<ResolvedFraming>("materia.framing.resolved", raw -> raw as? ResolvedFraming);
 
   public function new() {}
@@ -56,7 +62,7 @@ class FramingBimCapability implements WallContributionCapability implements Arch
     if (!ResolvedFraming.connected(building)) return [];
     final existing = resolved(geometry);
     final frame = existing != null && existing.building == building ? existing : ResolvedFraming(building);
-    return BuildingWarnings.framingWarnings(building, ConnectionAudit(frame));
+    return BuildingWarnings.framingWarnings(building, FramingSteel.report(ConnectionAudit(frame)));
   }
 
   public function fieldChoices(plan:Plan, block:Block, name:String):Null<Array<PropertyOption>> {
@@ -95,6 +101,13 @@ class FramingBimCapability implements WallContributionCapability implements Arch
   public function isCustomSteelAssembly(name:String):Bool return name == SteelAssembly.CUSTOM;
 
   public function framingExtension():FramingExtension return FramingAuthoring.extension();
+
+  public function contribute(domains:BuildingDomains):BuildingDomains return domains with {steel: FramingSteel()};
+
+  public function hasFraming(building:Building):Bool return BuildingIfc.hasFraming(building);
+
+  public function encode(live:LiveModel, timestamp:String, framed:Bool):String
+    return BuildingIfc.encode(live, timestamp:, withFraming: framed);
 }
 
 /** The framing of one projection of a building. */

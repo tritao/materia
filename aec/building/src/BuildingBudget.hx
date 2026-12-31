@@ -5,11 +5,9 @@ import materia.bim.core.Building;
 import materia.bim.core.PolygonRoom;
 import materia.bim.core.Roof;
 import materia.bim.core.WallLayer;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.BuildingSteel.BuildingSteelTakeoff;
 import materia.building.WallLiningBudget.WallLiningConfig;
-import materia.framing.ManufacturingAudit;
-import materia.framing.ResolvedFraming;
 import std.collections.ReadonlyArray;
 import std.text.Numbers;
 import std.text.StringBuilder;
@@ -178,7 +176,7 @@ private typedef BuildingBudgetTotals = {
   totalWallCladdingM2:Float,
   totalWallLiningM2:Float,
   totalOpenings:Int,
-  millwork:Null<BuildingMillworkReport>
+  millwork:Null<BuildingMillworkSummary>
 }
 
 /**
@@ -223,7 +221,7 @@ class BuildingBudget {
 
   public final totalOpenings:Int;
   /** Companion pure-data millwork takeoff (nested sheets, hardware BOM, edge banding, MEP audit) when cabinetry exists. */
-  public final millwork:Null<BuildingMillworkReport>;
+  public final millwork:Null<BuildingMillworkSummary>;
 
   function new(public final buildingId:String, public final buildingLabel:String,
       public final measures:HousingMeasures, public final rateSheet:Null<HousingCost>,
@@ -280,19 +278,20 @@ class BuildingBudget {
   /** Concise Markdown summary of companion millwork board counts, edge banding, and hardware BOM. */
   public function millworkSummary():String {
     final mw = millwork;
-    return mw == null ? "" : BuildingMillwork.summaryMarkdown(mw);
+    return mw == null ? "" : mw.markdown;
   }
 
   /** Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget. */
-  public function supplies(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String> {
+  public function supplies(plan:Plan, ?prices:HousingPrices,
+      ?domains:BuildingDomains):Result<HousingSupplies, String> {
     final cost = prices != null ? HousingCost(measures, prices)
       : rateSheet ?? HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
-    return HousingSupplies.read(plan, cost);
+    return HousingSupplies.read(plan, cost, domains);
   }
 
   /** Compute a complete materials + waste + labour budget, unified takeoff, and reconciled QuantityAccount for `plan`. */
   public static function compute(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog,
-      ?date:DateTime, revision:String = ""):Result<BuildingBudget, String> {
+      ?date:DateTime, revision:String = "", ?domains:BuildingDomains):Result<BuildingBudget, String> {
     final cfg = config ?? BuildingBudgetConfig(null, null, 0.0, revision);
     final rates = cfg.rates;
     if (!rates.valid()) return Err("BuildingBudgetRates must contain finite, nonnegative rates and valid percentages");
@@ -308,11 +307,11 @@ class BuildingBudget {
 
     // 1. Structural steel framing (shop-cut walls/floors/cassettes/general roofs + bought-in Z-purlins/girders)
     //    and unified building takeoff across all storeys.
-    final frame = ResolvedFraming(building);
-    final measures = try HousingMeasures.read(plan, frame);
-    final audit = ManufacturingAudit.resolve(frame);
-    final shopSteelKg = audit.kg;
-    final roofSteelKg = audit.roofKg;
+    final steel = domains?.steel;
+    final takeoff:BuildingSteelTakeoff = if (steel != null) try steel.takeoff(plan) else unframed(plan);
+    final measures = takeoff.measures;
+    final shopSteelKg = takeoff.shopKg;
+    final roofSteelKg = takeoff.roofKg;
 
     if (shopSteelKg > 1e-6) {
       final ordered = shopSteelKg * (1.0 + rates.steelWastePercent / 100.0);
@@ -550,13 +549,13 @@ class BuildingBudget {
 
     final rateSheet:Null<HousingCost> = if (cfg.prices != null) {
       HousingCost(measures, cfg.prices);
-    } else if (HousingMeasures.isResidential(building)) {
+    } else if (steel != null && HousingMeasures.isResidential(building)) {
       HousingCost(measures, try HousingPrices.parse(HousingPrices.defaults()));
     } else {
       null;
     };
 
-    final mw = BuildingMillwork.analyze(plan);
+    final mw = domains?.millwork?.summarize(plan) ?? BuildingMillworkSummary.empty();
     final millworkReport = mw.hasMillwork() ? mw : null;
 
     return Ok(BuildingBudget(building.id, building.label, measures, rateSheet, built, wallLiningBudget, {
@@ -571,6 +570,14 @@ class BuildingBudget {
       totalOpenings: totalOpenings,
       millwork: millworkReport
     }));
+  }
+
+  /** The measures of a building without structural framing. */
+  static function unframed(plan:Plan):BuildingSteelTakeoff {
+    final measures = HousingMeasures();
+    measures.add("grid_m2", plan.areaM2());
+    measures.add("usable_m2", plan.usableAreaM2());
+    return BuildingSteelTakeoff(measures, 0.0, 0.0);
   }
 
   /** Renders a deterministic CSV breakdown of all line items, category totals, and grand total. */
@@ -616,7 +623,7 @@ class BuildingBudget {
     return out.toString();
   }
 
-  internal static function measureConcrete(building:Building):Array<{id:String, label:String, volumeM3:Float}> {
+  public static function measureConcrete(building:Building):Array<{id:String, label:String, volumeM3:Float}> {
     final parts:Array<{id:String, label:String, volumeM3:Float}> = [];
     final raft = building.raft;
     if (raft != null && raft.volume() > 1e-6)
@@ -682,7 +689,7 @@ class BuildingBudget {
     return cover;
   }
 
-  internal static function exteriorWallAreaM2(building:Building):Float {
+  public static function exteriorWallAreaM2(building:Building):Float {
     var total = 0.0;
     for (group in measureExteriorWallCladding(building)) total += group.areaM2;
     return total;

@@ -1,5 +1,6 @@
 package materia.bim.ui.tests;
 
+import materia.building.delivery.AecBuildingDefaults;
 import haxeon.ui.hxon.HxonCodeState;
 import materia.building.SiteDocument;
 import materia.project.scene.RepositoryFiles;
@@ -23,7 +24,7 @@ class SiteSourceLinkTests {
 
   static function testSiteHxonSourceLinks():Void {
     final sitePath = RepositoryFiles.resolve("aec/building/examples/plot-two-houses-warehouse.hxon");
-    final loadedSite = SiteDocument.load(sitePath).unwrap();
+    final loadedSite = SiteDocument.load(sitePath, AecBuildingDefaults.domains()).unwrap();
     check(loadedSite.site.buildings.length == 3, "plot-two-houses-warehouse.hxon loads 3 placed buildings");
 
     final siteSource = Files.readText(sitePath).unwrap();

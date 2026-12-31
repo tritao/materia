@@ -1,10 +1,11 @@
 import materia.arch.Plan;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.BuildingCheck;
-import materia.building.BuildingCli;
-import materia.building.HousingAccounting;
+import materia.building.delivery.BuildingCli;
+import materia.building.delivery.HousingAccounting;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.building.HousingSupplies;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ProductionPlan;
@@ -49,7 +50,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function housingAccountingReconcilesNetSteelAndLots():Void {
   final plan = loadT2();
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-t2").unwrap();
 
@@ -78,7 +79,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function barPlanRejectsDoubleCountedLossAllowance():Void {
   final plan = loadT2();
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   final bars = ProductionPlan(ManufacturingAudit.resolve(ResolvedFraming(plan.building)),
     ProductionLimits());
 
@@ -98,7 +99,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function purlinRoofMembersReconcileOnceWithoutLoss():Void {
   final plan = loadT2ZRoof();
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self").unwrap();
 
@@ -112,7 +113,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function supplyPlanUncoveredItemsAreFlaggedUnresolved():Void {
   final plan = loadT2();
-  final cost = HousingCost(HousingMeasures.read(plan).unwrap(), defaultPrices());
+  final cost = HousingCost(HousingTakeoff.read(plan).unwrap(), defaultPrices());
   final supplies = HousingSupplies.read(plan, cost).unwrap();
   final today = DateTime.parseIso("2026-12-24").unwrap();
   final supplyPlan = SupplyPlan.read(exampleSupplies(), supplies, today).unwrap();
@@ -125,7 +126,7 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function houseCheckPassesOnCanonicalT2():Void {
   final plan = loadT2();
-  final check = BuildingCheck.read(plan).unwrap();
+  final check = BuildingCheck.read(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(check.problems.length, 0);
   Expect.that(check.report().contains("No problems found."));
 }
@@ -133,7 +134,7 @@ function exampleSupplies():SupplyCatalog {
 @:test function twoStoreyHipReconcilesCompleteHousingAccounting():Void {
   WasmTestFs.ensure();
   final plan = FramingPipeline.loadFile("../../framing/examples/housing-two-storey-hip.hxon").unwrap();
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-serra").unwrap();
   Expect.that(account.verifyComplete().isOk());

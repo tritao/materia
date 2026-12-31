@@ -1,0 +1,22 @@
+rootPackage = "materia.building.delivery"
+dependencies = [
+  "haxeon-document",
+  "materia-arch",
+  "materia-bim",
+  "materia-bim-core",
+  "materia-building",
+  "materia-cabinetry",
+  "materia-codes-pt",
+  "materia-component",
+  "materia-drawing",
+  "materia-framing",
+  "materia-framing-authoring",
+  "materia-project-authoring",
+  "materia-supply",
+]
+
+[package]
+name = "materia-building-delivery"
+
+[compatibility]
+targets = ["host", "wasm32", "wasm-gc"]

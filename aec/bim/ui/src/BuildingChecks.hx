@@ -42,7 +42,8 @@ class BuildingChecks {
         for (auditor in BimCapabilities.of(state.workbenches, cap -> cap as? ArchitectureAuditContributor))
           for (warning in auditor.warnings(current, state.geometry)) warning
       ];
-      millwork = BuildingWarnings.millworkWarnings(state.plan);
+      final cabinetry = BimCapabilities.domains(state.workbenches).millwork;
+      millwork = cabinetry == null ? [] : BuildingWarnings.millworkWarnings(cabinetry.summarize(state.plan));
       audited = current;
     }
   }

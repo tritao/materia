@@ -1,5 +1,5 @@
 import materia.arch.RoofMoistureReview;
-import materia.building.HousingMeasures;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -60,6 +60,6 @@ function moisture(source:String):Array<Array<String>> {
   Expect.that(FramingPipeline.load(source.replace("rimAssembly = #de6", 'rimAssembly = "missing"')).isErr());
   Expect.that(FramingPipeline.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
   final before =
-    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
+    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
   Expect.equal(before.get("roof_rim_m2"), 0.0);
 }

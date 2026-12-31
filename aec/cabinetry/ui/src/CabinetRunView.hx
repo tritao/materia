@@ -10,7 +10,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
-import materia.building.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.BaseCabinets;
 import materia.cabinetry.BaseCabinets.CabinetPart;
 import materia.cabinetry.CabinetMepAudit;

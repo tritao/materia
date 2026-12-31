@@ -1,5 +1,7 @@
 package materia.building.commands;
 
+import materia.framing.authoring.FramingPipeline;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.BuildingSheetInput.SheetInput;
 import materia.arch.DrawingSet;
 import materia.arch.Plan;
@@ -11,10 +13,10 @@ import materia.bim.IfcReader.IfcIssueSeverity;
 import materia.bim.IfcReader;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
-import materia.building.BuildingMillwork;
-import materia.building.BuildingMillwork.CncExportOptions;
-import materia.building.BuildingPackage;
-import materia.building.BuildingPackage.BuildingPackageOptions;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.commands.AecCommandService;
@@ -52,7 +54,8 @@ class AecCommandHandler implements AecCommandService {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final building = plan.building;
 
-    final houseCheck = try BuildingCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
+    final houseCheck = try BuildingCheck.read(plan,
+      domains: AecBuildingDefaults.domains()).mapErr(msg -> CommandError("check_failed", msg));
     var framing:ResolvedFraming;
     try {
       framing = ResolvedFraming(building);
@@ -127,7 +130,7 @@ class AecCommandHandler implements AecCommandService {
     final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
     final catalog = try AecDocumentLoader.catalog(request.catalog_path);
 
-    final computed = try BuildingBudget.compute(plan, null, catalog)
+    final computed = try BuildingBudget.compute(plan, null, catalog, domains: AecBuildingDefaults.domains())
       .mapErr(msg -> CommandError("budget_failed", msg));
 
     final chapters = [
@@ -413,7 +416,8 @@ class AecCommandHandler implements AecCommandService {
     final outDir = HxonInput.absolutePath(request.output_dir);
     final written = try BuildingPackage.savePackage(pkg, outDir, includePdf)
       .mapErr(msg -> CommandError("export_failed", msg));
-    final check = try BuildingCheck.read(plan).mapErr(msg -> CommandError("check_failed", msg));
+    final check = try BuildingCheck.read(plan,
+      domains: AecBuildingDefaults.domains()).mapErr(msg -> CommandError("check_failed", msg));
 
     final budget = pkg.budget;
     final totalExVat:Null<Float> = round2(budget.grandTotalExVat);
@@ -494,9 +498,9 @@ class AecCommandHandler implements AecCommandService {
       rendered.png.length, rendered.views, rendered.triangleCount, rendered.bodyCount));
   }
 
-  static function analyzeMillwork(plan:Plan):Result<materia.building.BuildingMillwork.BuildingMillworkReport, String> {
+  static function analyzeMillwork(plan:Plan):Result<materia.cabinetry.BuildingMillwork.BuildingMillworkReport, String> {
     try {
-      return Ok(BuildingMillwork.analyze(plan));
+      return Ok(BuildingMillwork.analyze(plan, framing: FramingPipeline.extension()));
     } catch (error:Exception) {
       return Err(error.message);
     }

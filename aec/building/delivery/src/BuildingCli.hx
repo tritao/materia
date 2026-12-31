@@ -1,17 +1,31 @@
-package materia.building;
+package materia.building.delivery;
 
+import materia.building.BuildingBudget;
+import materia.building.BuildingCheck;
+import materia.building.HousingCost;
+import materia.building.HousingFitout;
+import materia.building.HousingMeasures;
+import materia.building.HousingOpenings;
+import materia.building.HousingSupplies;
+import materia.building.KitLockfile;
+import materia.building.SiteBudget;
+import materia.building.SiteCheck;
+import materia.building.SiteDocument;
+import materia.building.WallLiningBudget;
+import materia.cabinetry.BuildingMillwork;
 import materia.arch.DrawingSet;
 import materia.arch.Plan;
 import materia.arch.SheetExport;
 import materia.bim.IfcExporter;
 import materia.building.BuildingBudget.BuildingBudgetConfig;
 import materia.building.BuildingBudget.BuildingBudgetRates;
-import materia.building.BuildingMillwork.CncExportOptions;
-import materia.building.BuildingMillwork.CncHoldDownMode;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
 import materia.framing.ShopPanels.ShopPanel;
+import materia.framing.authoring.FramingAuthoring;
 import materia.framing.authoring.FramingPipeline;
 import materia.project.authoring.ComponentAssembly;
 import std.bytes.Bytes;
@@ -94,7 +108,7 @@ class BuildingCli {
 
   static function readCheck(path:String):Result<BuildingCheck, String> {
     try {
-      return BuildingCheck.read(try loadHouse(path));
+      return BuildingCheck.read(try loadHouse(path), domains: AecBuildingDefaults.domains());
     } catch (error:Exception) return Err(error.message);
   }
 
@@ -174,13 +188,13 @@ class BuildingCli {
     if (args.length != 2 && args.length != 3)
       return Err("Usage: --lock-kit building-or-assembly.hxon [output.lock.hxon]");
     final source = try readText(args[1]);
-    final reg = KitLockfile.defaultRegistry();
+    final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
     final lockText = if (isAssemblyDocument(source)) {
       final evaluated = try ComponentAssembly.open(source, reg);
       try KitLockfile.captureAssembly(evaluated);
     } else {
       final plan = try loadHouse(args[1]);
-      try KitLockfile.capturePlan(plan, reg);
+      try KitLockfile.capturePlan(plan, reg, AecBuildingDefaults.domains());
     };
     if (args.length == 3) {
       _ = try Files.writeAtomic(args[2], Bytes.ofString(lockText))
@@ -197,13 +211,13 @@ class BuildingCli {
       return Err("Usage: --check-lock building-or-assembly.hxon lockfile.lock.hxon");
     final source = try readText(args[1]);
     final lockSource = try readText(args[2]);
-    final reg = KitLockfile.defaultRegistry();
+    final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
     final report = if (isAssemblyDocument(source)) {
       final evaluated = try ComponentAssembly.open(source, reg);
       try KitLockfile.verifyAssembly(evaluated, lockSource);
     } else {
       final plan = try loadHouse(args[1]);
-      try KitLockfile.verifyPlan(plan, lockSource, reg);
+      try KitLockfile.verifyPlan(plan, lockSource, reg, AecBuildingDefaults.domains());
     };
     print(report.report());
     if (!report.clean) return exitFailure("Lockfile verification failed");
@@ -296,7 +310,7 @@ class BuildingCli {
     final plan = try loadHouse(buildingPath);
     final rates = BuildingBudgetRates(vatPercent: vat);
     final cfg = BuildingBudgetConfig(rates);
-    final budget = try BuildingBudget.compute(plan, cfg, catalog, date);
+    final budget = try BuildingBudget.compute(plan, cfg, catalog, date, domains: AecBuildingDefaults.domains());
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
   }
@@ -318,7 +332,7 @@ class BuildingCli {
     }
     if (positional.length != 1)
       return Err("Usage: --site-budget site.hxon [--csv|--summary] [self|hired]");
-    final doc = try SiteDocument.load(positional[0]);
+    final doc = try SiteDocument.load(positional[0], AecBuildingDefaults.domains());
     final budget = try SiteBudget.compute(doc, {option: option});
     print(asCsv ? budget.csv() : budget.summary());
     return Ok();
@@ -461,7 +475,7 @@ class BuildingCli {
     if (positional.length != 1 && positional.length != 2)
       return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores] [--cnc-hold-down <tabs|onion-skin|none>]");
     final plan = try loadHouse(positional[0]);
-    final report = BuildingMillwork.analyze(plan);
+    final report = BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension());
     if (positional.length == 1) {
       println(BuildingMillwork.summaryMarkdown(report));
       if (report.hasMillwork()) {
@@ -531,7 +545,7 @@ class BuildingCli {
     if (args.length > 0 && args[0] == "--check") {
       if (args.length != 2 && args.length != 3) return Err("Usage: --check building.hxon [before.hxon]");
       final before = args.length == 3 ? try loadHouse(args[2]) : null;
-      final check = try BuildingCheck.read(try loadHouse(args[1]), before);
+      final check = try BuildingCheck.read(try loadHouse(args[1]), before, AecBuildingDefaults.domains());
       println(check.report());
       if (check.problems.length > 0) return exitFailure('House check found ${check.problems.length} problem(s)');
       return Ok();
@@ -543,7 +557,7 @@ class BuildingCli {
     }
     if (args.length > 0 && args[0] == "--check-site") {
       if (args.length != 2) return Err("Usage: --check-site site.hxon");
-      final doc = try SiteDocument.load(args[1]);
+      final doc = try SiteDocument.load(args[1], AecBuildingDefaults.domains());
       final check = SiteCheck.forDocument(doc);
       println(check.report());
       if (check.problems.length > 0) return exitFailure('Site check found ${check.problems.length} problem(s)');
@@ -587,7 +601,7 @@ class BuildingCli {
       if (args.length != 2 && args.length != 3) return Err("Usage: --accounting building.hxon [self|hired]");
       final plan = try loadHouse(args[1]);
       final option = args.length == 3 ? args[2] : "self";
-      final budget = try BuildingBudget.compute(plan);
+      final budget = try BuildingBudget.compute(plan, domains: AecBuildingDefaults.domains());
       final rateSheet = budget.rateSheet;
       final account = rateSheet != null ? try HousingAccounting.read(plan, rateSheet, option:) : budget.account;
       print(account.csv());
@@ -664,7 +678,7 @@ class BuildingCli {
       final priceText = custom ? try readText(args.shift() ?? "") : HousingPrices.defaults();
       final prices = try HousingPrices.parse(priceText);
       function loadMeasures(path:String):Result<HousingMeasures, String> {
-        return HousingMeasures.read(try loadHouse(path));
+        return HousingTakeoff.read(try loadHouse(path));
       }
       final base = try loadMeasures(args[0]);
       final current = args.length == 1 ? base : try loadMeasures(args[1]);
@@ -689,7 +703,7 @@ class BuildingCli {
         return Ok();
       }
       final building = try loadHouse(args[2]);
-      final house = try HousingSupplies.fromPlan(building);
+      final house = try HousingSupplies.fromPlan(building, AecBuildingDefaults.domains());
       final plan = try SupplyPlan.read(catalog, house, date);
       print(switch command {
         case "--shopping": plan.shoppingList();
@@ -733,7 +747,7 @@ class BuildingCli {
       return Ok();
     }
     if (panels) {
-      final layout = (try HousingMeasures.read(plan)).panels;
+      final layout = (try HousingTakeoff.read(plan)).panels;
       if (layout == null) return Err("Choose a catalogue sandwich-panel roof");
       print(layout.csv());
       return Ok();

@@ -1,4 +1,4 @@
-package materia.bim.ui;
+package app.desktop;
 
 import materia.building.commands.AecSceneRender;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
@@ -7,7 +7,7 @@ import materia.image.ShadedMeshRenderer.ShadedMeshItem;
  * Extracts pure-data `ShadedMeshItem`s for unopened architectural `.hxon` building plans and
  * `.site.hxon` masterplans so the editor's `DocumentThumbnails` can render headless PBR previews.
  */
-class BimThumbnailProvider {
+class AecThumbnailProvider {
   public static function meshItemsForPath(path:String):Null<Array<ShadedMeshItem>> {
     final lower = path.toLowerCase();
     if (!lower.endsWith(".hxon")) return null;

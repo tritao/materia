@@ -3,7 +3,6 @@ package materia.building;
 import materia.arch.Plan;
 import materia.arch.QuantityExport;
 import materia.building.HousingCost.HousingPrices;
-import materia.framing.authoring.FramingAuthoring;
 import std.Exception;
 import std.Observable;
 import std.fs.Files;
@@ -18,14 +17,25 @@ class BuildingCostState implements Observable {
   public var baselineName = "Session baseline";
   public var message = "";
 
-  public function new() {}
+  /** The framing that the current design and a loaded baseline are measured with. */
+  public var domains:BuildingDomains;
+
+  public function new(?domains:BuildingDomains) {
+    this.domains = domains ?? BuildingDomains();
+  }
+
+  function measure(plan:Plan):Result<HousingMeasures, String> {
+    final steel = domains.steel;
+    if (steel == null) return Err("Cost comparison needs structural framing");
+    return Ok((try steel.takeoff(plan)).measures);
+  }
 
   public function refresh(plan:Plan):Void {
     if (!active) return;
     current = null;
     message = "";
     try {
-      switch HousingMeasures.read(plan) {
+      switch measure(plan) {
         case Ok(m):
           current = HousingCost(m, prices);
           if (baseline == null) baseline = m;
@@ -46,9 +56,9 @@ class BuildingCostState implements Observable {
   /** Load a comparison baseline design from HXON text without changing the active design. */
   public function loadBaselineSource(source:String, name:String):Void {
     try {
-      switch Plan.load(source, FramingAuthoring.extension()) {
+      switch Plan.load(source, domains.framing) {
         case Err(e): message = e;
-        case Ok(plan): switch HousingMeasures.read(plan) {
+        case Ok(plan): switch measure(plan) {
             case Err(e): message = e;
             case Ok(m):
               baseline = m;

@@ -1,12 +1,13 @@
 package aec.web;
 
+import materia.framing.authoring.FramingAuthoring;
 import aec.web.AecBuildingCatalog.AecBuildingPreset;
 import aec.web.AecWebJson.errorJson;
 import aec.web.AecWebJson.okJson;
 import aec.web.AecWebJson.round1;
 import aec.web.AecWebJson.round2;
 import aec.web.AecWebJson.verifyResultToJson;
-import materia.building.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork;
 import materia.building.BuildingVerify;
 import materia.building.BuildingVerify.BuildingVerifyOptions;
 import materia.building.BuildingVerify.BuildingVerifyResult;
@@ -85,7 +86,7 @@ internal class AecWebSite {
 
       final plan = doc.plans.get(placed.id);
       if (plan != null) {
-        final mw = BuildingMillwork.analyze(plan);
+        final mw = BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension());
         totalUnits += mw.units.length;
         totalPanels += mw.panelCount();
         totalSheets += mw.sheetCount();

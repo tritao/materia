@@ -71,6 +71,7 @@ class BuiltinWorkbenches {
         SimulationEditorExtension(),
         MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),
+        AecBuildingExtension(),
         FramingEditorExtension(),
         CabinetryEditorExtension(),
         HobberEditorExtension(),

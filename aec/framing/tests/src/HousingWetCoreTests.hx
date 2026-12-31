@@ -1,7 +1,7 @@
 import materia.arch.ServiceLayout;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -25,10 +25,10 @@ import std.test.Expect;
 }
 
 @:test function wetCoreIsolatesSupplyAndWasteCosts():Void {
-  final base = HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")
+  final base = HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")
     .replace("cassetteSpacing = 850mm", "cassetteSpacing = 600mm")).unwrap()).unwrap();
   final wet =
-    HousingMeasures.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
+    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
   for (key in base.keys) {
     if ((switch key {
       case "hot_m" | "cold_m" | "water_m" | "waste_m" | "worktop_m" | "worktop_m2" | "shared_containment_m"

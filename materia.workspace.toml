@@ -96,7 +96,7 @@ layers = [
   # L5: Domain delivery, autonomy, sourcing, pure app persistence & MachineKit component/drive/subsystem base
   ["app-persistence", "materia-bim-geometry", "materia-cam-commands", "materia-cad-blueprint-commands", "materia-building", "materia-robot-autonomy", "materia-robot-recording", "materia-sourcing", "materia-machine-component", "materia-machine-pendant-native", "materia-machine-standard", "materia-machine-fluid", "materia-machine-design", "materia-machine-drive", "materia-machine-control", "materia-machine-foam", "materia-machine-printing"],
   # L6: AEC export, CAD UI, Robotics runtime/sim, SimKit blueprint bridge & MachineKit assembly core
-  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "materia-machine", "materia-machine-structural"],
+  ["materia-bim-ifc", "materia-cad-ui", "materia-building-commands", "materia-building-delivery", "materia-robot-sim", "materia-sim-blueprint", "materia-motion-robot", "materia-automation", "materia-machine", "materia-machine-structural"],
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
   ["manufacturing/machine/*", "materia-building-extension", "materia-framing-extension", "materia-extensions", "materia-extensions-runtime", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
   # L8: Session, CAD & framing UI bridges
@@ -163,7 +163,9 @@ app = [
   "materia-toolpath-motion",
 ]
 # The building editor takes framing, cabinetry and country codes from their own kits, through BimCapabilities.
-materia-bim-ui = ["materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui", "materia-codes-pt"]
+materia-bim-ui = ["materia-codes-*", "materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui"]
+# The building core takes the same from the contributors of BuildingDomains; materia-building-delivery has them.
+materia-building = ["materia-codes-*", "materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui"]
 # The generic editor shell names no vertical; `app` composes the workbenches into it (app.desktop.BuiltinWorkbenches).
 app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-machine-ui = [
@@ -211,7 +213,10 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
-materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session"]
+materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session", "materia-machine-artifacts"]
+# The building core and editor reach no vertical or country through anything they depend on.
+materia-building = ["materia-codes-*", "materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui"]
+materia-bim-ui = ["materia-codes-*", "materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui"]
 materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 materia-human = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
 materia-human-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]

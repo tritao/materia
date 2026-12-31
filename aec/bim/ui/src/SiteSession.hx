@@ -11,6 +11,7 @@ import materia.bim.core.Site.PlacedBuilding;
 import materia.bim.geometry.FastPreviewModel.FastPreviewCache;
 import materia.bim.geometry.FastPreviewModel.FastPreviewStats;
 import materia.bim.geometry.LiveModel;
+import materia.building.BuildingDomains;
 import materia.building.BuildingState;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
@@ -91,7 +92,8 @@ class SiteSession implements Observable implements std.Disposable {
     this.ownsBlueprintCache = blueprintCache == null;
     this.blueprintCache = blueprintCache ?? CompiledBlueprintCache();
     this.workbenches = (plugins ?? EditorPluginBundle.empty()).createWorkbenches();
-    final loaded = switch loadState(source, sourcePath) {
+    buildingState.domains = BimCapabilities.domains(workbenches);
+    final loaded = switch loadState(source, sourcePath, buildingState.domains) {
       case Ok(v): v;
       case Err(reason):
         if (this.ownsBlueprintCache) this.blueprintCache.dispose();
@@ -215,7 +217,7 @@ class SiteSession implements Observable implements std.Disposable {
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<PreparedSiteScene, String> {
     if (closed) return Err("Site session is closed");
     final resolvedPath = diskPath ?? sourcePath;
-    final loaded = loadState(diskSource, resolvedPath)?;
+    final loaded = loadState(diskSource, resolvedPath, buildingState.domains)?;
     final nextCheck = SiteCheck.forDocument(loaded.document);
     final composed = try composeScene(loaded.document, revision + 1, nextCheck, false)
       catch (e:Exception) {
@@ -296,11 +298,12 @@ class SiteSession implements Observable implements std.Disposable {
     _ = buildingState.installSiteDocument(document, sourcePath);
   }
 
-  static function loadState(source:String, sourcePath:Null<String>):Result<{
-    document:SiteDocument,
-    referencedPaths:Array<String>,
-    snapshots:Map<String, String>
-  }, String> {
+  static function loadState(source:String, sourcePath:Null<String>,
+      domains:BuildingDomains):Result<{
+        document:SiteDocument,
+        referencedPaths:Array<String>,
+        snapshots:Map<String, String>
+      }, String> {
     final snapshots = Map<String, String>();
     final referencedPaths:Array<String> = [];
     function trackedRead(filePath:String):Result<String, String> {
@@ -315,7 +318,7 @@ class SiteSession implements Observable implements std.Disposable {
       };
     }
 
-    final doc = try SiteDocument.loadText(source, trackedRead, sourcePath ?? "");
+    final doc = try SiteDocument.loadText(source, trackedRead, sourcePath ?? "", domains);
     // Also record variant base layers if any placed building resolved via DocumentVariant.
     final baseDir = sourcePath == null || sourcePath == "" ? null : Path.of(sourcePath).parent();
     for (entry in doc.input.building) {

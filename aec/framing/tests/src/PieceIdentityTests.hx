@@ -1,5 +1,5 @@
 import materia.arch.Plan;
-import materia.building.HousingMeasures;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.ManufacturingAudit;
 import materia.framing.PieceIdentity;
 import materia.framing.ResolvedFraming;
@@ -152,7 +152,7 @@ function boardSignature(p:SheathingPiece):String {
   final plan = loadVariant("housing-t2-z-roof.hxon");
   final frame = ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame);
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
 
   Expect.equal(audit.roofMembers, 28);
   Expect.equal(audit.roofParts.length, 28);

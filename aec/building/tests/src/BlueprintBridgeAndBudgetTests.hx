@@ -1,4 +1,5 @@
 import materia.cad.authoring.CadPartFormatProvider;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.AecComponentRegistry;
 import materia.arch.DoorBlueprint;
 import materia.arch.ElectricalCabinetBlueprint;
@@ -124,7 +125,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 // ============================================================================
 
 @:test function blueprintBomBridgeMapsWindowAndRecursiveSubAssembly():Void {
-  final reg = KitLockfile.defaultRegistry();
+  final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   reg.register(claddingDescriptor()).unwrap();
   reg.register(facadeModuleDescriptor("1.0", "tilt-and-turn")).unwrap();
   final catalog = loadExampleCatalog();
@@ -193,7 +194,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 }
 
 @:test function blueprintBomBridgeReconcilesComponentAssemblyAndBomItems():Void {
-  final reg = KitLockfile.defaultRegistry();
+  final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   reg.register(claddingDescriptor()).unwrap();
   final catalog = loadExampleCatalog();
 
@@ -258,7 +259,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 // ============================================================================
 
 @:test function kitLockfileGeneratesVerifiesDetectsDriftAndUpgrades():Void {
-  final reg = KitLockfile.defaultRegistry();
+  final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   reg.register(claddingDescriptor("1.0", 18.0)).unwrap();
 
   final winDesc = reg.resolve(WindowBlueprint.ID).unwrap();
@@ -310,7 +311,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(paramDrift.cleanEntries().length, 1);
 
   // Silent same-version generator drift on cladding (thickness 18mm -> 22mm at version 1.0).
-  final driftedReg = KitLockfile.defaultRegistry();
+  final driftedReg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   driftedReg.register(claddingDescriptor("1.0", 22.0)).unwrap();
   final cladBpSilentDrift = driftedReg.resolve("archkit.cladding-panel").unwrap().build([
     "area" => Number(8.0, "")
@@ -354,15 +355,16 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // Plan-level pinning on wall-finishes.hxon (captures window #b4 and detects plan edit drift).
   final plan = Plan.load(wallFinishesSource).unwrap();
-  final planLock = KitLockfile.capturePlan(plan).unwrap();
-  Expect.that(KitLockfile.verifyPlan(plan, planLock).unwrap().clean);
+  final planLock = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  Expect.that(KitLockfile.verifyPlan(plan, planLock, domains: AecBuildingDefaults.domains()).unwrap().clean);
   final widerPlan = Plan.load(wallFinishesSource.replace("width = 1500mm", "width = 1800mm")).unwrap();
-  final widerReport = KitLockfile.verifyPlan(widerPlan, planLock).unwrap();
+  final widerReport = KitLockfile.verifyPlan(widerPlan, planLock, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(!widerReport.clean);
   Expect.equal(widerReport.drifted().length, 1);
   Expect.equal(widerReport.drifted()[0].id, "10/b3/b4");
-  final upgradedPlan = KitLockfile.upgradePlan(widerPlan, planLock).unwrap();
-  Expect.that(KitLockfile.verifyPlan(widerPlan, upgradedPlan.lockSource).unwrap().clean);
+  final upgradedPlan = KitLockfile.upgradePlan(widerPlan, planLock, domains: AecBuildingDefaults.domains()).unwrap();
+  Expect.that(KitLockfile.verifyPlan(widerPlan, upgradedPlan.lockSource,
+    domains: AecBuildingDefaults.domains()).unwrap().clean);
 }
 
 // ============================================================================
@@ -493,7 +495,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 }
 
 @:test function kitLockfileAssemblyCaptureVerifyAndUpgrade():Void {
-  final reg = KitLockfile.defaultRegistry();
+  final reg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   reg.register(claddingDescriptor("1.0", 18.0)).unwrap();
   reg.register(claddingDescriptor("2.0", 24.0)).unwrap();
 
@@ -510,7 +512,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(clean.cleanEntries().length, 1);
 
   // Silent same-version generator drift detected via verifyAssembly.
-  final driftedReg = KitLockfile.defaultRegistry();
+  final driftedReg = KitLockfile.defaultRegistry(AecBuildingDefaults.domains());
   driftedReg.register(claddingDescriptor("1.0", 20.0)).unwrap();
   final driftedEval = ComponentAssembly.open(source, driftedReg).unwrap();
   final driftReport = KitLockfile.verifyAssembly(driftedEval, lockSource).unwrap();
@@ -603,7 +605,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
 
   // Merging WallLiningBudget account with BlueprintBomBridge.fromPlan preserves uniqueness and verifies cleanly.
   final winPlan = Plan.load(withOpenings).unwrap();
-  final pins = KitLockfile.pinsFromPlan(winPlan).unwrap();
+  final pins = KitLockfile.pinsFromPlan(winPlan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(pins.length, 4);
   final compAccount = BlueprintBomBridge.fromPlan(winPlan, BlueprintBomOptions({
     supplyLines: [
@@ -635,7 +637,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
     }).unwrap();
 
   final plan = loadT2();
-  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
 
   // Verify every standard AEC component category is pinned deterministically.
   function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);
@@ -649,13 +651,13 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(pins.length, 31);
 
   // Deterministic lockfile capture and clean verification.
-  final lockA = KitLockfile.capturePlan(plan).unwrap();
-  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  final lockA = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  final lockB = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(lockA, lockB);
   final parsed = ComponentLockfile.parse(lockA).unwrap();
   Expect.equal(parsed.packages.length, 7);
   Expect.equal(parsed.occurrences.length, 31);
-  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(cleanReport.clean);
   Expect.equal(cleanReport.cleanEntries().length, 31);
 
@@ -677,7 +679,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
     'servicePoint "AC ref out" #ac_out {\n      device = "outdoor-unit"\n      face = "east"\n      along = 3200mm\n      offset = -450mm\n      height = 450mm');
 
   final mutatedPlan = loadT2(mutatedKit, mutatedPlanSrc);
-  final driftReport = KitLockfile.verifyPlan(mutatedPlan, lockA).unwrap();
+  final driftReport = KitLockfile.verifyPlan(mutatedPlan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(!driftReport.clean);
   final driftedIds = [for (e in driftReport.drifted()) e.id];
   Expect.equal(driftedIds.length, 5);
@@ -689,13 +691,17 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(driftReport.cleanEntries().length, 26);
 
   // Upgrade lockfile to mutated plan and confirm clean re-verification.
-  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA).unwrap();
+  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(upgraded.updatedIds.length, 5);
   Expect.equal(upgraded.unchangedIds.length, 26);
-  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource,
+    domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   // BlueprintBomBridge.fromPlan feeds all 31 blueprints + 2 ServiceFrame children into QuantityAccount.
-  final rawAccount = BlueprintBomBridge.fromPlan(plan, BlueprintBomOptions({revision: "T2-raw"})).unwrap();
+  final rawAccount = BlueprintBomBridge.fromPlan(plan, BlueprintBomOptions({
+    revision: "T2-raw",
+    domains: AecBuildingDefaults.domains()
+  })).unwrap();
   Expect.equal(rawAccount.items.length, 33);
   Expect.equal(rawAccount.unresolved().length, 33);
   Expect.that(rawAccount.verifyComplete().isErr());
@@ -709,6 +715,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(requireItem(rawAccount, "10/a1/k_sink").quantity.unit, "ea");
 
   final suppliedOpts = BlueprintBomOptions({
+    domains: AecBuildingDefaults.domains(),
     supplyLines: [
       WindowBlueprint.ID => "LOT-WINDOWS",
       DoorBlueprint.ID => "LOT-DOORS",
@@ -752,21 +759,21 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   }
 
   final plan = loadPanels();
-  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   final serviceFramePins = [for (p in pins) if (p.blueprint.componentId == ServiceFrameBlueprint.ID) p];
   Expect.equal(serviceFramePins.length, 1);
   Expect.equal(pins.length, 31);
 
-  final lock = KitLockfile.capturePlan(plan).unwrap();
+  final lock = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   final parsed = ComponentLockfile.parse(lock).unwrap();
   Expect.equal(parsed.packages.length, 7);
   Expect.equal(parsed.occurrences.length, 31);
-  Expect.that(KitLockfile.verifyPlan(plan, lock).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(plan, lock, domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   // Mutate Bath wet-wall #c_sf_bath width and verify drift on 10/component/c_sf_bath.
   final editedPlan = loadPanels(housingT2PlanSource.replace('set "width" { value = 1900mm }',
     'set "width" { value = 1750mm }'));
-  final editedReport = KitLockfile.verifyPlan(editedPlan, lock).unwrap();
+  final editedReport = KitLockfile.verifyPlan(editedPlan, lock, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(!editedReport.clean);
   Expect.equal(editedReport.drifted().length, 1);
   Expect.equal(editedReport.drifted()[0].id, "10/component/c_sf_bath");
@@ -774,6 +781,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   // BlueprintBomBridge.fromPlan recursively expands ServiceFrameBlueprint SubAssembly children
   // (c_sf_bath -> basin, wc) with explicit Included ownership!
   final opts = BlueprintBomOptions({
+    domains: AecBuildingDefaults.domains(),
     supplyLines: [
       WindowBlueprint.ID => "LOT-WINDOWS",
       DoorBlueprint.ID => "LOT-DOORS",
@@ -815,7 +823,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   final plan = loadCleanKit(cleanKitHouseSource);
   Expect.equal(plan.components.length, 3);
 
-  final pins = KitLockfile.pinsFromPlan(plan).unwrap();
+  final pins = KitLockfile.pinsFromPlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   function byId(id:String):Null<KitBlueprintPin> return pins.find(p -> p.id == id);
 
   // Explicit ADR-006 `use`/`component` blocks are pinned directly under `<levelId>/component/<id>`.
@@ -835,18 +843,18 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(pins.length, 15);
 
   // Deterministic lockfile capture & clean verification.
-  final lockA = KitLockfile.capturePlan(plan).unwrap();
-  final lockB = KitLockfile.capturePlan(plan).unwrap();
+  final lockA = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
+  final lockB = KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(lockA, lockB);
   final parsed = ComponentLockfile.parse(lockA).unwrap();
   Expect.equal(parsed.occurrences.length, 15);
-  final cleanReport = KitLockfile.verifyPlan(plan, lockA).unwrap();
+  final cleanReport = KitLockfile.verifyPlan(plan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(cleanReport.clean);
   Expect.equal(cleanReport.cleanEntries().length, 15);
 
   // Mutating an explicit ADR-006 component parameter causes exact drift on 10/component/ac_living only.
   final mutatedPlan = loadCleanKit(cleanKitHouseSource.replace('value = 12000', 'value = 18000'));
-  final paramDrift = KitLockfile.verifyPlan(mutatedPlan, lockA).unwrap();
+  final paramDrift = KitLockfile.verifyPlan(mutatedPlan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.that(!paramDrift.clean);
   Expect.equal(paramDrift.drifted().length, 1);
   Expect.equal(paramDrift.drifted()[0].id, "10/component/ac_living");
@@ -873,20 +881,22 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
       customReg.register(d).unwrap();
     }
   }
-  final regDrift = KitLockfile.verifyPlan(plan, lockA, customReg).unwrap();
+  final regDrift = KitLockfile.verifyPlan(plan, lockA, customReg, AecBuildingDefaults.domains()).unwrap();
   Expect.that(!regDrift.clean);
   Expect.equal(regDrift.drifted().length, 1);
   Expect.equal(regDrift.drifted()[0].id, "10/component/ac_living");
 
   // Upgrade lockfile to mutated plan and verify clean.
-  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA).unwrap();
+  final upgraded = KitLockfile.upgradePlan(mutatedPlan, lockA, domains: AecBuildingDefaults.domains()).unwrap();
   Expect.equal(upgraded.updatedIds.length, 1);
   Expect.equal(upgraded.updatedIds[0], "10/component/ac_living");
-  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource).unwrap().clean);
+  Expect.that(KitLockfile.verifyPlan(mutatedPlan, upgraded.lockSource,
+    domains: AecBuildingDefaults.domains()).unwrap().clean);
 
   // BlueprintBomBridge.fromPlan reconciles openings, furniture, serviceBox, and explicit plan.components
   // including recursive SubAssembly expansion of 10/component/sf_bath (basin, wc, shower).
   final opts = BlueprintBomOptions({
+    domains: AecBuildingDefaults.domains(),
     supplyLines: [
       WindowBlueprint.ID => "LOT-WINDOWS",
       DoorBlueprint.ID => "LOT-DOORS",

@@ -1,8 +1,8 @@
 import materia.arch.ServiceLayout;
+import materia.building.delivery.HousingTakeoff;
 import materia.arch.ServiceReview;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -12,10 +12,10 @@ import std.test.Expect;
   Expect.equal(ServiceReview.clashes(after).unwrap().length, 0);
   final routes = ServiceLayout.resolve(after).unwrap();
   Expect.that(routes.length >= 30);
-  final m = HousingMeasures.read(after).unwrap();
+  final m = HousingTakeoff.read(after).unwrap();
   final cost = HousingCost(m, HousingPrices.parse(HousingPrices.defaults()).unwrap());
   Expect.that(cost.get("self_house") > 120000.0);
-  final delta = m.get("steel_kg") - HousingMeasures.read(before).unwrap().get("steel_kg");
+  final delta = m.get("steel_kg") - HousingTakeoff.read(before).unwrap().get("steel_kg");
   Expect.that(Math.abs(delta + 0.530434) < 0.0005);
 }
 

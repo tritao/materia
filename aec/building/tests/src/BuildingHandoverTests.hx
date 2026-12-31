@@ -1,10 +1,11 @@
-import materia.building.BuildingHandover;
-import materia.building.BuildingHandover.HandoverOptions;
-import materia.building.BuildingHandover.SiteHandoverOptions;
-import materia.building.BuildingMillwork.CncExportOptions;
-import materia.building.BuildingMillwork.CncHoldDownMode;
-import materia.building.BuildingPackage;
-import materia.building.BuildingPackage.BuildingPackageOptions;
+import materia.building.delivery.BuildingHandover;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingHandover.HandoverOptions;
+import materia.building.delivery.BuildingHandover.SiteHandoverOptions;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteDocument;
 import materia.framing.authoring.FramingPipeline;
 import std.fs.Files;
@@ -124,7 +125,8 @@ function handoverEstateLoader(path:String):Result<String, String> return switch 
 }
 
 @:test function buildingHandoverAssemblesMultiBuildingSiteCleanly():Void {
-  final doc = SiteDocument.loadText(handoverEstateSource, handoverEstateLoader).unwrap();
+  final doc = SiteDocument.loadText(handoverEstateSource, handoverEstateLoader,
+    domains: AecBuildingDefaults.domains()).unwrap();
   final siteHandover = BuildingHandover.assembleSite(doc,
     SiteHandoverOptions(includeVerify: true, sourceText: handoverEstateSource)).unwrap();
   Expect.that(siteHandover.revision.startsWith("S-"));

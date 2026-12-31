@@ -5,7 +5,6 @@ import materia.arch.Survey;
 import materia.bim.core.Site;
 import materia.bim.core.Site.PlacedBuilding;
 import materia.bim.core.Site.SiteBenchmark;
-import materia.framing.authoring.FramingPipeline;
 import geokit.SurveyFrame;
 import std.document.Block as DocumentBlock;
 import std.document.DocumentVariant;
@@ -265,20 +264,22 @@ class SiteDocument {
 
   function new(public final site:Site, public final input:SiteInput, public final sourcePath:String,
       public final plans:Map<String, Plan>,
-      public final accessRoutes:Array<SiteAccessRoute>) {}
+      public final accessRoutes:Array<SiteAccessRoute>,
+      public final domains:BuildingDomains) {}
 
   public static function schema():Result<Schema, String>
     return contract.getOrTry(() -> Schema.fromStruct(typeInfo<SiteInput>(), "Site"));
 
   /** Load a site HXON document from disk, resolving relative building paths beside it. */
-  public static function load(path:String):Result<SiteDocument, String> {
+  public static function load(path:String, ?domains:BuildingDomains):Result<SiteDocument, String> {
     final source = try readFile(path);
-    return loadText(source, readFile, path);
+    return loadText(source, readFile, path, domains);
   }
 
   /** Load a site HXON document from text, resolving referenced building files through `loader`. */
   public static function loadText(source:String, loader:(String) -> Result<String, String>,
-      sourcePath:String = ""):Result<SiteDocument, String> {
+      sourcePath:String = "", ?domains:BuildingDomains):Result<SiteDocument, String> {
+    final resolvedDomains = domains ?? BuildingDomains();
     final docSchema = try schema();
     final bound = try Hxon.bind<SiteInput>(source, docSchema, units(), blockPath);
     final input = bound.value;
@@ -326,10 +327,11 @@ class SiteDocument {
         final variant = try DocumentVariant.load(resolvedPath, cachedRead)
           .mapErr(error -> 'Building #$id ($rawSource): $error');
         final loaded = if (variant != null) {
-          try FramingPipeline.load(variant.source).mapErr(error -> 'Building #$id ($rawSource): $error');
+          try Plan.load(variant.source, resolvedDomains.framing).mapErr(error -> 'Building #$id ($rawSource): $error');
         } else {
           final buildingText = try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
-          try FramingPipeline.loadWithImports(buildingText, importPath -> cachedRead(importPath), resolvedPath)
+          try Plan.loadWithImports(buildingText, importPath -> cachedRead(importPath), resolvedPath,
+            resolvedDomains.framing)
             .mapErr(error -> 'Building #$id ($rawSource): $error');
         };
         planCache.set(resolvedPath, loaded);
@@ -352,7 +354,7 @@ class SiteDocument {
       minBuildingSeparationMm: input.minBuildingSeparation.amount
     });
     final accessRoutes = try buildAccessRoutes(input, plans);
-    return Ok(SiteDocument(site, input, sourcePath, plans, accessRoutes));
+    return Ok(SiteDocument(site, input, sourcePath, plans, accessRoutes, resolvedDomains));
   }
 
   static function buildAccessRoutes(input:SiteInput, plans:Map<String, Plan>):Result<Array<SiteAccessRoute>, String> {

@@ -1,6 +1,6 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -21,12 +21,12 @@ import std.test.Expect;
 
 @:test function pataiasComparisonMeasuresBothSnapshots():Void {
   final source = HouseFiles.source("housing-t2.hxon");
-  final baseline = HousingMeasures.read(FramingPipeline.load(source).unwrap()).unwrap();
+  final baseline = HousingTakeoff.read(FramingPipeline.load(source).unwrap()).unwrap();
   final variantSource = source.replace("width = 1200mm\n    height = 1200mm\n    sill = 1050mm",
     "width = 1000mm\n    height = 1200mm\n    sill = 1050mm")
     .replace("depth = 2400mm\n      wallGap = 76mm", "depth = 1800mm\n      wallGap = 76mm");
   Expect.that(variantSource != source);
-  final variant = HousingMeasures.read(FramingPipeline.load(variantSource).unwrap()).unwrap();
+  final variant = HousingTakeoff.read(FramingPipeline.load(variantSource).unwrap()).unwrap();
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final original = HousingCost(baseline, rates);
   final current = HousingCost(variant, rates);

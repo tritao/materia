@@ -1,4 +1,4 @@
-package materia.building;
+package materia.building.delivery;
 
 import materia.arch.Plan;
 import materia.framing.RoomCourse;

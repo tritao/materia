@@ -1,5 +1,7 @@
 package tests;
 
+import materia.building.BuildingSteel.BuildingSteelFinding;
+import materia.building.BuildingRules.BuildingRuleStatus;
 import app.core.testing.UiQuery;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.LayoutFrame;
@@ -13,8 +15,6 @@ import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BuildingPanel;
 import materia.building.BuildingReportView;
 import materia.cad.ui.HxonDocumentSession;
-import materia.codes.pt.Rule.RuleStatus;
-import materia.framing.ConnectionAudit.AuditFinding;
 import materia.project.scene.RepositoryFiles;
 import std.fs.Files;
 import std.fs.TempDir;
@@ -302,7 +302,7 @@ Building "Link House" #1 {
     final editor = session.extensions.get(ArchitectureSession.DOC_KEY)
       ?? throw Exception("Expected ArchitectureSession for delivery-links");
 
-    editor.buildingState.refreshFromPlan(editor.plan, housePath);
+    editor.refreshBuildingState(housePath);
 
     // Capture a kit lockfile, then introduce a drift on #d_entry to test drifted kit-lock jump buttons too.
     final captured = editor.buildingState.captureKitLockfile(editor.plan).unwrap();
@@ -314,11 +314,12 @@ Building "Link House" #1 {
     check(editor.buildingState.serviceClashes.length > 0, "fixture produces a service clash on #sr_clash");
     check(BuildingPanel.resolveClashBlockId(editor, editor.buildingState.serviceClashes[0]) == "sr_clash",
       "service clash resolves to #sr_clash");
-    final syntheticSteel = AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
+    final syntheticSteel = BuildingSteelFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1",
+      "Test steel error");
     check(BuildingPanel.resolveIssueBlockId(editor, BuildingReportView.steelIssue(syntheticSteel)) == "w_south",
       "steel finding resolves host #w_south");
     final failedNarrowDoor = editor.buildingState.ruleResults.find(r -> r.subject == "Utility"
-      && r.status == RuleStatus.Fail);
+      && r.status == BuildingRuleStatus.Fail);
     check(failedNarrowDoor != null, "fixture produces a failed PT rule on narrow door #d_narrow");
     if (failedNarrowDoor != null) {
       check(BuildingPanel.resolveRuleBlockId(editor, BuildingReportView.rule(failedNarrowDoor)) == "d_narrow",

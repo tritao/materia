@@ -1,10 +1,8 @@
 package materia.building;
 
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.cabinetry.CabinetMepAudit.CabinetMepIssue;
-import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
-import materia.codes.pt.Rule.RuleResult;
-import materia.framing.ConnectionAudit.AuditFinding;
+import materia.building.BuildingMillworkSummary.BuildingMillworkIssue;
+import materia.building.BuildingRules.BuildingRuleResult;
+import materia.building.BuildingSteel.BuildingSteelFinding;
 
 enum IssueSeverity implements Equatable {
   Error;
@@ -38,23 +36,23 @@ class BuildingReportView {
   public static function steelFindings(state:BuildingState):Array<BuildingIssue>
     return [for (finding in state.steelFindings) steelIssue(finding)];
 
-  public static function millworkIssues(report:BuildingMillworkReport):Array<BuildingIssue>
-    return [for (issue in report.mepIssues) millworkIssue(issue)];
+  public static function millworkIssues(report:BuildingMillworkSummary):Array<BuildingIssue>
+    return [for (issue in report.issues) millworkIssue(issue)];
 
   public static function rules(state:BuildingState):Array<BuildingRule>
     return [for (result in state.ruleResults) rule(result)];
 
-  public static function steelIssue(f:AuditFinding):BuildingIssue
+  public static function steelIssue(f:BuildingSteelFinding):BuildingIssue
     return BuildingIssue(f.severity == "error" ? Error : Warning,
       '${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}', [f.host, f.member, f.connection]);
 
-  public static function millworkIssue(issue:CabinetMepIssue):BuildingIssue {
-    final severity:IssueSeverity = issue.severity == MepIssueSeverity.Error ? Error : Warning;
+  public static function millworkIssue(issue:BuildingMillworkIssue):BuildingIssue {
+    final severity = issue.severity;
     final tag = severity == IssueSeverity.Error ? "Error" : "Warn";
     return BuildingIssue(severity, '[$tag] ${issue.code}: ${issue.message}', [issue.serviceId, issue.unitId]);
   }
 
-  public static function rule(r:RuleResult):BuildingRule {
+  public static function rule(r:BuildingRuleResult):BuildingRule {
     final outcome:RuleOutcome = switch r.status {
       case Pass: Passed;
       case Fail: Failed;

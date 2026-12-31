@@ -4,6 +4,7 @@ dependencies = [
   "haxeon-document",
   "materia-arch",
   "materia-building",
+  "materia-building-delivery",
   "materia-cabinetry",
   "materia-component",
   "materia-drawing",

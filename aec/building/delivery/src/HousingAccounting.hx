@@ -1,6 +1,8 @@
-package materia.building;
+package materia.building.delivery;
 
 import materia.arch.Plan;
+import materia.building.HousingCost;
+import materia.building.HousingFitout;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ProductionPlan;
 import materia.framing.ResolvedFraming;

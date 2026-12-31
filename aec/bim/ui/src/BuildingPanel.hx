@@ -2,7 +2,7 @@ package materia.bim.ui;
 
 import haxeon.ui.widgets.layout.Box;
 import materia.arch.ServiceReview.ServiceClash;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingMillworkSummary;
 import materia.building.BuildingReportView;
 import materia.building.BuildingReportView.BuildingIssue;
 import materia.building.BuildingReportView.BuildingRule;
@@ -44,8 +44,8 @@ struct BuildingSourceLink {
 /**
  * Live Building verification panel rendering `BuildingState` using Materia's `haxeon.ui`
  * component style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,
- * Portuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +
- * `CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,
+ * Portuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (the cabinetry
+ * coordination audit), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,
  * and multi-building `SiteCheck`.
  */
 class BuildingPanel {
@@ -122,20 +122,8 @@ class BuildingPanel {
     return ScrollView(Column(rows, panelStyle), viewportStyle, ScrollAxis.Vertical);
   }
 
-  static function millworkReport(state:BuildingState):Null<BuildingMillworkReport>
+  static function millworkReport(state:BuildingState):Null<BuildingMillworkSummary>
     return state.houseCheck?.millwork ?? state.buildingBudget?.millwork;
-
-  static function hardwareTotal(report:BuildingMillworkReport):Int {
-    var total = 0;
-    for (item in report.hardware.items) total += item.quantity;
-    return total;
-  }
-
-  static function cutPanelCount(report:BuildingMillworkReport):Int {
-    var total = 0;
-    for (unit in report.units) total += unit.panels.length;
-    return total;
-  }
 
   static function appendVerificationBanner(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
@@ -553,22 +541,21 @@ class BuildingPanel {
       Keyed("badge", badge(mepLabel, mepTint, tokens))
     ], rowStyle(6.0))));
 
-    final panels = cutPanelCount(report);
-    final sheets = report.sheetCount();
-    final hwCount = hardwareTotal(report);
+    final panels = report.panelCount;
+    final sheets = report.sheetCount;
+    final hwCount = report.hardwareCount;
     rows.push(Keyed("mw-kpis", Row([
-      Keyed("units", metricCard("Units", '${report.units.length}', tokens)),
+      Keyed("units", metricCard("Units", '${report.unitCount}', tokens)),
       Keyed("panels", metricCard("Cut panels", '$panels', tokens)),
       Keyed("sheets", metricCard("CNC sheets", '$sheets', tokens)),
       Keyed("hardware", metricCard("Hardware", '$hwCount', tokens))
     ], wrapRowStyle(6.0))));
 
-    final hw = report.hardware;
     rows.push(Keyed("mw-summary",
-      Text('Nesting ${Numbers.fixed(report.utilizationPercent(), 1)}% · '
-      + 'Edge banding ${Numbers.fixed(hw.totalEdgeBandingM, 2)} m · '
-      + '${hw.hingeCount} hinges · ${hw.drawerSlidePairs} slide pairs · '
-      + '${hw.handleCount} handles · ${hw.shelfPinCount} pins · ${hw.plinthLegCount} legs',
+      Text('Nesting ${Numbers.fixed(report.utilizationPercent, 1)}% · '
+      + 'Edge banding ${Numbers.fixed(report.edgeBandingM, 2)} m · '
+      + '${report.hingeCount} hinges · ${report.drawerSlidePairs} slide pairs · '
+      + '${report.handleCount} handles · ${report.shelfPinCount} pins · ${report.plinthLegCount} legs',
       null, tokens.textSecondary, caption)));
 
     if (report.nestingError != null) {

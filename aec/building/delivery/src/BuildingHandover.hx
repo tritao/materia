@@ -1,11 +1,17 @@
-package materia.building;
+package materia.building.delivery;
 
+import materia.building.BuildingBudget;
+import materia.building.BuildingVerify;
+import materia.building.SiteBudget;
+import materia.building.SiteCheck;
+import materia.building.SiteDocument;
+import materia.cabinetry.BuildingMillwork;
 import materia.arch.DrawingSet;
 import materia.arch.Plan;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.building.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingVerify.BuildingVerifyOptions;
 import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.Sheet;
@@ -13,6 +19,7 @@ import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;
 import materia.drawing.ZipArchive.ZipEntry;
+import materia.framing.authoring.FramingAuthoring;
 import materia.framing.authoring.FramingPipeline;
 import materia.framing.authoring.FramingPipeline.FramingPipelineResult;
 import materia.supply.SupplyCatalog;
@@ -157,6 +164,7 @@ class BuildingHandover {
   /** Assemble all requested pure-data handover artifacts in memory for a single `Plan`. */
   public static function assemble(plan:Plan, ?options:HandoverOptions):Result<BuildingHandoverResult, String> {
     final opts = options ?? HandoverOptions();
+    final domains = AecBuildingDefaults.domains();
     final resolvedProfile = try opts.cnc.resolveProfile();
     final resolvedDialect = resolvedProfile?.dialect ?? "";
 
@@ -166,15 +174,16 @@ class BuildingHandover {
       : try DrawingSet.createDeliverySet(attached).mapErr(e -> 'Drawing set composition failed: $e');
     final pipe = try FramingPipeline.run(withSheets).mapErr(e -> 'Framing/MEP pipeline failed: $e');
     final sheeted = pipe.plan;
-    final budget = try BuildingBudget.compute(sheeted, null, opts.catalog, null, rev)
+    final budget = try BuildingBudget.compute(sheeted, null, opts.catalog, null, rev, domains)
       .mapErr(e -> 'BuildingBudget failed: $e');
     final verifyRes:Null<BuildingVerifyResult> = if (opts.includeVerify) {
       final verifyOpts = opts.catalog != null ? BuildingVerifyOptions(catalog: opts.catalog) : null;
-      try BuildingVerify.verifyPlan(sheeted, verifyOpts).mapErr(e -> 'Verification failed: $e');
+      try BuildingVerify.verifyPlan(sheeted, verifyOpts, domains).mapErr(e -> 'Verification failed: $e');
     } else {
       null;
     };
-    final millwork = opts.includeMillwork ? BuildingMillwork.analyze(sheeted) : BuildingMillwork.empty();
+    final millwork = opts.includeMillwork
+      ? BuildingMillwork.analyze(sheeted, framing: FramingAuthoring.extension()) : BuildingMillwork.empty();
     final ifcText:Null<String> = if (opts.includeIfc) {
       try IfcExporter.exportBuilding(sheeted.building).mapErr(e -> 'IFC4 export failed: $e');
     } else {
@@ -262,7 +271,10 @@ class BuildingHandover {
       millwork:, cncDialect: resolvedDialect, ifcText:, sheets: pages, sheetStems:, files:));
   }
 
-  /** Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`. */
+  /**
+   * Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`, which is priced and verified
+   * with the domains it was loaded with.
+   */
   public static function assembleSite(doc:SiteDocument,
       ?options:SiteHandoverOptions):Result<SiteHandoverResult, String> {
     final opts = options ?? SiteHandoverOptions();

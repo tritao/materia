@@ -1,10 +1,10 @@
 package materia.building;
 
 import materia.arch.BoardSchedule;
+import materia.arch.FramingExtension;
 import materia.arch.Plan;
 import materia.arch.ServiceLayout;
 import materia.bim.core.Opening;
-import materia.framing.authoring.FramingAuthoring;
 import std.collections.ReadonlyArray;
 import std.regex.Regex;
 import materia.supply.SupplyBudget;
@@ -68,13 +68,17 @@ class HousingSupplies implements SupplyMeasures {
 
   function new(public final cost:HousingCost, final sizedKey:Regex) {}
 
-  public static function fromPlan(plan:Plan, ?prices:HousingCost.HousingPrices):Result<HousingSupplies, String> {
+  public static function fromPlan(plan:Plan, domains:BuildingDomains,
+      ?prices:HousingCost.HousingPrices):Result<HousingSupplies, String> {
     final resolvedPrices = prices ?? try HousingCost.HousingPrices.parse(HousingCost.HousingPrices.defaults());
-    final measures = try HousingMeasures.read(plan);
-    return read(plan, HousingCost(measures, resolvedPrices));
+    final steel = domains.steel;
+    if (steel == null) return Err("Housing supplies need structural framing");
+    final measures = (try steel.takeoff(plan)).measures;
+    return read(plan, HousingCost(measures, resolvedPrices), domains);
   }
 
-  public static function read(plan:Plan, cost:HousingCost):Result<HousingSupplies, String> {
+  public static function read(plan:Plan, cost:HousingCost,
+      ?domains:BuildingDomains):Result<HousingSupplies, String> {
     final house = HousingSupplies(cost, try Regex.compile(sizedPattern).mapErr(error -> '$error'));
     for (level in plan.building.storeys) {
       house.values.set("wall_height_mm", Math.max(house.values.get("wall_height_mm") ?? 0, level.clearHeight));
@@ -90,7 +94,7 @@ class HousingSupplies implements SupplyMeasures {
         case role: house.add("fixture_" + role.replace("-", "_"));
       }
     }
-    try house.countServices(plan);
+    try house.countServices(plan, domains?.framing);
     return Ok(house);
   }
 
@@ -100,8 +104,8 @@ class HousingSupplies implements SupplyMeasures {
     return internal ? "internal_" + name : name;
   }
 
-  function countServices(plan:Plan):Result<Void, String> {
-    final routes = try ServiceLayout.routes(plan, plan.framing ?? FramingAuthoring.extension());
+  function countServices(plan:Plan, framing:Null<FramingExtension>):Result<Void, String> {
+    final routes = try ServiceLayout.routes(plan, plan.framing ?? framing);
     final heaters = HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
     final outlets:Array<String> = [];

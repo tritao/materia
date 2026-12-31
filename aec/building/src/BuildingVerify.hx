@@ -3,11 +3,11 @@ package materia.building;
 import materia.arch.Plan;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
+import materia.building.BuildingRules.BuildingRuleStatus;
 import materia.building.BuildingWarnings;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.SiteDocument;
-import materia.codes.pt.Rule.RuleStatus;
 import materia.supply.SupplyCatalog;
 
 /** Threshold and pricing options for `BuildingVerify`. */
@@ -91,13 +91,13 @@ private class VerifyBuildingFindings {
   public final rulesPassed:Int;
   public final rulesFailed:Int;
 
-  public function new(plan:Plan, public final house:BuildingCheck) {
+  public function new(plan:Plan, public final house:BuildingCheck, final rulesTitle:String) {
     floorAreaM2 = plan.building.areaM2();
     steelKg = house.budget?.totalSteelKg ?? 0.0;
-    sheets = house.millwork.sheetCount();
+    sheets = house.millwork.sheetCount;
     mepIssues = house.millworkIssues.length;
-    rulesPassed = house.ruleResults.count(r -> r.status == RuleStatus.Pass);
-    rulesFailed = house.ruleResults.count(r -> r.status == RuleStatus.Fail);
+    rulesPassed = house.ruleResults.count(r -> r.status == BuildingRuleStatus.Pass);
+    rulesFailed = house.ruleResults.count(r -> r.status == BuildingRuleStatus.Fail);
 
     for (finding in house.findings) {
       final check = switch finding.section {
@@ -143,16 +143,16 @@ private class VerifyBuildingFindings {
 
     final review = house.ruleResults.length - rulesPassed - rulesFailed;
     codes.empty = house.ruleResults.length == 0;
-    codes.summary = codes.empty ? "no Portuguese rules apply"
+    codes.summary = codes.empty ? 'no $rulesTitle apply'
       : '$rulesPassed of ${house.ruleResults.length} rules met, $rulesFailed broken, $review to decide';
 
     framing.empty = steelKg == 0.0;
     framing.summary = framing.empty ? "no steel framing"
-      : '${steelKg.roundTo(1)} kg steel, ${house.steelAudit?.summary() ?? "not audited"}';
+      : '${steelKg.roundTo(1)} kg steel, ${house.steelAudit?.summary ?? "not audited"}';
 
     millwork.empty = !house.millwork.hasMillwork();
     millwork.summary = millwork.empty ? "no millwork"
-      : '${house.millwork.units.length} unit(s) on $sheets sheet(s), ${house.millwork.mepErrorCount()} MEP error(s), '
+      : '${house.millwork.unitCount} unit(s) on $sheets sheet(s), ${house.millwork.mepErrorCount()} MEP error(s), '
       + '${house.millwork.mepWarningCount()} MEP warning(s)';
   }
 
@@ -184,17 +184,18 @@ class BuildingVerify {
   }
 
   /** Run the 5-check verification gate on a single evaluated building `plan`. */
-  public static function verifyPlan(plan:Plan, ?options:BuildingVerifyOptions):Result<BuildingVerifyResult, String> {
+  public static function verifyPlan(plan:Plan, ?options:BuildingVerifyOptions,
+      ?domains:BuildingDomains):Result<BuildingVerifyResult, String> {
     final opts = options ?? BuildingVerifyOptions();
     try validateCeiling(opts.maxCost, "max_cost");
     try validateCeiling(opts.maxSteelKg, "max_steel_kg");
 
-    final found = try inspect(plan);
+    final found = try inspect(plan, domains ?? BuildingDomains());
     limitSteel(found.framing, found.steelKg, opts.maxSteelKg);
 
     final budget = VerifyFindings("budget");
     final catalog = opts.catalog;
-    final priced = catalog == null ? Ok(found.house.budget) : priceBuilding(plan, catalog);
+    final priced = catalog == null ? Ok(found.house.budget) : priceBuilding(plan, catalog, domains);
     var cost:Null<Float> = null;
     switch priced {
       case Ok(total) if (total != null):
@@ -241,7 +242,7 @@ class BuildingVerify {
     for (placed in site.buildings) {
       final prefix = '${placed.displayLabel()} (#${placed.id})';
       final plan = doc.plans.get(placed.id);
-      final inspected = plan == null ? Err("no loaded plan") : inspect(plan);
+      final inspected = plan == null ? Err("no loaded plan") : inspect(plan, doc.domains);
       switch inspected {
         case Err(reason): buildings.errors.push('$prefix: $reason');
         case Ok(entry):
@@ -290,17 +291,19 @@ class BuildingVerify {
     return lines.join("\n");
   }
 
-  static function inspect(plan:Plan):Result<VerifyBuildingFindings, String> {
+  static function inspect(plan:Plan, domains:BuildingDomains):Result<VerifyBuildingFindings, String> {
     try {
-      return Ok(VerifyBuildingFindings(plan, try BuildingCheck.read(plan)));
+      return Ok(VerifyBuildingFindings(plan, try BuildingCheck.read(plan, domains:),
+        domains.rulesTitle()));
     } catch (error:Exception) {
       return Err(error.message);
     }
   }
 
-  static function priceBuilding(plan:Plan, catalog:SupplyCatalog):Result<Null<BuildingBudget>, String> {
+  static function priceBuilding(plan:Plan, catalog:SupplyCatalog,
+      domains:Null<BuildingDomains>):Result<Null<BuildingBudget>, String> {
     try {
-      return Ok(try BuildingBudget.compute(plan, null, catalog));
+      return Ok(try BuildingBudget.compute(plan, null, catalog, domains:));
     } catch (error:Exception) {
       return Err(error.message);
     }

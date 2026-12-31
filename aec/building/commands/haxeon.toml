@@ -7,6 +7,8 @@ dependencies = [
   "materia-bim",
   "materia-bim-core",
   "materia-building",
+  "materia-building-delivery",
+  "materia-cabinetry",
   "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",

@@ -1,7 +1,7 @@
 import materia.arch.RainwaterReview;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -53,7 +53,7 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 }
 
 @:test function rainwaterGuttersAreMeasuredAndPriced():Void {
-  final m = HousingMeasures.read(HouseFiles.load("housing-t2.hxon")).unwrap();
+  final m = HousingTakeoff.read(HouseFiles.load("housing-t2.hxon")).unwrap();
   Expect.equal(m.get("downpipes"), 2.0);
   Expect.that(m.get("gutter_m") > 20.0);
   final rates = HousingPrices.parse(HousingPrices.defaults()).unwrap();

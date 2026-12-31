@@ -1,6 +1,6 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.building.HousingSupplies;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
@@ -20,7 +20,7 @@ function supplies(from:String = "", to:String = ""):SupplyCatalog {
 
 function house(source:String):HousingSupplies {
   final plan = FramingPipeline.load(source).unwrap();
-  final cost = HousingCost(HousingMeasures.read(plan).unwrap(),
+  final cost = HousingCost(HousingTakeoff.read(plan).unwrap(),
     HousingPrices.parse(HousingPrices.defaults()).unwrap());
   return HousingSupplies.read(plan, cost).unwrap();
 }

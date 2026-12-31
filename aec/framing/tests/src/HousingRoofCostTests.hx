@@ -1,6 +1,7 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff.FramingRoofPanels;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.framing.ResolvedFraming;
 import materia.framing.RoofPanelLayout;
 import materia.framing.authoring.FramingPipeline;
@@ -14,7 +15,7 @@ import std.test.Expect;
     r1,
     Embed.text("../../examples/housing-t2-r2.hxon"),
     Embed.text("../../examples/housing-t2-r3.hxon")
-  ]) HousingMeasures.read(FramingPipeline.load(s).unwrap()).unwrap()];
+  ]) HousingTakeoff.read(FramingPipeline.load(s).unwrap()).unwrap()];
   final costs = roofs.map(m -> HousingCost(m, prices));
   for (i in 0...4) {
     final m = roofs[i];
@@ -28,7 +29,7 @@ import std.test.Expect;
       Expect.that(m.panels == null);
       Expect.equal(m.get("built_up_m2"), m.get("roof_m2"));
     } else {
-      final panels = m.panels ?? throw Exception("Missing panels");
+      final panels = (m.panels as? FramingRoofPanels)?.layout ?? throw Exception("Missing panels");
       Expect.equal(m.get("built_up_m2"), 0.0);
       Expect.equal(panels.pieces.length, i == 2 ? 24 : 12);
       Expect.equal(panels.pieces[11].width, 549.0);

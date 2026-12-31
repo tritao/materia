@@ -1,7 +1,7 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingFloor;
-import materia.building.HousingMeasures;
+import materia.building.delivery.HousingFloor;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -15,7 +15,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
     Embed.text("../../examples/housing-t2-g1.hxon")
   ];
   for (i in 0...models.length) {
-    final m = HousingMeasures.read(FramingPipeline.load(models[i]).unwrap()).unwrap();
+    final m = HousingTakeoff.read(FramingPipeline.load(models[i]).unwrap()).unwrap();
     closeGround(m.get("raft_mat_m3"), 17.7408);
     closeGround(m.get("raft_edge_m3"), 6.768);
     closeGround(m.get("raft_m3"), m.get("raft_mat_m3") + m.get("raft_edge_m3"));

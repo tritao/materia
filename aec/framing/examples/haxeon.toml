@@ -1,5 +1,5 @@
 entry = "Main"
-dependencies = ["materia-building"]
+dependencies = ["materia-building", "materia-building-delivery"]
 
 [package]
 name = "materia-framing-example"

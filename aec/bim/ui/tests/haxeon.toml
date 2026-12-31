@@ -11,6 +11,7 @@ dependencies = [
   "materia-bim-core",
   "materia-bim-ui",
   "materia-building",
+  "materia-building-delivery",
   "materia-cabinetry",
   "materia-cabinetry-ui",
   "materia-cad",

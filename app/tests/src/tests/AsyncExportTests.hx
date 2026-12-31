@@ -1,5 +1,7 @@
 package tests;
 
+import materia.framing.ui.FramingBimCapability;
+import materia.building.delivery.HousingTakeoff;
 import app.EditorApp;
 import app.core.project.BackgroundExport;
 import materia.cabinetry.ui.CabinetryBimCapability;
@@ -18,7 +20,6 @@ import materia.bim.ui.SheetInspector;
 import materia.building.BuildingCostState;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.cabinetry.BaseCabinets;
 import materia.cad.ui.CadFeatureEditing;
 import materia.drawing.dxf.Drawing2D;
@@ -219,7 +220,8 @@ class AsyncExportTests {
   }
 
   static function sameIfc(events:EventPump, source:String, path:String, framed:Bool):Void {
-    written(events, "IFC", () -> SheetInspector.saveIfc(source, FramingAuthoring.extension(), path, framed));
+    written(events, "IFC",
+      () -> SheetInspector.saveIfc(source, FramingAuthoring.extension(), path, framed, FramingBimCapability()));
     final content = text(path);
     check(content.startsWith("ISO-10303-21;"), '$path is an IFC file');
     final nameAt = content.find("FILE_NAME(");
@@ -301,7 +303,7 @@ class AsyncExportTests {
       materia.framing.authoring.FramingPipeline
       .loadFile(RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon"))
       .unwrap();
-    final measures = HousingMeasures.read(plan).unwrap();
+    final measures = HousingTakeoff.read(plan).unwrap();
     final cost = HousingCost(measures, HousingPrices.parse(HousingPrices.defaults()).unwrap());
     final layout = measures.panels ?? throw Exception("The study has no roof panels");
     final path = folder.join("costs.csv").toString();
@@ -309,7 +311,7 @@ class AsyncExportTests {
     written(events, "Costs", () -> BuildingCostState.saveCsv(cost, measures, false, path));
     written(events, "Roof panels", () -> BuildingCostState.saveCsv(cost, measures, true, cuts));
     check(text(path) == cost.csv(measures), "the cost comparison matches");
-    check(text(cuts) == layout.csv() && layout.pieces.length > 0, "the roof panel cuts match");
+    check(text(cuts) == layout.csv() && layout.pieceCount() > 0, "the roof panel cuts match");
   }
 
   static function flatPatterns(events:EventPump, folder:Path):Void {

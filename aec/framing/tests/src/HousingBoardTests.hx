@@ -1,4 +1,4 @@
-import materia.building.HousingBoards;
+import materia.building.delivery.HousingBoards;
 import materia.framing.WallBoardLayout;
 import materia.framing.WallBoardLayout.WallBoardBlank;
 import materia.framing.authoring.FramingPipeline;

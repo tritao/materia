@@ -1,7 +1,7 @@
 import materia.arch.Plan;
+import materia.building.delivery.HousingTakeoff;
 import materia.bim.core.WallContribution.WallComponent;
 import materia.bim.core.WallContribution.WallSection;
-import materia.building.HousingMeasures;
 import materia.framing.AssemblyPlan;
 import materia.framing.AssemblyPlan.KitLimits;
 import materia.framing.AssemblyReport;
@@ -69,7 +69,7 @@ function specimen(id:String, length:Float, station:Float, flip:Bool = false, axi
   final frame = ResolvedFraming(plan.building);
   final original = SteelFraming.machiningSchedule(plan.building, frame);
   final audit = ManufacturingAudit.resolve(frame);
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   Expect.equal(audit.members, 817);
   Expect.equal(audit.operations, 5780);
   Expect.that(Math.abs(audit.kg - measures.get("steel_kg")) < 1e-6);
@@ -108,7 +108,7 @@ function t2House(zRoof:Bool):Plan
   final frame = ResolvedFraming(plan.building);
   final audit = ManufacturingAudit.resolve(frame);
   final all = audit.reconciliation();
-  final measures = HousingMeasures.read(plan).unwrap();
+  final measures = HousingTakeoff.read(plan).unwrap();
   // Shop totals keep their meaning; bought-in roof steel reconciles beside them on ManufacturingAudit.
   Expect.equal(audit.members, 217);
   Expect.equal(audit.roofMembers, 28);
@@ -164,7 +164,7 @@ function t2House(zRoof:Bool):Plan
   Expect.equal(audit.totalMembers(), 821);
   Expect.equal(all.pieces(), audit.members);
   Expect.equal(all.pieces(SteelReconciliation.ROOF), 0);
-  Expect.that(Math.abs(all.kg() - HousingMeasures.read(plan).unwrap().get("steel_kg")) < 1e-6);
+  Expect.that(Math.abs(all.kg() - HousingTakeoff.read(plan).unwrap().get("steel_kg")) < 1e-6);
   Expect.that(!ManufacturingReport.read(frame).contains("## Scope"));
 }
 

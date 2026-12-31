@@ -446,8 +446,8 @@ class QuantityPanel {
       ]);
       final layout = current.measures.panels;
       if (layout != null) {
-        pushText(rows, "product", layout.product.material + " · " + layout.pieces.length + " panels · "
-          + number(layout.ordered) + " m² ordered");
+        pushText(rows, "product", layout.material() + " · " + layout.pieceCount() + " panels · "
+          + number(layout.orderedM2()) + " m² ordered");
         pushLine(rows, "panelTools", [Keyed("cuts", Button("Export roof panel cuts", null,
           () -> exportCosts(editor, files, true), files != null && !pending && !exporting))]);
       }
@@ -851,6 +851,7 @@ class QuantityPanel {
       pushLine(rows, "pricing", [Keyed("costs", Button("Compare costs · Pataias", null,
         () -> {
           costs.active = true;
+          costs.domains = BimCapabilities.domains(editor.workbenches);
           costs.refresh(editor.plan);
         }, !pending))]);
     }

@@ -1,5 +1,6 @@
 package aec.web;
 
+import materia.framing.authoring.FramingAuthoring;
 import aec.web.AecBuildingCatalog.AecBuildingPreset;
 import aec.web.AecWebJson.errorJson;
 import aec.web.AecWebJson.millworkAuditToJson;
@@ -15,12 +16,12 @@ import materia.arch.Plan;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
-import materia.building.BuildingHandover;
-import materia.building.BuildingHandover.HandoverOptions;
-import materia.building.BuildingHandover.SiteHandoverOptions;
-import materia.building.BuildingMillwork;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.building.BuildingMillwork.CncExportOptions;
+import materia.building.delivery.BuildingHandover;
+import materia.building.delivery.BuildingHandover.HandoverOptions;
+import materia.building.delivery.BuildingHandover.SiteHandoverOptions;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.building.BuildingVerify;
 import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.SheetPdf;
@@ -219,7 +220,7 @@ internal class AecWebExports {
       case Ok(p): p;
       case Err(e): return errorJson(e);
     };
-    final report = BuildingMillwork.analyze(plan);
+    final report = BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension());
     final exported = BuildingMillwork.exportFiles(report, resolved.cnc);
     final filesJson:Array<JsonValue> = [
       for (f in exported) Object(JsonObject.of([

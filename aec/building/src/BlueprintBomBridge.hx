@@ -18,6 +18,8 @@ import std.expression.Value;
 /** Configuration fields for `BlueprintBomOptions`. */
 typedef BlueprintBomConfig = {
   ?registry:ComponentRegistry,
+  /** The framing and cabinetry that a plan's blueprints are pinned with. */
+  ?domains:BuildingDomains,
   ?host:Map<String, Value>,
   ?catalog:SupplyCatalog,
   ?supplyPlan:SupplyPlan,
@@ -32,6 +34,7 @@ typedef BlueprintBomConfig = {
 /** Explicit options for bridging ADR-006 Blueprints and Assembly BOM items into a `QuantityAccount`. */
 class BlueprintBomOptions {
   public final registry:Null<ComponentRegistry>;
+  public final domains:Null<BuildingDomains>;
   public final host:Null<Map<String, Value>>;
   public final catalog:Null<SupplyCatalog>;
   public final supplyPlan:Null<SupplyPlan>;
@@ -44,6 +47,7 @@ class BlueprintBomOptions {
 
   public function new(?config:BlueprintBomConfig) {
     registry = config?.registry;
+    domains = config?.domains;
     host = config?.host;
     catalog = config?.catalog;
     supplyPlan = config?.supplyPlan;
@@ -99,9 +103,10 @@ class BlueprintBomBridge {
    */
   public static function fromPlan(plan:Plan, ?options:BlueprintBomOptions):Result<QuantityAccount, String> {
     final base = options ?? BlueprintBomOptions();
-    final reg = base.registry ?? KitLockfile.defaultRegistry();
+    final reg = base.registry ?? KitLockfile.defaultRegistry(base.domains);
     final opts = base.registry != null ? base : BlueprintBomOptions({
       registry: reg,
+      domains: base.domains,
       host: base.host,
       catalog: base.catalog,
       supplyPlan: base.supplyPlan,
@@ -112,7 +117,7 @@ class BlueprintBomBridge {
       option: base.option,
       maxDepth: base.maxDepth
     });
-    final pins = try KitLockfile.pinsFromPlan(plan, base.registry);
+    final pins = try KitLockfile.pinsFromPlan(plan, base.registry, base.domains);
     final entries = [for (pin in pins) BlueprintEntry(pin.id, pin.blueprint)];
     return fromBlueprints(entries, opts);
   }
@@ -139,6 +144,7 @@ class BlueprintBomBridge {
       }
       final childOpts = occ.resolvedHost.keys().hasNext() ? BlueprintBomOptions({
         registry: opts.registry,
+        domains: opts.domains,
         host: occ.resolvedHost,
         catalog: opts.catalog,
         supplyPlan: opts.supplyPlan,

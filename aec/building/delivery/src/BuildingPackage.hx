@@ -1,13 +1,18 @@
-package materia.building;
+package materia.building.delivery;
 
+import materia.building.BlueprintBomBridge;
+import materia.building.BlueprintBomBridge.BlueprintBomOptions;
+import materia.building.BuildingBudget;
+import materia.building.KitLockfile;
+import materia.cabinetry.BuildingMillwork;
 import materia.arch.OpeningSchedule;
 import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.Plan;
 import materia.arch.RoomSchedule;
 import materia.arch.RoomSchedule.RoomQuery;
-import materia.building.BuildingHandover.HandoverOptions;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.building.BuildingMillwork.CncExportOptions;
+import materia.building.delivery.BuildingHandover.HandoverOptions;
+import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.codes.pt.Rule.RuleResult;
 import materia.drawing.Sheet;
 import materia.drawing.SheetPdf;
@@ -211,14 +216,14 @@ class BuildingPackage {
       result.push(BuildingPackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers",
         materia.framing.PurlinRoof.schedule(framing.purlins)));
     }
-    switch BlueprintBomBridge.fromPlan(plan) {
+    switch BlueprintBomBridge.fromPlan(plan, BlueprintBomOptions({domains: AecBuildingDefaults.domains()})) {
       case Ok(bom) if (bom.items.length > 0):
         result.push(BuildingPackageFile("bom.csv", "Component and opening BOM reconciled across all storeys",
           bom.csv()));
       default:
     }
     if (plan.components.length > 0) {
-      if (KitLockfile.capturePlan(plan) is Ok(lockText)) {
+      if (KitLockfile.capturePlan(plan, domains: AecBuildingDefaults.domains()) is Ok(lockText)) {
         result.push(BuildingPackageFile("kit-lockfile.hxon", "Deterministic ADR-006 component blueprint lockfile",
           lockText));
       }

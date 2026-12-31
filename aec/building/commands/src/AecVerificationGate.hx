@@ -1,5 +1,6 @@
 package materia.building.commands;
 
+import materia.building.delivery.AecBuildingDefaults;
 import materia.building.BuildingState;
 import materia.building.BuildingVerify;
 import materia.building.BuildingVerify.BuildingVerifyOptions;
@@ -81,7 +82,8 @@ class AecVerificationGate {
       try BuildingVerify.verifySiteDocument(doc, options).mapErr(msg -> CommandError("check_failed", msg));
     } else {
       final plan = try AecDocumentLoader.plan(request.path, request.source, request.source_path);
-      try BuildingVerify.verifyPlan(plan, options).mapErr(msg -> CommandError("check_failed", msg));
+      try BuildingVerify.verifyPlan(plan, options,
+        AecBuildingDefaults.domains()).mapErr(msg -> CommandError("check_failed", msg));
     };
     return Ok(toWireResult(core));
   }

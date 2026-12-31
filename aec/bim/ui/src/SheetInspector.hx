@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import materia.bim.ui.BimCapabilities.BuildingIfcContributor;
 import app.core.project.SceneFileDialogs;
 import materia.arch.FramingExtension;
 import materia.arch.Plan;
@@ -9,7 +10,6 @@ import materia.arch.Sheets;
 import materia.bim.IfcExporter.IfcExportOptions;
 import materia.bim.IfcExporter;
 import materia.bim.geometry.LiveModel;
-import materia.bim.ifc.BuildingIfc;
 import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -198,7 +198,8 @@ class SheetInspector {
         final sourcePath = editor.sourcePath;
         final framing = plan.framing;
         settings.export(dialogs, options.progressLabel, () -> work(source, framing, path, sourcePath),
-          result -> finish(editor, plan, path, leftOut(plan, options.framed), result));
+          result -> finish(editor, plan, path,
+          leftOut(plan, options.framed, BimCapabilities.ifcEncoder(editor.workbenches)), result));
       }
     });
   }
@@ -214,12 +215,15 @@ class SheetInspector {
 
   /** Writes the building's full OCCT model (with optional steel framing). The editor stays usable while a worker does it. */
   static function exportIfc(editor:ArchitectureSession, files:Null<SceneFileDialogs>):Void {
-    final framed = editor.sheets.steelFraming && BuildingIfc.hasFraming(editor.plan.building);
+    final encoder = BimCapabilities.ifcEncoder(editor.workbenches);
+    // Without a kit that models the building's solids there is only the architectural file.
+    if (encoder == null) return exportQuickIfc(editor, files);
+    final framed = editor.sheets.steelFraming && encoder.hasFraming(editor.plan.building);
     runIfcExport(editor, files, {
       dialogTitle: "Export IFC",
       progressLabel: "Exporting IFC…",
       framed: framed
-    }, (source, framing, path, sourcePath) -> saveIfc(source, framing, path, framed, sourcePath));
+    }, (source, framing, path, sourcePath) -> saveIfc(source, framing, path, framed, encoder, sourcePath));
   }
 
   static function ifcTimestamp():String {
@@ -268,7 +272,7 @@ class SheetInspector {
 
   /** Runs on the worker, so it takes only values that no edit changes. */
   static function saveIfc(source:String, framing:Null<FramingExtension>, path:String, framed:Bool,
-      ?sourcePath:String):Result<Void, String> {
+      encoder:BuildingIfcContributor, ?sourcePath:String):Result<Void, String> {
     try {
       final plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
         case Ok(loaded): loaded;
@@ -276,7 +280,7 @@ class SheetInspector {
       };
       final live = LiveModel(plan.building);
       defer live.close();
-      final content = BuildingIfc.encode(live, timestamp: ifcTimestamp(), withFraming: framed);
+      final content = encoder.encode(live, ifcTimestamp(), framed);
       return switch Files.writeAtomicText(path, content) {
         case Ok(): Ok();
         case Err(error): Err("Cannot save IFC: " + error.describe());
@@ -287,10 +291,10 @@ class SheetInspector {
   }
 
   /** What the building has that its IFC file does not. */
-  static function leftOut(plan:Plan, framed:Bool):Array<String> {
+  static function leftOut(plan:Plan, framed:Bool, encoder:Null<BuildingIfcContributor>):Array<String> {
     final building = plan.building;
     final result:Array<String> = [];
-    if (!framed && BuildingIfc.hasFraming(building)) result.push("steel framing");
+    if (!framed && encoder?.hasFraming(building) == true) result.push("steel framing");
     if (building.storeys.exists(s -> s.walls.exists(w -> w.hasCabinets()))) result.push("cabinets");
     if (building.terrain != null) result.push("terrain");
     return result;
@@ -318,9 +322,10 @@ class SheetInspector {
     }
   }
 
-  static function appendExportNotes(settings:SheetSettings, plan:Plan, rows:Array<Keyed>):Void {
+  static function appendExportNotes(settings:SheetSettings, plan:Plan, encoder:Null<BuildingIfcContributor>,
+      rows:Array<Keyed>):Void {
     pushNote(rows, "exported", settings.exporting ? settings.exportLabel : settings.exported);
-    if (BuildingIfc.hasFraming(plan.building)) {
+    if (encoder?.hasFraming(plan.building) == true) {
       rows.push(Keyed("steelFraming",
         Checkbox("Include steel framing", settings.steelFraming, on -> settings.steelFraming = on,
         enabled: !settings.exporting)));
@@ -564,7 +569,7 @@ class SheetInspector {
         Keyed("set", setButton)
       ]);
       pushNote(rows, "message", editor.message);
-      appendExportNotes(settings, plan, rows);
+      appendExportNotes(settings, plan, BimCapabilities.ifcEncoder(editor.workbenches), rows);
       pushRow(rows, "export", [quickIfc, ifc]);
       return Column(rows, stack);
     }
@@ -576,7 +581,7 @@ class SheetInspector {
     appendDraftingToolsSection(editor, settings, plan, sheet, rows);
     appendViewportControls(editor, settings, plan, sheet, target, rows);
     appendReviewSection(settings, plan, rows);
-    appendExportNotes(settings, plan, rows);
+    appendExportNotes(settings, plan, BimCapabilities.ifcEncoder(editor.workbenches), rows);
     pushRow(rows, "pdf", [
       Keyed("single",
         Button("Sheet PDF", null, () -> exportPdf(editor, files, false), enabled: !settings.exporting)),

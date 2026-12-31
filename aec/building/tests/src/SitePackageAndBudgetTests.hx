@@ -1,10 +1,11 @@
 import materia.building.HousingCost;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
-import materia.building.HousingMeasures;
 import materia.building.SiteBudget;
 import materia.building.SiteBudget.BuildingBudgetKind;
 import materia.building.SiteDocument;
-import materia.building.SitePackage;
+import materia.building.delivery.SitePackage;
 import std.fs.Files;
 import std.fs.Path;
 import std.test.Expect;
@@ -30,7 +31,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   Expect.that((actual - expected).abs() < tol, '$actual, not $expected');
 
 @:test function siteBudgetRollsUpTwoHousesWarehouseAndEarthworksWithoutDoubleCounting():Void {
-  final doc = SiteDocument.loadText(estateSource, estateLoader).unwrap();
+  final doc = SiteDocument.loadText(estateSource, estateLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final budget = SiteBudget.compute(doc, {option: "self", revision: "S-test"}).unwrap();
 
   Expect.equal(budget.buildings.length, 3);
@@ -54,8 +55,8 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
   // Combined totals equal exact sum of the three buildings without duplicating housing cost lines.
   final h1Plan = doc.plans.get("house-1") ?? throw Exception("Missing house-1 plan");
   final h2Plan = doc.plans.get("house-2") ?? throw Exception("Missing house-2 plan");
-  final h1Measures = HousingMeasures.read(h1Plan).unwrap();
-  final h2Measures = HousingMeasures.read(h2Plan).unwrap();
+  final h1Measures = HousingTakeoff.read(h1Plan).unwrap();
+  final h2Measures = HousingTakeoff.read(h2Plan).unwrap();
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
   final h1Cost = HousingCost(h1Measures, prices);
   final h2Cost = HousingCost(h2Measures, prices);
@@ -99,7 +100,7 @@ function near(actual:Float, expected:Float, tol:Float = 1e-2):Void
 }
 
 @:test function sitePackageBuildsAndWritesAllRequiredFiles():Void {
-  final doc = SiteDocument.loadText(estateSource, estateLoader).unwrap();
+  final doc = SiteDocument.loadText(estateSource, estateLoader, domains: AecBuildingDefaults.domains()).unwrap();
   final pack = SitePackage.build(doc, "self", "S-unit").unwrap();
 
   Expect.equal(pack.revision, "S-unit");
@@ -177,7 +178,8 @@ Site "Office Plot" #office-plot {
   }
 }
 ';
-  final doc = SiteDocument.loadText(siteText, path -> path == "office.hxon" ? Ok(linedOffice) : Err(path)).unwrap();
+  final doc = SiteDocument.loadText(siteText, path -> path == "office.hxon" ? Ok(linedOffice) : Err(path),
+    domains: AecBuildingDefaults.domains()).unwrap();
   final budget = SiteBudget.compute(doc, {option: "self", revision: "S-off"}).unwrap();
   Expect.equal(budget.generalCount, 1);
   Expect.equal(budget.housingCount, 0);

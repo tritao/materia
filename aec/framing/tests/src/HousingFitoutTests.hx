@@ -1,7 +1,7 @@
 import materia.building.HousingCost;
+import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingFitout;
-import materia.building.HousingMeasures;
 import materia.framing.authoring.FramingPipeline;
 import std.test.Expect;
 
@@ -15,7 +15,7 @@ import std.test.Expect;
   for (i in 0...models.length) {
     final plan = FramingPipeline.load(models[i]).unwrap();
     final fit = HousingFitout(plan.building);
-    final m = HousingMeasures.read(plan).unwrap();
+    final m = HousingTakeoff.read(plan).unwrap();
     final c = HousingCost(m, prices);
     Expect.equal(c.get("kitchen_bath_package"), 13040.0);
     Expect.equal(c.get("self_house"), [125544.59, 125173.86, 125169.11][i]);

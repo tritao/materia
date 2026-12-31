@@ -4,6 +4,7 @@ import aec.web.AecBuildingCatalog.AecBuildingPreset;
 import materia.arch.Plan;
 import materia.building.BuildingState;
 import materia.building.SiteDocument;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.framing.authoring.FramingPipeline;
 
 /**
@@ -35,7 +36,7 @@ internal class AecWebSource {
 
   /** Load one `.site.hxon` document with the embedded buildings and kits. */
   public static function loadSite(source:String, sourcePath:String):Result<SiteDocument, String> {
-    return SiteDocument.loadText(source, AecBuildingCatalog.fileLoader(), sourcePath)
+    return SiteDocument.loadText(source, AecBuildingCatalog.fileLoader(), sourcePath, AecBuildingDefaults.domains())
       .mapErr(e -> 'Site parse/validation failed: $e');
   }
 }

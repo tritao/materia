@@ -13,6 +13,8 @@ import materia.bim.core.Slab;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallContribution;
+import materia.bim.geometry.LiveModel;
+import materia.building.BuildingDomains;
 import materia.building.BuildingWarnings.BuildingWarning;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
@@ -77,6 +79,20 @@ interface BimFieldPolicyContributor extends WorkbenchCapability {
 
   /** Whether an assembly naming this steel system has layers that are edited freely around a steel core. */
   function isCustomSteelAssembly(name:String):Bool;
+}
+
+/** Adds what a kit knows about buildings to the checks: its country's rules, its steel or its cabinetry. */
+interface BuildingDomainContributor extends WorkbenchCapability {
+  function contribute(domains:BuildingDomains):BuildingDomains;
+}
+
+/** IFC export of a building's exact solids with its structural framing. */
+interface BuildingIfcContributor extends WorkbenchCapability {
+  /** Whether the building has framing that an IFC file can carry. */
+  function hasFraming(building:Building):Bool;
+
+  /** The IFC text of the model, with the framing members when `framed`. Exports call this on a worker. */
+  function encode(live:LiveModel, timestamp:String, framed:Bool):String;
 }
 
 /** The structural framing that a building's source is loaded and validated with. */
@@ -155,6 +171,19 @@ class BimCapabilities {
   public static function framing(workbenches:WorkbenchRegistry):Null<FramingExtension> {
     final found = of(workbenches, cap -> cap as? PlanAuthoringContributor);
     return found.length == 0 ? null : found[0].framingExtension();
+  }
+
+  /** The framing, codes, steel and cabinetry that the building is checked and priced with. */
+  public static function domains(workbenches:WorkbenchRegistry):BuildingDomains {
+    var found = BuildingDomains(framing(workbenches));
+    for (contributor in of(workbenches, cap -> cap as? BuildingDomainContributor))
+      found = contributor.contribute(found);
+    return found;
+  }
+
+  public static function ifcEncoder(workbenches:WorkbenchRegistry):Null<BuildingIfcContributor> {
+    final found = of(workbenches, cap -> cap as? BuildingIfcContributor);
+    return found.length == 0 ? null : found[0];
   }
 
   public static function fieldPolicies(workbenches:WorkbenchRegistry):Array<BimFieldPolicyContributor>

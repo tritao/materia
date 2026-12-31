@@ -1,18 +1,12 @@
 rootPackage = "materia.building"
 dependencies = [
   "materia-cad-authoring",
-  "materia-codes-pt",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
   "materia-arch",
-  "materia-bim",
   "materia-bim-core",
-  "materia-cabinetry",
   "materia-component",
-  "materia-drawing",
-  "materia-framing",
-  "materia-framing-authoring",
   "materia-project-authoring",
   "materia-supply",
   "materia-terrain",

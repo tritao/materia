@@ -2,14 +2,11 @@ package materia.building;
 
 import materia.arch.Plan;
 import materia.arch.ServiceReview;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.cabinetry.CabinetMepAudit.CabinetMepIssue;
-import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
-import materia.codes.pt.Rule.RuleResult;
-import materia.codes.pt.Rule.RuleStatus;
-import materia.framing.ConnectionAudit;
-import materia.framing.ResolvedFraming;
-import materia.framing.authoring.FramingAuthoring;
+import materia.building.BuildingMillworkSummary.BuildingMillworkIssue;
+import materia.building.BuildingReportView.IssueSeverity;
+import materia.building.BuildingRules.BuildingRuleResult;
+import materia.building.BuildingRules.BuildingRuleStatus;
+import materia.building.BuildingSteel.BuildingSteelReport;
 
 /** The part of a `BuildingCheck` a finding is from. */
 enum BuildingCheckSection {
@@ -33,23 +30,23 @@ class BuildingCheck {
   public final problems:Array<String> = [];
   /** Every problem, and every note to look at, with the section it is from. */
   public final findings:Array<BuildingFinding> = [];
-  /** Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`. */
-  public final millworkIssues:Array<CabinetMepIssue> = [];
-  /** Full pure-data millwork analysis snapshot for this building. */
-  public private(set) var millwork:BuildingMillworkReport = BuildingMillwork.empty();
+  /** Cabinetry-vs-MEP coordination findings. */
+  public final millworkIssues:Array<BuildingMillworkIssue> = [];
+  /** What the cabinetry comes to. */
+  public private(set) var millwork:BuildingMillworkSummary = BuildingMillworkSummary.empty();
   /** The steel connection audit, null before it has run. */
-  public private(set) var steelAudit:Null<ConnectionAudit> = null;
-  /** Every Portuguese rule the model was compared with. */
-  public private(set) var ruleResults:Array<RuleResult> = [];
+  public private(set) var steelAudit:Null<BuildingSteelReport> = null;
+  /** Every building code rule the model was compared with. */
+  public private(set) var ruleResults:Array<BuildingRuleResult> = [];
   /** The budget at the default rates, null before it has been computed. */
   public private(set) var budget:Null<BuildingBudget> = null;
   final lines:Array<String> = [];
   /** The headline of each section, for one line per house. */
   final headline:Array<String> = [];
 
-  /** Costs are compared with `before` when it is given. */
-  public static function read(plan:Plan, ?before:Plan):Result<BuildingCheck, String> {
-    final check = BuildingCheck();
+  /** Costs are compared with `before` when it is given. `domains` brings the framing, codes and cabinetry. */
+  public static function read(plan:Plan, ?before:Plan, ?domains:BuildingDomains):Result<BuildingCheck, String> {
+    final check = BuildingCheck(domains ?? BuildingDomains());
     try check.clashes(plan);
     check.millworkAudit(plan);
     check.steel(plan);
@@ -58,10 +55,10 @@ class BuildingCheck {
     return Ok(check);
   }
 
-  function new() {}
+  function new(final domains:BuildingDomains) {}
 
   function clashes(plan:Plan):Result<Void, String> {
-    final found = try ServiceReview.clashes(plan, plan.framing ?? FramingAuthoring.extension());
+    final found = try ServiceReview.clashes(plan, plan.framing ?? domains.framing);
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
     for (c in found) {
@@ -72,21 +69,23 @@ class BuildingCheck {
   }
 
   function millworkAudit(plan:Plan):Void {
-    final report = BuildingMillwork.analyze(plan);
+    final contributor = domains.millwork;
+    if (contributor == null) return;
+    final report = contributor.summarize(plan);
     millwork = report;
     if (!report.hasMillwork()) return;
     final errors = report.mepErrorCount();
     final warnings = report.mepWarningCount();
     final detail = if (errors == 0 && warnings == 0) {
-      '${report.units.length} units, ${report.sheetCount()} sheets, 0 MEP issues';
+      '${report.unitCount} units, ${report.sheetCount} sheets, 0 MEP issues';
     } else {
-      '${report.units.length} units, $errors MEP errors, $warnings warnings';
+      '${report.unitCount} units, $errors MEP errors, $warnings warnings';
     };
     section("Millwork", detail);
     headline.push('$errors millwork MEP errors');
-    for (issue in report.mepIssues) {
+    for (issue in report.issues) {
       millworkIssues.push(issue);
-      if (issue.severity == MepIssueSeverity.Error) {
+      if (issue.severity == IssueSeverity.Error) {
         problem(Millwork, 'Millwork MEP [${issue.code}]: ${issue.message}');
       } else {
         note(Millwork, 'Warning [${issue.code}]: ${issue.message}');
@@ -95,9 +94,11 @@ class BuildingCheck {
   }
 
   function steel(plan:Plan):Void {
-    final audit = ConnectionAudit(ResolvedFraming(plan.building));
+    final contributor = domains.steel;
+    if (contributor == null) return;
+    final audit = contributor.audit(plan.building);
     steelAudit = audit;
-    section("Steel", audit.summary());
+    section("Steel", audit.summary);
     headline.push('${audit.errors} steel errors');
     for (f in audit.findings) {
       if (f.severity == "error")
@@ -106,23 +107,27 @@ class BuildingCheck {
   }
 
   function rules(plan:Plan):Result<Void, String> {
-    final results = try RuleResult.all(plan);
-    ruleResults = results;
-    final met = results.count(r -> r.status == RuleStatus.Pass);
-    section("Portuguese rules", '$met of ${results.length} met');
-    headline.push('${results.count(r -> r.status == RuleStatus.Fail)} rules broken');
-    for (r in results) {
-      final text = '${r.rule}, ${r.subject}: ${r.found}, required ${r.required} (${r.law.title}, ${r.article})';
-      if (r.status == RuleStatus.Fail) problem(Rules, text);
-      else if (r.status == RuleStatus.Review) note(Rules, "To decide: " + text);
+    var broken = 0;
+    for (set in domains.rules) {
+      final results = try set.evaluate(plan);
+      ruleResults = ruleResults.concat(results);
+      final met = results.count(r -> r.status == BuildingRuleStatus.Pass);
+      section(set.title(), '$met of ${results.length} met');
+      broken += results.count(r -> r.status == BuildingRuleStatus.Fail);
+      for (r in results) {
+        final text = '${r.rule}, ${r.subject}: ${r.found}, required ${r.required} (${r.lawTitle}, ${r.article})';
+        if (r.status == BuildingRuleStatus.Fail) problem(Rules, text);
+        else if (r.status == BuildingRuleStatus.Review) note(Rules, "To decide: " + text);
+      }
     }
+    if (domains.rules.length > 0) headline.push('$broken rules broken');
     return Ok();
   }
 
   function cost(plan:Plan, before:Null<Plan>):Result<Void, String> {
-    final now = try BuildingBudget.compute(plan);
+    final now = try BuildingBudget.compute(plan, domains:);
     budget = now;
-    final old = before == null ? now : try BuildingBudget.compute(before);
+    final old = before == null ? now : try BuildingBudget.compute(before, domains:);
     final delta = now.grandTotalIncVat - old.grandTotalIncVat;
     final budgetText = euros(now.grandTotalIncVat) + (before == null ? "" : ' (${signed(delta)})');
     final nowRates = now.rateSheet;

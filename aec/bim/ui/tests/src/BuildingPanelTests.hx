@@ -1,5 +1,6 @@
 package materia.bim.ui.tests;
 
+import materia.building.delivery.AecBuildingDefaults;
 import app.core.testing.TestFonts;
 import app.core.testing.UiQuery;
 import haxeon.ui.LayoutFrame;
@@ -25,7 +26,7 @@ class BuildingPanelTests {
     // 1. Live building delivery review on housing-t2.hxon
     final housePath = RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon");
     final housePlan = materia.framing.authoring.FramingPipeline.loadFile(housePath).unwrap();
-    final state = BuildingState();
+    final state = BuildingState(AecBuildingDefaults.domains());
     state.refreshFromPlan(housePlan, housePath);
 
     check(state.hasBuildingReport && !state.hasSiteReport, "building delivery state active for housing-t2");

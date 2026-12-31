@@ -3,11 +3,9 @@ package materia.building;
 import materia.arch.Plan;
 import materia.bim.core.Building;
 import materia.bim.core.Storey;
-import materia.building.BuildingMillwork.BuildingMillworkReport;
-import materia.building.BuildingMillwork.MillworkUnitOrigin;
-import materia.framing.ConnectionAudit;
-import materia.framing.ConnectionAudit.AuditFinding;
-import materia.framing.ResolvedFraming;
+import materia.building.BuildingMillworkSummary.BuildingMillworkOrigin;
+import materia.building.BuildingSteel.BuildingSteelFinding;
+import materia.building.BuildingSteel.BuildingSteelReport;
 
 /** Where a warning leads. */
 enum WarningTarget {
@@ -37,25 +35,26 @@ typedef BuildingWarning = {
  */
 class BuildingWarnings {
   /** Total count of warnings across all levels, drainage issues, steel framing audits, and millwork MEP checks. */
-  public static function count(plan:Plan, ?audit:ConnectionAudit):Int {
-    var total = plan.building.drainageIssues.length + framingWarnings(plan.building, audit).length
-      + millworkWarnings(plan).length;
+  public static function count(plan:Plan, ?domains:BuildingDomains):Int {
+    var total = plan.building.drainageIssues.length
+      + framingWarnings(plan.building, audited(plan.building, domains)).length
+      + millworkWarnings(millworkOf(plan, domains)).length;
     for (level in plan.levels) total += plan.warnings(level).count;
     return total;
   }
 
   /** All warnings of every level from lowest up, followed by site drainage, steel framing, and millwork MEP checks. */
-  public static function all(plan:Plan, ?audit:ConnectionAudit):Array<BuildingWarning>
-    return planWarnings(plan).concat(drainageWarnings(plan.building)).concat(framingWarnings(plan.building, audit))
-      .concat(millworkWarnings(plan));
+  public static function all(plan:Plan, ?domains:BuildingDomains):Array<BuildingWarning>
+    return planWarnings(plan).concat(drainageWarnings(plan.building))
+      .concat(framingWarnings(plan.building, audited(plan.building, domains)))
+      .concat(millworkWarnings(millworkOf(plan, domains)));
 
   /** Warnings from cabinetry-vs-MEP clearance audits across all wall cabinet runs and kitchen millwork. */
-  public static function millworkWarnings(plan:Plan, ?report:BuildingMillworkReport):Array<BuildingWarning> {
-    final resolved = report ?? BuildingMillwork.analyze(plan);
-    if (resolved.mepIssues.length == 0) return [];
-    final originByUnit = Map<String, MillworkUnitOrigin>();
-    for (origin in resolved.origins) originByUnit.set(origin.unitId, origin);
-    return [for (i => issue in resolved.mepIssues) {
+  public static function millworkWarnings(report:BuildingMillworkSummary):Array<BuildingWarning> {
+    if (report.issues.length == 0) return [];
+    final originByUnit = Map<String, BuildingMillworkOrigin>();
+    for (origin in report.origins) originByUnit.set(origin.unitId, origin);
+    return [for (i => issue in report.issues) {
       final origin = originByUnit.get(issue.unitId);
       {
         target: MillworkIssue(i),
@@ -67,6 +66,14 @@ class BuildingWarnings {
       }
     }];
   }
+
+  static function audited(building:Building, domains:Null<BuildingDomains>):Null<BuildingSteelReport> {
+    final steel = domains?.steel;
+    return steel != null && steel.connected(building) ? steel.audit(building) : null;
+  }
+
+  static function millworkOf(plan:Plan, domains:Null<BuildingDomains>):BuildingMillworkSummary
+    return domains?.millwork?.summarize(plan) ?? BuildingMillworkSummary.empty();
 
   /** Warnings from each storey's room and opening checks. */
   public static function planWarnings(plan:Plan):Array<BuildingWarning>
@@ -90,15 +97,10 @@ class BuildingWarnings {
       reason: issue.message
     }];
 
-  /**
-   * One warning for each kind of issue on a wall, floor or roof, however many of its members have it.
-   * When `audit` is omitted and the building has connected steel framing, computes a fresh `ConnectionAudit`.
-   */
-  public static function framingWarnings(building:Building, ?audit:ConnectionAudit):Array<BuildingWarning> {
-    final resolvedAudit = audit
-      ?? (if (ResolvedFraming.connected(building)) ConnectionAudit(ResolvedFraming(building)) else null);
-    if (resolvedAudit == null) return [];
-    final issues = resolvedAudit.findings.filter(f -> f.severity != "info");
+  /** One warning for each kind of issue on a wall, floor or roof, however many of its members have it. */
+  public static function framingWarnings(building:Building, audit:Null<BuildingSteelReport>):Array<BuildingWarning> {
+    if (audit == null) return [];
+    final issues = audit.findings.filter(f -> f.severity != "info");
     final groups = Map<String, {first:Int, count:Int}>();
     for (i => issue in issues) {
       final key = findingHost(issue) + "/" + issue.code;
@@ -169,5 +171,5 @@ class BuildingWarnings {
     return code.slice(code.startIndex(), next).toUpperCase() + code.slice(next).toLowerCase().replace("_", " ");
   }
 
-  static function findingHost(issue:AuditFinding):String return issue.host.split("/")[0];
+  static function findingHost(issue:BuildingSteelFinding):String return issue.host.split("/")[0];
 }

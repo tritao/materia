@@ -1,6 +1,7 @@
 import materia.building.BuildingCostState;
-import materia.building.BuildingPackage;
-import materia.building.BuildingPackage.BuildingPackageOptions;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.building.BuildingState;
 import materia.building.BuildingWarnings;
 import materia.framing.authoring.FramingPipeline;
@@ -21,7 +22,7 @@ function loadT2InMemory():materia.arch.Plan {
 
 @:test function headlessAecDeliveryStateRunsOnHostAndWasm():Void {
   final plan = loadT2InMemory();
-  final state = BuildingState();
+  final state = BuildingState(AecBuildingDefaults.domains());
   Expect.that(!state.hasBuildingReport && !state.hasSiteReport);
   Expect.equal(state.revision, 0);
 
@@ -82,11 +83,11 @@ function loadT2InMemory():materia.arch.Plan {
   Expect.equal(BuildingWarnings.auditCodeWords("LIP_NOTCH"), "Lip notch");
   Expect.equal(BuildingWarnings.drainageSummary("trapped"), "Trapped runoff");
   Expect.equal(BuildingWarnings.drainageSummary("unknown_code"), "Check drainage");
-  final warnings = BuildingWarnings.all(plan);
-  Expect.equal(BuildingWarnings.count(plan), warnings.length);
+  final warnings = BuildingWarnings.all(plan, AecBuildingDefaults.domains());
+  Expect.equal(BuildingWarnings.count(plan, AecBuildingDefaults.domains()), warnings.length);
 
   // BuildingCostState pure comparison & CSV export.
-  final costs = BuildingCostState();
+  final costs = BuildingCostState(AecBuildingDefaults.domains());
   costs.refresh(plan);
   Expect.that(costs.current == null, "Inactive cost state stays idle");
 
