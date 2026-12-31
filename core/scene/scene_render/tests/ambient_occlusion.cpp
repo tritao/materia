@@ -32,7 +32,8 @@ int main(int argc, char **argv) {
             }
         };
         quad(-0.8f,0.8f,-0.8f,0.8f,0);
-        quad(0.1f,0.3f,-0.6f,0.6f,0.2f);
+        // Off centre in y, so that reading the distance buffer upside down does not go unnoticed.
+        quad(0.1f,0.3f,0.0f,0.7f,0.2f);
         nkscene::GeometryVertexStream stream;
         stream.semantic=nkscene::VertexSemantic::Normal;stream.format=nkscene::VertexFormat::Float32x3;
         stream.stride=sizeof(Vec);stream.count=static_cast<std::uint32_t>(normals.size());stream.data.resize(normals.size()*sizeof(Vec));
@@ -63,10 +64,11 @@ int main(int argc, char **argv) {
             view.studio_lighting.surface_detail={};capture(plain);
             view.studio_lighting.surface_detail={.4f,1.f,.08f,0};capture(ao);
             double darkening=0;int count=0;
-            for(int y=45;y<83;++y)for(int x=65;x<70;++x) {
+            for(int y=25;y<50;++y)for(int x=65;x<70;++x) {
                 const auto i=(y*128+x)*4;darkening+=int(plain[i])-int(ao[i]);++count;
                 assert(plain[i+3]==ao[i+3]);
             }
+            std::printf("AmbientOcclusion samples=%u ledge darkening=%g\n",samples,darkening/count);std::fflush(stdout);
             assert(darkening/count>2.0); // ledge-to-floor occlusion
             for(int y=45;y<83;++y)for(int x=20;x<30;++x) {
                 const auto i=(y*128+x)*4;assert(std::abs(int(plain[i])-int(ao[i]))<=1);

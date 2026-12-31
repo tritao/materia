@@ -91,6 +91,17 @@ struct SurfaceSpace {
 
 SurfaceSpace surface_space(const std::array<float, 16> &view_projection) noexcept;
 
+/* The matrices a shader needs to move between world points and texels of the visible-surface buffer. */
+struct SampledSurfaceSpace {
+    std::array<float, 16> view_projection{};
+    std::array<float, 16> unproject{};
+};
+
+/* Shaders take a texel's row as (ndc.y + 1) / 2, which holds where rows count from the bottom (OpenGL). D3D11 and Metal
+ * count them from the top, so there both matrices get y negated. CPU readbacks are top down on every backend and use
+ * surface_space directly. */
+SampledSurfaceSpace sampled_surface_space(nkgpu_backend backend, const std::array<float, 16> &view_projection) noexcept;
+
 constexpr float no_surface_distance = 1.0e30f;
 constexpr float farthest_surface_distance = 1.0e29f;
 

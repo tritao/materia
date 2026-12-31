@@ -224,8 +224,34 @@ void touching_facets_do_not_stroke_caps(nkgpu_renderer renderer) {
     std::puts("section caps: TouchingFacetsCapStrokeTie and OrdinaryCoplanarEdgeTie passed");
 }
 
+// An asymmetric frame: what differs between backends' texel rows (stroke visibility, the line layer and the
+// post-process pass) cannot cancel out. A square covers the upper half, with one edge behind it and one below it.
+void surfaces_and_full_screen_passes_keep_rows_upright(nkgpu_renderer renderer) {
+    Fixture f;f.quad({-.8f,.1f,.4f},{.8f,.1f,.4f},{.8f,.9f,.4f},{-.8f,.9f,.4f});
+    auto &mesh=*f.scene->geometry_store().find(f.geometry);
+    mesh.bounds={{{-.8f,-.9f,0}},{{.8f,.9f,.4f}},true};
+    NativeKitGpuExecutor gpu(renderer);
+    std::vector<std::uint8_t> plain,edged,processed;auto plan=f.plan();
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},plain));
+    mesh.edit_payload().stroke_segments.push_back({{-.6f,.5f,0},{.6f,.5f,0},0}); // hidden
+    mesh.edit_payload().stroke_segments.push_back({{-.6f,-.5f,0},{.6f,-.5f,0},0}); // shown, in row 72
+    plan=f.plan();
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},edged));
+    int hidden=0,shown=0;
+    for(int y=0;y<96;++y)for(int x=0;x<96;++x) {
+        const auto i=static_cast<std::size_t>(y*96+x)*4;
+        if(!std::equal(plain.begin()+i,plain.begin()+i+4,edged.begin()+i))++(y>=68&&y<=76?shown:hidden);
+    }
+    std::printf("UprightRows shown=%d elsewhere=%d\n",shown,hidden);std::fflush(stdout);
+    assert(shown>40&&hidden==0);
+    RgbaPostProcess dim;dim.gain=.5f;
+    CHECK_GPU(gpu.capture_rgba8(plan,f.scene->snapshot(),96,96,{0,0,0,0},processed,dim));
+    for(std::size_t i=3;i<edged.size();i+=4)assert(processed[i]==edged[i]);
+    std::puts("section caps: SurfacesAndFullScreenPassesKeepRowsUpright passed");
+}
+
 int main() {
     nkgpu_renderer renderer{};CHECK_GPU(nkgpu_renderer_create_headless(&renderer));
-    touching_facets_do_not_stroke_caps(renderer);one_plane_and_picking(renderer);two_plane_corner_both_surface_hits_clipped(renderer);cavity_in_front_of_back_surface(renderer);hollow_core(renderer);occluded_crossings_and_material_exclusions(renderer);overlapping_instances_keep_independent_parity(renderer);open_mesh_is_uncapped(renderer);
+    touching_facets_do_not_stroke_caps(renderer);one_plane_and_picking(renderer);two_plane_corner_both_surface_hits_clipped(renderer);cavity_in_front_of_back_surface(renderer);hollow_core(renderer);occluded_crossings_and_material_exclusions(renderer);overlapping_instances_keep_independent_parity(renderer);open_mesh_is_uncapped(renderer);surfaces_and_full_screen_passes_keep_rows_upright(renderer);
     CHECK_GPU(nkgpu_renderer_destroy(renderer));
 }

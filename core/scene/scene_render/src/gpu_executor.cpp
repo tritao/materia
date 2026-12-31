@@ -532,7 +532,8 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
     if (use_ao) {
         lighting_data.ao_params = detail;
         lighting_data.ao_viewport = {1.0f / width, 1.0f / height, 0.0f, 0.0f};
-        lighting_data.ao_unproject = surface_space(plan.view_projection()).unproject;
+        lighting_data.ao_unproject =
+            sampled_surface_space(nkgpu_query_backend(state_->renderer), plan.view_projection()).unproject;
     }
     if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true,
                                 merged_surfaces)) !=

@@ -5,7 +5,6 @@ uniform vec4 color_params;
 uniform vec4 distortion_params;
 uniform ivec4 random_params;
 uniform sampler2D source_image;
-in vec2 vertex_uv;
 out vec4 fragment_color;
 
 uint hash32(uint value) {
@@ -36,11 +35,13 @@ float pixel_gaussian(uvec2 pixel) {
 }
 
 void main() {
-    vec2 source_uv = vertex_uv;
+    // gl_FragCoord and the source's rows count from the same corner on every backend.
+    vec2 uv = gl_FragCoord.xy / vec2(textureSize(source_image, 0));
+    vec2 source_uv = uv;
     // Radial distortion is evaluated as an inverse lookup: each output pixel
     // asks which source pixel should be sampled. This avoids holes in output.
     if (distortion_params.x != 0.0 || distortion_params.y != 0.0) {
-        vec2 centered = vertex_uv * 2.0 - 1.0;
+        vec2 centered = uv * 2.0 - 1.0;
         float radius_squared = dot(centered, centered);
         float factor = 1.0 + distortion_params.x * radius_squared +
                        distortion_params.y * radius_squared * radius_squared;

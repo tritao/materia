@@ -18,6 +18,19 @@ Run these commands from `scene/scene_render`. Generation also requires
 `sokol-shdc` from `floooh/sokol-tools-bin` commit
 `11d0cf678105d614d675e6d9bd2aaf3eeff12f8c`.
 
+## Backend conventions
+
+The GLSL is written for OpenGL; these are where D3D11 and Metal differ.
+
+- Clip depth. View-projections map depth to `-w <= z <= w`. The generator gives every vertex stage
+  `fixup_clipspace` for HLSL and Metal, which remaps it to their `0 <= z <= w`.
+- Texel rows. `gl_FragCoord` and texture rows count from the same corner on each backend, so a pass that
+  reads a target at its own pixel uses `gl_FragCoord`, not a UV made from clip-space y. Shaders that project
+  a world point to a texel, or back, take their matrices from `sampled_surface_space`, which negates y where
+  rows count from the top.
+- `dFdy` changes sign with the row order. A basis built from screen derivatives must divide out its
+  orientation.
+
 The tool emits GLSL 4.10, GLSL ES 3.00, HLSL 5, and macOS Metal directly.
 The generator validates both OpenGL variants with `glslangValidator`. Desktop
 OpenGL requires a 4.1 context. Picking stores face IDs in an expanded vertex

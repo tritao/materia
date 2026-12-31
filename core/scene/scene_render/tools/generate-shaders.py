@@ -18,6 +18,9 @@ OUTPUT = ROOT / "src/scene_shader_sources.h"
 PROGRAMS = ("scene", "stroke", "lines", "workplane", "pick", "postprocess")
 SLANGS = {"glsl410": "glsl", "glsl300es": "glsl", "hlsl5": "hlsl",
           "metal_macos": "metal"}
+# The renderer's view-projections map depth to OpenGL's clip range, -w <= z <= w. D3D11 and Metal keep only
+# 0 <= z <= w, so their vertex stages remap z to (z + w) / 2; otherwise they clip away the nearer half of the volume.
+CLIP_OPTIONS = "@hlsl_options fixup_clipspace\n@msl_options fixup_clipspace\n"
 # These blocks match the data uploaded by gpu_executor.cpp.
 BLOCKS = {
     ("scene", "vertex"): ((1, "view_params", "mat4 view_projection"),),
@@ -70,7 +73,7 @@ def stage_source(program: str, stage: str) -> str:
             if name == "ao_distance_texture":
                 sampler = "ao_sampler"
                 blocks.append("layout(binding=1) uniform sampler ao_sampler;")
-            source = re.sub(r"\b(texture|textureLod)\(" + name + r"\s*,",
+            source = re.sub(r"\b(texture|textureLod|textureSize)\(" + name + r"\s*,",
                             rf"\1(sampler2D({name}_image, {sampler}),", source)
     if re.search(r"\buniform\s+(?:mat4|vec4|ivec4|sampler2D)\b", source):
         raise RuntimeError(f"unmapped uniforms in {program} {stage}")
@@ -95,7 +98,7 @@ def generate(shdc: str, validator: str) -> bytes:
     with tempfile.TemporaryDirectory(prefix="scene-shaders-") as temporary:
         directory = Path(temporary)
         for program in PROGRAMS:
-            source = (f"@vs {program}_vs\n{stage_source(program, 'vertex')}\n@end\n"
+            source = (f"@vs {program}_vs\n{CLIP_OPTIONS}{stage_source(program, 'vertex')}\n@end\n"
                       f"@fs {program}_fs\n{stage_source(program, 'fragment')}\n@end\n"
                       f"@program {program} {program}_vs {program}_fs\n")
             input_file = directory / f"{program}.glsl"

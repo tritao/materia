@@ -196,10 +196,10 @@ bool ensure_pipeline(GpuExecutorState &state, GpuExecutionStats &stats, bool ind
    the strokes of a part the buffer leaves out (a blended or masked material): they cannot match their own faces there. */
 nkgpu_result apply_stroke_surfaces(GpuExecutorState &state, const RenderPlan &plan, bool by_depth) {
     StrokeSurfaceUniformData data;
-    const auto space = surface_space(plan.view_projection());
-    data.view_projection = plan.view_projection();
-    data.unproject = space.unproject;
-    data.axis = space.axis;
+    const auto sampled = sampled_surface_space(nkgpu_query_backend(state.renderer), plan.view_projection());
+    data.view_projection = sampled.view_projection;
+    data.unproject = sampled.unproject;
+    data.axis = surface_space(plan.view_projection()).axis;
     data.viewport = {static_cast<float>(std::max(state.viewport_width, 1u)),
                      static_cast<float>(std::max(state.viewport_height, 1u)), by_depth ? 1.0f : 0.0f, 1.0e-6f};
     nkgpu_result result = NKGPU_OK;

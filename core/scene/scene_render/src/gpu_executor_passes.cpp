@@ -63,6 +63,17 @@ SurfaceSpace surface_space(const std::array<float, 16> &view_projection) noexcep
     return result;
 }
 
+SampledSurfaceSpace sampled_surface_space(nkgpu_backend backend, const std::array<float, 16> &view_projection) noexcept {
+    SampledSurfaceSpace result{view_projection, surface_space(view_projection).unproject};
+    if (backend == NKGPU_BACKEND_GLCORE || backend == NKGPU_BACKEND_GLES3)
+        return result;
+    for (std::size_t column = 0; column < 4; ++column) {
+        result.view_projection[column * 4 + 1] = -result.view_projection[column * 4 + 1];
+        result.unproject[4 + column] = -result.unproject[4 + column];
+    }
+    return result;
+}
+
 // The distance the visible-surface buffer holds where nothing is shown; readers compare with a little less.
 
 /* The world point shown at a pixel (counted from the top left) at a distance; false when the view projection is singular. */

@@ -81,6 +81,21 @@ int main() {
             std::printf("normal-map perspective depth=%g brightness=%d reference=%d\n",depth,brightness,reference);
         }
         std::fflush(stdout);assert(largest_difference<=2);
+        // The map tilts the normal toward +v, which here is +y: a light from that side is brighter than one from the
+        // opposite side, on every backend. A light along z cannot tell the two apart.
+        view.camera.view_projection={1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1};
+        nkscene::Transaction reset(scene);reset.add_transform(node,nkscene::LocalTransform{});
+        assert(scene->commit(reset,changes)==NKS_OK);reset.close();
+        int tilted[2];
+        for(int side=0;side<2;++side) {
+            view.studio_lighting.directions[0]={0,side?-.6f:.6f,.8f,.7f};
+            auto plan=nkscene::compile(scene->snapshot(),view);std::vector<std::uint8_t> result;
+            CHECK_GPU(executor.capture_rgba8(plan,scene->snapshot(),128,128,{0,0,0,0},result));
+            tilted[side]=result[(64*128+64)*4];
+        }
+        std::printf("normal-map tilt toward=%d away=%d\n",tilted[0],tilted[1]);std::fflush(stdout);
+        assert(tilted[0]>tilted[1]+20);
+        view.studio_lighting.directions[0]={0,0,1,.7f};
         // UV-degenerate triangles must retain a finite, lit geometric normal.
         auto &degenerate_uv=resource.edit_payload().streams[1].data;
         std::fill(degenerate_uv.begin(),degenerate_uv.end(),std::byte{0});

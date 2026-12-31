@@ -144,6 +144,9 @@ void main() {
         float frame_max = max(max(max(abs(T.x), abs(T.y)), abs(T.z)),
                               max(max(abs(B.x), abs(B.y)), abs(B.z)));
         if (frame_max > 0.0) {
+            // T and B carry the sign of the screen basis' orientation, which turns over where window y points down
+            // (D3D11, Metal). Dividing by it keeps the map's tilt the same way round on every backend.
+            if (dot(cross(dp1, dp2), N) < 0.0) frame_max = -frame_max;
             T /= frame_max;
             B /= frame_max;
             float scale = inversesqrt(max(dot(T, T), dot(B, B)));

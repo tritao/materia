@@ -105,8 +105,12 @@ Mesh nut() {
         m.quad(outer(a,-.24f),outer(b,-.24f),outer(b,.24f),outer(a,.24f),n,n,n,n);
     }return m;
 }
+// Facets stay well under a pixel (1.4 degrees each, about 0.1 px at the farthest view) without falling to the
+// rasterizer's vertex grid. Window positions snap to 1/256 px (D3D11 and most GPUs): at 512 facets one was about
+// 3 grid steps wide at the farthest view, so its screen derivatives, which specular AA filters by, were off by tens of
+// percent and changed with every sub-pixel camera move.
 Mesh fillet() {
-    Mesh m;constexpr int steps=512;
+    Mesh m;constexpr int steps=64;
     for(int i=0;i<steps;++i){float a=pi*.5f*i/steps,b=pi*.5f*(i+1)/steps;
         Vec na{std::cos(a),0,std::sin(a)},nb{std::cos(b),0,std::sin(b)};
         auto p=[](Vec n,float y){return Vec{.09f*n[0],y,.09f*n[2]};};
