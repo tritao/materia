@@ -3,6 +3,7 @@ package tests;
 import app.scene.EditorSceneTree;
 import materia.assembly.AssemblyFrames as F;
 import materia.cad.ui.CadRenderContributor;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
@@ -45,7 +46,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
     };
     final bytes = SceneArtifact.encode(artifact);
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes),
+    session.openGeneratedProject(MachineArtifacts.artifactLoader(SkipExtensions).load(bytes),
       "/tmp/mold-source-links.mtrg");
     final scene = session.scene;
     final tree = EditorSceneTree(scene, session.projectAssemblyDefinition);

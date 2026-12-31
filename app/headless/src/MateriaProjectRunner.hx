@@ -1,6 +1,6 @@
-package app.headless.pipeline;
+package app.headless;
 
-import app.headless.pipeline.ProjectContributors.ArtifactStore;
+import app.headless.ProjectContributors.ArtifactStore;
 import app.persistence.ProjectManifestSnapshot;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;

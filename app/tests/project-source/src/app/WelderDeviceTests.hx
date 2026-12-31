@@ -1,7 +1,7 @@
 package app;
 
 import materia.sim.ui.SensorConfiguration;
-import app.headless.GeneratedAssemblyScene;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import app.project.ProjectDocumentSession;
 import materia.sim.ui.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
@@ -127,7 +127,7 @@ class WelderDeviceTests {
   static function runMission(_root:String,
       virtualDevice:Bool,
       factory:Null<(materia.process.simulation.SimulatedWelder) -> materia.process.simulation.SimulationWelderSupply>,
-      ?prepared:GeneratedAssemblyScene,
+      ?prepared:MachineScene,
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
     final generated = prepared ?? RobotWelderSceneFixture.loadSeam();

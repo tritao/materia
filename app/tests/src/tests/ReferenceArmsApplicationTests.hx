@@ -3,7 +3,7 @@ package tests;
 import app.EditorApp;
 import app.Present;
 import app.chrome.ExampleCatalog;
-import app.headless.ProjectSourceLoader;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.ui.SensorConfiguration;
@@ -23,7 +23,7 @@ class ReferenceArmsApplicationTests {
   static function checkBrakedReference():Void {
     final root = materia.project.scene.RepositoryFiles.resolve("manufacturing/machine/examples/reference-arms");
     final path = root + "/build/arm-design/zeroerr-braked.mtrg";
-    final loaded = ProjectSourceLoader.load(path, SkipExtensions);
+    final loaded = MachineArtifacts.sourceLoader().load(path, SkipExtensions);
     check(loaded.robotMotions == null || loaded.robotMotions.length == 0, "Inspection must have no motion program");
     final editor = EditorApp(null, root + "/build/braked-test-workspace.json", null, {demo: true});
     try {
@@ -58,7 +58,7 @@ class ReferenceArmsApplicationTests {
   static function checkSlowReference():Void {
     final root = materia.project.scene.RepositoryFiles.resolve("manufacturing/machine/examples/reference-arms");
     final path = root + "/build/arm-design/zeroerr-slow.mtrg";
-    final loaded = ProjectSourceLoader.load(path, SkipExtensions);
+    final loaded = MachineArtifacts.sourceLoader().load(path, SkipExtensions);
     final editor = EditorApp(null, root + "/build/slow-test-workspace.json", null, {demo: true});
     defer editor.dispose();
     editor.session.openGeneratedProject(loaded, path);
@@ -165,7 +165,8 @@ class ReferenceArmsApplicationTests {
     check(ExampleCatalog.find("arm-comparison") != null, "Comparison must appear in the application catalogue");
     final reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
-      final generated = ProjectSourceLoader.load(root + "/materia.project.hxon", SkipExtensions, null, null, id);
+      final generated = MachineArtifacts.sourceLoader().load(root + "/materia.project.hxon", SkipExtensions, null, null,
+        id);
       final manifest = CanonicalJson.parseJsonObject(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
       final links = manifest.array("links") ?? throw 'Manifest of $id has no links';
@@ -198,7 +199,7 @@ class ReferenceArmsApplicationTests {
           "UR black must survive the app loader");
       }
       final path = root + "/build/" + id + "/" + id + "-cartesian.mtrg";
-      final moving = ProjectSourceLoader.load(path, SkipExtensions);
+      final moving = MachineArtifacts.sourceLoader().load(path, SkipExtensions);
       final robotMotions = moving.robotMotions;
       check(robotMotions != null && robotMotions.length == 6,
         "Cartesian artifact must retain six tracks");
@@ -240,11 +241,13 @@ class ReferenceArmsApplicationTests {
     }
     final comparisonMountings:Array<String> = [];
     for (mounting in ["floor", "wall", "ceiling"]) {
-      final generated = ProjectSourceLoader.load(root + "/comparison.project.hxon", SkipExtensions, null, null,
+      final generated = MachineArtifacts.sourceLoader().load(root + "/comparison.project.hxon", SkipExtensions, null,
+        null,
         mounting);
       check(generated.objects.length == 137 && generated.projectVariant == mounting,
         "Comparison source job must load every occurrence");
-      final saved = ProjectSourceLoader.load(root + "/build/comparison/" + mounting + ".mtrg", SkipExtensions);
+      final saved = MachineArtifacts.sourceLoader().load(root + "/build/comparison/" + mounting + ".mtrg",
+        SkipExtensions);
       check(saved.objects.length == 137, "Combined saved artifact must load every occurrence");
       final definition = generated.assemblyDefinition;
       if (definition == null) throw "Comparison scene is missing its assembly definition";
@@ -274,7 +277,7 @@ class ReferenceArmsApplicationTests {
     }
     final registeredModels:Array<String> = [];
     for (id in ["zeroerr", "ur5e", "fairino5_v6"]) {
-      final generated = ProjectSourceLoader.load(root + "/build/cell-registration/" + id + "-cell.mtrg",
+      final generated = MachineArtifacts.sourceLoader().load(root + "/build/cell-registration/" + id + "-cell.mtrg",
         SkipExtensions);
       final definition = generated.assemblyDefinition;
       if (definition == null) throw "Registered cell is missing its assembly definition";
@@ -303,7 +306,8 @@ class ReferenceArmsApplicationTests {
     }
     var originalChecked = false;
     if (std.process.Environment.arguments().contains("--original-reference")) {
-      final original = ProjectSourceLoader.load(root + "/../zeroerr-arm/build/zeroerr5.mtrg", SkipExtensions);
+      final original = MachineArtifacts.sourceLoader().load(root + "/../zeroerr-arm/build/zeroerr5.mtrg",
+        SkipExtensions);
       check(original.objects.length == 127, "Original supplier project must retain 127 occurrences");
       final definition = original.assemblyDefinition;
       if (definition == null) throw "Original supplier project is missing its assembly definition";
@@ -313,7 +317,7 @@ class ReferenceArmsApplicationTests {
         check(j.passive == true && j.limits.lower == null && j.limits.upper == null,
           "Original supplier project must remain passive without modified-arm limits");
       }
-      final cell = ProjectSourceLoader.load(root + "/build/cell-registration/zeroerr-original-cell.mtrg",
+      final cell = MachineArtifacts.sourceLoader().load(root + "/build/cell-registration/zeroerr-original-cell.mtrg",
         SkipExtensions);
       final cellDefinition = cell.assemblyDefinition;
       if (cellDefinition == null) throw "Original registered cell is missing its assembly definition";

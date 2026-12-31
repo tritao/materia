@@ -9,9 +9,9 @@ import app.persistence.DesignProject;
 import app.persistence.DesignProject.DesignSelection;
 import app.persistence.DesignProject.ProjectStart;
 import app.persistence.ExampleCatalogData.ExampleEntry;
-import app.headless.ProjectArtifactLoader;
 import app.session.EditorSessionManager;
 import app.workbench.EditorHostServices;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.AtomicWrite;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.authoring.ProjectEdit;
@@ -91,7 +91,7 @@ class TabSessionController {
 
   /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
   public static function openGeneratedFrameArtifact(app:EditorApp, bytes:std.bytes.Bytes, path:String):Void {
-    final generated = ProjectArtifactLoader(app.session.artifactValidation()).load(bytes);
+    final generated = MachineArtifacts.artifactLoader(app.session.artifactValidation()).load(bytes);
     AtomicWrite.bytes(path, bytes);
     if (isEmptyUntitledTab(app)) {
       app.session.openGeneratedProject(generated, path);

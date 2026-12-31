@@ -1,8 +1,8 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
 import materia.cad.modeling.AssemblyState;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;
@@ -22,7 +22,7 @@ class CobotArmFixture {
     };
   }
 
-  public static function load(cls:CobotClass):GeneratedAssemblyScene {
+  public static function load(cls:CobotClass):MachineScene {
     final arm = CobotArm(cls);
     final ready = arm.ready();
     final baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
@@ -61,6 +61,7 @@ class CobotArmFixture {
       signals: baseScene.signals,
       project: baseScene.project
     };
-    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return MachineArtifacts.artifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

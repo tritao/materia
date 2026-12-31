@@ -1,11 +1,11 @@
 package app.project;
 
-import app.headless.MateriaProjectRunner;
 import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
 import materia.cad.ui.SceneCadAdapter;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.FileAccess;
 import std.Observable;
 
@@ -163,7 +163,7 @@ class SceneDocumentController implements Observable {
             changed();
             return;
           }
-          install(target -> target.openGeneratedProject(MateriaProjectRunner.loadProject(manifest.path,
+          install(target -> target.openGeneratedProject(MachineArtifacts.runner().loadProject(manifest.path,
             target.artifactValidation(), snapshot: manifest), manifest.path));
           installed();
         };

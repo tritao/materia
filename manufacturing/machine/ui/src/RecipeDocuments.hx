@@ -1,10 +1,10 @@
 package materia.machine.ui;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MachineArtifacts.SavedRecipeReconciler;
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
 import materia.cad.parametric.Document;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.MachineArtifacts.SavedRecipeReconciler;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.extrusion.ExtrusionComponents;
 import materia.machine.extrusion.ExtrusionFrameSettings;
@@ -40,7 +40,7 @@ class RecipeDocuments {
 
   /** Reconciler passed to `ProjectMaterializer.open` for MachineKit recipe and extrusion-frame projects. */
   public static function materializerReconciler():SavedRecipeReconciler {
-    return {applyFrameOverride: (generated: GeneratedAssemblyScene, savedRecipe: String) -> {
+    return {applyFrameOverride: (generated: MachineScene, savedRecipe: String) -> {
       if (generated.assemblyDefinition == null
         || generated.assemblyDefinition.id != "rectangular-extrusion-frame") {
         return generated;
@@ -50,7 +50,7 @@ class RecipeDocuments {
       try {
         final settings = ExtrusionFrameSettings.read(frameRecipe);
         final next = settings != null
-          ? ProjectArtifactLoader(SceneArtifactValidators.validation())
+          ? MachineArtifacts.artifactLoader(SceneArtifactValidators.validation())
           .load(SceneArtifact.encode(settings.artifact())) : generated;
         MachineKitRecipes.forget(frameRecipe);
         frameRecipe.close();

@@ -1,7 +1,7 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.testing.ScrewdrivingAssemblyPreviewFixture;
 import materia.machine.testing.ScrewdrivingOnePreviewFixture;
 import materia.machine.testing.ScrewdrivingPreviewFixture;
@@ -29,8 +29,8 @@ class ScrewdrivingSceneFixture {
     return SceneArtifact.encode(scene);
   }
 
-  public static function loadWithDynamicParts(bytes:Bytes, dynamicParts:Array<String>):GeneratedAssemblyScene {
-    final generated = ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
+  public static function loadWithDynamicParts(bytes:Bytes, dynamicParts:Array<String>):MachineScene {
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
     for (part in dynamicParts) {
       final expected = "project:" + part;
       var found = false;
@@ -45,31 +45,32 @@ class ScrewdrivingSceneFixture {
     return generated;
   }
 
-  public static function loadEquipment():GeneratedAssemblyScene
-    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
+  public static function loadEquipment():MachineScene
+    return MachineArtifacts.artifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(ScrewdrivingPreviewFixture.cell());
 
-  public static function loadOne():GeneratedAssemblyScene
+  public static function loadOne():MachineScene
     return loadWithDynamicParts(ScrewdrivingOnePreviewFixture.one(), ["work/flange/screw1"]);
 
-  public static function loadAssembly():GeneratedAssemblyScene
+  public static function loadAssembly():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.assembly(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadStaged():GeneratedAssemblyScene
+  public static function loadStaged():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.staged(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadFed():GeneratedAssemblyScene
+  public static function loadFed():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.fed(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadBlown():GeneratedAssemblyScene
+  public static function loadBlown():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.blown(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadRegistered():GeneratedAssemblyScene
+  public static function loadRegistered():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.registered(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadForceSearch():GeneratedAssemblyScene
+  public static function loadForceSearch():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.forceSearch(), ASSEMBLY_DYNAMIC_PARTS);
 
-  public static function loadRegisteredForceSearch():GeneratedAssemblyScene
+  public static function loadRegisteredForceSearch():MachineScene
     return loadWithDynamicParts(ScrewdrivingAssemblyPreviewFixture.registeredForceSearch(), ASSEMBLY_DYNAMIC_PARTS);
 
   public static function exportOne():Bytes

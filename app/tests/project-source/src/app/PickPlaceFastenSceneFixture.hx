@@ -1,6 +1,6 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.control.DigitalSensor;
@@ -472,7 +472,7 @@ class PickPlaceFastenSceneFixture {
     return scene;
   }
 
-  public static function loadCycle(housingOnly:Bool = false):GeneratedAssemblyScene
+  public static function loadCycle(housingOnly:Bool = false):MachineScene
     return ScrewdrivingSceneFixture.loadWithDynamicParts(SceneArtifact.encode(cycleScene(housingOnly)),
       housingOnly ? HOUSING_DYNAMIC_PARTS : FULL_DYNAMIC_PARTS);
 }

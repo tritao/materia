@@ -1,4 +1,4 @@
-package app.headless.pipeline;
+package app.headless;
 
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;

@@ -1,4 +1,4 @@
-package app.headless;
+package materia.machine.artifacts;
 
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.process.SuctionArtifact;

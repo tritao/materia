@@ -22,7 +22,6 @@ import app.core.ui.EditorWorkspaceLayout.SimulateLayoutOptions;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.core.workbench.EditorPluginBundle;
 import app.persistence.DesignProject;
-import app.headless.ProjectSourceLoader;
 import app.project.ExampleLoadController;
 import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
@@ -31,6 +30,7 @@ import app.workbench.BuiltinWorkbenches;
 import materia.cad.ui.CadEditorExtension;
 import materia.cad.ui.SceneCadAdapter;
 import materia.cad.ui.SketchCommands;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -102,7 +102,7 @@ class EditorSessionManager {
       if (hosted) {
         deferredProject = projectPath;
       } else {
-        final generated = ProjectSourceLoader.load(projectPath,
+        final generated = MachineArtifacts.sourceLoader().load(projectPath,
           session.artifactValidation(), null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }

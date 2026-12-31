@@ -1,11 +1,11 @@
 package app;
 
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.testing.ArmWeldingToolFixture;
 import materia.machine.testing.RobotArmFixture.ArmBlock;
 import materia.machine.testing.RobotArmFixture.ArmTable;
 import materia.machine.testing.WeldingWorkpieceFixture;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Vector;
 import materia.machine.assembly.AssemblyPreview;
@@ -142,7 +142,7 @@ class GantryWelderSceneFixture extends materia.machine.gantry.Gantry {
 
   public function equipment():WeldingEquipmentData return WeldingEquipment.of(this, [weldment()]);
 
-  public static function load():GeneratedAssemblyScene {
+  public static function load():MachineScene {
     final cell = GantryWelderSceneFixture();
     cell.check().throwIfErrors();
     final scene = AssemblyPreview.scene(cell, "gantry-welder");
@@ -171,6 +171,7 @@ class GantryWelderSceneFixture extends materia.machine.gantry.Gantry {
       scene.metresPerUnit,
       home);
     scene.missions = [{steps: mission.require()}];
-    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return MachineArtifacts.artifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

@@ -3,6 +3,7 @@ package tests;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /** Generated names and explicit document overrides have one visible value. */
@@ -45,7 +46,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       };
       final bytes = materia.project.SceneArtifact.encode(artifact);
       std.fs.Files.write(fixture, bytes).unwrap();
-      final generated = app.headless.ProjectArtifactLoader(SkipExtensions).load(bytes);
+      final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(bytes);
       session.openGeneratedProject(generated, fixture);
       editor.documentChanged();
       final source = session.scene.records()[0];
@@ -115,7 +116,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
         }], joints: []
       };
       final shared =
-        app.headless.ProjectArtifactLoader(SkipExtensions).load(materia.project.SceneArtifact.encode(artifact));
+        MachineArtifacts.artifactLoader(SkipExtensions).load(materia.project.SceneArtifact.encode(artifact));
       function roleLabel(role:String):String {
         for (record in shared.objects) {
           if (record.id == "project:" + role) return record.label;
@@ -128,7 +129,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
       check(roleLabel("machine/rightHanger1") == "Right hanger 1", "Reused definitions still name the role");
       final sharedState = shared.assemblyState;
       if (sharedState == null) throw "Missing shared assembly state";
-      final moved = app.headless.MateriaProjectRunner.evaluateAssemblyState(shared, sharedState);
+      final moved = MachineArtifacts.runner().evaluateAssemblyState(shared, sharedState);
       check(moved.partNumbers != null && moved.partNumbers.get("project:left/bolt") == "Source steel frame",
         "Assembly reevaluation retains source identity");
       session.openGeneratedProject(shared, fixture);

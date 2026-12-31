@@ -11,6 +11,7 @@ import haxeon.ui.properties.PropertyValue;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.motion.robot.JointMotionPolicy;
 import materia.process.session.AssemblyRobot;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -316,7 +317,7 @@ class CoreProjectSourceTests {
       && requirement.projectPath == std.fs.Files.canonical(machineManifest).unwrap().toString()
       && requirement.module != "",
       "project inspection identifies executable generator code without running it");
-    final machineScene = MateriaProjectRunner.loadProject(machineManifest, SkipExtensions);
+    final machineScene = MachineArtifacts.runner().loadProject(machineManifest, SkipExtensions);
     var hasAluminium = false;
     var hasSteel = false;
     for (part in machineScene.objects) {
@@ -519,7 +520,7 @@ class CoreProjectSourceTests {
     machineSimulation.dispose();
     machineWorld.close();
     machineSession.dispose();
-    final generatedScene = MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+    final generatedScene = MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     final generated = generatedScene.objects;
     check(generated.length == 13, "project generates all excavator parts");
     final base = generated[0];

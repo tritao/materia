@@ -2,7 +2,7 @@ package app.project;
 
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
-import app.headless.GeneratedAssemblyScene;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import app.persistence.DesignFiles;
 import app.persistence.DesignFiles.DesignFileState;
 import app.persistence.DesignProject;
@@ -166,7 +166,7 @@ class ProjectPersistence {
 
   /** Open everything a project's generator made, retaining its source manifest. */
   public static function openGeneratedProject(session:ProjectDocumentSession,
-      generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void
+      generated:MachineScene, manifestPath:Null<String>):Void
     ProjectSceneInstaller.openGeneratedProject(session, generated, manifestPath);
 
   /** Open generated geometry while retaining its source manifest. */

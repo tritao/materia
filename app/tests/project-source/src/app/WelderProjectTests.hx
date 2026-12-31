@@ -4,6 +4,7 @@ import app.ProjectSourceTestSupport.check;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
 import materia.process.session.MissionPlayer;
@@ -341,7 +342,7 @@ class WelderProjectTests {
   /** A welder cell open in the simulation on MuJoCo, from one of the example's manifests. */
   static function openWelder(_root:String,
       manifestName:String,
-      ?adjust:(app.headless.GeneratedAssemblyScene) -> Void,
+      ?adjust:(MachineScene) -> Void,
       ?backend:Int,
       example:String = "robot-welder"):{
         session:ProjectDocumentSession,

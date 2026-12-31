@@ -4,9 +4,7 @@ import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.AssemblySessionHost.PreparedAssembly;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MachineArtifacts;
-import app.headless.pipeline.ProjectMaterializer;
+import app.headless.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
@@ -15,6 +13,8 @@ import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
 import haxeon.ui.editing.EditorDocument;
 import materia.cad.ui.SceneCadAdapter;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
 import materia.project.scene.SceneObjectData;
@@ -25,7 +25,7 @@ import std.json.JsonObject;
 class ProjectSceneInstaller {
   /** Open everything a project's generator made, retaining its source manifest. */
   public static function openGeneratedProject(session:ProjectDocumentSession,
-      generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void {
+      generated:MachineScene, manifestPath:Null<String>):Void {
     openGeneratedScene(session, generated.objects, {
       manifestPath: manifestPath,
       geometryBySnapshot: generated.geometryBySnapshot,
@@ -62,7 +62,7 @@ class ProjectSceneInstaller {
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
   static function registerGeneratedMetadata(session:ProjectDocumentSession,
-      generated:GeneratedAssemblyScene):Void {
+      generated:MachineScene):Void {
     session.scene.partNumbers = generated.partNumbers ?? Map();
     final cad = SceneCadAdapter.existing(session.scene);
     cad?.histories?.clear();

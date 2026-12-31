@@ -8,7 +8,6 @@ import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
-import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

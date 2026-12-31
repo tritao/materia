@@ -13,6 +13,7 @@ import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import materia.assembly.AssemblyFrames;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.SceneObjectData;
 
@@ -678,7 +679,7 @@ import materia.project.scene.SceneObjectData;
       std.fs.Files.delete(folder).unwrap();
     }
     defer cleanup();
-    session.openGeneratedProject(app.headless.ProjectSourceLoader.load(artifact, SkipExtensions), artifact);
+    session.openGeneratedProject(MachineArtifacts.sourceLoader().load(artifact, SkipExtensions), artifact);
     final tree = EditorSceneTree(session.scene, session.projectAssemblyDefinition);
     tree.toggleVisibility("project:cover");
     tree.toggleVisibility(tree.assemblyKey());

@@ -1,6 +1,6 @@
-package app.headless.pipeline;
+package app.headless;
 
-import app.headless.pipeline.MateriaProjectRunner.ProjectExecutionRequirement;
+import app.headless.MateriaProjectRunner.ProjectExecutionRequirement;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ScenePaths;
 import materia.project.FileAccess;

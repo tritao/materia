@@ -1,4 +1,4 @@
-package app.headless.pipeline;
+package app.headless;
 
 #if !wasm
 import materia.project.JsonText;

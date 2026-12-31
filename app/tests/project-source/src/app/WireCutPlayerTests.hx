@@ -1,11 +1,11 @@
 package app;
 
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.process.foam.WireCutEnvironment;
 import materia.machine.process.foam.WireCutProgramPlayer;
@@ -22,8 +22,8 @@ import materia.process.session.SimulationAssemblyParts;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.robot.world.RobotWorld;
+import materia.sim.runtime.ProjectProcessSource;
 import materia.sim.runtime.ProjectSessionBuildContext;
-import materia.sim.runtime.ProjectWireCutSource;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.stock.StockAxis;
@@ -118,7 +118,7 @@ class WireCutPlayerTests {
     job.supply.heater = "cut-power";
     data.extensions = (data.extensions ?? []).concat([WireCuttingArtifact.wireExtension(job)]);
     final generated =
-      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(SceneArtifact.encode(data));
+      MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
     check(WireCutJobCapability.of(document.surfaces.machine) != null,
@@ -130,7 +130,7 @@ class WireCutPlayerTests {
       && loaded.stockSources[0].mesh.indices.length > 0,
       "wire stock and reference geometry survive artifact preparation");
     check(document.scene.object("project:wire-target") == null, "the reference target is not a physical occurrence");
-    final envelope = WireCutEnvironment(job, ProjectWireCutSource(document.surfaces.simulation));
+    final envelope = WireCutEnvironment(job, ProjectProcessSource(document.surfaces.simulation));
     check(Math.abs(envelope.stock.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
       "the foam mesh rests on the table top");
     final tables = [for (fixture in envelope.stock.fixtures) if (fixture.name.startsWith("table:")) fixture];
@@ -158,7 +158,7 @@ class WireCutPlayerTests {
     final placed = SimulationAssemblyParts(engine, [monitored], [],
       ProjectSessionBuildContext(document.surfaces.simulation));
     final observer = WireGuideObserver(job, player.configuration.geometry, monitored, engine,
-      ProjectWireCutSource(document.surfaces.simulation));
+      ProjectProcessSource(document.surfaces.simulation));
     final captured = engine.capturePresentation();
     final capturedGuides = observer.presentation(captured);
     final firstSample = observer.sample(engine.simulationTime());
@@ -342,7 +342,7 @@ class WireCutPlayerTests {
     badGuide.wires[0].left.mount.occurrence = "combRight";
     var badRefused = false;
     try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine,
-      ProjectWireCutSource(document.surfaces.simulation))
+      ProjectProcessSource(document.surfaces.simulation))
     catch (_:Exception) badRefused = true;
     check(badRefused, "a physical guide bound to the wrong tower refuses before cutting");
     var clockRefused = false;

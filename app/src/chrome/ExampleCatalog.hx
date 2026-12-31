@@ -1,17 +1,17 @@
 package app.chrome;
 
-import app.headless.GeneratedAssemblyScene;
 import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadJob;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
 #end
 import app.EditorAppHost;
-import app.headless.ProjectSourceLoader;
 import materia.sim.ui.SetupScriptRegistry;
 import std.collections.ReadonlyArray;
 
@@ -67,7 +67,7 @@ class ExampleCatalog {
 
   /** Replaces the current document with a built project example. */
   public static function finish(app:EditorAppHost,
-      entry:ExampleEntry, generated:Null<GeneratedAssemblyScene>):Void {
+      entry:ExampleEntry, generated:Null<MachineScene>):Void {
     var path = switch (entry.kind) {
       case Project(projectPath):
         projectPath;
@@ -91,7 +91,7 @@ class ExampleCatalog {
   public static function open(app:EditorAppHost, entry:ExampleEntry):Void {
     switch (entry.kind) {
       case Project(path):
-        finish(app, entry, ProjectSourceLoader.load(RepositoryFiles.resolve(path),
+        finish(app, entry, MachineArtifacts.sourceLoader().load(RepositoryFiles.resolve(path),
           app.session.artifactValidation(), null, null, entry.variantId));
         return;
       case DocumentProject(path):

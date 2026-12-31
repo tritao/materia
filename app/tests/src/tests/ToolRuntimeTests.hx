@@ -1,11 +1,11 @@
 package tests;
 
-import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.cadbridge.AssemblyToolPartition;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.motion.event.EventValue;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.CellSignals;
@@ -119,7 +119,7 @@ class ToolRuntimeTests {
     saved.setJoint("joint-a", 0.1);
     final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
-    final generated = GeneratedAssemblyScene {
+    final generated = MachineScene {
       objects = [for (id in ids) materia.project.scene.SceneObjectData {
         id = "project:" + id,
         label = id,

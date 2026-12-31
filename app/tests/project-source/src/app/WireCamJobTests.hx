@@ -1,15 +1,15 @@
 package app;
 
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
 import materia.cnc.CncCompiler;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.process.foam.WireCutEnvironment;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.project.scene.ProjectVariants;
-import materia.sim.runtime.ProjectWireCutSource;
+import materia.sim.runtime.ProjectProcessSource;
 import materia.spatial.Vec3;
 import materia.toolpath.motion.ToolpathMotion;
 import materia.toolpath.motion.WireCutConfiguration;
@@ -55,7 +55,7 @@ class WireCamJobTests {
     ]) {
       check(ProjectVariants.entrypoint(manifest, fixture.name) == fixture.name,
         "selected CAM variant resolves its authored entrypoint");
-      final generated = ProjectArtifactLoader(SceneArtifactValidators.validation()).load(fixture.make());
+      final generated = MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(fixture.make());
       final document = ProjectDocumentSession(false);
       defer document.dispose();
       document.openGeneratedProject(generated, null);
@@ -71,7 +71,7 @@ class WireCamJobTests {
         "target reference cannot become a physical obstacle");
       check(job.material.assumed && job.heatTransfer.assumed,
         "uncalibrated process assumptions survive artifact loading");
-      final environment = WireCutEnvironment(job, ProjectWireCutSource(document.surfaces.simulation));
+      final environment = WireCutEnvironment(job, ProjectProcessSource(document.surfaces.simulation));
       final bounds = environment.stock;
       check(Math.abs(bounds.minX - 0.1) < 1e-7 && Math.abs(bounds.minY + bounds.maxY) < 1e-7,
         "loaded CAM stock stays ahead of the startup/home wire and centred between towers");

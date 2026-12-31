@@ -1,13 +1,13 @@
 package tests;
 
 import app.Present;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import app.viewport.EditorPerspectiveViewport;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.presentation.AssemblyPresentation;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
@@ -133,7 +133,8 @@ import std.wire.JsonWire;
     final source = std.fs.Files.canonical(dir).unwrap().toString() + "/assembly.mtrg";
     std.fs.Files.write(source, SceneArtifact.encode(artifact)).unwrap();
     final session = ProjectDocumentSession(false);
-    session.openGeneratedProject(ProjectArtifactLoader(SkipExtensions).load(std.fs.Files.read(source).unwrap()),
+    session.openGeneratedProject(MachineArtifacts.artifactLoader(SkipExtensions)
+      .load(std.fs.Files.read(source).unwrap()),
       source);
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     final viewport = EditorPerspectiveViewport("presentation-test", session.scene, host);

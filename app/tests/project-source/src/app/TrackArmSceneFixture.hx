@@ -1,11 +1,11 @@
 package app;
 
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.testing.ArmWeldingToolFixture;
 import materia.machine.testing.RobotArmFixture;
 import materia.machine.testing.RobotArmFixture.ArmBlock;
 import materia.machine.testing.RobotArmFixture.ArmTable;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
@@ -134,7 +134,7 @@ private class TrackWelderAssembly extends LinearTrack {
 
 /** Self-contained 7-axis track-arm and track-welder fixtures built in-process for app/MuJoCo tests. */
 class TrackArmSceneFixture {
-  public static function loadArm():GeneratedAssemblyScene {
+  public static function loadArm():MachineScene {
     final cell = TrackArmAssembly();
     var scene = AssemblyPreview.scene(cell, "track-arm");
     function ready(coordinate:Float):SceneArtifactMissionStep {
@@ -171,7 +171,7 @@ class TrackArmSceneFixture {
       signals: scene.signals,
       project: scene.project
     };
-    final generated = ProjectArtifactLoader(SkipExtensions,
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions,
       PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
     for (record in generated.objects) {
@@ -184,7 +184,7 @@ class TrackArmSceneFixture {
     return generated;
   }
 
-  public static function loadWelder():GeneratedAssemblyScene {
+  public static function loadWelder():MachineScene {
     final cell = TrackWelderAssembly();
     cell.check().throwIfErrors();
     var scene = AssemblyPreview.scene(cell, "track-welder");
@@ -229,6 +229,7 @@ class TrackArmSceneFixture {
       signals: scene.signals,
       project: scene.project
     };
-    return ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
+    return MachineArtifacts.artifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
   }
 }

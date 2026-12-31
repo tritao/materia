@@ -1,8 +1,8 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.process.pressbrake.SheetStockPresentation;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -21,12 +21,13 @@ class BendingPreparedStockTests {
     final root = Files.workingDirectory().toString();
     final args = Environment.arguments();
     final generated = args.length > 0
-      ? ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
+      ? MachineArtifacts.artifactLoader(SkipExtensions,
+      PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
       : PressBrakeSceneFixture.loadCell();
     run(root, generated);
   }
 
-  public static function run(_root:String, generated:GeneratedAssemblyScene):Void {
+  public static function run(_root:String, generated:MachineScene):Void {
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(materia.robot.world.RobotWorld(),
       plugins: app.workbench.BuiltinWorkbenches.defaultBundle());

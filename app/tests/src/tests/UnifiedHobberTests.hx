@@ -1,8 +1,8 @@
 package tests;
 
 import app.Present;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -50,7 +50,7 @@ class UnifiedHobberTests {
     final initial = materia.cad.modeling.AssemblyState(definition);
     initial.setJoint(enclosure.doorJoint, enclosure.stroke * 1000);
     data.assemblyState = initial.record();
-    final loader = ProjectArtifactLoader(SkipExtensions);
+    final loader = MachineArtifacts.artifactLoader(SkipExtensions);
     final loaded = loader.load(SceneArtifact.encode(data));
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(loaded, "unified-hobber");

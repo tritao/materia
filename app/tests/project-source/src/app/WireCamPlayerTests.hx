@@ -1,10 +1,9 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.process.foam.WireCutSessionProvider;
 import materia.machine.process.foam.WireCuttingStock.WireStock;
 import materia.machine.testing.FoamCutterJobsFixture;
@@ -49,16 +48,16 @@ class WireCamPlayerTests {
   }
 
   public static function star(_root:String):Void play("star",
-    ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
+    MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
   public static function wing(_root:String):Void play("wing",
-    ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
+    MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
 
   /** The canonical project gate runs both selectable CAM entries in-process. */
   public static function project(_root:String):Void {
     play("star",
-      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
+      MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.star()));
     play("wing",
-      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
+      MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.wing()));
   }
 
   /**
@@ -150,7 +149,7 @@ class WireCamPlayerTests {
     check(vertical == 1, name + " is compared with its target vertically");
   }
 
-  static function play(name:String, generated:GeneratedAssemblyScene):Void {
+  static function play(name:String, generated:MachineScene):Void {
     final document = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);

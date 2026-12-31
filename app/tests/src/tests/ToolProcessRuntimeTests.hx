@@ -1,11 +1,11 @@
 package tests;
 
-import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.process.screwdriving.ChannelScrewdriverOutputs;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.screwdriving.TighteningProgram;
@@ -30,7 +30,7 @@ class ToolProcessRuntimeTests {
     for (mounted in ["gripper", "driver"]) mountedProcess(backend, mounted);
   }
 
-  static function scene(mounted:String):GeneratedAssemblyScene {
+  static function scene(mounted:String):MachineScene {
     final cad = AssemblyModel("m");
     final ids = ["arm", "gripper", "gripper/left", "gripper/right", "driver", "driver/feed", "driver/bit"];
     for (id in ids) {
@@ -111,7 +111,7 @@ class ToolProcessRuntimeTests {
     final definition = cad.definition("mounted-tool-processes");
     final centers = Map<String, Array<Float>>();
     for (id in ids) centers.set(id, [0.0, 0.0, 0.0]);
-    return GeneratedAssemblyScene {
+    return MachineScene {
       objects = [for (id in ids) materia.project.scene.SceneObjectData {
         id = "project:" + id,
         label = id,

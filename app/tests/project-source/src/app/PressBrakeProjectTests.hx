@@ -9,6 +9,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.kinematics.AssemblyMateInference.InferredJointKind;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.PressCarrier;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
@@ -93,7 +94,7 @@ class PressBrakeProjectTests {
   }
 
   /** The generated CAD hulls, hydraulic circuit and passive contacts run at the normal app tick. */
-  static function checkPressBrakePhysics(generated:app.headless.GeneratedAssemblyScene):Void {
+  static function checkPressBrakePhysics(generated:MachineScene):Void {
     final definition = generated.assemblyDefinition;
     final physical = generated.physical;
     if (definition == null || physical == null) throw "Press simulation lost its assembly or physical data";

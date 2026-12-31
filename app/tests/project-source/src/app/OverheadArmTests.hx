@@ -1,11 +1,11 @@
 package app;
 
+import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SensorConfiguration;
 import materia.machine.testing.RobotArmFixture;
 import materia.machine.testing.RobotArmFixture.ArmBlock;
 import materia.machine.testing.RobotArmFixture.ArmTable;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import app.project.ProjectDocumentSession;
 import materia.sim.ui.ApplicationSimulation;
 import materia.machine.assembly.AssemblyPreview;
@@ -88,7 +88,7 @@ private class OverheadArmSceneFixture extends Gantry {
       AssemblyFrames.translation(200, workY, TABLE_TOP + RobotArmFixture.PAD_HEIGHT));
   }
 
-  public static function load():GeneratedAssemblyScene {
+  public static function load():MachineScene {
     final cell = OverheadArmSceneFixture();
     var scene = AssemblyPreview.scene(cell, "overhead-arm");
     function ready(x:Float, y:Float):SceneArtifactMissionStep {
@@ -134,7 +134,7 @@ private class OverheadArmSceneFixture extends Gantry {
       signals: scene.signals,
       project: scene.project
     };
-    final generated = ProjectArtifactLoader(SkipExtensions,
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions,
       PreparedSceneCaches.current()).load(SceneArtifact.encode(scene));
     var found = false;
     for (record in generated.objects) {

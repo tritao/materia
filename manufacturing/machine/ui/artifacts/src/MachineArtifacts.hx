@@ -1,10 +1,14 @@
-package app.headless;
+package materia.machine.artifacts;
 
-import app.headless.pipeline.ProjectContributors;
-import app.headless.pipeline.ProjectContributors.ArtifactDecoder;
-import app.headless.pipeline.ProjectContributors.ArtifactStore;
-import app.headless.pipeline.ProjectContributors.AssemblyEvaluation;
-import app.headless.pipeline.ProjectContributors.TextureContributor;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MateriaProjectRunner;
+import app.headless.ProjectArtifactLoader;
+import app.headless.ProjectContributors;
+import app.headless.ProjectContributors.ArtifactDecoder;
+import app.headless.ProjectContributors.ArtifactStore;
+import app.headless.ProjectContributors.AssemblyEvaluation;
+import app.headless.ProjectContributors.TextureContributor;
+import app.headless.ProjectSourceLoader;
 import app.persistence.SceneObjectValidators;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -17,7 +21,9 @@ import materia.process.session.PrintedPatternTextures;
 import materia.project.FileAccess;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PortableCadGeometry.PreparedCadGeometry;
+import materia.project.scene.PreparedSceneCaches.PreparedSceneCacheContext;
 import materia.project.scene.SceneObjectValidator;
 import materia.scene.GeometryData;
 import materia.toolpath.machining.MachiningArtifact;
@@ -25,11 +31,28 @@ import materia.toolpath.machining.SceneArtifactProgram;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
 
-typedef SavedRecipeReconciler = app.headless.pipeline.ProjectMaterializer.SavedRecipeReconciler<CompiledAssembly>;
+typedef SavedRecipeReconciler = app.headless.ProjectMaterializer.SavedRecipeReconciler<CompiledAssembly>;
+
+/** A scene materialized with the built-in composition. */
+typedef MachineScene = GeneratedAssemblyScene<CompiledAssembly>;
 
 /** Built-in composition shared by the editor, CLI and example publisher. */
 class MachineArtifacts implements ProjectContributors<CompiledAssembly> {
   public function new() {}
+
+  /** A project runner over the built-in composition. */
+  public static function runner():MateriaProjectRunner<CompiledAssembly>
+    return MateriaProjectRunner(MachineArtifacts());
+
+  /** A loader of source or prebuilt projects over the built-in composition. */
+  public static function sourceLoader():ProjectSourceLoader<CompiledAssembly>
+    return ProjectSourceLoader(MachineArtifacts());
+
+  /** A loader of artifact bytes over the built-in composition. */
+  public static function artifactLoader(validation:SceneArtifactValidation, ?cache:PreparedSceneCacheContext,
+      ?programReader:(String) -> Bytes):ProjectArtifactLoader<CompiledAssembly>
+    return ProjectArtifactLoader(MachineArtifacts(), validation, cache, programReader);
+
   public function evaluate(definition:AssemblyDefinition, state:Null<AssemblyStateRecord>,
       previous:Null<CompiledAssembly>, takeOwnership:Bool):AssemblyEvaluation<CompiledAssembly> {
     return CadArtifactAssembly.evaluate(definition, state, previous, takeOwnership);

@@ -2,10 +2,10 @@ package tests;
 
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.SensorConfiguration;
 
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.machine.ui.EnclosureGuardPanel.EnclosureGuardSection;
@@ -46,7 +46,7 @@ class EnclosureRuntimeTests {
     final fitted = HobberCell.build(machine);
     final data = HobberScenePresentation.build(fitted.assembly, machine, fitted.shell.layout.stroke);
     final artifact = SceneArtifact.decode(SceneArtifact.encode(data));
-    final loaded = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
+    final loaded = MachineArtifacts.artifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
     final physical = loaded.physical;
     if (physical == null) throw "Missing fitted physical data";
     final assemblyDefinition = artifact.assemblyDefinition;

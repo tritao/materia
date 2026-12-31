@@ -1,12 +1,11 @@
 package app;
 
 import app.core.testing.UiQuery;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.machine.ui.ProcessJobDecoder;
@@ -37,7 +36,7 @@ class PrinterPreviewAcceptanceTests {
   }
 
   public static function run(root:String):Void {
-    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final job = ProcessJobDecoder.printJob(generated);
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
@@ -150,7 +149,8 @@ class PrinterPreviewAcceptanceTests {
     final editor = EditorApp(fonts,
       "/tmp/materia-printer-panel-" + std.process.Environment.id() + "/workspace.json");
     editor.session
-      .openGeneratedProject(ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer()), null);
+      .openGeneratedProject(MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer()),
+      null);
     editor.documentChanged();
     editor.workspace.setRoot(haxeon.ui.docking.DockNode.Panel("perspective"));
     check(editor.commands.execute("workspace.show.cnc") && editor.workspace.isOpen("cnc"),

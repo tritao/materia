@@ -8,7 +8,6 @@ import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.rotateVector;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
 import app.WelderProjectTests.checkWholeWeldment;
-import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
 import materia.assembly.AssemblyDefinition;
@@ -17,6 +16,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.robotics.CobotClass;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.MissionPlayer;
@@ -547,7 +547,7 @@ class ManipulatorProjectTests {
   }
 
   /** Use exactly the same mounted tool frame as execution, without a device world. */
-  static function analyticTool(generated:GeneratedAssemblyScene):materia.robot.manipulation.Manipulator {
+  static function analyticTool(generated:MachineScene):materia.robot.manipulation.Manipulator {
     final tools = generated.robotTools;
     if (tools == null || tools.length != 1) throw "Analytic fixture requires one authored tool";
     final definition = generated.assemblyDefinition;

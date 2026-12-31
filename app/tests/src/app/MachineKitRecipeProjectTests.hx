@@ -1,12 +1,12 @@
 package app;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.DocumentCodec;
 import materia.cad.parametric.ElementId;
 import materia.cad.parametric.InstanceElement;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.ui.ExtrusionFrameEditing;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -248,7 +248,7 @@ class MachineKitRecipeProjectTests {
   }
 
   /** A rebuild that fails in an edit, undo or redo leaves both histories on the same step, so trying again works. */
-  static function failedRefreshRegressions(sourceManifest:String, generated:GeneratedAssemblyScene):Void {
+  static function failedRefreshRegressions(sourceManifest:String, generated:MachineScene):Void {
     // A manifest of its own can go missing without touching the checkout; it runs the same generator.
     final manifest = "/tmp/materia-machinekit-replay-" + std.process.Environment.id() + ".project.hxon";
     final generator = Present.of(std.fs.Path.of(sourceManifest).parent()).join("haxeon.toml").toString();
@@ -333,7 +333,7 @@ class MachineKitRecipeProjectTests {
 
   public static function main():Int {
     final manifest = tests.TestPaths.of("manufacturing/machine/examples/materia.project.hxon");
-    final generated = MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+    final generated = MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     check(generated.recipeDocument != null, "generated preview carries a recipe document");
     reconciliationRegressions(Present.of(generated.recipeDocument));
     failedRefreshRegressions(manifest, generated);

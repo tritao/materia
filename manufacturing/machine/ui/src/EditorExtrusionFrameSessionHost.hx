@@ -5,12 +5,12 @@ import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblySceneSurface;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.headless.GeneratedAssemblyScene;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;
 import materia.cad.ui.CadAssemblyRuntime.CadAssemblyRuntimes;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -93,7 +93,7 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
       || runtime == null || physical == null) {
       throw "Frame project snapshot is incomplete";
     }
-    final before = GeneratedAssemblyScene {
+    final before = MachineScene {
       objects = baseline,
       geometryBySnapshot = assemblyScene().generatedSceneGeometry(),
       assemblyDefinition = definitionBefore,

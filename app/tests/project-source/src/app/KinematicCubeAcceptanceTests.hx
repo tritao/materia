@@ -1,8 +1,7 @@
 package app;
 
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
@@ -17,7 +16,7 @@ import std.Int64;
 @:access(materia.toolpath.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
   public static function run(_root:String):Void {
-    final generated = ProjectArtifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.cube());
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.cube());
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
     final preview = ProjectKinematicPreview(project.surfaces.simulation, project.scene.simulated, 0.01, 0.00005);

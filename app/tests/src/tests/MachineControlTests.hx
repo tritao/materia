@@ -1,5 +1,6 @@
 package tests;
 
+import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
@@ -525,7 +526,7 @@ import materia.sim.ui.MachineControlPanel;
       "a direct switch stays immediate");
   }
   static function responsiveness(path:String):Void {
-    final generated = app.headless.ProjectSourceLoader.load(path, SkipExtensions);
+    final generated = MachineArtifacts.sourceLoader().load(path, SkipExtensions);
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     final editor = app.EditorApp(fonts, null, null, {demo: true});
@@ -621,7 +622,7 @@ import materia.sim.ui.MachineControlPanel;
     final frame = haxeon.ui.LayoutFrame(360,
       2000);
     try {
-      session.openGeneratedProject(app.headless.ProjectSourceLoader.load(path, SkipExtensions), path);
+      session.openGeneratedProject(MachineArtifacts.sourceLoader().load(path, SkipExtensions), path);
       editor.documentChanged();
       final host = haxeon.ui.host.UiHostContext.detached(fonts, events);
       final viewport = app.viewport.EditorPerspectiveViewport("spindle-section-audit", session.scene, host);

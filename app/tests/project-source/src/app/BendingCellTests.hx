@@ -2,9 +2,9 @@ package app;
 
 import BendingCellMotion;
 import RobotKitRuntime;
-import app.headless.GeneratedAssemblyScene;
 import app.project.ProjectDocumentSession;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.process.pressbrake.BendMissionSkill;
 import materia.machine.process.pressbrake.PressBrakeSessionProvider;
 import materia.machine.process.pressbrake.SheetStockSessionProvider;
@@ -39,7 +39,7 @@ class BendingCellTests {
   }
 
   /** Replay an immutable generated artifact while authoring the next reference part. */
-  public static function runGenerated(_root:String, generated:GeneratedAssemblyScene):Void {
+  public static function runGenerated(_root:String, generated:MachineScene):Void {
     final plan = generated.missions == null ? null : generated.missions[0];
     if (plan == null) throw "Bending cell has no generated mission";
     final expectedSteps = plan.steps.length;

@@ -4,12 +4,13 @@ import app.EditorApp;
 import app.Present;
 import app.core.testing.ContextView;
 import app.core.testing.UiQuery;
-import app.headless.GeneratedAssemblyScene;
 import app.headless.ProjectSourceLoader;
 import app.persistence.SceneCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectVariants;
@@ -74,7 +75,7 @@ import materia.sim.ui.SensorConfiguration;
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     final editor = EditorApp(fonts, directory + "/workspace.json", null, {demo: true});
-    final generated = GeneratedAssemblyScene {
+    final generated = MachineScene {
       objects = editor.scene.records(),
       geometryBySnapshot = Map(),
       assemblyDefinition = null,
@@ -142,7 +143,7 @@ import materia.sim.ui.SensorConfiguration;
 
   static function integration(manifest:String, directory:String):Void {
     final editor = EditorApp(null, directory + "/integration-workspace.json");
-    final first = ProjectSourceLoader.load(manifest, SkipExtensions, null, null, "single-seam");
+    final first = MachineArtifacts.sourceLoader().load(manifest, SkipExtensions, null, null, "single-seam");
     editor.session.openGeneratedProject(first, manifest);
     editor.documentChanged();
     final firstMissions = materia.sim.ui.MachineArtifactState.existing(editor.session)?.missions;

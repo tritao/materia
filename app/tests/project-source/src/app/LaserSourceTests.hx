@@ -1,9 +1,9 @@
 package app;
 
+import materia.machine.artifacts.MachineArtifacts;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
 import materia.sim.ui.SensorConfiguration;
-import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import materia.sim.ui.ApplicationSimulation;
 import haxeon.gpu.Renderer;
@@ -168,13 +168,13 @@ class LaserSourceTests {
     var manifest:Null<String> = null;
     final generated = if (diagnosticProject != null) {
       manifest = Files.canonical(diagnosticProject).unwrap().toString();
-      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+      MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     } else if (welding) {
       RobotWelderSceneFixture.loadMobileTracked();
     } else {
       manifest = Files.canonical(root + "/manufacturing/machine/tests/station-views/materia.optical.project.hxon")
         .unwrap().toString();
-      MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+      MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     };
     session.openGeneratedProject(generated, manifest);
     if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))

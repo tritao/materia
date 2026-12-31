@@ -20,10 +20,10 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MachineArtifacts;
-import app.headless.SceneArtifactValidators;
-import app.headless.pipeline.ProjectMaterializer;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
+import app.headless.ProjectMaterializer;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
 import app.persistence.ProjectDeltas;
@@ -399,7 +399,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     return ProjectDocumentLoader.openScript(this, reference);
 
   /** Open everything a project's generator made, retaining its source manifest. */
-  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void
+  public function openGeneratedProject(generated:MachineScene, manifestPath:Null<String>):Void
     ProjectPersistence.openGeneratedProject(this, generated, manifestPath);
 
   /** Open generated geometry while retaining its source manifest. */

@@ -1,11 +1,10 @@
 package app;
 
 import app.ProjectSourceTestSupport.check;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
 import app.project.ProjectDocumentSession;
 import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.testing.FoamCutterJobsFixture;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
@@ -17,7 +16,7 @@ class WireCuttingProjectTests {
   /** The machine opens and both selectable CAM jobs complete physical playback. */
   public static function checkFoamCutter(root:String):Void {
     final generated =
-      ProjectArtifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.cutter());
+      MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(FoamCutterJobsFixture.cutter());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final definition = session.projectAssemblyDefinition;

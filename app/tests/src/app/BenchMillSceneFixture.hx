@@ -3,28 +3,28 @@ package app;
 import BenchMillPreview;
 import DrillTapScene;
 import MillProject;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import std.bytes.Bytes;
 
 /** In-process bench-mill and VMC scene fixtures for app/MuJoCo tests. */
 class BenchMillSceneFixture {
-  static function loadBytes(bytes:Bytes, ?variant:String):GeneratedAssemblyScene {
-    final generated = ProjectArtifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
+  static function loadBytes(bytes:Bytes, ?variant:String):MachineScene {
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions, PreparedSceneCaches.current()).load(bytes);
     if (variant != null) generated.projectVariant = variant;
     return generated;
   }
 
-  public static function loadBench():GeneratedAssemblyScene return loadBytes(BenchMillPreview.mill(), "bench");
+  public static function loadBench():MachineScene return loadBytes(BenchMillPreview.mill(), "bench");
 
-  public static function loadEnclosed():GeneratedAssemblyScene return loadBytes(BenchMillPreview.enclosed(),
+  public static function loadEnclosed():MachineScene return loadBytes(BenchMillPreview.enclosed(),
     "enclosed");
 
-  public static function loadSmall():GeneratedAssemblyScene return loadBytes(MillProject.small(), "small");
+  public static function loadSmall():MachineScene return loadBytes(MillProject.small(), "small");
 
-  public static function loadCompactVmc():GeneratedAssemblyScene return loadBytes(MillProject.large(), "compact-vmc");
+  public static function loadCompactVmc():MachineScene return loadBytes(MillProject.large(), "compact-vmc");
 
-  public static function loadDrillTap():GeneratedAssemblyScene return loadBytes(DrillTapScene.scene(), "drill-tap");
+  public static function loadDrillTap():MachineScene return loadBytes(DrillTapScene.scene(), "drill-tap");
 }

@@ -2,6 +2,7 @@ package tests;
 
 import app.Present;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.blueprint.ui.AssemblyPresentationHost;
@@ -12,7 +13,7 @@ import materia.sim.blueprint.ui.AssemblyPresentationStore;
   /** Checks the artifact at `path` on the caller's event runtime. */
   public static function run(path:String, events:haxeon.platform.event.EventPump):Void {
     final session = app.project.ProjectDocumentSession(false);
-    session.openGeneratedProject(app.headless.ProjectArtifactLoader(SkipExtensions)
+    session.openGeneratedProject(MachineArtifacts.artifactLoader(SkipExtensions)
       .load(std.fs.Files.read(path).unwrap()), path);
     final definition = session.projectAssemblyDefinition;
     final state = session.projectAssemblyState;

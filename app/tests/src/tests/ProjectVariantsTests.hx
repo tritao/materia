@@ -2,9 +2,9 @@ package tests;
 
 import app.core.testing.UiQuery;
 import app.core.testing.ContextView;
-import app.headless.MateriaProjectRunner;
 import app.headless.ProjectSourceLoader;
 import app.EditorApp;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.project.scene.ProjectVariants;
 import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.chrome.DocumentTabBar;
@@ -133,7 +133,7 @@ import std.json.JsonValue;
       + std.random.Random.fromEntropy().int(100000000));
     std.fs.Files.createDirectory(dir).unwrap();
     final editor = EditorApp(fonts, dir + "/workspace.json", null, {demo: true});
-    final small = ProjectSourceLoader.load(source, SkipExtensions, null, null, "small");
+    final small = MachineArtifacts.sourceLoader().load(source, SkipExtensions, null, null, "small");
     check(small.projectVariant == "small" && small.missions == null,
       "configuration load invents no missions");
     final links:Array<materia.project.SceneSourceMap.SceneNavigation> = [{
@@ -244,7 +244,7 @@ import std.json.JsonValue;
     final removed = JsonObject.of([for (field in savedRoot)
       field.name == "project" ? JsonField("project", JsonValue.Object(JsonObject.of(removedProject))) : field]);
     rejects(() -> SceneCodec.decodeProjectRoot(removed), "a saved jobId is refused");
-    final artifact = MateriaProjectRunner.exportArtifact(source, SkipExtensions, "large");
+    final artifact = MachineArtifacts.runner().exportArtifact(source, SkipExtensions, "large");
     final decoded = SceneArtifact.decodeView(artifact);
     final portable:Null<materia.project.SceneArtifact.SceneArtifactProject> = decoded.project;
     check(portable != null && portable.variant == "large",
@@ -257,9 +257,10 @@ import std.json.JsonValue;
       "Portable export preserves generated source links and return navigation");
     final artifactPath = dir + "/large.mtrg";
     std.fs.Files.write(artifactPath, artifact).unwrap();
-    check(ProjectSourceLoader.load(artifactPath, SkipExtensions, null, null, "large").projectVariant == "large",
+    check(MachineArtifacts.sourceLoader().load(artifactPath, SkipExtensions, null, null,
+      "large").projectVariant == "large",
       "artifact reload retains variant");
-    rejects(() -> ProjectSourceLoader.load(artifactPath, SkipExtensions, null, null, "small"),
+    rejects(() -> MachineArtifacts.sourceLoader().load(artifactPath, SkipExtensions, null, null, "small"),
       "prebuilt artifact cannot switch source geometry");
     final installed = editor.session.document;
     editor.projectVariants.select("small");
@@ -285,7 +286,8 @@ import std.json.JsonValue;
     }
     check(editor.session.projectVariant == "small" && editor.scene.selectedId == "project:machine",
       "Return navigation restores the source variant and casting selection");
-    editor.session.openGeneratedProject(ProjectSourceLoader.load(artifactPath, SkipExtensions), artifactPath);
+    editor.session.openGeneratedProject(MachineArtifacts.sourceLoader().load(artifactPath, SkipExtensions),
+      artifactPath);
     editor.documentChanged();
     check(editor.projectVariants.navigation("project:machine") == null,
       "A standalone artifact offers no unavailable source-variant action");

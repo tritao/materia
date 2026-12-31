@@ -1,4 +1,4 @@
-rootPackage = "app.headless"
+rootPackage = "materia.machine.artifacts"
 dependencies = [
   "app-headless",
   "app-persistence",

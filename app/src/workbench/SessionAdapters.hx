@@ -1,8 +1,6 @@
 package app.workbench;
 
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MachineArtifacts.SavedRecipeReconciler;
 import app.persistence.SceneCodec.SensorRecordSource;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
@@ -12,6 +10,8 @@ import materia.cad.parametric.Document;
 import materia.cad.ui.CadSessionSlots;
 import materia.cad.ui.HxonPartProject;
 import materia.cad.ui.SceneCadAdapter;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.MachineArtifacts.SavedRecipeReconciler;
 import materia.machine.ui.EditorExtrusionFrameSessionHost.ExtrusionFrameBindingsSlot;
 import materia.machine.ui.ProcessJobCapabilities;
 import materia.machine.ui.RecipeDocuments;
@@ -98,7 +98,7 @@ class SessionSurfaces {
   public function recipeReconciler():SavedRecipeReconciler return RecipeDocuments.materializerReconciler();
 
   /** Attaches the machine jobs that a generated project carries. */
-  public function attachGeneratedJobs(generated:GeneratedAssemblyScene):Void
+  public function attachGeneratedJobs(generated:MachineScene):Void
     ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = contributors.attachCapability(kind, capability),
       generated);
 

@@ -9,8 +9,6 @@ import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.ProjectSourceTestSupport.singleHandlingChannel;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
@@ -20,6 +18,7 @@ import materia.cnc.controller.RobotCellAlarm;
 import materia.cnc.controller.RobotInterfaceAlarm;
 import materia.cnc.controller.RobotInterfaceChannels;
 import materia.cnc.controller.RobotInterfaceClient;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.fluid.pneumatic.AirSupply;
@@ -440,7 +439,7 @@ class MachineTendingInterfaceTests {
         {kind: "place", at: {occurrence: "arm/padPick", connector: "top"}}
       ]
     }];
-    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(SceneArtifact.encode(artifact));
     final blanks = [for (object in generated.objects) if (object.id == "project:arm/workpiece") object];
     if (blanks.length != 1) throw "Physical-gripper fixture needs one generated blank";
     blanks[0].dynamicBody = true;
@@ -762,7 +761,7 @@ class MachineTendingInterfaceTests {
     if (cellTargets.length == 0) cell.parts.push(targetParts[0]);
     else if (cellTargets.length != 1) throw "Generated tending project has duplicate machining target geometry";
     final attached = MachiningArtifact.attach(cell, job);
-    final generated = ProjectArtifactLoader(SkipExtensions).load(SceneArtifact.encode(attached));
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(SceneArtifact.encode(attached));
     if (generated.assemblyDefinition == null
       || generated.assemblyState == null) {
       throw "Generated tending CNC project has no assembly state";

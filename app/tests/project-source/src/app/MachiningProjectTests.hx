@@ -5,9 +5,6 @@ import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
 import app.core.testing.UiQuery;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
 import app.project.ProjectDocumentSession;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
@@ -19,6 +16,8 @@ import haxeon.ui.theme.Theme;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.testing.CncRouterPreviewFixture;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.machine.ui.ProcessJobDecoder;
@@ -313,7 +312,7 @@ class MachiningProjectTests {
   public static function checkFlexsplineHobber(root:String):Void {
     final manifest =
       std.fs.Files.canonical(root + "/machines/flexspline-hobber/materia.project.hxon").unwrap().toString();
-    final generated = MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+    final generated = MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "hobber has no assembly definition";
     // The external electrical rack: the panel, its supply and every drive's driver.
@@ -768,7 +767,7 @@ class MachiningProjectTests {
     checkSingleCabinetMotion(generated, null);
   }
 
-  static function checkSingleCabinetMotion(generated:GeneratedAssemblyScene, manifest:Null<String>):Void {
+  static function checkSingleCabinetMotion(generated:MachineScene, manifest:Null<String>):Void {
     final definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     check(generated.controllers != null && generated.controllers.length == 1,
@@ -1020,7 +1019,7 @@ class MachiningProjectTests {
 
   /** Physical screw router homes using RKD6 switch captures, never host switch synthesis. */
   public static function checkVirtualRouterHoming(_root:String):Void {
-    final generated = ProjectArtifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
     final definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final homes = [for (contact in model.switches) if (contact.role == "home") contact];
@@ -1168,7 +1167,7 @@ class MachiningProjectTests {
 
   public static function checkCncRouter(_root:String, belts:Bool = false):Void {
     final kind = belts ? "belt router" : "screw router";
-    final generated = ProjectArtifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router(belts));
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router(belts));
     final definition:AssemblyDefinition = cast(Present.of(generated.assemblyDefinition), AssemblyDefinition);
     final model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
     final axes = [for (joint in model.joints) if (joint.type == JointType.Prismatic) joint];
@@ -1451,7 +1450,7 @@ class MachiningProjectTests {
    * carries on, takes a speed override, and restarts at the drilling with the drill loaded.
    */
   public static function checkCncControls(_root:String):Void {
-    final generated = ProjectArtifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
+    final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
     final session = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {

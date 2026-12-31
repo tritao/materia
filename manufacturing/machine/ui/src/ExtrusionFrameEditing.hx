@@ -3,12 +3,10 @@ package materia.machine.ui;
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.MachineArtifacts;
-import app.headless.MateriaProjectRunner;
-import app.headless.ProjectArtifactLoader;
-import app.headless.SceneArtifactValidators;
-import app.headless.pipeline.ProjectMaterializer;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
+import app.headless.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectSceneRecord;
 import haxeon.ui.properties.PropertyDescriptor;
@@ -37,7 +35,7 @@ import materia.project.scene.SceneObjectData;
 /** Snapshot of a rectangular frame project prior to resize. */
 typedef ExtrusionFrameResizeContext = {
   final saved:ProjectSaveData;
-  final before:GeneratedAssemblyScene;
+  final before:MachineScene;
   final recipeBefore:Document;
   final runtime:AssemblyState;
   final materials:Array<MaterialDef>;
@@ -45,7 +43,7 @@ typedef ExtrusionFrameResizeContext = {
 
 /** Evaluated frame state applied to the session during resize, undo, or redo. */
 typedef ResizedFramePayload = {
-  final evaluated:GeneratedAssemblyScene;
+  final evaluated:MachineScene;
   final data:Array<SceneObjectData>;
   final recipe:Document;
   final definition:AssemblyDefinition;
@@ -245,13 +243,13 @@ class ExtrusionFrameEditing {
         instances: recordBefore.instances,
         presentation: recordBefore.presentation,
         assemblyDependentJoints: recordBefore.assemblyDependentJoints};
-    function apply(value:GeneratedAssemblyScene, recipe:Document, record:ProjectSceneRecord):Void {
+    function apply(value:MachineScene, recipe:Document, record:ProjectSceneRecord):Void {
       final definition = value.assemblyDefinition;
       if (definition == null || value.assemblyState == null) throw "Frame assembly state is missing";
       final stateRecord = value.assemblyState;
       if (stateRecord == null) throw "Frame state is missing";
       final state = AssemblyState(definition, stateRecord);
-      final evaluated = MateriaProjectRunner.evaluateAssemblyState(value, state.record());
+      final evaluated = MachineArtifacts.runner().evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
       final data = ProjectMaterializer(MachineArtifacts()).materializeProject(evaluated.objects, record,
         authored, diagnostics,
@@ -356,10 +354,10 @@ class ExtrusionFrameEditing {
 
   public static function forgetAndCloseRecipe(recipe:Null<Document>):Void RecipeDocuments.forgetAndClose(recipe);
 
-  static function generated(frame:ExtrusionFrameBuilder):{scene:GeneratedAssemblyScene, bytes:Int} {
+  static function generated(frame:ExtrusionFrameBuilder):{scene:MachineScene, bytes:Int} {
     final bytes = SceneArtifact.encode(frame.artifact());
     return {
-      scene: ProjectArtifactLoader(SceneArtifactValidators.validation()).load(bytes),
+      scene: MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(bytes),
       bytes: bytes.length
     };
   }

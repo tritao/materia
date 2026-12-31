@@ -1,10 +1,10 @@
 package app.project;
 
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectArtifactLoader;
 import app.headless.ProjectSourceLoader;
-import app.headless.SceneArtifactValidators;
 import haxeon.platform.event.EventPump;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -17,7 +17,7 @@ import std.thread.Thread;
 
 private class ProjectLoadJobState {
   public var finished:Bool = false;
-  public var result:Null<GeneratedAssemblyScene> = null;
+  public var result:Null<MachineScene> = null;
   public var failure:Null<String> = null;
 
   public function new() {}
@@ -90,8 +90,8 @@ class ProjectLoadJob {
       control.phase("Starting preparation worker");
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
-      programReader = ProjectSourceLoader.programReader(projectPath);
-      var cachedScene = ProjectArtifactLoader(checks,
+      programReader = MachineArtifacts().programReader(projectPath);
+      var cachedScene = MachineArtifacts.artifactLoader(checks,
         PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,
         control);
       if (cachedScene != null) {
@@ -122,9 +122,9 @@ class ProjectLoadJob {
     }
     #else
     Thread.spawn("ProjectLoadJob", () -> {
-      var loaded:Null<GeneratedAssemblyScene> = null;
+      var loaded:Null<MachineScene> = null;
       var problem:Null<String> = null;
-      try loaded = ProjectSourceLoader.load(projectPath,
+      try loaded = MachineArtifacts.sourceLoader().load(projectPath,
         checks, null, self.control,
         variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
@@ -168,7 +168,7 @@ class ProjectLoadJob {
     }
     var status = MateriaWebFiles.materia_worker_status(workerId);
     if (status == 0) return;
-    var loaded:Null<GeneratedAssemblyScene> = null;
+    var loaded:Null<MachineScene> = null;
     var problem:Null<String> = null;
     try {
       var response = MateriaWebFiles.materia_worker_result(workerId);
@@ -176,7 +176,7 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = ProjectArtifactLoader(validation,
+      loaded = MachineArtifacts.artifactLoader(validation,
         PreparedSceneCaches.current(), programReader).load(bytes,
         control,
         response.data,
@@ -199,7 +199,7 @@ class ProjectLoadJob {
   public function elapsedSeconds():Float return std.time.Clock.unixTime() - startedAt;
 
   /** The loaded scene, or throws the worker's failure. Call only after isFinished(). */
-  public function take():GeneratedAssemblyScene {
+  public function take():MachineScene {
     final outcome = state.with(s -> {loaded: s.result, problem: s.failure});
     final problem = outcome.problem;
     if (problem != null) throw problem;

@@ -1,7 +1,6 @@
-import app.headless.MachineArtifacts;
-import app.headless.SceneArtifactValidators;
-import app.headless.pipeline.MateriaProjectRunner;
 import app.persistence.ExampleCatalogData;
+import materia.machine.artifacts.MachineArtifacts;
+import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.catalog.SupplierLibraries;
 import materia.project.AtomicWrite;
 import materia.project.FileAccess;
@@ -50,7 +49,7 @@ class WebExampleExport {
     FileAccess.createDirectory(destination + "/objects");
     final only = args.length > 1 ? args[1].split(",") : null;
     final hasVallder = hasVallderAssets();
-    final runner = MateriaProjectRunner(MachineArtifacts());
+    final runner = MachineArtifacts.runner();
     final published:Array<JsonValue> = [];
     var skipped = 0;
     for (entry in ExampleCatalogData.entries) {

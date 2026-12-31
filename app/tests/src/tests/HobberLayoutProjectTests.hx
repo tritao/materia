@@ -1,10 +1,10 @@
 package tests;
 
 import app.Present;
-import app.headless.MateriaProjectRunner;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.InstanceElement;
+import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.ui.ExtrusionFrameEditing;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
@@ -57,7 +57,7 @@ class HobberLayoutProjectTests {
   static function run():Void {
     if (!OptionalAssets.requireVallder("HobberLayoutProjectTests")) return;
     final manifest = TestPaths.of("machines/flexspline-hobber/materia.project.hxon");
-    final generated = MateriaProjectRunner.loadProject(manifest, SkipExtensions);
+    final generated = MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     check(generated.recipeDocument != null, "the hobber scene carries its layout recipe");
     final session = ProjectDocumentSession();
     final destination = "/tmp/materia-hobber-layout-" + std.process.Environment.id() + ".materia.json";

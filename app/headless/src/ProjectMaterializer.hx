@@ -1,4 +1,4 @@
-package app.headless.pipeline;
+package app.headless;
 
 import app.persistence.AssemblyDependencies;
 import app.persistence.HiddenByMasks;

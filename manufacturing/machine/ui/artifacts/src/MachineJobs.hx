@@ -1,6 +1,7 @@
-package app.headless;
+package materia.machine.artifacts;
 
 import materia.assembly.AssemblyDefinition;
+import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.material.MaterialLibrary;
 import materia.process.foam.StockSource;
 import materia.process.foam.WireCutJob;
@@ -34,15 +35,15 @@ class MachineJobs {
   public static function register():Void {}
   public static inline final DECODER_ID = "materia.machine.process-jobs";
 
-  static function jobsOf(generated:GeneratedAssemblyScene):Null<DecodedProcessJobs>
+  static function jobsOf(generated:MachineScene):Null<DecodedProcessJobs>
     return generated.processJobs.get(DECODER_ID) as? DecodedProcessJobs;
 
   /** Reads the decoded CNC machining job carried by `generated`, or null. */
-  public static function cncJob(generated:GeneratedAssemblyScene):Null<CncJob>
+  public static function cncJob(generated:MachineScene):Null<CncJob>
     return jobsOf(generated)?.cnc;
 
   /** Replaces or clears the decoded CNC machining job carried by `generated`. */
-  public static function setCncJob(generated:GeneratedAssemblyScene, job:Null<CncJob>):Void {
+  public static function setCncJob(generated:MachineScene, job:Null<CncJob>):Void {
     final existing = jobsOf(generated);
     if (existing != null) {
       existing.cnc = job;
@@ -55,15 +56,15 @@ class MachineJobs {
   }
 
   /** Reads the decoded hot-wire cutting job carried by `generated`, or null. */
-  public static function wireJob(generated:GeneratedAssemblyScene):Null<WireCutJob>
+  public static function wireJob(generated:MachineScene):Null<WireCutJob>
     return jobsOf(generated)?.wire;
 
   /** Reads the decoded 3D printing job carried by `generated`, or null. */
-  public static function printJob(generated:GeneratedAssemblyScene):Null<SceneArtifactPrinting>
+  public static function printJob(generated:MachineScene):Null<SceneArtifactPrinting>
     return jobsOf(generated)?.printing;
 
   /** Decodes machining, printing, and wire-cutting extension records into `generated.processJobs`. */
-  public static function decodeInto(artifact:SceneArtifactData, generated:GeneratedAssemblyScene,
+  public static function decodeInto(artifact:SceneArtifactData, generated:MachineScene,
       programReader:Null<(String) -> Bytes>):Void {
     final cnc = machiningJob(artifact, generated.objects, generated.metresPerUnit, programReader,
       generated.assemblyDefinition);
