@@ -3,9 +3,9 @@ package materia.sim.ui;
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.platform.event.EventPump;
+import materia.machine.sim.runtime.SimulationRuntime;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.sim.runtime.SimulationRuntime;
 
 /** Narrow host contract driving `SimulationSessionController` without depending on `app.EditorApp`. */
 interface SimulationSessionHost {

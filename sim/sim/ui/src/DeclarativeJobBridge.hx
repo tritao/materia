@@ -3,6 +3,8 @@ package materia.sim.ui;
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;
 import materia.jobs.PrintJobExtension.PrintJobAttachment;
+import materia.machine.sim.runtime.ProcessJobs;
+import materia.machine.sim.runtime.RuntimeSessionProviders;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJoint;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJointTarget;
@@ -10,7 +12,6 @@ import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.SessionBuild;
-import materia.sim.runtime.RuntimeSessionProviders;
 import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -34,7 +35,7 @@ class DeclarativeJobBridge implements SimulationDomainContributor {
 
   public function prepare(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void {
     if (document == null) return;
-    final cncJob = document.cncJob();
+    final cncJob = ProcessJobs.cncJob(document);
     if (cncJob != null) {
       build.put(CncSessionProvider.JOB, cncJob);
       build.put(CncSessionProvider.RESOLVE_SCENE_ID, document.assemblySceneId);
@@ -49,7 +50,7 @@ class DeclarativeJobBridge implements SimulationDomainContributor {
       }
     }
 
-    final printJob = document.printJob();
+    final printJob = ProcessJobs.printJob(document);
     if (printJob != null) {
       build.put(PrintSessionProvider.JOB, printJob);
     } else {

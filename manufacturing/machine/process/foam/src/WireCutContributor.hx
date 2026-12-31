@@ -12,12 +12,12 @@ import materia.process.session.SessionBuild;
 import materia.sim.SimWorldOptions;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectProcessSource;
-import materia.sim.runtime.RuntimeSessionProviders;
-import materia.sim.runtime.SimulationDomainContributor.ProcessHeater;
-import materia.sim.runtime.SimulationDomainContributor.SimulationProcessContributor;
+import materia.machine.sim.runtime.RuntimeSessionProviders;
+import materia.machine.sim.runtime.SimulationProcessContributor.ProcessHeater;
+import materia.machine.sim.runtime.SimulationProcessContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.sim.runtime.SimulationHostSurface.WireCutJobCarrier;
+import materia.machine.sim.runtime.ProcessJobs.WireCutJobCarrier;
 import materia.toolpath.motion.WireCutConfiguration;
 
 typedef WireJobReader = (WireCutJobCarrier) -> Null<WireCutJob>;

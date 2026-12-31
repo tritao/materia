@@ -3,6 +3,7 @@ dependencies = [
   "materia-cad",
   "materia-cnc",
   "materia-jobs",
+  "materia-machine-sim-runtime",
   "materia-motion",
   "materia-motion-robot",
   "materia-process-foam",

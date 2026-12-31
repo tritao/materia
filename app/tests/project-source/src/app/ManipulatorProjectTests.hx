@@ -19,6 +19,7 @@ import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblySimulationBridge;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.robotics.CobotClass;
+import materia.machine.sim.runtime.AssemblyRobotBuilder;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.session.MissionPlayer;
 import materia.project.SceneArtifact;
@@ -26,7 +27,6 @@ import materia.project.scene.SceneObjectData;
 import materia.robot.model.JointType;
 import materia.robot.model.SteadyLoads;
 import materia.robot.world.RobotWorld;
-import materia.sim.runtime.AssemblyRobotBuilder;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
@@ -37,7 +37,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.control.CellSignalBus)
 @:access(app.EditorApp)
 @:access(materia.process.session.CellSignals)
@@ -310,7 +310,7 @@ class ManipulatorProjectTests {
             "picker states the assumed acceleration for a servo without a derived cap");
         }
       }
-      function pose(id:String):materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
+      function pose(id:String):materia.sim.runtime.SimulationPoseVisual {
         final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
         if (found.length != 1) throw "picker has no unique pose for " + id;
         return found[0];
@@ -964,7 +964,7 @@ class ManipulatorProjectTests {
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
     simulation.step();
-    function pose(id:String):materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual {
+    function pose(id:String):materia.sim.runtime.SimulationPoseVisual {
       final found = [for (entry in simulation.capturePresentationSnapshot().environment) if (entry.id == id) entry];
       check(found.length == 1, 'robot arm publishes a pose for $id');
       return found[0];

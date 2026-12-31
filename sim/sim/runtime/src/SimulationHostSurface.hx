@@ -3,11 +3,11 @@ package materia.sim.runtime;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.cad.modeling.AssemblyState;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
-import materia.component.extensions.ExtensionCapability;
 import materia.material.MaterialDef;
 import materia.process.session.SessionBuildContext;
+import materia.process.session.SessionBuildContext.SessionAssemblyPlacement;
+import materia.process.session.SessionBuildContext.SessionPlanarFace;
 import materia.process.session.SessionProvider;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.project.RobotMotionTrack;
@@ -20,32 +20,12 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
 import materia.project.scene.SceneObjectData;
-import materia.robot.model.RobotModel;
-import materia.robot.profile.RobotProfile;
 import materia.scene.PerspectiveCamera.PerspectiveRay;
 import materia.scene.SceneSnapshot;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
-import materia.toolpath.motion.CncJob;
-import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 import std.collections.ReadonlyArray;
-
-/** Pre-resolved robot configuration passed into a simulation rebuild. */
-typedef PreparedRobotModel = {
-  var id:String;
-  var model:RobotModel;
-  var profile:RobotProfile;
-  var position:Array<Float>;
-  var rotation:Array<Float>;
-}
-
-/** The robots configured beside the project's own assembly, and the document revision they were read at. */
-interface SimulationRobotSource {
-  public function robotModels():Array<PreparedRobotModel>;
-  public function documentRevision():Int;
-}
 
 /** The scene a simulation is built from, images through its sensors and publishes runtime geometry to. */
 interface SimulationSceneHost extends SessionRuntimeGeometry {
@@ -75,19 +55,6 @@ interface SimulationSceneHost extends SessionRuntimeGeometry {
   public function configureSensorView(view:SceneView, poses:Array<SimulationPoseVisual>):SceneView;
   public function pickRayWithView(view:SceneView, ray:PerspectiveRay, edgeAngularTolerance:Float = 0.0):String;
 }
-
-/** Runtime capability carrier exposing a `CncJob` to `SimulationProjectHost`. */
-interface CncJobCarrier extends ExtensionCapability {
-  public function cncJobValue():CncJob;
-}
-
-/** Runtime capability carrier exposing a `SceneArtifactPrinting` job to `SimulationProjectHost`. */
-interface PrintJobCarrier extends ExtensionCapability {
-  public function printJobValue():SceneArtifactPrinting;
-}
-
-/** Marker retained for generated job capabilities. The composition root supplies the typed reader. */
-interface WireCutJobCarrier extends ExtensionCapability {}
 
 /** The project a simulation runs: its assembly, machine data, jobs and process providers. */
 interface SimulationProjectHost {
@@ -138,27 +105,14 @@ interface SimulationProjectHost {
 
   public function simulationScene():SimulationSceneHost;
   public function assemblyUnitMetres():Float;
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>;
-  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState;
+  /** Measured planar faces of a part definition, or null when none were saved. */
+  public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>>;
+  /** The assembly posed at `record`, or as designed without one. */
+  public function assemblyPlacement(definition:AssemblyDefinition,
+      record:Null<AssemblyStateRecord>):SessionAssemblyPlacement;
   public function assemblySceneId(occurrenceId:String):String;
   /** Preview centre in assembly CAD units. */
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>;
-
-  public function cncJob():Null<CncJob> {
-    for (record in attachedContributorRecords()) {
-      final carrier = record.payload as? CncJobCarrier;
-      if (carrier != null) return carrier.cncJobValue();
-    }
-    return null;
-  }
-
-  public function printJob():Null<SceneArtifactPrinting> {
-    for (record in attachedContributorRecords()) {
-      final carrier = record.payload as? PrintJobCarrier;
-      if (carrier != null) return carrier.printJobValue();
-    }
-    return null;
-  }
 
   public function domains():ReadonlyArray<SimulationDomainContributor> return [];
 

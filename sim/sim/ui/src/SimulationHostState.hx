@@ -2,8 +2,8 @@ package materia.sim.ui;
 
 import app.core.ui.SceneSurface;
 import app.core.workbench.Workbench.WorkbenchHost;
+import materia.machine.sim.runtime.ProjectKinematicPreview;
 import materia.sim.SimulationFidelity;
-import materia.sim.runtime.ProjectKinematicPreview;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;

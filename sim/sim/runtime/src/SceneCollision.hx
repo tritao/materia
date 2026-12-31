@@ -1,6 +1,5 @@
 package materia.sim.runtime;
 
-import materia.cad.modeling.AssemblyState;
 import materia.collision.CollisionBuild;
 import materia.collision.CollisionDescription;
 import materia.collision.CollisionGeometry;
@@ -15,7 +14,6 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.project.scene.SceneObjectData;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.spatial.Transform3;
 
@@ -236,7 +234,7 @@ class SceneCollision implements std.Disposable {
     if (assembly == null || physical == null) return described;
     final flat = AssemblyDefinitionFlattener.flattenView(assembly);
     final scale = physical.metresPerUnit;
-    final designed = AssemblyState(assembly);
+    final designed = project.assemblyPlacement(assembly, null);
     final components = Map<String, AssemblyComponentDefinition>();
     for (component in flat.definitions) components.set(component.id, component);
     final parts = Map<String, AssemblyPhysicalPart>();
@@ -364,7 +362,7 @@ class SceneCollision implements std.Disposable {
   static function placed(position:Array<Float>, rotation:Null<Array<Float>>, centre:Null<Array<Float>>):Transform3 {
     final r = rotation ?? [0.0, 0.0, 0.0, 1.0];
     if (centre == null) return Transform3(position[0], position[1], position[2], r[0], r[1], r[2], r[3]);
-    final offset = SimulationRuntime.rotateOffset(centre[0], centre[1], centre[2], rotation);
+    final offset = rotateOffset(centre[0], centre[1], centre[2], rotation);
     return Transform3(position[0] - offset[0],
       position[1] - offset[1],
       position[2] - offset[2],
@@ -388,5 +386,17 @@ class SceneCollision implements std.Disposable {
       offset: [bounds.center[0], bounds.center[1], bounds.center[2]],
       half: [bounds.halfExtents[0], bounds.halfExtents[1], bounds.halfExtents[2]]
     };
+  }
+
+  public static function rotateOffset(x:Float, y:Float, z:Float, rotation:Null<Array<Float>>):Array<Float> {
+    if (rotation == null) return [x, y, z];
+    final qx = rotation[0];
+    final qy = rotation[1];
+    final qz = rotation[2];
+    final qw = rotation[3];
+    final tx = 2 * (qy * z - qz * y);
+    final ty = 2 * (qz * x - qx * z);
+    final tz = 2 * (qx * y - qy * x);
+    return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
   }
 }

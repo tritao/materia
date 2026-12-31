@@ -10,5 +10,6 @@ app-tests = { path = ".." }
 materia-human-ui = "workspace"
 materia-machine-ui = "workspace"
 "materia-project-presentation" = "workspace"
+materia-machine-sim-runtime = "workspace"
 materia-sim-runtime = "workspace"
 materia-sim-ui = "workspace"

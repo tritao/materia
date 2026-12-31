@@ -1,7 +1,11 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
 import materia.machine.process.BeltVisuals;
 import materia.machine.process.CableChainVisuals;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.machine.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
 import materia.process.session.SessionMember;
@@ -14,14 +18,9 @@ import materia.robot.world.RobotWorld;
 import materia.sim.SimFrame;
 import materia.sim.SimObject;
 import materia.sim.SimulationFidelity;
-import materia.sim.runtime.RuntimePresentationSnapshot.GeometryOverlay;
-import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
-import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.sim.runtime.GeometryOverlay;
 import materia.sim.runtime.SimulationDomainContributor.GeometryPresentation;
-import materia.sim.runtime.SimulationDomainContributor.MaterialPresentation;
-import materia.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
+import materia.sim.runtime.SimulationPoseVisual;
 
 /** Live simulation state sampled when assembling a single UI presentation snapshot. */
 internal typedef PresentationCaptureInput = {

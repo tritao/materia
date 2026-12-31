@@ -1,6 +1,6 @@
 package materia.sim.ui;
 
-import materia.sim.runtime.RuntimePresentationSnapshot;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot;
 import materia.sim.ui.SensorPanel.SensorPresentationSnapshot;
 import materia.sim.ui.SimulationControlSurface.SimulationFrameSummary;
 

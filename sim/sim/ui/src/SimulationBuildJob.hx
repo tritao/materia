@@ -1,11 +1,11 @@
 package materia.sim.ui;
 
 import haxeon.platform.event.EventPump;
+import materia.machine.sim.runtime.RobotSources.PreparedRobotModel;
+import materia.machine.sim.runtime.SimulationRuntime;
 import materia.project.scene.ProjectLoadControl;
-import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.ApplicationSimulation.SensorRobotSource;
 import std.thread.Guarded;
 #if !wasm

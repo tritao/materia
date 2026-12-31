@@ -1,9 +1,16 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
 import RobotKitRuntime;
 import materia.machine.process.AssemblyToolRuntimes;
 import materia.machine.process.BeltVisuals;
 import materia.machine.process.CableChainVisuals;
+import materia.machine.sim.runtime.RobotSources.PreparedRobotModel;
+import materia.machine.sim.runtime.RobotSources.SimulationRobotSource;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
+import materia.machine.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
+import materia.machine.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
+import materia.machine.sim.runtime.SimulationEnvironmentBuilder.BuiltSimulationCandidate;
 import materia.motion.robot.ProgramPlanner;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.CellSignals;
@@ -21,7 +28,6 @@ import materia.process.session.SessionCapabilities.SessionVirtualDevices;
 import materia.process.session.SessionCapabilities.SessionWallClock;
 import materia.process.session.SessionCapabilities.SessionWorldBinding;
 import materia.process.session.SessionMember;
-import materia.process.session.SessionMembers;
 import materia.process.session.SessionOrder;
 import materia.process.session.SessionParticipant;
 import materia.process.session.SessionProvider;
@@ -45,16 +51,12 @@ import materia.sim.SimObject;
 import materia.sim.SimSession;
 import materia.sim.SimulationCheck;
 import materia.sim.SimulationFidelity;
-import materia.sim.runtime.RuntimePresentationSnapshot.PresentationSnapshotOptions;
-import materia.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFrame;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
-import materia.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
-import materia.sim.runtime.SimulationEnvironmentBuilder.BuiltSimulationCandidate;
-import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
+import materia.sim.runtime.PreviewPerformanceTrace.SimulationTraceSource;
+import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.runtime.SimulationParticipantHost;
+import materia.sim.runtime.SimulationPoseVisual;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
 import std.Observable;
@@ -116,7 +118,7 @@ private class SimulationPlaybackState {
  * and test hosts run the same simulation; a host supplies its scene and project through `SimulationSceneHost` and
  * `SimulationProjectHost`.
  */
-class SimulationRuntime implements Observable implements SessionMembers implements std.Disposable {
+class SimulationRuntime implements Observable implements SimulationParticipantHost implements SimulationTraceSource implements std.Disposable {
   public static inline final DETERMINISTIC:Int = 0;
   public static inline final MUJOCO:Int = 1;
   static inline final SIGNALS_ID = SimulationEnvironmentBuilder.SIGNALS_ID;
@@ -530,9 +532,6 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
     prepared.refreshMembers();
     prepared.detachedPreparedRobots = null;
   }
-
-  public static function rotateOffset(x:Float, y:Float, z:Float, rotation:Null<Array<Float>>):Array<Float>
-    return SimulationEnvironmentBuilder.rotateOffset(x, y, z, rotation);
 
   static function prepareAssemblyVisual(part:AssemblyPart):AssemblyVisual
     return SimulationEnvironmentBuilder.prepareAssemblyVisual(part);
@@ -996,6 +995,8 @@ class SimulationRuntime implements Observable implements SessionMembers implemen
    */
   public function livePoses():Array<SimulationPoseVisual>
     return SimulationPresentationCollector.captureLivePoses(space, simulation, simulatedObjects, assemblyParts);
+
+  public function presentedSimulationTime():Float return capturePresentationSnapshot().simulationTime;
 
   /** Compatibility helper; frame consumers should share capturePresentationSnapshot(). */
   public function visualState():Array<SimulationRobotVisual> return capturePresentationSnapshot().robots;

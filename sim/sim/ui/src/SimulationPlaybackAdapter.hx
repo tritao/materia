@@ -8,7 +8,7 @@ import materia.sim.SimulationCheck;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.SceneCollision;
 import materia.sim.runtime.SceneCollision.SceneCollisionEntry;
-import materia.sim.runtime.SimulationRuntime;
+import materia.machine.sim.runtime.SimulationRuntime;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
 import std.Disposable;

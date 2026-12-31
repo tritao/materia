@@ -63,6 +63,7 @@ provider-fixture = { path = "provider-fixture" }
 materia-robot-recording = "workspace"
 materia-sim-assembly = "workspace"
 materia-sim-blueprint-ui = "workspace"
+materia-machine-sim-runtime = "workspace"
 materia-sim-runtime = "workspace"
 materia-sim-ui = "workspace"
 materia-spatial = "workspace"

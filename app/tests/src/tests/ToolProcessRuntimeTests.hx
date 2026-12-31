@@ -21,7 +21,7 @@ import materia.spatial.Transform3;
 import std.Int64;
 
 /** Real process adapters on separately mounted CAD runtimes, through normal application startup. */
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.robot.simulation.Simulation)
 class ToolProcessRuntimeTests {
   static function check(ok:Bool, message:String):Void {

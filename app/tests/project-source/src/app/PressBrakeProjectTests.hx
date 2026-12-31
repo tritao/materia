@@ -42,7 +42,7 @@ import std.fs.TempDir;
 @:access(materia.motion.robot.ManipulatorMotion)
 @:access(materia.motion.robot.PlanExecutor)
 @:access(materia.process.WeldingPlanRunner)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(app.scene.EditorScene)
 @:access(materia.process.session.SimulatedTools)
 @:access(materia.robot.control.CellSignalBus)

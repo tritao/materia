@@ -1,4 +1,4 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
@@ -10,9 +10,9 @@ import materia.process.session.SessionBuild;
 import materia.process.session.SessionKey;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.runtime.SimulationPoseVisual;
 
 private final class AttachedContributorsSlot {
   public final value:Array<AttachedDocumentRecord>;
@@ -26,7 +26,7 @@ private final class AttachedContributorsSlot {
 class RuntimeSessionProviders {
   /** Typed overlay document attachments active on the open project session (e.g. `.job.hxon`). */
   public static final ATTACHED_CONTRIBUTORS =
-    SessionKey<Array<AttachedDocumentRecord>>("materia.sim.runtime.attachedContributors",
+    SessionKey<Array<AttachedDocumentRecord>>("materia.machine.sim.runtime.attachedContributors",
     raw -> (raw as? AttachedContributorsSlot)?.value, AttachedContributorsSlot.wrap);
 
   /** The first runtime capability attached to `document` that `extract` accepts. */

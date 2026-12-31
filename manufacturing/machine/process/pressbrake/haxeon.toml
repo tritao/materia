@@ -6,6 +6,7 @@ dependencies = [
   "materia-jobs",
   "materia-machine-pressbrake",
   "materia-machine-process-session",
+  "materia-machine-sim-runtime",
   "materia-material",
   "materia-motion",
   "materia-motion-robot",

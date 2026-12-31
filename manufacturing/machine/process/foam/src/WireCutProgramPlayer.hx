@@ -51,8 +51,7 @@ import std.time.Clock;
  * stock, fixtures and heat phases. Startup uses certified paired tower motion;
  * heated stock removal follows the separately observed physical guide seats.
  */
-class WireCutProgramPlayer extends ToolpathPlayer implements materia.sim
-  .runtime.SimulationDomainContributor.MaterialPresentation {
+class WireCutProgramPlayer extends ToolpathPlayer implements materia.machine.sim.runtime.MaterialPresentation {
   public final configuration:WireCutConfiguration;
   public private(set) var plant:WireSupplyPlant;
   public private(set) var certifiedPlanCount:Int = 0;

@@ -58,7 +58,7 @@ import materia.robot.world.RobotWorld;
 import materia.sim.blueprint.ui.AssemblyWorkbench;
 import materia.sim.blueprint.ui.BlueprintAssemblyCommands;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
-import materia.sim.runtime.RuntimeSessionProviders;
+import materia.machine.sim.runtime.RuntimeSessionProviders;
 import materia.sim.ui.SessionProviderCapability.SessionProviderContributor;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;

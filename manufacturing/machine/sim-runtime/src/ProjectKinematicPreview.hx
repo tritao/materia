@@ -1,15 +1,16 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.process.preview.KinematicPreview;
+import materia.machine.sim.runtime.ProcessJobs;
 import materia.process.session.AssemblyRobot;
 import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.simulation.KinematicGeometry;
-import materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
+import materia.sim.runtime.SimulationPoseVisual;
 import materia.spatial.Vec3;
 import materia.toolpath.motion.KinematicDeposition;
 import materia.toolpath.motion.PrintMotionDefinition;
@@ -71,7 +72,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
     if (!Math.isFinite(spacing) || spacing <= 0) throw "Preview stock spacing must be positive";
     final definition = project.projectAssemblyDefinition;
     final physical = project.projectPhysical;
-    final job = project.printJob();
+    final job = ProcessJobs.printJob(project);
     if (definition == null || physical == null || job == null)
       throw "Kinematic preview currently needs a generated print job";
     final machine = project.machineMotion;
@@ -81,7 +82,7 @@ class ProjectKinematicPreview implements Observable implements std.Disposable {
       || machine.hobbing != null);
     final missions = project.missions;
     if (project.controllers.length > 1 || (missions != null && missions.length > 0)
-      || project.mobileBase != null || project.cncJob() != null
+      || project.mobileBase != null || ProcessJobs.cncJob(project) != null
       || project.domains().any(domain -> domain.blocksPreview(project))
       || independentProgram
       || project.robotMotions.length > 0) {

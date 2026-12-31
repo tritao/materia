@@ -1,19 +1,10 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
 import materia.robot.core.SensorFrame;
 import materia.robot.simulation.SimulationPresentationSnapshot;
-import materia.scene.GeometryData;
-import materia.scene.ScenePoseOverride;
 import materia.sim.SimulationFidelity;
-
-/** Complete object geometry for one captured frame; later captures never mutate these meshes. */
-class GeometryOverlay {
-  public final meshes:Array<GeometryData>;
-
-  public function new(public final id:String, meshes:Array<GeometryData>) {
-    this.meshes = meshes.copy();
-  }
-}
+import materia.sim.runtime.GeometryOverlay;
+import materia.sim.runtime.SimulationPoseVisual;
 
 typedef SimulationRobotVisual = {
   var id:String;
@@ -22,8 +13,6 @@ typedef SimulationRobotVisual = {
   var sensors:Array<SensorFrame>;
   var links:Array<SimulationPoseVisual>;
 }
-
-typedef SimulationPoseVisual = ScenePoseOverride;
 
 /** Optional presentation epoch, geometry overlays, and kinematic clock override for `RuntimePresentationSnapshot`. */
 typedef PresentationSnapshotOptions = {

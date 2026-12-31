@@ -1,5 +1,9 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
+import materia.sim.runtime.SceneCollision;
+import materia.machine.sim.runtime.ProcessJobs;
+import materia.sim.runtime.SimulationDomainContributor;
+import materia.sim.runtime.SimulationDomainContributor.BodyFactory;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -57,9 +61,9 @@ import materia.sim.SimSession;
 import materia.sim.SimShape;
 import materia.sim.SimWorldOptions;
 import materia.sim.SimulationFidelity;
-import materia.sim.runtime.SimulationHostSurface.PreparedRobotModel;
+import materia.machine.sim.runtime.RobotSources.PreparedRobotModel;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.runtime.SimulationHostSurface.SimulationRobotSource;
+import materia.machine.sim.runtime.RobotSources.SimulationRobotSource;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.spatial.Transform3;
 import std.Int64;
@@ -224,12 +228,12 @@ internal class SimulationEnvironmentBuilder {
     }
     // The conditions `ProjectKinematicPreview` refuses, cheapest first because the interface asks on every build.
     final definition = session.projectAssemblyDefinition;
-    if (definition == null || session.projectPhysical == null || session.printJob() == null)
+    if (definition == null || session.projectPhysical == null || ProcessJobs.printJob(session) == null)
       return "it needs a project with a generated print job";
     final missions = session.missions;
     final machine = session.machineMotion;
     if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
-      || session.cncJob() != null || session.domains().any(domain -> domain.blocksPreview(session))
+      || ProcessJobs.cncJob(session) != null || session.domains().any(domain -> domain.blocksPreview(session))
       || session.robotMotions.length > 0
       || (machine != null && (machine.program != null || machine.digitalProgram != null
       || machine.hobbing != null))) {
@@ -248,7 +252,7 @@ internal class SimulationEnvironmentBuilder {
    */
   static function undrivenJoint(session:SimulationProjectHost):Null<KinematicJoint> {
     final definition = session.projectAssemblyDefinition;
-    final job = session.printJob();
+    final job = ProcessJobs.printJob(session);
     if (definition == null || job == null) return null;
     final driven = Map<String, Bool>();
     for (id in job.axes) driven.set(id, true);
@@ -320,18 +324,6 @@ internal class SimulationEnvironmentBuilder {
     }
     robots?.dispose();
     released?.dispose();
-  }
-
-  public static function rotateOffset(x:Float, y:Float, z:Float, rotation:Null<Array<Float>>):Array<Float> {
-    if (rotation == null) return [x, y, z];
-    final qx = rotation[0];
-    final qy = rotation[1];
-    final qz = rotation[2];
-    final qw = rotation[3];
-    final tx = 2 * (qy * z - qz * y);
-    final ty = 2 * (qz * x - qx * z);
-    final tz = 2 * (qx * y - qy * x);
-    return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
   }
 
   public static function prepareAssemblyVisual(part:AssemblyPart):AssemblyVisual {
@@ -682,7 +674,7 @@ internal class SimulationEnvironmentBuilder {
     if (input.scene.isCadPart(object.id)) {
       final bounds = input.scene.partCollisionBounds(object.id);
       if (bounds == null) throw "CAD collision bounds are unavailable for: " + object.id;
-      final offset = rotateOffset(bounds.center[0], bounds.center[1], bounds.center[2], object.rotation);
+      final offset = SceneCollision.rotateOffset(bounds.center[0], bounds.center[1], bounds.center[2], object.rotation);
       centerX += offset[0];
       centerY += offset[1];
       centerZ += offset[2];

@@ -1,5 +1,7 @@
-package materia.sim.runtime;
+package materia.machine.sim.runtime;
 
+import materia.sim.runtime.SimulationDomainContributor;
+import materia.machine.sim.runtime.ProcessJobs;
 import RobotKitRuntime;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -27,9 +29,9 @@ import materia.robot.simulation.SimulatedRobot;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.SimulationClosure;
 import materia.sim.blueprint.BlueprintSimulationBridge;
-import materia.sim.runtime.SimulationDomainContributor.ProcessDevice;
-import materia.sim.runtime.SimulationDomainContributor.ProcessHeater;
-import materia.sim.runtime.SimulationDomainContributor.SimulationProcessContributor;
+import materia.machine.sim.runtime.SimulationProcessContributor.ProcessDevice;
+import materia.machine.sim.runtime.SimulationProcessContributor.ProcessHeater;
+import materia.machine.sim.runtime.SimulationProcessContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.toolpath.motion.PrintProgramPlayer;
@@ -394,7 +396,7 @@ class AssemblyRobotBuilder {
     }
     // A print job's heaters report on sensors of their own, mounted on the parts that carry the thermistors. In a cell
     // of several controllers, the job runs on the one whose robot drives the extruder.
-    var printJob = floating == null ? session.printJob() : null;
+    var printJob = floating == null ? ProcessJobs.printJob(session) : null;
     if (printJob != null && control != null
       && [for (joint in converted.model.joints) if (joint.id == printJob.extruder) joint].length == 0) {
       printJob = null;
@@ -741,7 +743,7 @@ class AssemblyRobotBuilder {
       final switches = materia.robot.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
       runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
     }
-    var offsetJob = session.cncJob();
+    var offsetJob = ProcessJobs.cncJob(session);
     if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
       offsetJob = null;
     var authored:Null<Array<materia.project.SceneArtifact.SceneArtifactPowerUpOffset>> = offsetJob != null

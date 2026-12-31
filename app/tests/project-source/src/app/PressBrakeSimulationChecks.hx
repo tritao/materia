@@ -33,7 +33,7 @@ import std.time.Clock;
 
 @:access(materia.machine.process.pressbrake.PressBrakeControllerPlayer)
 @:access(materia.machine.process.pressbrake.AssemblyPressBrakeMachine)
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 class PressBrakeSimulationChecks {
   static function check(value:Bool, message:String):Void {
     if (!value) throw message;

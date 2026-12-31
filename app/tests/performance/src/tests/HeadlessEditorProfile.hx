@@ -1119,7 +1119,7 @@ private typedef InputProbe = {
     final emptyViewSamples:Array<Float> = [];
     final viewBuildSamples:Array<Float> = [];
     final viewPickSamples:Array<Float> = [];
-    final movingPoses:Array<materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
+    final movingPoses:Array<materia.sim.runtime.SimulationPoseVisual> = [];
     for (index in 1...501) {
       final id = "stress-" + index;
       final item = candidate.object(id);

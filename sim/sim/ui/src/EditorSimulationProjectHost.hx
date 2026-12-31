@@ -6,10 +6,14 @@ import app.core.project.SessionContributorStore;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.GeometricConnectors;
 import materia.cad.ui.CadAssemblyRuntime.CadAssemblyRuntimes;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.material.MaterialDef;
+import materia.process.session.SessionBuildContext.SessionAssemblyPlacement;
+import materia.process.session.SessionBuildContext.SessionPlanarFace;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -23,6 +27,15 @@ import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.SessionProviderCapability.WorkbenchSessionProviders;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
+
+/** A saved assembly state, read through `SessionAssemblyPlacement`. */
+private class SavedAssemblyPlacement implements SessionAssemblyPlacement {
+  public function new(final state:AssemblyState) {}
+
+  public function joint(id:String):Float return state.joint(id);
+
+  public function worldPose(id:String):AssemblyFrame return state.worldPose(id);
+}
 
 /** `SimulationProjectHost` backed by the document surfaces, `MachineArtifactState`, and the assembly session host. */
 class EditorSimulationProjectHost implements SimulationProjectHost {
@@ -84,11 +97,18 @@ class EditorSimulationProjectHost implements SimulationProjectHost {
 
   public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
 
-  public function assemblyFaceDescriptorsFor(definitionId:String):Null<String>
-    return AssemblySessionHosts.of(session).faceDescriptorsFor(definitionId);
+  public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>> {
+    final descriptors = AssemblySessionHosts.of(session).faceDescriptorsFor(definitionId);
+    if (descriptors == null) return null;
+    return [for (face in GeometricConnectors.planarFaces(descriptors)) {
+      origin: {x: face.origin.x, y: face.origin.y, z: face.origin.z},
+      normal: {x: face.normal.x, y: face.normal.y, z: face.normal.z}
+    }];
+  }
 
-  public function assemblyStateAt(definition:AssemblyDefinition, record:Null<AssemblyStateRecord>):AssemblyState
-    return CadAssemblyRuntimes.stateAt(session, definition, record);
+  public function assemblyPlacement(definition:AssemblyDefinition,
+      record:Null<AssemblyStateRecord>):SessionAssemblyPlacement
+    return SavedAssemblyPlacement(CadAssemblyRuntimes.stateAt(session, definition, record));
 
   public function assemblySceneId(occurrenceId:String):String return session.assemblySceneId(occurrenceId);
 

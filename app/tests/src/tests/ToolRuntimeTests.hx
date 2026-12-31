@@ -7,6 +7,7 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.cadbridge.AssemblyToolPartition;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.sim.runtime.AssemblyRobotBuilder;
 import materia.motion.event.EventValue;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.CellSignals;
@@ -14,7 +15,6 @@ import materia.process.session.MissionSessionProvider;
 import materia.robot.simulation.SimulationHarness;
 import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
-import materia.sim.runtime.AssemblyRobotBuilder;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SensorConfiguration;
@@ -22,7 +22,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
-@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.sim.runtime.SimulationRuntime)
+@:access(materia.sim.ui.ApplicationSimulation) @:access(materia.machine.sim.runtime.SimulationRuntime)
 @:access(materia.process.session.MissionPlayer)
 class ToolRuntimeTests {
   static function check(ok:Bool, message:String):Void {

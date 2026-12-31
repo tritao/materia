@@ -100,7 +100,7 @@ class ViewportAnnotationsTests {
       ],
       mountRotation: [0.0, 0.0, 0.0, 1.0]
     });
-    final robots:Array<materia.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual> = [
+    final robots:Array<materia.machine.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual> = [
       {
         id: "robot",
         position: [0.0, 0.0, 0.0],

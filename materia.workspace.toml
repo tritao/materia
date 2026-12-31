@@ -102,7 +102,7 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
-  ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-sim-runtime"],
+  ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime", "materia-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
   ["machines/**", "app-extensions", "app-headless", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
@@ -111,15 +111,26 @@ layers = [
 applicationOnly = ["materia-robot"]
 
 [layering.forbid]
+# The simulation kernel is domain-free: robotics and manufacturing runtime code lives in materia-machine-sim-runtime.
+# materia-process-session is its one robotics dependency, the session SPI contributors build into.
 materia-sim-runtime = [
-  "materia-cad-sheetmetal-ir",
-  "materia-human-sim",
-  "materia-jobs",
-  "materia-machine-process-foam",
-  "materia-machine-process-pressbrake",
+  "cad/**",
+  "manufacturing/**",
+  "machines/**",
+  "aec/**",
+  "robotics/motion/**",
+  "robotics/robot/**",
+  "robotics/sensor/**",
+  "materia-process",
   "materia-process-foam",
+  "materia-process-pressbrake",
   "materia-process-screwdriving",
+  "materia-human*",
+  "materia-jobs",
+  "materia-sim-blueprint*",
 ]
+# Human simulation needs the kernel only, not the robotics and manufacturing runtime.
+materia-human-ui = ["materia-machine-sim-runtime"]
 # Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
 app = [
   "materia-bim",
@@ -198,11 +209,23 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+# materia-process-session still carries robotics, toolpath, CNC and sheet-metal IR; everything else stays out.
 materia-sim-runtime = [
-  "materia-human-sim",
+  "materia-cad",
+  "materia-cad-commands",
+  "materia-cad-scene",
+  "materia-cad-sheetmetal",
+  "materia-cad-ui",
+  "manufacturing/machine/**",
+  "machines/**",
+  "aec/**",
+  "materia-cam*",
+  "materia-cadbridge*",
+  "materia-toolpath-motion",
+  "materia-sim-blueprint*",
+  "materia-human*",
   "materia-jobs",
-  "materia-machine-process-foam",
-  "materia-machine-process-pressbrake",
+  "materia-process-foam",
 ]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]

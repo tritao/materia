@@ -33,7 +33,7 @@ import materia.scene.SceneRenderer;
     final host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
     final viewport = app.viewport.EditorPerspectiveViewport("focus-retained", scene, host);
     defer viewport.dispose();
-    var poses:Array<materia.sim.runtime.RuntimePresentationSnapshot.SimulationPoseVisual> = [];
+    var poses:Array<materia.sim.runtime.SimulationPoseVisual> = [];
     var active = false;
     var revision = 0;
     function focus(label:String):Float {

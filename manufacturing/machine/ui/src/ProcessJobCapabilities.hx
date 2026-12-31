@@ -2,10 +2,10 @@ package materia.machine.ui;
 
 import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import materia.component.extensions.ExtensionCapability;
+import materia.machine.sim.runtime.ProcessJobs.CncJobCarrier;
+import materia.machine.sim.runtime.ProcessJobs.PrintJobCarrier;
+import materia.machine.sim.runtime.ProcessJobs.WireCutJobCarrier;
 import materia.process.foam.WireCutJob;
-import materia.sim.runtime.SimulationHostSurface.CncJobCarrier;
-import materia.sim.runtime.SimulationHostSurface.PrintJobCarrier;
-import materia.sim.runtime.SimulationHostSurface.WireCutJobCarrier;
 import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 import materia.toolpath.motion.CncJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;

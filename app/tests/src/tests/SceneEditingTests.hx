@@ -53,14 +53,15 @@ import materia.robot.recording.ReplayRobot;
 import materia.robot.recording.RobotRecording;
 import materia.robot.runtime.RobotRuntimeCompiler;
 import materia.robot.world.RobotWorld;
-import materia.sim.runtime.SimulationRuntime;
+import materia.machine.sim.runtime.SimulationRuntime;
+import materia.sim.runtime.SceneCollision;
 import materia.sim.ui.SensorConfiguration;
 import std.bytes.Bytes;
 import app.core.testing.UiQuery.PaintMark;
 import app.scene.GeneratedMeshes;
 
 @:access(app.scene.EditorScene) @:access(app.viewport.EditorPerspectiveViewport) @:access(materia.sim
-  .ui.ApplicationSimulation) @:access(materia.sim
+  .ui.ApplicationSimulation) @:access(materia.machine.sim
   .runtime.SimulationRuntime) @:access(app.EditorApp) @:access(haxeon.ui
   .core.RenderNode) class SceneEditingTests {
   static function property(properties:Array<PropertyDescriptor>, key:String):PropertyDescriptor {
@@ -549,7 +550,7 @@ import app.scene.GeneratedMeshes;
       });
       final centred = materia.process.session.AssemblyRobot.composeComponents(pose.position, pose.rotation,
         visual.offset);
-      final rotatedCenter = SimulationRuntime.rotateOffset(center[0], center[1], center[2], composed.rotation);
+      final rotatedCenter = SceneCollision.rotateOffset(center[0], center[1], center[2], composed.rotation);
       for (axis in 0...3) {
         near(centred.position[axis],
           composed.position[axis] + rotatedCenter[axis],

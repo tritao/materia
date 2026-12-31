@@ -13,7 +13,7 @@ import materia.human.sim.CharacterPreview;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.process.session.SessionRuntimeGeometry;
 import materia.project.CanonicalJson;
-import materia.sim.runtime.SimulationRuntime;
+import materia.sim.runtime.SimulationParticipantHost;
 import materia.project.scene.RepositoryFiles;
 import std.Disposable;
 import std.json.Json;
@@ -292,6 +292,6 @@ class HumanLaunchContributor implements LaunchContributor {
     return 0;
   }
 
-  static function simulationOf(host:WorkbenchHost):Null<SimulationRuntime>
-    return host.extensions.get(SimulationHostServices.HOST)?.simulation as? SimulationRuntime;
+  static function simulationOf(host:WorkbenchHost):Null<SimulationParticipantHost>
+    return host.extensions.get(SimulationHostServices.HOST)?.simulation as? SimulationParticipantHost;
 }

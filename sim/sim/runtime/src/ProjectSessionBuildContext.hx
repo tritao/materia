@@ -1,10 +1,7 @@
 package materia.sim.runtime;
 
-import materia.cad.modeling.AssemblyState;
-import materia.cad.parametric.GeometricConnectors;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
@@ -31,7 +28,7 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function placement():Null<SessionAssemblyPlacement> {
     final definition = session.projectAssemblyDefinition;
     return definition == null ? null
-      : SavedAssemblyPlacement(session.assemblyStateAt(definition, session.projectAssemblyState));
+      : session.assemblyPlacement(definition, session.projectAssemblyState);
   }
 
   public function assemblyUnitMetres():Float return session.assemblyUnitMetres();
@@ -39,15 +36,8 @@ class ProjectSessionBuildContext implements SessionBuildContext {
   public function assemblyPreviewCenter(definitionId:String):Null<Array<Float>>
     return session.assemblyPreviewCenter(definitionId);
 
-  public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>> {
-    final descriptors = session.assemblyFaceDescriptorsFor(definitionId);
-    if (descriptors == null) return null;
-    final faces = GeometricConnectors.planarFaces(descriptors);
-    return [for (face in faces) {
-      origin: {x: face.origin.x, y: face.origin.y, z: face.origin.z},
-      normal: {x: face.normal.x, y: face.normal.y, z: face.normal.z}
-    }];
-  }
+  public function assemblyPlanarFaces(definitionId:String):Null<Array<SessionPlanarFace>>
+    return session.assemblyPlanarFaces(definitionId);
 
   public function robotSensors():Array<SceneArtifactRobotSensor> return session.robotSensors;
 
@@ -77,13 +67,4 @@ class ProjectSessionBuildContext implements SessionBuildContext {
     return session.simulationScene().objectRotation(id);
 
   public function runtimeGeometry():SessionRuntimeGeometry return session.simulationScene();
-}
-
-/** A saved assembly state, read through `SessionAssemblyPlacement`. */
-private class SavedAssemblyPlacement implements SessionAssemblyPlacement {
-  public function new(final state:AssemblyState) {}
-
-  public function joint(id:String):Float return state.joint(id);
-
-  public function worldPose(id:String):AssemblyFrame return state.worldPose(id);
 }
