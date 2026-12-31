@@ -8,7 +8,8 @@ import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
-import app.project.ScriptOwnership;
+import app.project.ScriptedScenes;
+import app.project.ScriptedScenes.ScriptMaterialization;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -22,6 +23,7 @@ import materia.robot.recording.ReplayRobot;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.ScriptOverrides;
+import materia.sim.ui.ScriptOwnership;
 import materia.sim.ui.ScriptedSetup;
 import materia.sim.ui.SetupScript;
 import materia.sim.ui.SetupScriptRegistry;
@@ -48,33 +50,36 @@ class ScriptedSetupTests {
     }
   }
 
+  static function sensorsOf(built:ScriptMaterialization):SensorConfiguration
+    return Present.of(built.sensors as? SensorConfiguration);
+
   public static function run():Void {
     final session = ProjectDocumentSession();
     final setup = session.openScript(TwoRobotSetupScript.REFERENCE);
-    check(setup.sensors.configuredRobotIds().length == 2, "script creates two stable robots");
-    final lidar:Sensor = Present.of(setup.sensors.selected());
+    check(sensorsOf(setup).configuredRobotIds().length == 2, "script creates two stable robots");
+    final lidar:Sensor = Present.of(sensorsOf(setup).selected());
     check(lidar != null && lidar.frame != null && lidar.frame.link.id == "arm",
       "script attaches LiDAR to its articulated link");
-    final ownership:ScriptOwnership = Present.of(session.scriptOwnership);
+    final ownership:ScriptOwnership = Present.of(session.scriptOwnership as? ScriptOwnership);
     check(ownership != null && ownership.document == session.document
       && setup.scene.document == session.document && setup.sensors.document == session.document,
       "script overrides, scene and sensors share the project history instance");
-    check(ownership != null && ownership.sensorRateOrigin(setup.sensors.robotId, lidar.id) == "script",
+    check(ownership != null && ownership.sensorRateOrigin(sensorsOf(setup).robotId, lidar.id) == "script",
       "inspector reports the script value origin");
     ownership.setOverridesEnabled(true);
-    ownership.setSensorRate(setup.sensors.robotId, lidar.id, 33.0);
+    ownership.setSensorRate(sensorsOf(setup).robotId, lidar.id, 33.0);
     check(session.document.undo(), "project undo reaches the script sensor override");
     final undoneOverride = session.refreshScriptOverrides();
-    final restoredSensor:Sensor = Present.of(undoneOverride.sensors.selected());
+    final restoredSensor:Sensor = Present.of(sensorsOf(undoneOverride).selected());
     check(restoredSensor != null && restoredSensor.updateRate != 33.0,
       "undo rematerializes the script baseline without its last override");
     check(session.document.redo(), "project redo restores the script sensor override");
     var overridden = session.refreshScriptOverrides();
-    var overriddenLidar:Sensor = Present.of(overridden.sensors.selected());
-    check(overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(overridden.sensors.robotId,
+    var overriddenLidar:Sensor = Present.of(sensorsOf(overridden).selected());
+    check(overriddenLidar.updateRate == 33.0 && ownership.sensorRateOrigin(sensorsOf(overridden).robotId,
       overriddenLidar.id) == "override",
       "stable-ID sensor rate override materializes independently of script data");
-    final sensorTarget = overridden.sensors.robotId + "/" + overriddenLidar.id;
+    final sensorTarget = sensorsOf(overridden).robotId + "/" + overriddenLidar.id;
     ownership.setOverride(sensorTarget, "noiseStddev", "number", 0.125);
     ownership.setOverride(sensorTarget, "rayCount", "integer", 17);
     ownership.setOverride(sensorTarget, "maxRange", "number", 8.5);
@@ -92,14 +97,14 @@ class ScriptedSetupTests {
     overridden = session.refreshScriptOverrides();
     check(session.scene == retainedScene && session.generation == retainedGeneration,
       "script override refresh retains the scene and editor generation");
-    overriddenLidar = Present.of(overridden.sensors.selected());
+    overriddenLidar = Present.of(sensorsOf(overridden).selected());
     final obstacle = overridden.scene.records()[0];
     final overriddenFrame:materia.robot.model.Frame = Present.of(overriddenLidar.frame);
     check(overriddenLidar.noiseStddev == 0.125
       && overriddenLidar.rayCount == 17 && overriddenLidar.maxRange == 8.5 && overriddenLidar.startAngleRadians == -1.2
       && overriddenLidar.fieldOfViewRadians == 2.4 && overriddenFrame != null && overriddenFrame.position[0] == 0.6,
       "typed sensor and mount overrides materialize");
-    check(overridden.sensors.robotPosition("materia/robot")[0] == -2.0, "stable robot pose override materializes");
+    check(sensorsOf(overridden).robotPosition("materia/robot")[0] == -2.0, "stable robot pose override materializes");
     check(obstacle.width == 1.0 && obstacle.height == 1.5 && !obstacle.collisionEnabled,
       "typed environment overrides materialize");
     check(overridden.backend == ApplicationSimulation.DETERMINISTIC && overridden.timestep == 0.02,
@@ -156,7 +161,7 @@ class ScriptedSetupTests {
     final mismatchLidar:Sensor = Present.of(SensorConfiguration.of(reopened).selected());
     final reopenedOwnership = reopened.scriptOwnership;
     check(reopenedOwnership != null
-      && reopenedOwnership.identityMismatch != null && mismatchLidar.updateRate == 33.0,
+      && (reopenedOwnership as? ScriptOwnership)?.identityMismatch != null && mismatchLidar.updateRate == 33.0,
       "script identity mismatch stays open with a diagnostic and valid overrides");
 
     final legacy = '{"format":"materia.scene","version":2,"objects":[],"sensors":null,"script":{'
@@ -179,7 +184,7 @@ class ScriptedSetupTests {
           encodedValue: "7"
         }]
       });
-    final staleSetup = stale.materialize();
+    final staleSetup = ScriptedScenes.materialize(stale);
     check(stale.diagnostics.length == 1 && stale.diagnostics[0].contains("deleted-sensor"),
       "deleted stable IDs are reported without applying an override elsewhere");
     check(stale.removeStaleOverrides() && stale.staleOverrides.length == 0,
@@ -314,7 +319,7 @@ class ScriptedSetupTests {
         "scripted inspector actions fit the default Sensors pane: " + key);
     }
     click(editor, frame, "Enable overrides");
-    final ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership);
+    final ownership:ScriptOwnership = Present.of(editor.session.scriptOwnership as? ScriptOwnership);
     check(ownership.overridesEnabled, "inspector enables stable-ID overrides");
     click(editor, frame, "Rate +1 Hz");
     final selected:Sensor = Present.of(SensorConfiguration.of(editor.session).selected());

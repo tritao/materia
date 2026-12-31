@@ -1,6 +1,7 @@
 package tests;
 
 import app.EditorApp;
+import app.Present;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
@@ -10,7 +11,10 @@ import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyModel;
 import materia.machine.ui.CncWorkbench;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
+import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.motion.CncSessionProvider;
 import tests.HeadlessEditorProfile.Target;
 
@@ -86,7 +90,7 @@ import tests.HeadlessEditorProfile.Target;
       metresPerUnit: 1,
       physical: physical
     });
-    _ = editor.session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability({
+    _ = SessionContributors(editor.session).attachCapability(CncJobCapability.KIND, CncJobCapability({
       source: "G21 G90\n" + [for (index in 0...32) 'G53 G0 X${index % 2}\nG4 P0.01'].join("\n") + "\nM2",
       axes: ["x", "y", "z"], spindle: "z", channelScope: "fixture", workOffset: [0, 0, 0],
       tools: [], loop: false, stocks: [], stockSources: [], kinematicPreview: true
@@ -149,7 +153,7 @@ import tests.HeadlessEditorProfile.Target;
         select(2);
         step("cnc-select", cycle);
         if (CncWorkbench.panelFor(editor).selectedLine != 3) throw "CNC preview selection did not change";
-        final job = CncJobCapability.of(editor.session.surfaces.machine);
+        final job = CncJobCapability.of(EditorMachineDocument.of(editor.session));
         if (job == null) throw "Missing CNC fixture job";
         HeadlessEditorProfile.beginActionCensus("cnc-source");
         job.source = "; replacement\n" + job.source;
@@ -158,7 +162,7 @@ import tests.HeadlessEditorProfile.Target;
           throw "CNC source replacement kept old rows or selection";
         if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
           editor.scene,
-          editor.session.surfaces.simulation)) {
+          Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
           throw "CNC simulation failed: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
         }
         step("cnc-prepared", cycle);
@@ -218,7 +222,7 @@ import tests.HeadlessEditorProfile.Target;
         materia.sim.ui.ApplicationSimulation.of(editor).reset();
         step("cnc-reset", cycle);
         materia.sim.ui.ApplicationSimulation.of(editor).clear();
-        _ = editor.session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND);
+        _ = SessionContributors(editor.session).detachCapabilitiesOfKind(CncJobCapability.KIND);
         step("cnc-cleared", cycle);
         if (text("This project has no machining or print program.") == null) throw "Cleared CNC kept old source";
       }

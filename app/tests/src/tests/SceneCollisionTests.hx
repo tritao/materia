@@ -10,6 +10,7 @@ import haxeon.ui.properties.PropertyValue;
 import materia.scene.SceneView;
 import materia.scene.Transform;
 import materia.sim.runtime.SceneCollision;
+import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SimulationEditorExtension;
 
 /** The editor's collision world over plain scene objects (COLLISION.md CL8a) and how it is shown (CL8b). */
@@ -57,40 +58,42 @@ import materia.sim.ui.SimulationEditorExtension;
     // Two 100 mm cubes, the second 80 mm along X: they overlap by 20 mm.
     final scene = EditorScene([box("a", 0.0), box("b", 0.08)]);
     final collision = SceneCollision.native();
-    var pairs = collision.query(scene.simulated, null, 0.01);
+    var pairs = collision.query(EditorSceneSimulationHost.of(scene), null, 0.01);
     check(pairs.length == 1 && pairs[0].a == "a" && pairs[0].b == "b" && pairs[0].colliding(),
       'overlapping boxes collide (${pairs.length} pairs)');
     check(Math.abs(pairs[0].distance + 0.02) < 1e-6, 'the overlap is 20 mm deep (${pairs[0].distance})');
-    check(collision.query(scene.simulated, null, 0.01) == pairs, "an unchanged scene is not queried again");
+    check(collision.query(EditorSceneSimulationHost.of(scene), null, 0.01) == pairs,
+      "an unchanged scene is not queried again");
 
     // 5 mm apart: near, not colliding; the world is only re-posed.
     scene.setPosition("b", 0, 0.105);
-    pairs = collision.query(scene.simulated, null, 0.01);
+    pairs = collision.query(EditorSceneSimulationHost.of(scene), null, 0.01);
     check(pairs.length == 1 && !pairs[0].colliding() && Math.abs(pairs[0].distance - 0.005) < 1e-6,
       'boxes 5 mm apart are near (${pairs.length} pairs)');
     check(Math.abs(pairs[0].pointB[0] - pairs[0].pointA[0] - 0.005) < 1e-6, "the closest points span the gap");
 
     // Face to face, as a box laid on another: touching, shown as near, not colliding.
     scene.setPosition("b", 0, 0.1);
-    pairs = collision.query(scene.simulated, null, 0.01);
+    pairs = collision.query(EditorSceneSimulationHost.of(scene), null, 0.01);
     check(pairs.length == 1 && !pairs[0].colliding() && Math.abs(pairs[0].distance) < 1e-6,
       'flush boxes touch without colliding (${pairs.length} pairs)');
-    check(collision.query(scene.simulated, null, 0.01, 0.0).length == 1,
+    check(collision.query(EditorSceneSimulationHost.of(scene), null, 0.01, 0.0).length == 1,
       "a zero contact tolerance still finds the pair");
 
     // 50 mm apart: clear.
     scene.setPosition("b", 0, 0.15);
-    check(collision.query(scene.simulated, null, 0.01).length == 0, "boxes 50 mm apart are clear");
+    check(collision.query(EditorSceneSimulationHost.of(scene), null, 0.01).length == 0, "boxes 50 mm apart are clear");
     check(collision.builds == 1, 'moving objects never rebuilds the world (${collision.builds} builds)');
 
     // Turning collision off on one object removes the pair and rebuilds once.
     scene.setPosition("b", 0, 0.08);
-    check(collision.query(scene.simulated, null, 0.01).length == 1, "moved back, the boxes collide again");
+    check(collision.query(EditorSceneSimulationHost.of(scene), null, 0.01).length == 1,
+      "moved back, the boxes collide again");
     for (item in scene.items()) {
       if (item.id == "b") item.collisionEnabled = false;
     }
     scene.setPosition("b", 0, 0.081);
-    check(collision.query(scene.simulated, null, 0.01).length == 0 && collision.builds == 2,
+    check(collision.query(EditorSceneSimulationHost.of(scene), null, 0.01).length == 0 && collision.builds == 2,
       "an object without collision is left out, by a rebuild");
     collision.dispose();
   }
@@ -103,7 +106,7 @@ import materia.sim.ui.SimulationEditorExtension;
   static function shownWithEvents(events:EventPump):Void {
     final scene = EditorScene([box("a", 0.0), box("b", 0.08), box("c", 0.3), box("d", 0.405)]);
     final collision = SceneCollision.native();
-    final entries = collision.query(scene.simulated, null, 0.01);
+    final entries = collision.query(EditorSceneSimulationHost.of(scene), null, 0.01);
     check(entries.length == 2 && entries[0].colliding() && !entries[1].colliding(),
       "one colliding pair and one near pair");
     check(SceneCollision.summary(entries, id -> id.toUpperCase()) == "1 collision, 1 near · A / B 20 mm deep",

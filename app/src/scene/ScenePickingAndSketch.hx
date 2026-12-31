@@ -184,7 +184,7 @@ class ScenePickingAndSketch {
       // Leave the local hit point null when the node transform is unavailable.
     }
     final cad = SceneModelingSurfaces.existing(s);
-    var name:Null<String> = cad == null ? null : cad.faceName(id, index);
+    var name:Null<String> = cad?.faceName(id, index);
     final project = cad?.partDocument();
     if (project != null && id == project.objectId) name = project.faceName(index);
     return PickedFace(index, point, name);

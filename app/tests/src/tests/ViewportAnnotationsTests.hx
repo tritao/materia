@@ -1,9 +1,9 @@
 package tests;
 
+import app.core.ui.ViewportAnnotations;
 import app.core.ui.EditorWorkspaceLayout;
 import app.scene.EditorScene;
 import app.viewport.EditorPerspectiveViewport;
-import app.viewport.ViewportAnnotations;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Canvas;
 import haxeon.ui.DisplayList;

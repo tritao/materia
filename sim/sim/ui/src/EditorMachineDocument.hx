@@ -1,5 +1,7 @@
 package materia.sim.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.project.SessionContributorStore;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import materia.assembly.AssemblyDefinition;
@@ -15,6 +17,22 @@ import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
 class EditorMachineDocument implements MachineDocumentSurface {
   public function new(final document:AssemblyDocumentSurface,
       final payloads:() -> Array<ExtensionCapability>) {}
+
+  /** Session-lifetime slot, so panels that compare documents see one instance for each. */
+  public static final KEY = ExtensionKey<EditorMachineDocument>("sim.machine-document",
+    raw -> raw as? EditorMachineDocument);
+
+  public static function of(document:AssemblyDocumentSurface):EditorMachineDocument
+    return document.resources.getOrCreate(KEY, () -> EditorMachineDocument(document,
+      () -> attachedTo(document)));
+
+  static function attachedTo(document:AssemblyDocumentSurface):Array<ExtensionCapability> {
+    final attached:Array<ExtensionCapability> = [];
+    for (record in SessionContributorStore.recordsOf(document)) {
+      if (record.payload != null) attached.push(record.payload);
+    }
+    return attached;
+  }
 
   public var generation:Int {
     get return document.generation;

@@ -1,8 +1,8 @@
 package app.project;
 
-import app.workbench.BuiltinWorkbenches;
 import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.headless.ProjectSourceLoader;
+import app.workbench.BuiltinWorkbenches;
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -121,7 +121,8 @@ class ProjectLoadJob {
     Thread.spawn("ProjectLoadJob", () -> {
       var loaded:Null<GeneratedScene> = null;
       var problem:Null<String> = null;
-      try loaded = BuiltinWorkbenches.projects().load(projectPath, checks, self.control, variantId) catch (error:Exception) problem = '$error';
+      try loaded = BuiltinWorkbenches.projects().load(projectPath, checks, self.control,
+        variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.state.withVoid(s -> {
         s.result = loaded;

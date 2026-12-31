@@ -123,7 +123,7 @@ class InspectorPanel {
     }
     final propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
-    final ownership = session.extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY);
+    final ownership = session.scriptOwnership;
     final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",

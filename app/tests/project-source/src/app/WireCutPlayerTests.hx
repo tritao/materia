@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
@@ -25,7 +26,10 @@ import materia.robot.world.RobotWorld;
 import materia.sim.runtime.ProjectProcessSource;
 import materia.sim.runtime.ProjectSessionBuildContext;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorMachineDocument;
+import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.stock.StockAxis;
 import materia.toolpath.foam.HotWireMaterial;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
@@ -121,16 +125,17 @@ class WireCutPlayerTests {
       MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(SceneArtifact.encode(data));
     final document = ProjectDocumentSession(false);
     document.openGeneratedProject(generated, null);
-    check(WireCutJobCapability.of(document.surfaces.machine) != null,
+    check(WireCutJobCapability.of(EditorMachineDocument.of(document)) != null,
       "wire job survives artifact loading and document installation");
-    final loaded = WireCutJobCapability.of(document.surfaces.machine);
+    final loaded = WireCutJobCapability.of(EditorMachineDocument.of(document));
     if (loaded == null) throw "Document lost its resolved wire job";
     final target = loaded.target;
     check(target != null && target.positions.length > 0 && loaded.stockSources.length == 1
       && loaded.stockSources[0].mesh.indices.length > 0,
       "wire stock and reference geometry survive artifact preparation");
     check(document.scene.object("project:wire-target") == null, "the reference target is not a physical occurrence");
-    final envelope = WireCutEnvironment(job, ProjectProcessSource(document.surfaces.simulation));
+    final envelope = WireCutEnvironment(job,
+      ProjectProcessSource(Present.of(document.extensions.get(SimulationHostServices.PROJECT))));
     check(Math.abs(envelope.stock.bottom - FoamCutterFixture.TABLE_TOP / 1000) < 1e-9,
       "the foam mesh rests on the table top");
     final tables = [for (fixture in envelope.stock.fixtures) if (fixture.name.startsWith("table:")) fixture];
@@ -147,7 +152,8 @@ class WireCutPlayerTests {
       simulation.dispose();
       document.dispose();
     }
-    check(simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(document), document.scene,
+      Present.of(document.extensions.get(SimulationHostServices.PROJECT))),
       "wire rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     if (player == null) throw "Wire player was not installed";
@@ -156,9 +162,9 @@ class WireCutPlayerTests {
     final engine = @:privateAccess simulation.simulation;
     if (engine == null) throw "Wire native simulation disappeared";
     final placed = SimulationAssemblyParts(engine, [monitored], [],
-      ProjectSessionBuildContext(document.surfaces.simulation));
+      ProjectSessionBuildContext(Present.of(document.extensions.get(SimulationHostServices.PROJECT))));
     final observer = WireGuideObserver(job, player.configuration.geometry, monitored, engine,
-      ProjectProcessSource(document.surfaces.simulation));
+      ProjectProcessSource(Present.of(document.extensions.get(SimulationHostServices.PROJECT))));
     final captured = engine.capturePresentation();
     final capturedGuides = observer.presentation(captured);
     final firstSample = observer.sample(engine.simulationTime());
@@ -342,7 +348,7 @@ class WireCutPlayerTests {
     badGuide.wires[0].left.mount.occurrence = "combRight";
     var badRefused = false;
     try WireGuideObserver(badGuide, player.configuration.geometry, monitored, engine,
-      ProjectProcessSource(document.surfaces.simulation))
+      ProjectProcessSource(Present.of(document.extensions.get(SimulationHostServices.PROJECT))))
     catch (_:Exception) badRefused = true;
     check(badRefused, "a physical guide bound to the wrong tower refuses before cutting");
     var clockRefused = false;
@@ -369,7 +375,7 @@ class WireCutPlayerTests {
     final native = @:privateAccess simulation.simulation;
     if (native == null) throw "Wire simulation disappeared";
     final parts = SimulationAssemblyParts(native, [built], [],
-      ProjectSessionBuildContext(document.surfaces.simulation));
+      ProjectSessionBuildContext(Present.of(document.extensions.get(SimulationHostServices.PROJECT))));
     final guides = player.configuration.geometry.base.guides(expected);
     for (side in ["Left", "Right"]) {
       final id = "project:comb" + side;
@@ -430,14 +436,15 @@ class WireCutPlayerTests {
     var refused = false;
     try player.setSpeedOverride(0.5) catch (_:Exception) refused = true;
     check(refused, "fixed-clock certification refuses unchecked speed overrides");
-    final current = WireCutJobCapability.of(document.surfaces.machine);
+    final current = WireCutJobCapability.of(EditorMachineDocument.of(document));
     if (current == null) throw "Document lost wire job";
     final base = player.configuration.geometry.base;
     final at = (0.200 - base.left.x0) * 1000;
     current.specification.program.source = 'G21 G90\nG0 X$at Y50 Z$at A50\nM2\n';
     current.specification.tolerance = job.tolerance * 20;
     current.specification.supply.settlingSeconds = job.supply.settlingSeconds + 10;
-    check(!simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
+    check(!simulation.rebuild(SensorConfiguration.of(document), document.scene,
+      Present.of(document.extensions.get(SimulationHostServices.PROJECT))),
       "cold rapid into stock must refuse wire rebuild");
     check(WireCutSessionProvider.player(simulation) == player,
       "a refused candidate preserves the previous live session");
@@ -461,7 +468,7 @@ class WireCutPlayerTests {
       && !(@:privateAccess document.scene.ownedRuntimeGeometry.exists("project:foam"))
       && document.scene.runtimeNodesForSource("project:foam").length == 0,
       "reset removes material chunks and restores the authored source geometry");
-    final resetGraph = document.scene.simulated.runtimeContentScene().snapshot();
+    final resetGraph = EditorSceneSimulationHost.of(document.scene).runtimeContentScene().snapshot();
     for (node in displayedStock) {
       check(resetGraph.findNode(node) == null
         && (@:privateAccess document.scene.bridge.idForNode(node)) == null,
@@ -548,7 +555,7 @@ class WireCutPlayerTests {
     final ids = player.wireVisuals.nodeIds();
     check(ids.length == player.configuration.geometry.wires.length,
       "owner capture publishes every installed wire display");
-    final graph = document.scene.simulated.runtimeContentScene().snapshot();
+    final graph = EditorSceneSimulationHost.of(document.scene).runtimeContentScene().snapshot();
     for (id in ids) {
       final node = graph.findNode(id);
       check(node != null && node.visible() && node.bounds().valid,

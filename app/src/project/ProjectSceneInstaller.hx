@@ -1,18 +1,18 @@
 package app.project;
 
-import app.workbench.BuiltinWorkbenches;
-import app.headless.GeneratedAssemblyScene.GeneratedScene;
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.AssemblySessionHost.PreparedAssembly;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
+import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.editing.EditorDocument;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
@@ -47,7 +47,7 @@ class ProjectSceneInstaller {
       artifactExtensions: generated.extensions,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
-    session.surfaces.attachGeneratedJobs(generated);
+    BuiltinWorkbenches.attachGeneratedJobs(session, generated);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -247,7 +247,7 @@ class ProjectSceneInstaller {
       cellSignals: generated.signals,
       artifactExtensions: generated.extensions
     });
-    session.surfaces.attachGeneratedJobs(generated);
+    BuiltinWorkbenches.attachGeneratedJobs(session, generated);
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession,

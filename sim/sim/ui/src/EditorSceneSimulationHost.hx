@@ -1,9 +1,8 @@
-package app.workbench;
+package materia.sim.ui;
 
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
-import app.scene.EditorScene;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import app.core.ui.SceneSurface;
+import app.core.ui.SimulatedSceneSurface;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
@@ -20,23 +19,16 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.ConvexHullVertices.CollisionHullResult;
 import std.Observable;
 
-/** The domain surfaces of an `EditorScene`, built by their UI kits over its edit contract. */
-typedef SceneExtrusionAdapter = materia.machine.ui.EditorExtrusionScene;
+/** One authored scene as the simulation and the collision checks read it. */
+class EditorSceneSimulationHost implements SimulationSceneHost implements SceneCollisionSource implements Observable {
+  final scene:SimulatedSceneSurface;
 
-/** Puts the surfaces that workbenches and render contributors look up into `scene.extensions`. */
-class SceneSurfaceSlots {
-  public static function register(scene:EditorScene):Void {
-    scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, scene.extrusion);
-    scene.extensions.set<SimulationSceneHost>(SimulationHostServices.SCENE, scene.simulated);
-    scene.extensions.set<SceneCollisionSource>(SimulationHostServices.COLLISION, scene.simulated);
-  }
-}
+  public function new(scene:SimulatedSceneSurface) this.scene = scene;
 
-/** One `EditorScene` as the simulation and the collision checks read it. */
-class SceneSimulationAdapter implements SimulationSceneHost implements SceneCollisionSource implements Observable {
-  final scene:EditorScene;
-
-  public function new(scene:EditorScene) this.scene = scene;
+  /** The host of a scene the simulation workbench initialized. */
+  public static function of(scene:SceneSurface):EditorSceneSimulationHost
+    return scene.extensions.get(SimulationHostServices.SCENE) as? EditorSceneSimulationHost
+      ?? throw Exception("The scene's simulated surface is not built yet");
 
   public var revision:Int {
     get return scene.revision;

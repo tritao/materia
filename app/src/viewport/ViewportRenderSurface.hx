@@ -1,7 +1,7 @@
 package app.viewport;
 
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.editor.viewport.ViewportSectionState;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
 import haxeon.ui.Canvas;
@@ -122,7 +122,8 @@ class ViewportRenderSurface {
 
   internal function paintKey(vp:EditorPerspectiveViewport):String return "perspective:" + vp.scene.visualRevision + ":"
     + vp.parameterKey() + ":" + vp.runtimeRevision + ":" + vp.presentationRevision() + ":"
-    + SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.overlaySketchId() + ":cosmetic:" + vp.cosmeticThreadsVisible
+    + SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.overlaySketchId() + ":cosmetic:"
+    + vp.cosmeticThreadsVisible
     + ":overlays:"
     + vp.overlaysVisible
     + ":annotations:" + vp.annotations.key() + ":" + vp.sliceRevision + ":"
@@ -329,7 +330,7 @@ class ViewportRenderSurface {
     if (surface != null) canvas.drawSurface(surface, Rect(0, 0, geometry.width, geometry.height));
     paintSceneOverlays(vp, canvas, vp.host.fonts, geometry.width, geometry.height);
     if (vp.simulationActive && vp.overlaysVisible) {
-      vp.missionOverlay.paint(canvas, vp.camera, geometry.width, geometry.height);
+      vp.mission?.paintOverlay(canvas, vp.camera, geometry.width, geometry.height);
     }
     paintCollisions(vp, canvas, geometry.width, geometry.height);
     final drag = vp.assemblyDrag;
@@ -412,7 +413,8 @@ class ViewportRenderSurface {
         vp.hoveredObjectId, vp.hoveredFaceIndex, vp.collisionPairs, vp.cosmeticThreadsVisible));
       final sourceSelection = vp.scene.sourceSelection;
       final sourceFeatures = sourceSelection == null ? null : sourceSelection();
-      view.setFullDetail(vp.readOnly || SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.hasFocusedStep() == true
+      view.setFullDetail(vp.readOnly
+        || SceneModelingSurfaces.existing(vp.scene)?.partDocument()?.hasFocusedStep() == true
         || (sourceFeatures != null && sourceFeatures.length > 0));
       vp.visiblePreview()?.applyPreview(view);
       retainedRenderView = view;

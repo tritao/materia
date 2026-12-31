@@ -1,5 +1,7 @@
 package app;
 
+import app.Present;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SensorConfiguration;
 import app.project.ProjectDocumentSession;
 import materia.sim.ui.ApplicationSimulation;
@@ -32,7 +34,7 @@ class RequiredFasteningTests {
       }
       session.openGeneratedProject(generated, null);
       if (!simulation.rebuild(SensorConfiguration.of(session),
-        session.scene, session.surfaces.simulation)) {
+        session.scene, Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw 'Required fastening rebuild: ${simulation.error}';
       }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);

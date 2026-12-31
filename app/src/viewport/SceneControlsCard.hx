@@ -1,5 +1,6 @@
 package app.viewport;
 
+import app.core.ui.HeadlinedView;
 import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.Length;
 import haxeon.ui.Color;
@@ -31,7 +32,6 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
-import materia.sim.ui.MissionStatusView;
 import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -343,8 +343,8 @@ private struct SceneCardLayer implements View {
     var headline:Null<View> = null;
     if (collapsed && model.playing) {
       for (control in controls) {
-        final found = MissionStatusView.headline(control.view.view);
-        if (found != null) headline = found;
+        final view = control.view.view;
+        if (view is HeadlinedView) headline = view.headline();
       }
     }
     if (!collapsed || headline != null) {

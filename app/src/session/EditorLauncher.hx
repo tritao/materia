@@ -12,7 +12,6 @@ import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
 import app.workbench.BuiltinWorkbenches;
-import materia.sim.ui.ApplicationSimulation;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHost;
@@ -20,12 +19,9 @@ import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.Capture;
 import haxeon.ui.host.UiHostOptions.CaptureTrigger;
 import haxeon.ui.theme.Theme;
-import materia.human.ui.HumanLaunchContributor;
 import materia.project.CanonicalJson;
 import materia.project.JsonText;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.runtime.PreviewPerformanceTrace;
-import materia.sim.ui.SensorConfiguration;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -61,24 +57,21 @@ private class EditorLaunchHost implements LaunchHost {
   }
 
   public function rebuildAndRunSimulation(advanceTicks:Int, realtime:Bool):Void {
-    final simulation = ApplicationSimulation.of(app);
-    simulation.setBackend(ApplicationSimulation.MUJOCO);
-    if (!simulation.rebuild(SensorConfiguration.of(app.session), app.scene, app.session.surfaces.simulation)) {
+    final simulation = app.simulation;
+    simulation.usePhysicsEngine();
+    if (!simulation.rebuild(app.session, app.scene)) {
       throw 'Worker demo simulation failed: ${simulation.error}';
     }
     for (_ in 0...advanceTicks) simulation.step();
     if (realtime) simulation.start();
   }
 
-  public function simulationStep():Void ApplicationSimulation.of(app).step();
+  public function simulationStep():Void app.simulation.step();
 
-  public function simulationTimestep():Float return ApplicationSimulation.of(app).timestep;
+  public function simulationTimestep():Float return app.simulation.timestep;
 
   public function environmentPoses():Array<LaunchEnvironmentPose>
-    return [for (entry in ApplicationSimulation.of(app).environmentVisualState()) {
-      id: entry.id,
-      position: entry.position
-    }];
+    return app.simulation.environmentPoses();
 }
 
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
@@ -166,20 +159,19 @@ class EditorLauncher {
       return standalone;
     }
     if (args.contains("--simulate")) {
-      final simulation = ApplicationSimulation.of(editor);
-      if (!simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
-        editor.session.surfaces.simulation)) {
+      final simulation = editor.simulation;
+      if (!simulation.rebuild(editor.session, editor.scene)) {
         throw "Snapshot simulation rebuild failed: " + simulation.error;
       }
       simulation.start();
-      final frame = simulation.capturePresentationSnapshot();
+      final failure = simulation.error;
       println(Json.print(JsonValue.Object(JsonObject.of([
         JsonField("workspace", JsonText.parse(editor.workspace.snapshotJson(), "the workspace snapshot")),
         JsonField("simulation", JsonValue.Object(JsonObject.of([
           JsonField("running", JsonValue.Bool(simulation.isRunning())),
           JsonField("error",
-            simulation.error == null ? JsonValue.Null : JsonValue.Text(simulation.error)),
-          JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(frame.environment.length)))
+            failure == null ? JsonValue.Null : JsonValue.Text(failure)),
+          JsonField("generatedParts", JsonValue.Integer(std.Int64.ofInt(simulation.environmentPartCount())))
         ])))
       ]))));
     } else {
@@ -206,9 +198,8 @@ class EditorLauncher {
         println('Opened example ${entry.id}: document "${editor.session.label()}", '
           + '${editor.scene.records().length} scene records');
         if (args.contains("--example-play")) {
-          final simulation = ApplicationSimulation.of(editor);
-          if (!simulation.rebuild(SensorConfiguration.of(editor.session), editor.scene,
-            editor.session.surfaces.simulation)) {
+          final simulation = editor.simulation;
+          if (!simulation.rebuild(editor.session, editor.scene)) {
             println('Play rejected: ${simulation.error}');
           } else {
             simulation.start();
@@ -268,14 +259,17 @@ class EditorLauncher {
     for (arg in args) {
       if (arg.startsWith("--frame=")) frameId = arg.removePrefix("--frame=");
     }
-    final previewTrace:Null<PreviewPerformanceTrace> = launch.captureDirectory == null
-      ? null : PreviewPerformanceTrace();
+    // The first rendered frame of a capture run makes the editor's performance reporter.
+    var previewTrace:Null<() -> Void> = null;
     host.onFrameRendered = () -> {
       final editor = activeEditor;
       if (editor != null) {
         editor.projectFrameRendered();
-        final trace = previewTrace;
-        trace?.rendered(ApplicationSimulation.of(editor));
+        if (captureDirectory != null) {
+          final report = previewTrace ?? editor.simulation.performanceTrace();
+          previewTrace = report;
+          report();
+        }
       }
       final viewport = editor?.perspectiveViewport;
       if (orbitBenchmark && editor != null && !editor.openingProject() && viewport != null)
@@ -431,7 +425,7 @@ class EditorLauncher {
   /** Opens a saved worker example (the rack-to-table demo unless told otherwise) and steps or starts its simulation. */
   public static function enableWorkerDemo(app:EditorApp, advanceTicks:Int = 0,
       realtime:Bool = false, document:String = EditorApp.WORKER_RACK_TO_TABLE):Void
-    HumanLaunchContributor.enableWorkerDemo(EditorLaunchHost(app), advanceTicks, realtime, document);
+    BuiltinWorkbenches.enableWorkerDemo(EditorLaunchHost(app), advanceTicks, realtime, document);
 
   /** Machine-readable application state paired with diagnostic frame captures. */
   public static function diagnosticState(app:EditorApp):JsonValue {
@@ -473,7 +467,7 @@ class EditorLauncher {
   });
 
   static function robotDiagnosticState(app:EditorApp):JsonValue {
-    return CanonicalJson.toJsonValue(ApplicationSimulation.of(app).worldDiagnostics());
+    return CanonicalJson.toJsonValue(app.simulation.worldDiagnostics());
   }
 }
 

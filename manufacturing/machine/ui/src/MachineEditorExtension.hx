@@ -1,5 +1,11 @@
 package materia.machine.ui;
 
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import app.core.ui.SceneSurface;
+import app.core.ui.SceneEditSurface;
+import app.core.ui.MountedPartSurface.MountedPartSurfaces;
+import app.core.ui.MountedPartSurface;
 import materia.machine.ui.RecipeDocuments.MachineRecipeDecoder;
 import app.persistence.ProjectSessionSource;
 import app.core.project.DocumentRecipe.DocumentRecipeDecoders;
@@ -48,6 +54,15 @@ class MachineEditorExtension implements EditorExtension {
     .withRenderContributor(() -> ExtrusionRenderContributor())
     .withObjectValidator(StockSimulationKind.validator())
     .withSettingsContributor(MachiningCommands.defineSettings);
+
+  /** Gives an authored scene its extrusion surface, which also places the parts mounted on extrusions. */
+  public function onSceneInit(scene:SceneSurface):Void {
+    final editable = scene as? SceneEditSurface;
+    if (editable == null) return;
+    final extrusion = EditorExtrusionScene(editable);
+    scene.extensions.set<ExtrusionSceneSurface>(ExtrusionSceneSurfaces.KEY, extrusion);
+    scene.extensions.set<MountedPartSurface>(MountedPartSurfaces.KEY, extrusion);
+  }
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
     session.extensions.set<AssemblyOccurrenceContributor>(AssemblyOccurrenceContributors.KEY,

@@ -1,10 +1,12 @@
 package tests;
 
 import app.GantryPickerSceneFixture;
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Belt display caching must follow motion and reset without invalidating unrelated belts. */
 class BeltDisplayTests {
@@ -20,7 +22,8 @@ class BeltDisplayTests {
       simulation.dispose();
       project.dispose();
     }
-    check(simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(project), project.scene,
+      Present.of(project.extensions.get(SimulationHostServices.PROJECT))),
       "gantry simulation builds: " + simulation.error);
     simulation.capturePresentationSnapshot();
     final initial = simulation.beltDisplayUpdates();

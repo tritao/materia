@@ -16,6 +16,7 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.ProjectVariants;
 import materia.sim.ui.MissionPanel;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 @:access(app.EditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -98,7 +99,8 @@ import materia.sim.ui.SensorConfiguration;
     final record = SceneCodec.decodeProjectRoot(CanonicalJson.parseJson(std.fs.Files.readText(saved).unwrap()));
     check(record != null && record.variantId == "single-seam", "saved documents retain job selection");
     final frame = LayoutFrame(800, 600);
-    final panel = editor.ui.submit(MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
+    final panel = editor.ui.submit(MissionPanel()
+      .build(Present.of(editor.missionController as? materia.sim.ui.MissionController), editor.appearance.theme.tokens),
       frame);
     check(UiQuery.find(panel, "Configuration") == null, "mission panel does not select project scenes");
     final overlay =
@@ -123,7 +125,7 @@ import materia.sim.ui.SensorConfiguration;
     check(editor.session.document == originalDocument && editor.session.projectVariant == "single-seam",
       "failed job preserves document and selection");
     check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
-      editor.session.surfaces.simulation),
+      Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
       "simulation fixture builds: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
     check(!controller.snapshot().switchAllowed, "paused simulation locks job switching");
     controller.select("complete");

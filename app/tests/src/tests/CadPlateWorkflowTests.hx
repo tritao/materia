@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.EditorSceneSimulationHost;
 import CadKit;
 import materia.cad.ui.SceneCadAdapter;
 import app.Present;
@@ -982,7 +983,8 @@ class CadPlateWorkflowTests {
     near(collision.halfExtents.x, 0.01, "imported collision width follows the source shape");
     near(collision.halfExtents.y, 0.02, "imported collision depth follows the source shape");
     near(collision.halfExtents.z, 0.03, "imported collision height follows the source shape");
-    final workerTarget = materia.human.sim.WorkerSceneTargets(scene.records(), scene.simulated).box(id);
+    final workerTarget = materia.human.sim.WorkerSceneTargets(scene.records(),
+      EditorSceneSimulationHost.of(scene)).box(id);
     if (workerTarget == null) throw "CAD body is unavailable as a worker target";
     near(workerTarget.center[0],
       importedObject.x + collision.center.x,

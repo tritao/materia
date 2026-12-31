@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.cnc.CncCompiler;
 import materia.machine.artifacts.MachineArtifacts;
@@ -10,6 +11,8 @@ import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.project.scene.ProjectVariants;
 import materia.sim.runtime.ProjectProcessSource;
+import materia.sim.ui.EditorMachineDocument;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.Vec3;
 import materia.toolpath.motion.ToolpathMotion;
 import materia.toolpath.motion.WireCutConfiguration;
@@ -59,7 +62,7 @@ class WireCamJobTests {
       final document = ProjectDocumentSession(false);
       defer document.dispose();
       document.openGeneratedProject(generated, null);
-      final loaded = WireCutJobCapability.of(document.surfaces.machine);
+      final loaded = WireCutJobCapability.of(EditorMachineDocument.of(document));
       if (loaded == null) throw "Generated CAM example lost its wire job";
       final job = loaded.specification;
       final source = loaded.stockSources[0];
@@ -71,7 +74,8 @@ class WireCamJobTests {
         "target reference cannot become a physical obstacle");
       check(job.material.assumed && job.heatTransfer.assumed,
         "uncalibrated process assumptions survive artifact loading");
-      final environment = WireCutEnvironment(job, ProjectProcessSource(document.surfaces.simulation));
+      final environment = WireCutEnvironment(job,
+        ProjectProcessSource(Present.of(document.extensions.get(SimulationHostServices.PROJECT))));
       final bounds = environment.stock;
       check(Math.abs(bounds.minX - 0.1) < 1e-7 && Math.abs(bounds.minY + bounds.maxY) < 1e-7,
         "loaded CAM stock stays ahead of the startup/home wire and centred between towers");

@@ -1,5 +1,7 @@
 package app;
 
+import app.Present;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
 import materia.process.WeldingArtifact;
@@ -177,8 +179,10 @@ class LaserSourceTests {
       MachineArtifacts.runner().loadProject(manifest, SkipExtensions);
     };
     session.openGeneratedProject(generated, manifest);
-    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
       throw Present.of(simulation.error);
+    }
     final mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));
     final host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)
       ?? throw "Tracked mobile cell did not attach its rendered source";

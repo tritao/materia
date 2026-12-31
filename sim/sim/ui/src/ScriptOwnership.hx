@@ -1,6 +1,7 @@
 package materia.sim.ui;
 
-import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.project.ScriptedDocument.ScriptedSceneData;
+import app.core.project.ScriptedDocument;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.CanonicalJson;
@@ -19,21 +20,8 @@ typedef ScriptedMaterializationData = {
   var timestep:Float;
 }
 
-/**
- * Non-Disposable wrapper so `ExtensionMap.clear()` during script reload does not prematurely
- * dispose a reused `ScriptOwnership`; the session lifecycle owns disposal explicitly.
- */
-private class ScriptOwnershipSlot {
-  public function new(public final ownership:ScriptOwnership) {}
-}
-
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
-class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposable {
-  /** Session extension slot carrying the active document's `ScriptOwnership`. */
-  public static final SESSION_KEY = ExtensionKey<ScriptOwnership>("sim.script-ownership",
-    raw -> (raw as? ScriptOwnershipSlot)?.ownership,
-    value -> ScriptOwnershipSlot(value));
-
+class ScriptOwnership implements ScriptOwnershipSurface implements ScriptedDocument implements std.Disposable {
   public final document:EditorDocument;
   public private(set) var configurationVersion:Int;
   public private(set) var configurationSha256:String;
@@ -110,6 +98,17 @@ class ScriptOwnership implements ScriptOwnershipSurface implements std.Disposabl
       throw error;
     }
   }
+
+  public function reloadScene(build:(ScriptedSceneData) -> Void):Void
+    withReload(data -> {
+      build(sceneData(data));
+      return true;
+    });
+
+  public function materializeScene():ScriptedSceneData return sceneData(materializeData());
+
+  static function sceneData(data:ScriptedMaterializationData):ScriptedSceneData
+    return {objects: data.objects, sensors: data.sensors, backend: data.backend, timestep: data.timestep};
 
   /** Evaluates the current baseline and overrides into fresh sensors and copied scene objects. */
   public function materializeData():ScriptedMaterializationData {

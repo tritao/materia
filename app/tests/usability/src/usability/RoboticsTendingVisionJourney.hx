@@ -14,6 +14,7 @@ import materia.machine.robotics.CobotClass;
 import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
+import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 
 /**
  * A robot cell as its operator meets it. The two-robot example's sensors are looked through, changed and read while it
@@ -127,7 +128,7 @@ class RoboticsTendingVisionJourney {
   function readTendedMachine():Void {
     final session = editor.app.session;
     final ready = "Ready · Play to start";
-    _ = session.surfaces.contributors.attachCapability(CncJobCapability.KIND, CncJobCapability({
+    _ = SessionContributors(session).attachCapability(CncJobCapability.KIND, CncJobCapability({
       mission: {id: "block", label: "Machine block"},
       source: "",
       axes: [],
@@ -144,7 +145,7 @@ class RoboticsTendingVisionJourney {
     final said = editor.labels(AccessibilityRole.Text).filter(text -> text.contains(ready));
     check(said.length == 1 && said[0] == "Machine block · " + ready,
       "the card says once that the cell is ready, not: " + said.join(" | "));
-    _ = session.surfaces.contributors.detachCapabilitiesOfKind(CncJobCapability.KIND);
+    _ = SessionContributors(session).detachCapabilitiesOfKind(CncJobCapability.KIND);
     editor.app.invalidateView();
     _ = editor.settle();
   }

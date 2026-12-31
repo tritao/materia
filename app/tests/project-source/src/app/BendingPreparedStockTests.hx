@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
@@ -9,8 +10,10 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.PreparedSceneCaches;
 import materia.sim.runtime.SimulationRuntime;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SensorConfiguration;
 import materia.sim.ui.SimulationBuildJob;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.fs.Files;
 import std.process.Environment;
 import std.time.Clock;
@@ -35,14 +38,15 @@ class BendingPreparedStockTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      final job = SimulationBuildJob(simulation, SensorConfiguration.of(project), project.scene.simulated,
-        project.surfaces.simulation);
+      final job = SimulationBuildJob(simulation, SensorConfiguration.of(project),
+        EditorSceneSimulationHost.of(project.scene),
+        Present.of(project.extensions.get(SimulationHostServices.PROJECT)));
       while (!job.isFinished()) Clock.sleep(0.005);
       prepared = job.take();
       final stock = SheetStockSessionProvider.stock(prepared, "project:blank");
       if (stock == null) throw "Background preparation did not build the physical stock";
       final rootObject = stock.sheet.root;
-      simulation.installPrepared(prepared, project.scene.simulated);
+      simulation.installPrepared(prepared, EditorSceneSimulationHost.of(project.scene));
       if (SheetStockSessionProvider.stock(simulation, stock.id) != stock)
         throw "Installing the background scene must retain its physical stock";
       if (SheetStockSessionProvider.stock(prepared, stock.id) != null)

@@ -1,5 +1,7 @@
 package tests;
 
+import app.Present;
+import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.SensorConfiguration;
 import app.EditorApp;
 import app.core.editor.ObjectKindProvider;
@@ -215,10 +217,12 @@ class WorkbenchRegistryTests {
     defer scene.dispose();
     final simulation = ApplicationSimulation(RobotWorld(), plugins: BuiltinWorkbenches.defaultBundle());
     defer simulation.dispose();
-    _ = simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
+    _ = simulation.rebuild(SensorConfiguration.of(session), scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)));
     check(recorder.phases == "", "An inactive workbench joined the simulation");
     bench.setActive(true);
-    _ = simulation.rebuild(SensorConfiguration.of(session), scene, session.surfaces.simulation);
+    _ = simulation.rebuild(SensorConfiguration.of(session), scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)));
     check(recorder.phases == "environment,session,", 'The active workbench missed a phase: ${recorder.phases}');
     check(recorder.typedKeysVerified, "Typed SessionKey round-trip or type-mismatch guard failed");
   }
@@ -459,7 +463,7 @@ class WorkbenchRegistryTests {
       && slots.has(SimulationHostServices.TRANSPORT), "The editor lacks a domain service");
     final machine = slots.get(SimulationHostServices.HOST) ?? throw Exception("The editor lacks a simulation service");
     check(machine.simulation == ApplicationSimulation.of(editor)
-      && machine.machineDocument == editor.session.surfaces.machine
+      && machine.machineDocument == EditorMachineDocument.of(editor.session)
       && !machine.isGeometryPreviewOpen(), "The simulation service is not the editor's");
 
     // Without contributions a workbench has its own commands and names no others.

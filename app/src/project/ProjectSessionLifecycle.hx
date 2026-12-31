@@ -1,12 +1,13 @@
 package app.project;
 
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.project.SceneFileDialogs;
+import app.core.project.ScriptedDocument;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
-import app.project.ScriptOwnership.ScriptMaterialization;
+import app.project.ScriptedScenes.ScriptMaterialization;
 import app.scene.EditorScene;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
@@ -42,7 +43,7 @@ typedef SessionReplacement = {
   final scene:EditorScene;
   final sensors:DocumentBoundState;
   final file:Null<String>;
-  final ownership:Null<ScriptOwnership>;
+  final ownership:Null<ScriptedDocument>;
   final document:EditorDocument;
   final preserveRuntime:Bool;
 }
@@ -121,14 +122,15 @@ internal class ProjectSessionLifecycle {
   public static function workbenchContext(session:ProjectDocumentSession,
       ?files:SceneFileDialogs):WorkbenchContext {
     return session.openDocument()?.workbenchContext(files)
-      ?? WorkbenchContext(if (SceneModelingSurfaces.existing(session.scene)?.hasActiveSketchEdit() == true) Sketch else Cad,
+      ?? WorkbenchContext(if (SceneModelingSurfaces.existing(session.scene)?.hasActiveSketchEdit() == true) Sketch
+      else Cad,
       session.scene, null, files);
   }
 
   public static function reloadScript(session:ProjectDocumentSession):ScriptMaterialization {
     final ownership = session.scriptOwnership;
     if (ownership == null) throw "This document is not script-owned";
-    final materialized = ownership.reload();
+    final materialized = ScriptedScenes.reload(ownership, session.plugins, session.objectKinds);
     replace(session, {
       scene: materialized.scene,
       sensors: materialized.sensors,
@@ -143,7 +145,7 @@ internal class ProjectSessionLifecycle {
   public static function refreshScriptOverrides(session:ProjectDocumentSession):ScriptMaterialization {
     final ownership = session.scriptOwnership;
     if (ownership == null) throw "This document is not script-owned";
-    final materialized = ownership.materialize();
+    final materialized = ScriptedScenes.materialize(ownership, session.plugins, session.objectKinds);
     try session.scene.reconcileRecords(materialized.scene.records()) catch (error:Exception) {
       materialized.scene.dispose();
       materialized.sensors.dispose();
@@ -166,7 +168,8 @@ internal class ProjectSessionLifecycle {
   }
 
   public static function isDirty(session:ProjectDocumentSession):Bool
-    return session.document.isDirty || SceneModelingSurfaces.existing(session.scene)?.hasUnsavedSketchDraftChanges() == true
+    return session.document.isDirty
+      || SceneModelingSurfaces.existing(session.scene)?.hasUnsavedSketchDraftChanges() == true
       || session.openDocument()?.hasUnsavedChanges() == true;
 
   public static function replace(session:ProjectDocumentSession, replacement:SessionReplacement):Void {

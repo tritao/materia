@@ -4,6 +4,7 @@ import NativeKitScene;
 import app.Present;
 import app.core.testing.UiQuery;
 import materia.cad.ui.SceneCadAdapter;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 import haxeon.ui.widgets.text.Text;
 
@@ -1377,7 +1378,7 @@ import app.scene.GeneratedMeshes;
     }
     app.scene.createRectangle();
     check(ApplicationSimulation.of(app).rebuild(SensorConfiguration.of(app.session), app.scene,
-      app.session.surfaces.simulation),
+      Present.of(app.session.extensions.get(SimulationHostServices.PROJECT))),
       "chrome test builds a shared simulation: " + ApplicationSimulation.of(app).error);
     var root = submit();
     var top = stateChip(root);

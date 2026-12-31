@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
@@ -7,6 +8,9 @@ import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.runtime.ProjectKinematicPreview;
+import materia.sim.ui.EditorMachineDocument;
+import materia.sim.ui.EditorSceneSimulationHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Int64;
 
 /** Full-size geometry through the same editor adapter and the unchanged physical
@@ -19,7 +23,8 @@ class KinematicCubeAcceptanceTests {
     final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.cube());
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    final preview = ProjectKinematicPreview(project.surfaces.simulation, project.scene.simulated, 0.01, 0.00005);
+    final preview = ProjectKinematicPreview(Present.of(project.extensions.get(SimulationHostServices.PROJECT)),
+      EditorSceneSimulationHost.of(project.scene), 0.01, 0.00005);
     defer {
       preview.dispose();
       project.dispose();
@@ -47,7 +52,7 @@ class KinematicCubeAcceptanceTests {
       throw 'Kinematic cube did not complete: ${preview.cursor.status()}';
     final replaySeconds = std.time.Clock.unixTime() - started;
     final stock = preview.stock;
-    final job = PrintJobCapability.of(project.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(project));
     if (stock == null || job == null) throw "Kinematic cube has no material/job";
     final measured = PrinterProjectTests.checkPrintedCubeGeometry(stock, job, 20.0, false, true);
     final beforeMesh = std.time.Clock.unixTime();

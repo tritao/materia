@@ -681,7 +681,8 @@ class EditorSceneTree implements TreeViewModel {
     if (scene.sourceMap != null && scene.items().length == 1 && childCount(key) > 0) return true;
     if (provider != null) return false;
     final item = scene.object(key);
-    return item != null && (SceneModelingSurfaces.existing(scene)?.isModeledPart(item.id) == true || children.exists(item.id));
+    return item != null
+      && (SceneModelingSurfaces.existing(scene)?.isModeledPart(item.id) == true || children.exists(item.id));
   }
   public function estimatedExtent():Float return 28.0;
   public function extentIsUniform():Bool return true;

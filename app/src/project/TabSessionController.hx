@@ -11,13 +11,11 @@ import app.persistence.DesignProject.DesignSelection;
 import app.persistence.DesignProject.ProjectStart;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.session.EditorSessionManager;
-import app.workbench.EditorHostServices;
 import materia.project.AtomicWrite;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.authoring.ProjectEdit;
 import materia.project.authoring.ProjectModel.DocumentKind;
 import materia.project.authoring.ProjectModel.ProjectLink;
-import materia.sim.ui.MissionController;
 import std.fs.Path;
 
 /** Multi-tab document/project lifecycle, tab switching, and design-project link management for `EditorApp`. */
@@ -44,7 +42,7 @@ class TabSessionController {
         app.documentChanged();
         app.commands.execute("scene.fit-all");
       }, () -> tabDocuments.blocked() || app.playback.isPreviewOpen(), () -> app.hostContext?.events);
-    final tabMission = EditorHostServices.createMissionController(app, tabSession, app.invalidateView, id -> {
+    final tabMission = app.simulation.createMission(tabSession, app.invalidateView, id -> {
       app.scene.selectTreeKey(tabSession.assemblySceneId(id));
       app.invalidateView();
     });

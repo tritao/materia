@@ -15,6 +15,8 @@ import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.presentation.PresentationEdits;
 import materia.sim.blueprint.ui.AssemblyPresentationHost;
 import materia.sim.blueprint.ui.AssemblyPresentationStore;
+import materia.sim.ui.EditorSceneSimulationHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
@@ -194,10 +196,11 @@ import std.wire.JsonWire;
     final originalState = AssemblyDefinitionCodec.encodeState(definition, state);
     final originalScene = CanonicalJson.write(session.scene.records());
     final collision = materia.sim.runtime.SceneCollision.native();
-    final originalPairs = collision.query(session.scene.simulated, session.surfaces.simulation, 0.01,
+    final originalPairs = collision.query(EditorSceneSimulationHost.of(session.scene),
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)), 0.01,
       materia.sim.runtime.SceneCollision.EDITING_CONTACT, {projectGeneration: session.generation});
-    final originalCollisionKey = materia.sim.runtime.SceneCollision.keyOf(session.scene.simulated,
-      session.surfaces.simulation, session.generation);
+    final originalCollisionKey = materia.sim.runtime.SceneCollision.keyOf(EditorSceneSimulationHost.of(session.scene),
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)), session.generation);
     final originalArtifact = SceneArtifact.encode(artifact);
     final originalBom = CanonicalJson.write(assembly.billOfMaterials().lines());
     final controller = vpHost.controller;
@@ -332,10 +335,11 @@ import std.wire.JsonWire;
     check(CanonicalJson.write(session.scene.records()) == originalScene
       && SceneArtifact.encode(artifact).compare(originalArtifact) == 0,
       "View changes preserve engineering scene records, collision inputs and source artifact");
-    check(materia.sim.runtime.SceneCollision.keyOf(session.scene.simulated, session.surfaces.simulation,
+    check(materia.sim.runtime.SceneCollision.keyOf(EditorSceneSimulationHost.of(session.scene),
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)),
       session.generation) == originalCollisionKey
-      && collision.query(session.scene.simulated,
-      session.surfaces.simulation,
+      && collision.query(EditorSceneSimulationHost.of(session.scene),
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)),
       0.01,
       materia.sim.runtime.SceneCollision.EDITING_CONTACT,
       {projectGeneration: session.generation}) == originalPairs,

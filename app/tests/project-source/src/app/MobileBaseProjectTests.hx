@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.requiredAssemblyDefinition;
@@ -11,6 +12,7 @@ import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.MissionOverlayView;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -69,7 +71,8 @@ class MobileBaseProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         'mobile base builds on the $label backend: ${simulation.error}');
       final base = simulation.mobileBase();
       if (base == null) throw 'mobile base has no drive on the $label backend';
@@ -181,7 +184,8 @@ class MobileBaseProjectTests {
       session.openGeneratedProject(generated, null);
       final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         'mobile base cell builds on the $label backend: ${simulation.error}');
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw 'mobile base cell has no mission on the $label backend';
@@ -281,7 +285,8 @@ class MobileBaseProjectTests {
       "the mobile base cell mounts one lidar on the robot");
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       'mobile base cell builds: ${simulation.error}');
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "mobile base cell has no mission";

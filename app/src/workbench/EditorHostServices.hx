@@ -1,5 +1,10 @@
 package app.workbench;
 
+import materia.project.LiveDisplay.LiveInputs;
+import app.core.ui.SimulationShellBridge.SimulationShellBridgeSlot;
+import app.core.ui.SimulationShellBridge;
+import app.core.ui.ShellMission;
+import app.core.project.ScriptedDocument;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.chrome.ProjectBrowserPanel;
@@ -20,54 +25,18 @@ import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import materia.project.LiveDisplay.LiveJog;
-import materia.sim.ui.ApplicationSimulation;
-import materia.sim.ui.EditorSimulationHostService.SimulationShellBridge;
-import materia.sim.ui.EditorSimulationHostService.SimulationShellBridgeSlot;
-import materia.sim.ui.LiveControls;
-import materia.sim.ui.MissionController;
-import materia.sim.ui.SensorPanel.ScriptOwnershipSurface;
-import materia.sim.ui.SimulationControlSurface.MachineDocumentSurface;
-import materia.sim.ui.SimulationEditorExtension;
-import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.bytes.Bytes;
 
 /**
  * Registers the editor shell's generic `WorkbenchHost.extensions` services and narrow domain bridges.
- * Domain host services (`CadHostService`, `BlueprintHostService`, `SimulationHostService`,
- * `SimulationTransportHost`, `SimulationPlaybackHost`) are registered by their owning
+ * Domain host services and `SimulationPlaybackHost` are registered by their owning
  * `EditorExtension.onHostInit` hooks.
  */
 class EditorHostServices {
-  /**
-   * Creates the default `ApplicationSimulation` without touching `app` (safe before `EditorApp` finishes field init).
-   * Pass the returned runtime to `register(app, simulation)` once fields are initialized.
-   */
-  public static function createSimulation(plugins:app.core.workbench.EditorPluginBundle,
-      backgroundPacing:Bool):ApplicationSimulation {
-    final simulation = SimulationEditorExtension.createSimulation(plugins);
-    simulation.backgroundPacing = backgroundPacing;
-    return simulation;
-  }
-
-  /** Creates a `MissionController` bound to an existing `ApplicationSimulation` and CNC job capability. */
-  public static function createMissionControllerFor(simulation:ApplicationSimulation,
-      session:app.project.ProjectDocumentSession,
-      escaping invalidate:() -> Void,
-      escaping onSelect:(String) -> Void):MissionController
-    return MissionController(session.surfaces.machine, simulation, invalidate, onSelect,
-      materia.machine.ui.ProcessJobCapabilities.CncJobCapability.of);
-
-  /** Creates a `MissionController` bound to the host's simulation runtime and CNC job capability. */
-  public static function createMissionController(app:EditorApp,
-      session:app.project.ProjectDocumentSession,
-      escaping invalidate:() -> Void,
-      escaping onSelect:(String) -> Void):MissionController
-    return createMissionControllerFor(ApplicationSimulation.of(app), session, invalidate, onSelect);
-
   /** Called once by the editor's constructor, before any workbench registers its commands and panels. */
-  public static function register(app:EditorApp, ?simulation:ApplicationSimulation):Void {
+  public static function register(app:EditorApp):Void {
     final slots = app.extensions;
-    if (simulation != null) slots.set<ApplicationSimulation>(SimulationHostServices.RUNTIME, simulation);
+    app.simulation.install(app);
     final shell = ShellServices(app);
     slots.set<PanelHostService>(HostServices.PANELS, shell);
     slots.set<ProjectBrowserService>(HostServices.PROJECT_BROWSER, shell);
@@ -81,12 +50,11 @@ class EditorHostServices {
   }
 }
 
-/** Exposes `EditorApp`'s shell callbacks to `materia.sim.ui.EditorSimulationHostService`. */
+/** Exposes `EditorApp`'s shell callbacks to the runtime's host services. */
 private class AppSimulationShellBridge implements SimulationShellBridge {
   public function new(final app:EditorApp) {}
 
-  public function machineDocument():MachineDocumentSurface return app.session.surfaces.machine;
-  public function missionController():MissionController return app.missionController;
+  public function mission():ShellMission return app.missionController;
   public function isPartDocument():Bool return SceneModelingSurfaces.existing(app.scene)?.partDocument() != null;
   public function isDemoDocument():Bool return app.session.demoContent;
   public function isSimulationPending():Bool return app.isSimulationPending();
@@ -95,7 +63,7 @@ private class AppSimulationShellBridge implements SimulationShellBridge {
   public function stopSimulation():Void app.stopSimulation();
   public function openGeometryPreview():Void app.openGeometryPreview();
   public function closeGeometryPreview(?reason:String):Void app.closeGeometryPreview(reason);
-  public function scriptOwnership():Null<ScriptOwnershipSurface> return app.session.scriptOwnership;
+  public function scriptedDocument():Null<ScriptedDocument> return app.session.scriptOwnership;
   public function reloadScript():Void EditorHostRuntime.reloadScript(app);
   public function refreshScriptMaterialization(message:String):Void app.refreshScriptMaterialization(message);
   public function eventPump():Null<EventPump> return app.hostContext?.events;
@@ -105,7 +73,7 @@ private class AppSimulationShellBridge implements SimulationShellBridge {
   }
   public function takeLiveDisplayNotices():Array<String> return app.scene.takeLiveDisplayNotices();
   public function hasLiveDisplays():Bool return app.scene.hasLiveDisplays();
-  public function advanceLiveDisplays(controls:LiveControls):Bool return app.scene.advanceLiveDisplays(controls);
+  public function advanceLiveDisplays(controls:LiveInputs):Bool return app.scene.advanceLiveDisplays(controls);
   public function takeLiveJogs():Array<LiveJog> return app.scene.takeLiveJogs();
   public function applyLiveJogs(jogs:Array<LiveJog>):Void app.session.applyLiveJogs(jogs);
 }
@@ -142,7 +110,7 @@ private class TabServices implements DocumentTabsHostService {
   public function openGeneratedArtifact(bytes:Bytes, path:String):Void
     TabSessionController.openGeneratedFrameArtifact(app, bytes, path);
   public function isDocumentSurfaceOpen(surface:Any):Bool
-    return app.tabs.openTabs.any(tab -> (tab.session.surfaces.machine:Any) == surface);
+    return app.tabs.openTabs.any(tab -> app.simulation.presentsDocument(tab.session, surface));
   public function documentEditLock():Null<String> return EditorHostRuntime.extrusionDocumentLock(app);
   public function pendingDocumentReason():Null<String> return EditorHostRuntime.extrusionPendingReason(app);
   public function beginPointPick(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void, ?prompt:String):Void

@@ -1,6 +1,7 @@
 package tests;
 
 import app.EditorApp;
+import app.Present;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.docking.DockNode;
@@ -9,6 +10,7 @@ import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.sim.ui.MachineArtifactState;
 import materia.sim.ui.MissionPanel;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import tests.HeadlessEditorProfile.Target;
 
 /** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
@@ -123,7 +125,8 @@ import tests.HeadlessEditorProfile.Target;
     var called = 0;
     final tokens = editor.appearance.theme.tokens;
     function card(?action:() -> Void):Void editor.ui
-      .submit(materia.sim.ui.MissionStatusView.build(editor.missionController, tokens, action), frame);
+      .submit(materia.sim.ui.MissionStatusView
+      .build(Present.of(editor.missionController as? materia.sim.ui.MissionController), tokens, action), frame);
     card();
     card(() -> called = 1);
     HeadlessEditorProfile.click(editor, Target.button(["Show mission", "Show steps"]));
@@ -147,8 +150,10 @@ import tests.HeadlessEditorProfile.Target;
         throw "Unchanged mission panel rebuilt";
       HeadlessEditorProfile.click(editor, Target.button(["beta"]));
       step("mission-program", cycle);
-      if (editor.missionController.snapshot().selectedProgram != "beta")
+      if (Present.of(editor.missionController as? materia.sim.ui.MissionController).snapshot().selectedProgram
+        != "beta") {
         throw "Mission program selection did not change";
+      }
       select(1);
       step("mission-select", cycle);
       if (!HeadlessEditorProfile.showsText(editor, "Selected step 2")) throw "Mission selected detail is stale";
@@ -157,7 +162,7 @@ import tests.HeadlessEditorProfile.Target;
       step("mission-replaced", cycle);
       if (HeadlessEditorProfile.showsText(editor, "Selected step")) throw "Replacement mission kept old selection";
       if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
-        editor.session.surfaces.simulation)) {
+        Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Mission fixture simulation failed: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
       }
       step("mission-prepared", cycle);
@@ -212,7 +217,7 @@ import tests.HeadlessEditorProfile.Target;
       materia.sim.ui.ApplicationSimulation.of(editor).clear();
       MachineArtifactState.of(editor.session).missions = [work("alpha", true)];
       if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
-        editor.session.surfaces.simulation)) {
+        Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Mission failure fixture did not prepare: " + materia.sim.ui.ApplicationSimulation.of(editor).error;
       }
       final failing =

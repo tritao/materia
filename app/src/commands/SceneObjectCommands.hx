@@ -1,7 +1,7 @@
 package app.commands;
 
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;

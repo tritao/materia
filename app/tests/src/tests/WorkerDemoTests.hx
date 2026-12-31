@@ -7,6 +7,7 @@ import materia.human.sim.WorkerObjectData.WorkerObjectDataCodec;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.human.ui.HumanWorkerKind;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Runs the saved worker document in the application's shared SimKit session. */
 class WorkerDemoTests {
@@ -167,7 +168,7 @@ class WorkerDemoTests {
     });
     for (_ in 0...2) {
       if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
-        editor.scene, editor.session.surfaces.simulation)) {
+        editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Malformed job prevented a recoverable simulation rebuild";
       }
       if (Present.of(WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor),
@@ -187,7 +188,7 @@ class WorkerDemoTests {
     });
     for (_ in 0...2) {
       if (!materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
-        editor.scene, editor.session.surfaces.simulation)) {
+        editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Unknown worker zone prevented simulation rebuild";
       }
       if (WorkforceSessionProvider.worker(materia.sim.ui.ApplicationSimulation.of(editor), "worker-demo") == null)
@@ -233,7 +234,7 @@ class WorkerDemoTests {
       try editor.scene.syncRenderContributors() catch (error:Exception)
         throw 'Bad asset preview refresh failed: $error';
       if (materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
-        editor.scene, editor.session.surfaces.simulation)) {
+        editor.scene, Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Non-humanoid character unexpectedly rebuilt";
       }
       snapshot = scene.snapshot();

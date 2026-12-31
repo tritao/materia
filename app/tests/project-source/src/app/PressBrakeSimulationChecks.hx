@@ -2,6 +2,7 @@ package app;
 
 import PressBrake;
 import RobotKitRuntime;
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.sheetmetal.SheetDemoParts;
@@ -25,6 +26,7 @@ import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.time.Clock;
@@ -116,7 +118,8 @@ class PressBrakeSimulationChecks {
     }
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       'controlled press builds: ${simulation.error}');
     final player = PressBrakeSessionProvider.player(simulation);
     if (player == null) throw "Controlled press lost its controller";

@@ -2,6 +2,7 @@ package app.session;
 
 import app.core.ui.SceneDisplaySettings;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.ui.SimulationViewSettings;
 import app.scene.EditorSceneTree;
 import app.viewport.EditorPerspectiveViewport;
 import app.viewport.PresentationViewportController;
@@ -29,7 +30,6 @@ import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
 import app.workbench.BuiltinWorkbenches;
-import materia.sim.ui.SimulationEditorExtension;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -64,8 +64,6 @@ import haxeon.ui.widgets.text.TextField;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.ui.MachineControlModel;
-import materia.sim.ui.SimulationWorkbench;
 import std.collections.ReadonlyArray;
 import std.json.Json;
 
@@ -242,8 +240,7 @@ class EditorSessionManager {
     }
     if (app.session.designProject == null) app.workspace.close("design-documents");
     else app.workspace.open("design-documents", "hierarchy");
-    final variants = materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions.of(app.session);
-    if (variants == null || variants.availableVariants.length == 0) app.workspace.close("project-variants");
+    if (!BuiltinWorkbenches.hasProjectVariants(app.session)) app.workspace.close("project-variants");
     else app.workspace.open("project-variants", "inspector");
   }
 
@@ -272,9 +269,7 @@ class EditorSessionManager {
   }
 
   public static function commitActiveDrag(app:EditorApp):Void {
-    final machinePanel = SimulationWorkbench.existingMachineControlPanel(app);
-    var changed = machinePanel != null && machinePanel.dragging();
-    machinePanel?.commitGesture();
+    var changed = app.simulation.commitManualControl(app);
     final viewport = app.perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
       final pointer = viewport.commitDrag();
@@ -286,7 +281,7 @@ class EditorSessionManager {
 
   /** Abandons the pointer gesture in progress. An open sketch stays open: only Cancel sketch or Discard drops it. */
   public static function cancelActiveDrag(app:EditorApp):Void {
-    SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
+    app.simulation.cancelManualControl(app);
     final viewport = app.perspectiveViewport;
     if (viewport != null && viewport.dragging()) {
       final pointer = viewport.cancelDrag();
@@ -570,7 +565,7 @@ class EditorSessionManager {
       app.console.clearFailure();
       app.sceneGeneration = app.session.generation;
       app.chrome.visibilityPopupVisible = false;
-      if (MachineControlModel.axes(app.session.surfaces.machine).length > 0) {
+      if (app.simulation.hasManualControls(app.session)) {
         if (!app.workspace.isOpen("machine-control")) app.workspace.open("machine-control", "inspector");
         app.workspace.activate("machine-control");
       }
@@ -615,7 +610,7 @@ class EditorSessionManager {
   /** Switches dock layout and toolbar emphasis; the document, selection, and history are untouched. */
   public static function switchMode(app:EditorApp, next:EditorMode):Void {
     if (next == app.mode) return;
-    SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
+    app.simulation.cancelManualControl(app);
     if (next != EditorMode.Simulate) app.closeGeometryPreview("Simulate mode was left");
     app.modeSnapshots.set(app.mode.id, layoutSnapshot(app));
     app.setMode(next);
@@ -625,14 +620,14 @@ class EditorSessionManager {
     app.workspace.setDefaultLayout(EditorWorkspaceLayout.layoutForWorkspace(app.workspace,
       next.layout(EditorWorkspaceLayout.placementsOf(app.workspace),
       SimulateLayoutOptions(hasMissions ? [] : ["mission"],
-      MachineControlModel.axes(app.session.surfaces.machine).length > 0 ? "machine-control" : null))));
+      app.simulation.hasManualControls(app.session) ? "machine-control" : null))));
     final saved = app.modeSnapshots.get(next.id);
     if (saved != null) app.workspace.restorePersisted(saved);
     if (next != EditorMode.Simulate) app.workspace.close("inspection-camera");
     else if (app.inspectionCameraRequested || (saved == null && hasHobbing))
       openInspectionCamera(app);
     if (next == EditorMode.Simulate && saved == null
-      && MachineControlModel.axes(app.session.surfaces.machine).length > 0) {
+      && app.simulation.hasManualControls(app.session)) {
       app.workspace.activate("machine-control");
     } else if (next == EditorMode.Simulate && hasMissions) {
       if (!app.workspace.isOpen("mission")) app.workspace.open("mission", "sensors");
@@ -735,9 +730,9 @@ class EditorSessionManager {
     final store = app.preferences.store;
     app.gridVisible = store.getBool(AppSettings.GRID_VISIBLE);
     app.cosmeticThreadsVisible = store.getBool(SceneDisplaySettings.COSMETIC_THREADS);
-    app.simulationOverlaysVisible = store.getBool(SimulationEditorExtension.SIMULATION_OVERLAYS);
-    app.collisionsVisible = store.getBool(SimulationEditorExtension.COLLISIONS_VISIBLE);
-    app.collisionNearMillimetres = store.getFloat(SimulationEditorExtension.COLLISION_NEAR);
+    app.simulationOverlaysVisible = store.getBool(SimulationViewSettings.SIMULATION_OVERLAYS);
+    app.collisionsVisible = store.getBool(SimulationViewSettings.COLLISIONS_VISIBLE);
+    app.collisionNearMillimetres = store.getFloat(SimulationViewSettings.COLLISION_NEAR);
     app.gridSnapEnabled = store.getBool(AppSettings.GRID_SNAP);
     app.gridSpacing = store.getFloat(AppSettings.GRID_SPACING);
     app.lightingPreset = Math.max(0, AppSettings.LIGHTING_PRESETS.indexOf(store.getString(AppSettings.LIGHTING)))

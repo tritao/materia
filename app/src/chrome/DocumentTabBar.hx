@@ -1,5 +1,6 @@
 package app.chrome;
 
+import app.core.ui.ShellMission;
 import haxeon.ui.widgets.layout.Box;
 
 import app.project.ProjectDocumentSession;
@@ -25,7 +26,6 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import materia.sim.ui.MissionController;
 
 typedef DocumentTab = {
   final id:String;
@@ -33,7 +33,7 @@ typedef DocumentTab = {
   final session:ProjectDocumentSession;
   final documents:SceneDocumentController;
   final projectVariants:ProjectVariantController;
-  final missionController:MissionController;
+  final missionController:ShellMission;
 }
 
 /** Tab selection, close, new-tab, and icon callbacks for `DocumentTabBar.build`. */

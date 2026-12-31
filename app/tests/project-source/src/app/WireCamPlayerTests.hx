@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
@@ -10,7 +11,9 @@ import materia.machine.testing.FoamCutterJobsFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.stock.StockAxis;
 import materia.stock.StockComparison;
 import std.Int64;
@@ -158,7 +161,8 @@ class WireCamPlayerTests {
       document.dispose();
     }
     document.openGeneratedProject(generated, null);
-    check(simulation.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(document), document.scene,
+      Present.of(document.extensions.get(SimulationHostServices.PROJECT))),
       name + " simulation rebuild: " + simulation.error);
     final player = WireCutSessionProvider.player(simulation);
     final engine = @:privateAccess simulation.simulation;
@@ -178,7 +182,7 @@ class WireCamPlayerTests {
       }
       if (player.failure != null) {
         final capture = Environment.variable("WIRE_STOCK_CAPTURE");
-        final loaded = WireCutJobCapability.of(document.surfaces.machine);
+        final loaded = WireCutJobCapability.of(EditorMachineDocument.of(document));
         if (capture != null && loaded != null) {
           @:privateAccess WireCutPlayerTests.captureStock(loaded, player,
             capture);

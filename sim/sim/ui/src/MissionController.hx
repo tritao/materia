@@ -1,5 +1,11 @@
 package materia.sim.ui;
 
+import haxeon.ui.theme.ThemeTokens;
+import haxeon.ui.core.View;
+import haxeon.ui.Canvas;
+import app.core.ui.ShellMission.ShellMissionReport;
+import app.core.ui.ShellMission;
+import app.core.ui.PerspectiveCamera;
 import materia.process.session.MissionStepPresentation;
 
 import materia.toolpath.machining.SceneMachining.SceneArtifactMachiningMission;
@@ -34,7 +40,9 @@ typedef MissionViewState = {
  *
  * `cncJob` finds the machining job attached to a document; `materia-machine-ui` supplies it, as it builds on `materia-sim-ui`.
  */
-class MissionController implements Observable {
+class MissionController implements ShellMission implements Observable {
+  /** What the viewport draws of this tab's mission. */
+  final overlayView = MissionOverlayView();
   /** The robot controller whose program the views follow; null follows the first. */
   var program:Null<String> = null;
 
@@ -99,6 +107,22 @@ class MissionController implements Observable {
     final job = cncJob(session);
     return currentMission() != null || (job != null && job.mission != null);
   }
+
+  public function report():Null<ShellMissionReport> {
+    final current = status();
+    return current == null ? null
+      : {label: current.label, detail: current.detail, failure: current.progress.failure};
+  }
+
+  public function diagnosticProgress():Null<Any> return status()?.progress;
+
+  public function statusView(tokens:ThemeTokens, showSteps:Null<() -> Void>):View
+    return MissionStatusView.build(this, tokens, showSteps);
+
+  public function syncOverlay(active:Bool):Void overlayView.syncFrom(this, active);
+
+  public function paintOverlay(canvas:Canvas, camera:PerspectiveCamera, width:Float, height:Float):Void
+    overlayView.paint(canvas, camera, width, height);
 
   /** Request a frame for view-local choices without changing execution. */
   public function requestRefresh():Void changed();

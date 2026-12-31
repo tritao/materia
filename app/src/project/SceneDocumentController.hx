@@ -1,11 +1,11 @@
 package app.project;
 
-import app.workbench.BuiltinWorkbenches;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
+import app.workbench.BuiltinWorkbenches;
 import materia.project.FileAccess;
 import std.Observable;
 

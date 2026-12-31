@@ -1,5 +1,10 @@
 package materia.sim.ui;
 
+import materia.sim.runtime.SceneCollision.SceneCollisionSource;
+import app.core.ui.SimulationViewSettings;
+import app.core.ui.SimulationShellBridge.SimulationShellBridgeSlot;
+import app.core.ui.SimulationShellBridge;
+import app.core.ui.SimulatedSceneSurface;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.DocumentSessionSurface;
 import app.core.ui.SceneSurface;
@@ -21,25 +26,23 @@ import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationRuntime;
-import materia.sim.ui.EditorSimulationHostService.SimulationShellBridge;
-import materia.sim.ui.EditorSimulationHostService.SimulationShellBridgeSlot;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
 import materia.sim.ui.SimulationSessionController.SimulationSessionHost;
 
 /** Running machines, robots, and missions: the `simulation` workbench and the robot launch options. */
 class SimulationEditorExtension implements EditorExtension {
-  public static inline final COLLISION_DETAILS:String = "editors/3d/annotations/collision_details";
-  public static inline final SENSOR_MOUNTS:String = "editors/3d/annotations/sensors";
-  public static inline final SENSOR_READINGS:String = "editors/3d/annotations/readings";
-  public static inline final LINK_FRAMES:String = "editors/3d/annotations/link_frames";
-  public static inline final ANNOTATIONS_THROUGH_GEOMETRY:String = "editors/3d/annotations/through_geometry";
+  public static inline final COLLISION_DETAILS:String = SimulationViewSettings.COLLISION_DETAILS;
+  public static inline final SENSOR_MOUNTS:String = SimulationViewSettings.SENSOR_MOUNTS;
+  public static inline final SENSOR_READINGS:String = SimulationViewSettings.SENSOR_READINGS;
+  public static inline final LINK_FRAMES:String = SimulationViewSettings.LINK_FRAMES;
+  public static inline final ANNOTATIONS_THROUGH_GEOMETRY:String = SimulationViewSettings.ANNOTATIONS_THROUGH_GEOMETRY;
   /** Master visibility of viewport inspection aids and live mission overlays. */
-  public static inline final SIMULATION_OVERLAYS:String = "editors/3d/simulation/show_overlays";
+  public static inline final SIMULATION_OVERLAYS:String = SimulationViewSettings.SIMULATION_OVERLAYS;
   /** Whether the viewport tints and joins objects that collide or come near while editing (COLLISION.md CL8b). */
-  public static inline final COLLISIONS_VISIBLE:String = "editors/3d/collision/show";
+  public static inline final COLLISIONS_VISIBLE:String = SimulationViewSettings.COLLISIONS_VISIBLE;
   /** How close two objects count as near, in millimetres. */
-  public static inline final COLLISION_NEAR:String = "editors/3d/collision/near_mm";
+  public static inline final COLLISION_NEAR:String = SimulationViewSettings.COLLISION_NEAR;
 
   public static function defineSettings(registry:SettingsRegistry):Void {
     final overlays = SettingOptions {
@@ -107,6 +110,15 @@ class SimulationEditorExtension implements EditorExtension {
       backend:Int = ApplicationSimulation.MUJOCO):ApplicationSimulation
     return ApplicationSimulation(SimulationRuntime.createDefaultWorld(), backend, plugins:);
 
+  /** Lets the simulation and the collision checks read an authored scene. */
+  public function onSceneInit(scene:SceneSurface):Void {
+    final authored = scene as? SimulatedSceneSurface;
+    if (authored == null) return;
+    final simulated = EditorSceneSimulationHost(authored);
+    scene.extensions.set<SimulationSceneHost>(SimulationHostServices.SCENE, simulated);
+    scene.extensions.set<SceneCollisionSource>(SimulationHostServices.COLLISION, simulated);
+  }
+
   /** Attaches `SimulationProjectHost` onto the `session.extensions` of an assembly document. */
   public function onSessionInit(session:DocumentSessionSurface):Void {
     final assembly = session as? AssemblyDocumentSurface;
@@ -163,6 +175,6 @@ private class HostSimulationSessionHost implements SimulationSessionHost {
   public function clearFailure():Void host.clearFailure();
   public function invalidateView():Void host.invalidateView();
   public function requestFrame():Void bridge.requestFrame();
-  public function missionFailure():Null<String> return bridge.missionController().status()?.progress?.failure;
+  public function missionFailure():Null<String> return bridge.mission().report()?.failure;
   public function updateWorkbenchFrame():Void host.documentSession.workbenches().updateFrame(host);
 }

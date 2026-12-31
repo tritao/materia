@@ -2,6 +2,7 @@ package app;
 
 import BendingCellMotion;
 import RobotKitRuntime;
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.cad.sheetmetal.ir.SheetBendingArtifact;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
@@ -14,6 +15,7 @@ import materia.process.session.SimulatedToolsSessionProvider;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.fs.Files;
 import std.fs.Path;
 
@@ -58,8 +60,10 @@ class BendingCellTests {
     try {
       project.openGeneratedProject(generated, null);
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      if (!simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(project), project.scene,
+        Present.of(project.extensions.get(SimulationHostServices.PROJECT)))) {
         throw 'Bending cell builds: ${simulation.error}';
+      }
       final mission = MissionSessionProvider.player(simulation);
       final stock = SheetStockSessionProvider.stock(simulation, "project:blank");
       final active = simulation.activeSession();

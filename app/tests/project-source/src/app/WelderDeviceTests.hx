@@ -1,5 +1,7 @@
 package app;
 
+import app.Present;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SensorConfiguration;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import app.project.ProjectDocumentSession;
@@ -141,7 +143,7 @@ class WelderDeviceTests {
     var failure:Null<String> = null;
     try {
       if (!simulation.rebuild(SensorConfiguration.of(session),
-        session.scene, session.surfaces.simulation)) {
+        session.scene, Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw "Virtual welding cell failed: " + simulation.error;
       }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);

@@ -1,7 +1,7 @@
 package app.project;
 
+import app.core.project.AssemblySceneIds;
 import haxeon.ui.Path;
-import materia.sim.blueprint.ui.ViewportPresentation;
 
 #if !wasm
 import app.headless.HaxeonLaunchPlan;
@@ -106,7 +106,7 @@ class ProjectUiExtension implements std.Disposable {
   }
 
   public function select(sceneId:String):Void {
-    if (sceneId == null || !ViewportPresentation.isAssemblyObject(sceneId)) {
+    if (sceneId == null || !AssemblySceneIds.isAssemblyObject(sceneId)) {
       lastSelection = "";
       return;
     }

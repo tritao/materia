@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyFrames;
@@ -11,6 +12,7 @@ import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Exercises both controller programs against the actual free CAD bodies. */
 @:access(materia.process.session.MissionPlayer) class PickPlaceFastenTests {
@@ -92,7 +94,7 @@ import materia.sim.ui.SensorConfiguration;
         try {
           session.openGeneratedProject(generated, null);
           if (!simulation.rebuild(SensorConfiguration.of(session),
-            session.scene, session.surfaces.simulation)) {
+            session.scene, Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
             throw 'Assembly cell rebuild: ${simulation.error}';
           }
           final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
@@ -352,8 +354,10 @@ import materia.sim.ui.SensorConfiguration;
       session.dispose();
     }
     session.openGeneratedProject(generated, null);
-    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
       throw 'Unload rebuild: ${simulation.error}';
+    }
     final mission = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");
     final clock = simulation.activeSession();
     if (mission == null || clock == null) throw "Unload diagnostic lost its controller";
@@ -447,7 +451,7 @@ import materia.sim.ui.SensorConfiguration;
     }
     session.openGeneratedProject(generated, null);
     if (!simulation.rebuild(SensorConfiguration.of(session),
-      session.scene, session.surfaces.simulation)) {
+      session.scene, Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
       throw 'Housing recovery rebuild: ${simulation.error}';
     }
     final handling = materia.process.session.MissionSessionProvider.player(simulation, "handlingController");

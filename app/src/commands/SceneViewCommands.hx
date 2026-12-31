@@ -1,9 +1,10 @@
 package app.commands;
 
-import app.core.ui.SceneDisplaySettings;
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.core.ui.AppSettings;
+import app.core.ui.SceneDisplaySettings;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.ui.SimulationViewSettings;
 import app.viewport.ViewportOrientationCube;
 import app.viewport.ViewportState;
 import haxeon.ui.core.Command;
@@ -11,7 +12,6 @@ import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.properties.PropertyValue;
-import materia.sim.ui.SimulationEditorExtension;
 
 /**
  * Viewport, lighting, grid, and nudge command registrations. Grid and lighting
@@ -80,7 +80,7 @@ class SceneViewCommands {
       app.log(app.gridVisible ? "Grid enabled" : "Grid disabled");
     }, null, null, () -> app.gridVisible));
     app.commands.register(Command("scene.toggle-simulation-overlays", "Viewport overlays", () -> {
-      app.preferences.store.set(SimulationEditorExtension.SIMULATION_OVERLAYS,
+      app.preferences.store.set(SimulationViewSettings.SIMULATION_OVERLAYS,
         PropertyValue.Bool(!app.simulationOverlaysVisible));
       app.log(app.simulationOverlaysVisible ? "Viewport overlays shown" : "Viewport overlays hidden");
     }, null, null, () -> app.simulationOverlaysVisible));
@@ -88,16 +88,16 @@ class SceneViewCommands {
       {
         id: "scene.toggle-collision-details",
         label: "Collision details",
-        setting: SimulationEditorExtension.COLLISION_DETAILS
+        setting: SimulationViewSettings.COLLISION_DETAILS
       },
-      {id: "scene.toggle-sensors", label: "Sensors", setting: SimulationEditorExtension.SENSOR_MOUNTS},
+      {id: "scene.toggle-sensors", label: "Sensors", setting: SimulationViewSettings.SENSOR_MOUNTS},
       {id: "scene.toggle-sensor-readings", label: "Sensor readings",
-        setting: SimulationEditorExtension.SENSOR_READINGS},
-      {id: "scene.toggle-link-frames", label: "Link frames", setting: SimulationEditorExtension.LINK_FRAMES},
+        setting: SimulationViewSettings.SENSOR_READINGS},
+      {id: "scene.toggle-link-frames", label: "Link frames", setting: SimulationViewSettings.LINK_FRAMES},
       {
         id: "scene.toggle-annotations-through-geometry",
         label: "Show annotations through geometry",
-        setting: SimulationEditorExtension.ANNOTATIONS_THROUGH_GEOMETRY
+        setting: SimulationViewSettings.ANNOTATIONS_THROUGH_GEOMETRY
       }
     ]) {
       final setting = entry.setting;
@@ -106,7 +106,7 @@ class SceneViewCommands {
       }, null, null, () -> app.preferences.store.getBool(setting)));
     }
     app.commands.register(Command("scene.toggle-collisions", "Toggle collisions", () -> {
-      app.preferences.store.set(SimulationEditorExtension.COLLISIONS_VISIBLE,
+      app.preferences.store.set(SimulationViewSettings.COLLISIONS_VISIBLE,
         PropertyValue.Bool(!app.collisionsVisible));
       app.log(app.collisionsVisible ? "Collisions shown" : "Collisions hidden");
     }, null, null, () -> app.collisionsVisible));

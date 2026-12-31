@@ -13,7 +13,6 @@ dependencies = [
   "haxeon-ui",
   "materia-bim-ui",
   "materia-cabinetry-ui",
-  "materia-cad",
   "materia-cad-ui",
   "materia-extensions",
   "materia-framing-ui",
@@ -27,7 +26,6 @@ dependencies = [
   "materia-project-scene",
   "materia-scene",
   "materia-sim-blueprint-ui",
-  "materia-sim-runtime",
   "materia-sim-ui",
   "materia-spatial",
 ]

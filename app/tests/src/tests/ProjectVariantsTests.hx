@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.core.testing.UiQuery;
 import app.core.testing.ContextView;
 import app.headless.ProjectSourceLoader;
@@ -167,10 +168,12 @@ import std.json.JsonValue;
     UiQuery.click(editor.ui, UiQuery.require(ui, "Stop to switch variants"));
     check(stops == 1, "a locked list offers Stop");
     check(UiQuery.find(ui, "Mission job") == null, "configuration UI has no mission-job selector");
-    final mission = editor.ui.submit(MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
+    final mission = editor.ui.submit(MissionPanel()
+      .build(Present.of(editor.missionController as? materia.sim.ui.MissionController), editor.appearance.theme.tokens),
       frame);
     check(UiQuery.find(mission, "Configuration") == null, "mission panel does not manage project configurations");
-    check(editor.missionController.snapshot().mission == null, "plain machine does not have a synthetic mission");
+    check(Present.of(editor.missionController as? materia.sim.ui.MissionController).snapshot().mission == null,
+      "plain machine does not have a synthetic mission");
     final link = editor.projectVariants.navigation("project:machine");
     if (link == null) throw "Missing generated scene navigation";
     editor.projectVariants.navigate(link);

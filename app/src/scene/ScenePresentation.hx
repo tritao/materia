@@ -256,7 +256,10 @@ class ScenePresentation {
     }
     for (selected in owner.objects) {
       if (!selectedKeys.exists(selected.id)) continue;
-      if (SceneModelingSurfaces.existing(owner)?.partDocument()?.hasFocusedStep() == true || owner.partEdgeSegments != null) continue;
+      if (SceneModelingSurfaces.existing(owner)?.partDocument()?.hasFocusedStep() == true
+        || owner.partEdgeSegments != null) {
+        continue;
+      }
       final customHighlight = owner.renderContributors.highlightNodesFor(owner, selected.id);
       final selectedMaterial = selectionMaterial;
       if (customHighlight == null) {

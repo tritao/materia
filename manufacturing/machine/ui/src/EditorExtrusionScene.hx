@@ -1,5 +1,8 @@
 package materia.machine.ui;
 
+import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import app.core.ui.SceneSurface;
+import app.core.ui.MountedPartSurface;
 import app.core.ui.ForwardingSceneSurface;
 import app.core.ui.SceneEditSurface;
 import materia.cad.ui.CadDocumentSession;
@@ -13,7 +16,7 @@ import materia.project.scene.SceneObjectData;
 import std.Observable;
 
 /** Profile placement, supplier imports, and slot mates of one editable scene. */
-class EditorExtrusionScene extends ForwardingSceneSurface implements ExtrusionEditingSurface implements Observable {
+class EditorExtrusionScene extends ForwardingSceneSurface implements ExtrusionEditingSurface implements MountedPartSurface implements Observable {
   public var extrusionTargetProvider:Null<(String) -> Null<ExtrusionTarget>> = null;
   public var extrusionPlacement:ExtrusionPlacement {
     get return extensions.getOrCreate(ExtrusionPlacement.SCENE_KEY, () -> ExtrusionPlacement(this));
@@ -22,6 +25,14 @@ class EditorExtrusionScene extends ForwardingSceneSurface implements ExtrusionEd
   public function new(final scene:SceneEditSurface) {
     super(scene);
   }
+
+  /** The extrusion surface of a scene this kit initialized. */
+  public static function of(scene:SceneSurface):EditorExtrusionScene
+    return scene.extensions.get(ExtrusionSceneSurfaces.KEY) as? EditorExtrusionScene
+      ?? throw Exception("The scene's extrusion surface is not built yet");
+
+  public function isMountedPart(id:String):Bool return extrusionPlacement.isMounted(id);
+  public function hasMountedDependents(id:String):Bool return extrusionPlacement.dependents(id).length > 0;
 
   public function extrusionPlacementRef():ExtrusionPlacement return extrusionPlacement;
   public function cadModelFor(id:String):Null<CadSessionModelRef> return cad().cadModelFor(id);

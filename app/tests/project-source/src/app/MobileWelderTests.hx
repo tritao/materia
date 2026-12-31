@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.process.SimulatedMobilePower;
 import materia.process.SceneArtifactWelding.SceneArtifactWeld;
@@ -14,6 +15,7 @@ import materia.robot.skill.SkillStatus;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.collections.ReadonlyArray;
 
 /** The CAD mobile welding carrier loads and moves unchanged on both native backends. */
@@ -41,8 +43,10 @@ import std.collections.ReadonlyArray;
       simulation.clear();
       session.dispose();
     }
-    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
       throw Present.of(simulation.error);
+    }
     final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
     while (mission.stepIndex == 0 && Present.of(simulation.activeSession()).simulationTime() < 60) {
       simulation.step();
@@ -174,8 +178,10 @@ import std.collections.ReadonlyArray;
       final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       try {
-        if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+        if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+          Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
           throw Present.of(simulation.error);
+        }
         final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
         final torches = [for (tool in mission.project.robotTools()) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
@@ -429,8 +435,10 @@ import std.collections.ReadonlyArray;
         simulation.clear();
         session.dispose();
       }
-      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw Present.of(simulation.error);
+      }
       final mission:MissionPlayer = Present.of(materia.process.session.MissionSessionProvider.player(simulation));
       mission.finished = true; // Drive the skills explicitly so the test can insert a second owner.
       execute(simulation, mission, mission.jointMove(first));
@@ -507,8 +515,10 @@ import std.collections.ReadonlyArray;
         simulation.clear();
         session.dispose();
       }
-      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw Present.of(simulation.error);
+      }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final beads = materia.process.session.MissionSessionProvider.beads(simulation);
       final welder = materia.process.session.SimulatedToolsSessionProvider.welder(simulation);
@@ -822,8 +832,10 @@ import std.collections.ReadonlyArray;
         simulation.clear();
         session.dispose();
       }
-      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw Present.of(simulation.error);
+      }
       final base = simulation.mobileBase();
       if (base == null) throw "Mobile welding carrier has no CAD-derived drive";
       for (_ in 0...20) simulation.step();
@@ -864,8 +876,10 @@ import std.collections.ReadonlyArray;
         simulation.clear();
         session.dispose();
       }
-      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation))
+      if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
         throw Present.of(simulation.error);
+      }
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       final beads = materia.process.session.MissionSessionProvider.beads(simulation);
       if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";

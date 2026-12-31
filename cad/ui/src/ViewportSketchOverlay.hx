@@ -35,7 +35,7 @@ typedef SketchDofSummary = {
  * or the outline and dimensions of the sketch a part document shows. Everything goes through the sketch's own space, so
  * units and the part's placement are right.
  */
-class ViewportSketchOverlay implements ViewportSketchLayer {
+class ViewportSketchOverlay implements ViewportSketchLayer implements std.Disposable {
   static final CONSTRUCTION_COLOR = Color.rgba(0.55, 0.62, 0.7, 0.9);
   static final SELECTED_COLOR = Color.rgba(1.0, 0.45, 0.2, 1.0);
   static final HOVER_COLOR = Color.rgba(1.0, 0.95, 0.6, 1.0);

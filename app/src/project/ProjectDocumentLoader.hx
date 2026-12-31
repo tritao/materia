@@ -1,22 +1,23 @@
 package app.project;
 
-import app.workbench.BuiltinWorkbenches;
-import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.FileDocumentOpener.FileOpenContext;
 import app.core.project.HxonDocumentOpener.HxonDocumentOpenerRegistry;
 import app.core.project.HxonDocumentOpener.HxonOpenContext;
 import app.core.project.HxonDocumentOpener.HxonProjectOwner;
+import app.core.project.ScriptedDocument;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.core.workbench.DocumentLifecycleContributor.VariantDocumentSpec;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.headless.ProjectSourceLoader;
 import app.persistence.DesignFiles;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
-import app.project.ScriptOwnership.ScriptMaterialization;
+import app.project.ScriptedScenes.ScriptMaterialization;
 import app.scene.EditorScene;
+import app.workbench.BuiltinWorkbenches;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
@@ -245,11 +246,12 @@ class ProjectDocumentLoader {
     final script = SceneCodec.decodeScriptRoot(root);
     if (script != null) {
       final nextDocument = ProjectDocumentSession.createDocument();
-      var ownership:Null<ScriptOwnership> = null;
+      var ownership:Null<ScriptedDocument> = null;
       var materialized:ScriptMaterialization;
       try {
-        ownership = ScriptOwnership(script.reference, script, nextDocument, session.plugins, session.objectKinds);
-        materialized = ownership.materialize();
+        final opened = BuiltinWorkbenches.scriptedDocument(script.reference, script, nextDocument);
+        ownership = opened;
+        materialized = ScriptedScenes.materialize(opened, session.plugins, session.objectKinds);
       } catch (error:Exception) {
         ownership?.dispose();
         throw error;
@@ -291,12 +293,13 @@ class ProjectDocumentLoader {
 
   public static function openScript(session:ProjectDocumentSession, reference:String):ScriptMaterialization {
     final nextDocument = ProjectDocumentSession.createDocument();
-    final ownership = ScriptOwnership(reference, null, nextDocument, session.plugins, session.objectKinds);
+    final ownership = BuiltinWorkbenches.scriptedDocument(reference, null, nextDocument);
     var materialized:ScriptMaterialization;
-    try materialized = ownership.materialize() catch (error:Exception) {
-      ownership.dispose();
-      throw error;
-    }
+    try materialized = ScriptedScenes.materialize(ownership, session.plugins,
+      session.objectKinds) catch (error:Exception) {
+        ownership.dispose();
+        throw error;
+      }
     ProjectSessionLifecycle.replace(session, {
       scene: materialized.scene,
       sensors: materialized.sensors,

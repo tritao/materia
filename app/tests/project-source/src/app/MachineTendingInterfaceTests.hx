@@ -4,6 +4,7 @@ import BenchMill;
 import BenchMillPreview;
 import RobotKitRuntime;
 import TendingControllers;
+import app.Present;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
@@ -45,6 +46,7 @@ import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.machining.MachiningArtifact;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
@@ -223,7 +225,8 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "tending cell builds two runtimes: " + simulation.error);
     final ids = simulation.simulatedRobotIds();
     check(ids.length == 2, "tending cell has two simulated robots");
@@ -451,7 +454,8 @@ class MachineTendingInterfaceTests {
       simulation.dispose();
       session.dispose();
     }
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "physical-gripper fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final blank = simulation.environmentObject("project:arm/workpiece");
@@ -799,7 +803,8 @@ class MachineTendingInterfaceTests {
       session.dispose();
     }
     check(simulation.rebuild(SensorConfiguration.of(session),
-      session.scene, session.surfaces.simulation), "tending CNC cell builds: " + simulation.error);
+      session.scene, Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
+      "tending CNC cell builds: " + simulation.error);
     final player = CncSessionProvider.player(simulation);
     final signals = simulation.signalBus();
     if (player == null || signals == null) throw "Tending CNC cell lost its interface runtime";

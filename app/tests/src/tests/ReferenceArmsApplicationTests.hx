@@ -7,6 +7,7 @@ import materia.machine.artifacts.MachineArtifacts;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.text.StringBuilder;
 
 /** Optional prepared-asset integration check, using the actual project loader and simulator. */
@@ -30,7 +31,7 @@ class ReferenceArmsApplicationTests {
       editor.session.openGeneratedProject(loaded, path);
       check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
         editor.scene,
-        editor.session.surfaces.simulation),
+        Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
         "Brake-held rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
       final ids = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robotIds();
       check(ids.length == 1, "Inspection needs one robot");
@@ -63,7 +64,7 @@ class ReferenceArmsApplicationTests {
     defer editor.dispose();
     editor.session.openGeneratedProject(loaded, path);
     check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
-      editor.session.surfaces.simulation),
+      Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
       "Slow preview rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
     final ids = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robotIds();
     check(ids.length == 1, "Expected one reference arm");
@@ -214,7 +215,7 @@ class ReferenceArmsApplicationTests {
       editor.session.openGeneratedProject(moving, path);
       check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session),
         editor.scene,
-        editor.session.surfaces.simulation),
+        Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
         "Reference simulation must rebuild: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
       final robotId = "assembly:" + id;
       final initial = materia.sim.ui.ApplicationSimulation.of(editor).snapshot().robot(robotId);

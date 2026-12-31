@@ -1,7 +1,7 @@
 package materia.cad.ui;
 
-import app.core.ui.SceneObjectModel;
 import CadKit;
+import app.core.ui.SceneObjectModel;
 import materia.cad.Shape;
 import materia.cad.modeling.Plane;
 import materia.cad.parametric.Document;

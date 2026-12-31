@@ -389,8 +389,8 @@ class EditorChrome {
   static function simulationStateChip(app:EditorApp, _context:BuildContext):View {
     final tokens = app.appearance.theme.tokens;
     final active = app.playback.isActive();
-    final mission = app.missionController.status();
-    final missionFailed = mission != null && mission.progress.failure != null;
+    final mission = app.missionController.report();
+    final missionFailed = mission != null && mission.failure != null;
     final text = simulationStateLabel(app);
     final dotColor = if (missionFailed) tokens.danger else if (app.playback.isRunning()) tokens.success
       else if (active) tokens.warning else tokens.textSecondary;
@@ -413,10 +413,10 @@ class EditorChrome {
 
   public static function simulationStateLabel(app:EditorApp):String {
     if (app.playback.isPreviewOpen()) return "Kinematic · geometry only";
-    final mission = app.missionController.status();
+    final mission = app.missionController.report();
     final running = app.playback.isRunning();
     final active = app.playback.isActive();
-    var text = if (mission != null && (mission.progress.failure != null || running)) mission.label
+    var text = if (mission != null && (mission.failure != null || running)) mission.label
       else if (running) "Running" else if (active) "Paused" else "Design";
     if (active) text += " · " + app.playback.fidelityLabel();
     return (active && app.playback.isPending()) ? text + " · rebuild pending" : text;
@@ -509,10 +509,10 @@ class EditorChrome {
     var left = if (simError != null) "Simulation error: "
       + simError else if (selected == null)(app.activeDomain()?.statusSummary(app.session)
       ?? "Ready") else SelectionReference.statusText(selected.label + " selected", app.scene.pickedFace);
-    final mission = app.missionController.status();
+    final mission = app.missionController.report();
     if (mission != null
       && app.playback.isActive()
-      && (app.playback.isRunning() || mission.progress.failure != null)) {
+      && (app.playback.isRunning() || mission.failure != null)) {
       left = mission.detail;
     }
     final staleCount = app.session.staleEdits().length;

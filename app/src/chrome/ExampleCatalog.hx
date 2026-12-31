@@ -1,18 +1,17 @@
 package app.chrome;
 
-import app.workbench.BuiltinWorkbenches;
 import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadJob;
+import app.workbench.BuiltinWorkbenches;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.RepositoryFiles;
 #if wasm
 import app.project.BrowserExamples;
 #end
 import app.EditorAppHost;
-import materia.sim.ui.SetupScriptRegistry;
 import std.collections.ReadonlyArray;
 
 /** Opens the examples of ExampleCatalogData in the editor, and tells which of them can open here. */
@@ -39,7 +38,7 @@ class ExampleCatalog {
       case Project(path) | DocumentProject(path) | DesignFile(path):
         RepositoryFiles.exists(path);
       case Script(reference):
-        SetupScriptRegistry.references().contains(reference);
+        BuiltinWorkbenches.setupScripts().contains(reference);
       case WorkerRackToTable:
         RepositoryFiles.exists(ExampleCatalogData.WORKER_RACK_TO_TABLE);
       case WorkerGallery:

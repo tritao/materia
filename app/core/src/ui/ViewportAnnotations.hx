@@ -1,4 +1,4 @@
-package app.viewport;
+package app.core.ui;
 
 /** Visibility and selection flags for `ViewportAnnotations`. */
 typedef ViewportAnnotationOptions = {

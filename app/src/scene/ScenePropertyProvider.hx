@@ -1,7 +1,7 @@
 package app.scene;
 
+import app.core.project.AssemblySceneIds;
 import app.persistence.SceneCodec;
-import materia.sim.blueprint.ui.ViewportPresentation;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
@@ -48,14 +48,14 @@ class ScenePropertyProvider {
           throw "Name requires text";
       }
     }, name));
-    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusion.extrusionPlacement.isMounted(id)) {
+    if (!scene.kinematicOccurrences.exists(id) && !scene.isMountedPart(id)) {
       for (axis in 0...2) result.push(ScenePropertyFields.positionProperty(scene, id, axis, prefix));
     }
     final partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
       for (field in [
         {key: "partNumber", label: "Part number", value: partNumber},
-        {key: "occurrencePath", label: "Occurrence path", value: ViewportPresentation.occurrenceId(id)}
+        {key: "occurrencePath", label: "Occurrence path", value: AssemblySceneIds.occurrenceId(id)}
       ]) {
         final identity = PropertyDescriptorOptions {category = "Identity", readOnly = true, recordHistory = false};
         final text = field.value;

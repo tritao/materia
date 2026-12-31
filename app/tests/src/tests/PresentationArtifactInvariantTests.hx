@@ -7,6 +7,8 @@ import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.blueprint.ui.AssemblyPresentationHost;
 import materia.sim.blueprint.ui.AssemblyPresentationStore;
+import materia.sim.ui.EditorSceneSimulationHost;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /** Run the same transport and engineering invariants on any producer artifact. */
 @:access(tests.PresentationRuntimeTests) class PresentationArtifactInvariantTests {
@@ -51,7 +53,8 @@ import materia.sim.blueprint.ui.AssemblyPresentationStore;
     function engineering():String return AssemblyDefinitionCodec.encode(Present.of(definition))
       + "|" + AssemblyDefinitionCodec.encodeState(Present.of(definition),
       Present.of(state)) + "|" + CanonicalJson.write(session.scene.records()) + "|"
-      + materia.sim.runtime.SceneCollision.keyOf(session.scene.simulated, session.surfaces.simulation,
+      + materia.sim.runtime.SceneCollision.keyOf(EditorSceneSimulationHost.of(session.scene),
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)),
       session.generation);
     final before = engineering();
     final fresh = frame();

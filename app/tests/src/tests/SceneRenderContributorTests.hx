@@ -1,5 +1,6 @@
 package tests;
 
+import materia.sim.ui.EditorSceneSimulationHost;
 import app.core.ui.SceneRenderContributor;
 import app.core.ui.SceneRenderContributor.SceneGeometrySpec;
 import app.core.ui.SceneRenderContributor.SceneRenderHost;
@@ -54,7 +55,7 @@ class SceneRenderContributorTests {
       'syncRenderContributors order mismatch: ${log.join(",")}');
 
     // Visibility toggle dispatches to contributors.
-    scene.simulated.setWorkerVisualsVisible(false);
+    EditorSceneSimulationHost.of(scene).setWorkerVisualsVisible(false);
     check(first.lastVisible == false && second.lastVisible == false,
       "setWorkerVisualsVisible did not propagate to contributors");
 

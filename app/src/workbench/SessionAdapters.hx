@@ -1,31 +1,15 @@
 package app.workbench;
 
-import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.persistence.SceneCodec.SensorRecordSource;
 import app.project.ProjectDocumentSession;
 import haxeon.ui.editing.EditorDocument;
-import materia.machine.ui.ProcessJobCapabilities;
-import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
-import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
-import materia.sim.ui.EditorMachineDocument;
-import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 /**
  * Per-session domain surface bindings for one `ProjectDocumentSession`.
  */
 class SessionSurfaces {
-  public final contributors:SessionContributors;
-  public final machine:EditorMachineDocument;
-  public var simulation:SimulationProjectHost {
-    get return session.extensions.get(SimulationHostServices.PROJECT)
-      ?? throw Exception("Document session is missing SimulationProjectHost");
-  }
-
-  public function new(final session:ProjectDocumentSession) {
-    contributors = SessionContributors(session);
-    machine = EditorMachineDocument(session, () -> contributors.attachedPayloads());
-  }
+  public function new(final session:ProjectDocumentSession) {}
 
   /** The state the composed extensions keep with `document`, such as its sensors. */
   public function createDocumentState(document:EditorDocument, ?records:Any, empty:Bool = false):DocumentBoundState
@@ -36,9 +20,4 @@ class SessionSurfaces {
     final found = session.lifecycle.documentRecords(session);
     return found == null ? null : {records: () -> found};
   }
-
-  /** Attaches the machine jobs that a generated project carries. */
-  public function attachGeneratedJobs(generated:GeneratedScene):Void
-    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = contributors.attachCapability(kind, capability),
-      generated);
 }

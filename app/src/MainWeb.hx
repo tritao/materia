@@ -178,7 +178,6 @@ class MainWeb {
       #if wasm
       stored = storedFiles("/");
       #end
-      final missionStatus = app.missionController.status();
       println("materia-report " + std.json.Json.print(CanonicalJson.toJsonValue({mode: app.mode.id,
         examples: [for (entry in ExampleCatalog.available()) entry.id],
         exampleFailure: app.startFailure,
@@ -189,7 +188,7 @@ class MainWeb {
         simulationActive: app.playback.isActive(),
         simulationError: app.playback.errorMessage(),
         collisions: app.playback.collisionSummary(),
-        mission: missionStatus?.progress,
+        mission: app.missionController.diagnosticProgress(),
         objects: [for (record in app.scene.records()) {
           id: record.id, label: record.label, type: record.type, x: record.x, y: record.y
         }],

@@ -1,5 +1,8 @@
 package app.viewport;
 
+import app.core.ui.ViewportAnnotations;
+import app.core.ui.ShellSimulation.SimulationViewport;
+import app.core.ui.ShellMission;
 import app.core.ui.ViewportSketchLayer.SketchGrid;
 import app.core.ui.ViewportSketchLayer;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
@@ -41,14 +44,12 @@ import materia.scene.ScenePoseOverride;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
 import materia.scene.Transform;
-import materia.sim.ui.MissionController;
-import materia.sim.ui.MissionOverlayView;
 import std.Observable;
 import std.bytes.Bytes;
 import std.json.JsonValue;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements ViewportSurface implements ViewportPresentationTarget implements Observable implements std.Disposable {
+class EditorPerspectiveViewport implements ViewportSurface implements ViewportPresentationTarget implements Observable implements std.Disposable implements SimulationViewport {
   /** The kind of the component every viewport mounts. */
   public static final Kind = StyleType("editor-perspective-viewport");
 
@@ -262,7 +263,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   // Resolve each displayed pose once per simulation presentation, shared by clipping and framing.
   internal var simulationPoseById:Map<String, ScenePoseOverride> = Map();
   @:unobservable internal var pendingViewState:Null<ViewportState> = null;
-  internal final missionOverlay = MissionOverlayView();
+  internal var mission:Null<ShellMission> = null;
   internal var overlaysVisible:Bool = true;
   internal var annotations = ViewportAnnotations();
 
@@ -373,7 +374,8 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
    * Slice: while sketching, the part of the model between the camera and the sketch plane is cut away, so the geometry behind the plane
    * can be seen and snapped to. It is one clip plane in every render and pick view (the renderer clips per fragment).
    */
-  public function isSliced():Bool return sliceEnabled && SceneModelingSurfaces.existing(scene)?.hasActiveSketchEdit() == true;
+  public function isSliced():Bool return sliceEnabled
+    && SceneModelingSurfaces.existing(scene)?.hasActiveSketchEdit() == true;
 
   public function toggleSlice():Void {
     sliceEnabled = !sliceEnabled;
@@ -485,8 +487,10 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   internal function paintCollisions(canvas:Canvas, width:Float, height:Float):Void
     renderSurface.paintCollisions(this, canvas, width, height);
 
-  public function syncMissionOverlay(controller:MissionController, active:Bool):Void
-    missionOverlay.syncFrom(controller, active);
+  public function syncMissionOverlay(followed:ShellMission, active:Bool):Void {
+    mission = followed;
+    followed.syncOverlay(active);
+  }
 
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 

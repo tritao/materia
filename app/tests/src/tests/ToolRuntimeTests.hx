@@ -1,5 +1,6 @@
 package tests;
 
+import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
@@ -15,7 +16,9 @@ import materia.robot.simulation.SimulationSpace;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Int64;
 
 /** Physical runtime ownership before the mission exchange state machine is enabled. */
@@ -195,8 +198,8 @@ class ToolRuntimeTests {
     {
       defer legacyHarness.dispose();
       final legacy = AssemblyRobotBuilder.add(legacyHarness.simulation,
-        document.scene.simulated,
-        document.surfaces.simulation,
+        EditorSceneSimulationHost.of(document.scene),
+        Present.of(document.extensions.get(SimulationHostServices.PROJECT)),
         definition, {
           supportsClosures: backend == SimulationSpace.MUJOCO,
           revision: 1,
@@ -214,8 +217,8 @@ class ToolRuntimeTests {
     }
     final split = AssemblyToolPartition.split(definition, ["head-a", "head-b"], saved.record());
     final arm = AssemblyRobotBuilder.add(harness.simulation,
-      document.scene.simulated,
-      document.surfaces.simulation,
+      EditorSceneSimulationHost.of(document.scene),
+      Present.of(document.extensions.get(SimulationHostServices.PROJECT)),
       split.armDefinition, {
         supportsClosures: backend == SimulationSpace.MUJOCO,
         revision: 1,
@@ -226,8 +229,8 @@ class ToolRuntimeTests {
     for (i in 0...split.tools.length) {
       final source = split.tools[i];
       tools.push(AssemblyRobotBuilder.add(harness.simulation,
-        document.scene.simulated,
-        document.surfaces.simulation,
+        EditorSceneSimulationHost.of(document.scene),
+        Present.of(document.extensions.get(SimulationHostServices.PROJECT)),
         source.definition, {
           supportsClosures: backend == SimulationSpace.MUJOCO,
           revision: 1,
@@ -273,7 +276,8 @@ class ToolRuntimeTests {
     final application = ApplicationSimulation(world, backend,
       plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     defer application.dispose();
-    check(application.rebuild(SensorConfiguration.of(document), document.scene, document.surfaces.simulation),
+    check(application.rebuild(SensorConfiguration.of(document), document.scene,
+      Present.of(document.extensions.get(SimulationHostServices.PROJECT))),
       "automatic changer startup: " + application.error);
     check(application.simulatedIds.length == 3 && application.assemblyParts.length == 6
       && application.simulatedObjects.length == 0,

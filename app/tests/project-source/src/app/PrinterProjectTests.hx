@@ -1,5 +1,8 @@
 package app;
 
+import app.Present;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import materia.sim.ui.EditorMachineDocument;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SensorConfiguration;
 import app.core.testing.UiQuery;
@@ -167,7 +170,8 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "the printer builds in the shared simulation: " + simulation.error);
     simulation.step();
 
@@ -264,7 +268,8 @@ class PrinterProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "the printer builds: " + simulation.error);
       final members =
         [for (item in definition.occurrences) if (item.id.startsWith("side") || (item.id.startsWith("cross")
@@ -457,7 +462,8 @@ class PrinterProjectTests {
       final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       simulation.setTimestep(dt);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "the printer builds: " + simulation.error);
       final bed = model.links.indexOf([for (joint in model.joints) if (joint.id == "z") joint][0].child);
       // The bed's height as built (where the device powers on and its motors hold it), then at 0.1, 1, 3, 10, 30 and 100 s.
@@ -503,10 +509,11 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "the printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
-    final job = PrintJobCapability.of(session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(session));
     if (player == null || job == null) throw "the printer has no print player";
     checkPrinterFeedOverride(player);
     player.showPrint = false;
@@ -831,10 +838,11 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "the cube printer builds: " + simulation.error);
     final player = PrintSessionProvider.player(simulation);
-    final job = PrintJobCapability.of(session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(session));
     if (player == null || job == null) throw "the cube printer has no print player";
     player.showPrint = false;
     // Half a tenth of a millimetre between rays keeps a bead of 0.4 mm to eight and the hole's diameter to a tenth.
@@ -974,7 +982,8 @@ class PrinterProjectTests {
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
       simulation.setTimestep(0.001);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "the printer builds: " + simulation.error);
       final player = PrintSessionProvider.player(simulation);
       if (player == null) throw "the printer has no print player";
@@ -1074,7 +1083,7 @@ class PrinterProjectTests {
 
   /** A machine past the model's travel holds the model at its limit, says so once, and stopping restores the design pose. */
   static function checkMirrorLimits(session:ProjectDocumentSession):Void {
-    final job = PrintJobCapability.of(session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(session));
     final definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to mirror";
     function at(id:String):Float {
@@ -1108,7 +1117,7 @@ class PrinterProjectTests {
         message: ""
       });
     }
-    final mirror = PrinterMirror(session.surfaces.machine);
+    final mirror = PrinterMirror(EditorMachineDocument.of(session));
     final first = mirror.follow(status(1.0e5));
     check(first != null && first.contains(job.axes[0]) && at(job.axes[0]) == upper,
       'an axis past its travel stays at the limit and is told: $first');
@@ -1132,15 +1141,15 @@ class PrinterProjectTests {
     final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final job = PrintJobCapability.of(session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(session));
     final definition = session.projectAssemblyDefinition;
     if (job == null || definition == null) throw "the printer project has no print to send";
-    check(PrinterMirror.blocked(session.surfaces.machine, false,
-      false) == null && PrinterMirror.blocked(session.surfaces.machine, true, false) != null
-      && PrinterMirror.blocked(session.surfaces.machine, false, true) != null,
+    check(PrinterMirror.blocked(EditorMachineDocument.of(session), false,
+      false) == null && PrinterMirror.blocked(EditorMachineDocument.of(session), true, false) != null
+      && PrinterMirror.blocked(EditorMachineDocument.of(session), false, true) != null,
       "the model mirrors the machine unless a simulation or a preview moves it");
     checkMirrorLimits(session);
-    final mirror = PrinterMirror(session.surfaces.machine);
+    final mirror = PrinterMirror(EditorMachineDocument.of(session));
     final runtime = Runtime.start();
     final fake = FakeMoonrakerServer.start(runtime, 36292);
     final link = PrinterLink(runtime.events);
@@ -1441,7 +1450,7 @@ class PrinterProjectTests {
       world:RobotWorld,
       model:RobotModel):Void {
     final player = PrintSessionProvider.player(simulation);
-    final job = PrintJobCapability.of(session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(session));
     if (player == null || job == null) throw "the printer has no print player";
     checkPrinterFeedOverride(player);
     function joint(id:String):Int {
@@ -1615,7 +1624,8 @@ class PrinterProjectTests {
     final world = RobotWorld();
     final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "the plotter builds in the shared simulation: " + simulation.error);
     final player = materia.machine.process.program.MachineProgramSessionProvider.player(simulation);
     if (player == null) throw "the generated plotter has no app program player";

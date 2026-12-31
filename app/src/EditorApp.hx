@@ -1,5 +1,7 @@
 package app;
 
+import app.core.ui.ShellSimulation;
+import app.core.ui.ShellMission;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.ui.HxonCodeFont;
 import app.core.ui.SimulationPlaybackHost;
@@ -53,7 +55,6 @@ import app.session.EditorSessionManager;
 import app.session.EditorSessionManager.FileDockWorkspacePersistence;
 import app.viewport.PresentationViewportController;
 import app.workbench.EditorHostServices;
-import materia.sim.ui.MissionController;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
@@ -248,7 +249,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   public final files:Null<SceneFileDialogs>;
   internal var sceneGeneration:Int = 0;
   internal var treeModel:EditorSceneTree;
-  public private(set) var missionController:MissionController;
+  public private(set) var missionController:ShellMission;
+  public final simulation:ShellSimulation;
   public private(set) var projectVariants:ProjectVariantController;
   internal final inspectionCamera = app.viewport.InspectionCameraPanel();
   internal final sceneCard = app.viewport.SceneControlsCard();
@@ -391,17 +393,16 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    final initialSimulation = EditorHostServices.createSimulation(plugins, hostContext != null);
+    simulation = BuiltinWorkbenches.shellSimulation(plugins, hostContext != null);
     session = ProjectDocumentSession(demo, plugins);
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);
     workspaceSaves = WorkspaceSaveWorker(storage, WORKSPACE_KEY);
     antialiasing = preferencesValue.antialiasing;
-    session.beforeReplace = initialSimulation.clear;
+    session.beforeReplace = simulation.clear;
     if (setupScript != null) {
       final scripted = session.openScript(setupScript);
-      initialSimulation.setBackend(scripted.backend);
-      initialSimulation.setTimestep(scripted.timestep);
+      simulation.configure(scripted.backend, scripted.timestep);
     }
     // A window must paint its first frame before a project builds, so a hosted editor opens the launch
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
@@ -434,7 +435,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     projectVariants = ProjectVariantController(session,
       () -> playback.isActive(), documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(),
       () -> onVariantBlocked(), () -> hostContext?.events);
-    missionController = EditorHostServices.createMissionControllerFor(initialSimulation, session,
+    missionController = simulation.createMission(session,
       () -> onInvalidateView(), id -> onMissionSelect(id));
     treeModel = EditorSceneTree(session.scene, session.projectAssemblyDefinition,
       WorkbenchDomains.active(session.workbenches(), session)?.hierarchyProvider(session));
@@ -457,7 +458,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
       scene.selectTreeKey(session.assemblySceneId(id));
       invalidateView();
     };
-    EditorHostServices.register(this, initialSimulation);
+    EditorHostServices.register(this);
     EditorSessionManager.initializeHost(this, {
       deferredProject: initial.deferredProject,
       projectPath: projectPath,
@@ -663,7 +664,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     EditorHostRuntime.refreshScriptMaterialization(this, message);
 
   public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
-    && SceneModelingSurfaces.existing(scene)?.partDocument() == null && !session.hasScriptOwnership() && !documents.blocked()
+    && SceneModelingSurfaces.existing(scene)?.partDocument() == null && !session.hasScriptOwnership()
+    && !documents.blocked()
     && !playback.isActive() && !playback.isPreviewOpen()
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
 
@@ -672,8 +674,8 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
   /** Follows the current document's scene: its selection, and the objects created in it. */
   internal function observeScene():Void {
     scene.onSelectionChanged = updateCommandContext;
-    SceneModelingSurfaces.existing(scene)?.setSketchRefusedListener(reason ->
-      reportFailure("Could not apply sketch: " + reason));
+    SceneModelingSurfaces.existing(scene)
+      ?.setSketchRefusedListener(reason -> reportFailure("Could not apply sketch: " + reason));
     scene.model.onCreated = id -> PresentationViewportController.revealCreated(this, id);
   }
 

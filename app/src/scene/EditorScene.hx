@@ -1,8 +1,8 @@
 package app.scene;
 
-import app.workbench.SceneAdapters.SceneSurfaceSlots;
-import app.workbench.SceneAdapters.SceneExtrusionAdapter;
-import app.workbench.SceneAdapters.SceneSimulationAdapter;
+import app.core.ui.SimulatedSceneSurface;
+import app.core.ui.MountedPartSurface.MountedPartSurfaces;
+import app.core.project.AssemblySceneIds;
 import app.core.editor.ObjectKindRegistry;
 import app.core.ui.SceneAuthoringSurface;
 import app.core.ui.SceneAuthoringSurface.SceneObjectBounds;
@@ -49,7 +49,7 @@ import std.collections.ReadonlyArray;
 import std.json.JsonValue;
 
 /** One scene and one document shared by the hierarchy, inspector and viewport. */
-class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurface implements Observable implements std.Disposable {
+class EditorScene implements SceneAuthoringSurface implements SimulatedSceneSurface implements AssemblySceneSurface implements Observable implements std.Disposable {
   // ---- SceneRenderHost & domain capability surface adapters ----
   @:borrowed public function nativeScene():Scene return scene;
   public function objectNode(id:String):Null<NodeId> return bridge.runtime(id)?.node;
@@ -198,16 +198,6 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
   }
 
   public final objectKinds:ObjectKindRegistry;
-  /** What each domain edits and reads of this scene. Both are also in `extensions` for their workbenches. */
-  public var extrusion:SceneExtrusionAdapter {
-    get return extrusionValue ?? throw "The scene's extrusion surface is not built yet";
-  }
-  var extrusionValue:Null<SceneExtrusionAdapter> = null;
-  public var simulated:SceneSimulationAdapter {
-    get return simulatedValue ?? throw "The scene's simulated surface is not built yet";
-  }
-  var simulatedValue:Null<SceneSimulationAdapter> = null;
-
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>, ?generated:GeneratedMeshes, viewOnly:Bool = false,
       ?plugins:EditorPluginBundle, ?objectKinds:ObjectKindRegistry) {
@@ -228,9 +218,6 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
     model = SceneModel();
     presentation = ScenePresentation();
     objects = [];
-    extrusionValue = SceneExtrusionAdapter(this);
-    simulatedValue = SceneSimulationAdapter(this);
-    SceneSurfaceSlots.register(this);
     resolvedPlugins.notifySceneInit(this);
     EditorSceneRenderBridge.initialize(this, data);
   }
@@ -241,7 +228,7 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
 
   public function objectDetail(id:String):String {
     final number = partNumbers.get(id);
-    return number == null ? id : number + " · " + materia.sim.blueprint.ui.ViewportPresentation.occurrenceId(id);
+    return number == null ? id : number + " · " + AssemblySceneIds.occurrenceId(id);
   }
 
   public function presentationHighlightMaterial():Material return presentation.selectionMaterial;
@@ -323,7 +310,7 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
   public function canMoveObject(id:String):Bool
     return !viewOnly && !id.startsWith("hxon:") && !hasActivePart() && object(id) != null
-      && !kinematicOccurrences.exists(id) && !extrusion.extrusionPlacement.isMounted(id);
+      && !kinematicOccurrences.exists(id) && !isMountedPart(id);
   public function refreshAssemblyProperties():Void if (assemblyPropertyProvider != null) selection.changed(this);
   public function setAssemblyOccurrenceTransforms(transforms:Array<SceneOccurrenceTransform>):Void
     SceneObjectMutations.setAssemblyOccurrenceTransforms(this, transforms);
@@ -378,7 +365,7 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
   // ---- Presentation, render views, and live displays ----
   public function prepareCadDetails():Void renderContributors.prepareDetails(this);
   public function hasLiveDisplays():Bool return renderContributors.hasLiveDisplays();
-  public function advanceLiveDisplays(controls:materia.sim.ui.LiveControls):Bool
+  public function advanceLiveDisplays(controls:materia.project.LiveDisplay.LiveInputs):Bool
     return EditorSceneRenderBridge.advanceLiveDisplays(this, controls);
   public function takeLiveDisplayNotices():Array<String> return renderContributors.takeLiveDisplayNotices();
   public function takeLiveJogs():Array<materia.project.LiveDisplay.LiveJog> return renderContributors.takeLiveJogs();
@@ -448,7 +435,10 @@ class EditorScene implements SceneAuthoringSurface implements AssemblySceneSurfa
   public function clearPickedFaceState():Void selection.pickedFace = null;
   public function setSelectedCadEdgeIndexValue(index:Int):Void selection.selectedCadEdgeIndex = index;
   public function pickedFaceInfo():Null<{index:Int, pointMm:Null<Array<Float>>}> return selection.pickedFaceInfo();
-  public function importStep(path:String, ?supplierId:String):Bool return extrusion.importStep(path, supplierId);
+  public function importStep(path:String, ?supplierId:String):Bool
+    return MountedPartSurfaces.existing(this)?.importStep(path, supplierId) == true;
+  public function isMountedPart(id:String):Bool
+    return MountedPartSurfaces.existing(this)?.isMountedPart(id) == true;
   internal function selectHit(hit:PickResult, toggle:Bool = false):String
     return ScenePickingAndSketch.selectHit(this, hit, toggle);
   public function context():CommandContext

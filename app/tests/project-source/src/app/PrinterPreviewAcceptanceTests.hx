@@ -15,6 +15,7 @@ import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectKinematicPreview;
 import materia.sim.ui.ApplicationPresentationSnapshot;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorMachineDocument;
 
 /** Real generated CAD/model adapter, viewport presentation and Play admission. */
 @:access(app.EditorApp)
@@ -187,7 +188,7 @@ class PrinterPreviewAcceptanceTests {
 
   /** The editor registers the printer's commands again for other documents: the new ones end a mirror the old ones began. */
   static function checkMirrorOutlivesCommands(editor:EditorApp):Void {
-    final job = PrintJobCapability.of(editor.session.surfaces.machine);
+    final job = PrintJobCapability.of(EditorMachineDocument.of(editor.session));
     if (job == null) throw "the printer project has no print to mirror";
     final axis = job.axes[0];
     function at():Null<Float> {

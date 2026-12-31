@@ -1,6 +1,5 @@
 package app;
 
-import materia.machine.ui.RecipeDocuments;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.DocumentCodec;
@@ -10,6 +9,7 @@ import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.ui.ExtrusionFrameEditing;
+import materia.machine.ui.RecipeDocuments;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import std.collections.ReadonlyArray;
 import std.json.Json;

@@ -1,5 +1,6 @@
 package app;
 
+import app.Present;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkLimitsFromDrives;
 import app.ProjectSourceTestSupport.handlingRunner;
@@ -28,6 +29,7 @@ import materia.robot.world.RobotWorld;
 import materia.sim.runtime.AssemblyRobotBuilder;
 import materia.sim.ui.ApplicationSimulation;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 @:access(materia.process.session.MissionPlayer)
 @:access(materia.process.session.MissionHandling)
@@ -170,7 +172,8 @@ class ManipulatorProjectTests {
       final world = RobotWorld();
       final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "cobot builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "The cobot preview has no looping mission";
@@ -262,7 +265,8 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     try {
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "gantry picker builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "gantry picker has no mission";
@@ -766,7 +770,8 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "scene-clearance fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "Scene-clearance fixture needs its joint mission";
@@ -846,7 +851,8 @@ class ManipulatorProjectTests {
     session.openGeneratedProject(generated, null);
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "held-clearance fixture builds: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     final object = simulation.environmentObject("held-clearance-probe");
@@ -952,7 +958,8 @@ class ManipulatorProjectTests {
     checkFreeParts(definition, generated.physical);
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
-    check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
       "robot arm builds in the shared simulation: " + simulation.error);
     final mission = materia.process.session.MissionSessionProvider.player(simulation);
     if (mission == null) throw "the robot arm has no mission";
@@ -1074,7 +1081,8 @@ class ManipulatorProjectTests {
         simulation.clear();
         session.dispose();
       }
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "track arm builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Track arm has no mission";

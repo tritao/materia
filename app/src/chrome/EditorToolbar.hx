@@ -38,7 +38,6 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import materia.sim.ui.MissionStatusView;
 
 /** The 3D view's toolbar, and the controls laid over the view: angle, sketch tools, scene card and inspection camera. */
 class EditorToolbar {
@@ -299,7 +298,7 @@ class EditorToolbar {
     }
     if (app.missionController.hasWork()) {
       sceneControls.push(Keyed("mission",
-        MissionStatusView.build(app.missionController, app.appearance.theme.tokens, () -> {
+        app.missionController.statusView(app.appearance.theme.tokens, () -> {
           app.workspace.open("mission", app.workspace.isOpen("sensors") ? "sensors" : "inspector");
           app.workspace.activate("mission");
           app.invalidateView();

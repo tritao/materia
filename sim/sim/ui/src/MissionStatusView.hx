@@ -1,5 +1,6 @@
 package materia.sim.ui;
 
+import app.core.ui.HeadlinedView;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -24,10 +25,6 @@ class MissionStatusView {
       tokens:ThemeTokens, ?showSteps:() -> Void):View {
     return MissionStatusContent(controller, tokens, showSteps);
   }
-
-  /** The status line alone, for a card with no room for the rest of `view`; null when `view` is not a mission status. */
-  public static function headline(view:View):Null<View>
-    return view is MissionStatusContent ? view.headline() : null;
 
   internal static function describeHeadline(controller:MissionController, tokens:ThemeTokens):View {
     final state = controller.snapshot();
@@ -84,7 +81,7 @@ class MissionStatusView {
   }
 }
 
-private struct MissionStatusContent implements View {
+private struct MissionStatusContent implements HeadlinedView {
   public function new(final controller:MissionController, final tokens:ThemeTokens, final showSteps:Null<() -> Void>) {}
   public function build(context:BuildContext):ViewRoot {
     return MissionStatusView.describe(controller, tokens, showSteps).build(context);

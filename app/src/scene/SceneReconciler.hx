@@ -1,7 +1,7 @@
 package app.scene;
 
-import app.core.ui.SceneObjectModel;
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.ui.SceneObjectModel;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;
@@ -82,7 +82,8 @@ class SceneReconciler {
           ? null : prepared.cadSessions.get(record.id);
         var storedGraph = record.cadGraph;
         if (owner.isCadKind(record.type) && session == null) {
-          session = SceneModelingSurfaces.of(owner).createModel(owner.objectKinds, record.type, storedGraph, record.width,
+          session = SceneModelingSurfaces.of(owner).createModel(owner.objectKinds, record.type, storedGraph,
+            record.width,
             record.height, record.depth);
           prepared.stagedCadSessions.push(session);
           owner.failIfInjected("prepare.cad-session");

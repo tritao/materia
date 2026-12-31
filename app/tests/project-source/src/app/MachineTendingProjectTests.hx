@@ -4,6 +4,7 @@ import RobotKitRuntime;
 import TendingCell.TendingMissionChecks;
 import TendingReachCertificate;
 import TendingReachLayout;
+import app.Present;
 import app.ProjectSourceTestSupport.check;
 import app.ProjectSourceTestSupport.checkJawOccurrencePoses;
 import app.ProjectSourceTestSupport.heldSnapshot;
@@ -30,7 +31,9 @@ import materia.robot.execution.ProcessEventValue;
 import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulatedCameras;
 import materia.sim.ui.ApplicationSimulation;
+import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import std.Int64;
@@ -816,7 +819,7 @@ class MachineTendingProjectTests {
       check(installedCameras != null, "Background installation transfers the live cameras");
       check(@:privateAccess installedCameras.host == simulation,
         "Installed cameras read live poses from the receiving application");
-      check(@:privateAccess installedCameras.scene == editor.scene.simulated,
+      check(@:privateAccess installedCameras.scene == EditorSceneSimulationHost.of(editor.scene),
         "Installed cameras render the receiving editor scene");
       check(simulation.fluidSupplyIds().length > 0, "Background installation transfers the physical fluid supplies");
       deadline = std.time.Clock.unixTime() + 15.0;
@@ -965,7 +968,8 @@ class MachineTendingProjectTests {
     final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
-    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation)) {
+    if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,
+      Present.of(session.extensions.get(SimulationHostServices.PROJECT)))) {
       final error = simulation.error;
       session.dispose();
       throw 'The playable tending cell does not build: $error';

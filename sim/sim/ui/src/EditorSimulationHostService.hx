@@ -1,8 +1,8 @@
 package materia.sim.ui;
 
-import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.project.AssemblyDocumentSurface;
+import app.core.ui.SimulationShellBridge;
 import app.core.workbench.Workbench.WorkbenchHost;
-import haxeon.platform.event.EventPump;
 import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;
@@ -15,49 +15,17 @@ import materia.sim.ui.SimulationHostService.RuntimePreviewStep;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.SimulationHostService.SimulationTransportHost;
 
-/** Minimal app-shell hooks backing `EditorSimulationHostService` without coupling `materia.sim.ui` to `app`. */
-interface SimulationShellBridge {
-  public function machineDocument():MachineDocumentSurface;
-  public function missionController():MissionController;
-  public function isPartDocument():Bool;
-  public function isDemoDocument():Bool;
-  public function isSimulationPending():Bool;
-  public function prepareSimulation(?after:() -> Void):Void;
-  public function enterSimulationMode():Void;
-  public function stopSimulation():Void;
-  public function openGeometryPreview():Void;
-  public function closeGeometryPreview(?reason:String):Void;
-  public function scriptOwnership():Null<ScriptOwnershipSurface>;
-  public function reloadScript():Void;
-  public function refreshScriptMaterialization(message:String):Void;
-  public function eventPump():Null<EventPump>;
-  public function leaveSimulationMode():Void;
-  public function requestFrame():Void;
-  public function takeLiveDisplayNotices():Array<String>;
-  public function hasLiveDisplays():Bool;
-  public function advanceLiveDisplays(controls:LiveControls):Bool;
-  public function takeLiveJogs():Array<LiveJog>;
-  public function applyLiveJogs(jogs:Array<LiveJog>):Void;
-}
-
-/** Slot of `WorkbenchHost.extensions` holding the host's `SimulationShellBridge`. */
-class SimulationShellBridgeSlot {
-  public static final KEY = ExtensionKey<SimulationShellBridge>("simulation.shell-bridge",
-    raw -> raw as? SimulationShellBridge);
-
-  public static function of(host:WorkbenchHost):Null<SimulationShellBridge> return host.extensions.get(KEY);
-}
-
 /** `SimulationHostService` and `SimulationTransportHost` wired from `SimulationShellBridge` on `onHostInit`. */
 class EditorSimulationHostService implements SimulationHostService implements SimulationTransportHost {
   public var simulation:SimulationControlSurface {
     get return runtime;
   }
   public var machineDocument:MachineDocumentSurface {
-    get return bridge.machineDocument();
+    get return EditorMachineDocument.of(host.documentSession as? AssemblyDocumentSurface
+      ?? throw Exception("Document session has no assembly"));
   }
   public var missionController:MissionController {
-    get return bridge.missionController();
+    get return bridge.mission() as? MissionController ?? throw Exception("The shell has no mission controller");
   }
   public var previewFidelity:SimulationFidelity {
     get return simState.resolvePreviewFidelity(runtime, simulationProject());
@@ -98,7 +66,7 @@ class EditorSimulationHostService implements SimulationHostService implements Si
   public function previewCursor():Null<FidelityPreviewCursorState>
     return simState.kinematicPreview?.cursorSummary();
   public function previewStockTime():Float return simState.kinematicPreview?.stockTime ?? 0.0;
-  public function scriptOwnership():Null<ScriptOwnershipSurface> return bridge.scriptOwnership();
+  public function scriptOwnership():Null<ScriptOwnershipSurface> return bridge.scriptedDocument() as? ScriptOwnershipSurface;
   public function reloadScript():Void bridge.reloadScript();
   public function refreshScriptMaterialization(message:String):Void bridge.refreshScriptMaterialization(message);
   public function sensorPresentation():Null<SensorPresentationSnapshot>

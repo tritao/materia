@@ -1,5 +1,20 @@
 package app.workbench;
 
+import materia.sim.ui.SetupScriptRegistry;
+import materia.sim.ui.ScriptOwnership;
+import materia.sim.ui.EditorShellSimulation;
+import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
+import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
+import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.ProcessJobCapabilities;
+import materia.human.ui.HumanLaunchContributor;
+import materia.project.scene.ScriptOwnershipRecord;
+import haxeon.ui.editing.EditorDocument;
+import app.headless.GeneratedAssemblyScene.GeneratedScene;
+import app.core.ui.ShellSimulation;
+import app.core.ui.LaunchContributor.LaunchHost;
+import app.core.project.ScriptedDocument;
+import app.core.project.DocumentSessionSurface;
 import materia.machine.ui.RecipeDocuments;
 import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.artifacts.MachineArtifacts;
@@ -57,6 +72,34 @@ class BuiltinWorkbenches {
   public static function projects():ProjectLibrary
     return ContributedProjects(MachineArtifacts(), SceneArtifactValidators.all(),
       RecipeDocuments.materializerReconciler());
+
+  /** The simulation the shell builds, steps and presents its documents with. */
+  public static function shellSimulation(plugins:EditorPluginBundle, backgroundPacing:Bool):ShellSimulation {
+    final runtime = SimulationEditorExtension.createSimulation(plugins);
+    runtime.backgroundPacing = backgroundPacing;
+    return EditorShellSimulation(runtime, CncJobCapability.of);
+  }
+
+  /** A document owned by the setup script `reference`, with any saved overrides. */
+  public static function scriptedDocument(reference:String, ?record:ScriptOwnershipRecord,
+      ?document:EditorDocument):ScriptedDocument
+    return ScriptOwnership(reference, record, document);
+
+  public static function setupScripts():Array<String> return SetupScriptRegistry.references();
+
+  /** Attaches the machine jobs that a generated project carries. */
+  public static function attachGeneratedJobs(session:DocumentSessionSurface, generated:GeneratedScene):Void
+    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = SessionContributors(session).attachCapability(kind,
+      capability), generated);
+
+  public static function hasProjectVariants(session:DocumentSessionSurface):Bool {
+    final variants = ProjectVariantSessions.of(session);
+    return variants != null && variants.availableVariants.length > 0;
+  }
+
+  /** Opens a saved worker example and steps or starts its simulation. */
+  public static function enableWorkerDemo(host:LaunchHost, advanceTicks:Int, realtime:Bool, document:String):Void
+    HumanLaunchContributor.enableWorkerDemo(host, advanceTicks, realtime, document);
 
   /** Registers the default workbenches in the order of `defaultBundle`. */
   public static function registerDefaults(registry:WorkbenchRegistry):Void {

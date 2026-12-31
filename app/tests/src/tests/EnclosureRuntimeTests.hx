@@ -3,8 +3,10 @@ package tests;
 import app.Present;
 import haxeon.ui.core.UiEvent.UiEventPhase;
 import materia.machine.artifacts.MachineArtifacts;
+import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.MachineControlPanel.MachineControlHosts;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -126,7 +128,8 @@ class EnclosureRuntimeTests {
       plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
     {
       defer fullScene.dispose();
-      check(fullScene.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
+      check(fullScene.rebuild(SensorConfiguration.of(project), project.scene,
+        Present.of(project.extensions.get(SimulationHostServices.PROJECT))),
         "Full collision scene builds: " + fullScene.error);
     }
     for (object in loaded.objects) {
@@ -135,7 +138,8 @@ class EnclosureRuntimeTests {
     } // Isolate controller motion from contact qualification.
     project.openGeneratedProject(loaded, "guard-runtime-test");
     checkPacking();
-    check(simulation.rebuild(SensorConfiguration.of(project), project.scene, project.surfaces.simulation),
+    check(simulation.rebuild(SensorConfiguration.of(project), project.scene,
+      Present.of(project.extensions.get(SimulationHostServices.PROJECT))),
       "Runtime builds: " + simulation.error);
     println("Guarded native runtime built");
     _ = std.io.Stdio.stdout().flush();
@@ -472,7 +476,8 @@ class EnclosureRuntimeTests {
       editor.ui.pointerDown(b.x + b.width / 2, b.y + b.height / 2, 0);
       editor.ui.pointerUp(b.x + b.width / 2, b.y + b.height / 2, 0);
     }
-    function position(id:String):Float return materia.sim.ui.MachineControlModel.axes(editor.session.surfaces.machine)
+    function position(id:String):Float return materia.sim.ui.MachineControlModel
+      .axes(EditorMachineDocument.of(editor.session))
       .filter(a -> a.id
       == id)[0].value;
     click("Open door");
@@ -486,7 +491,7 @@ class EnclosureRuntimeTests {
     editor.session.document.redo();
     final previewSimulation = ApplicationSimulation.of(editor);
     check(previewSimulation.rebuild(SensorConfiguration.of(editor.session), editor.session.scene,
-      editor.session.surfaces.simulation),
+      Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
       "Simulation builds from open design preview");
     final previewGuard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";

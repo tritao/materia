@@ -6,6 +6,7 @@ import haxeon.ui.FontCollection;
 import materia.human.ui.HumanLaunchContributor;
 import materia.sim.SimSession;
 import materia.sim.ui.SensorConfiguration;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.sim.ui.TwoRobotSetupScript;
 import materia.spatial.Transform3;
 
@@ -37,7 +38,7 @@ class HumanSimulationTests {
     check(materia.sim.ui.ApplicationSimulation.of(editor).pending(SensorConfiguration.of(editor.session), editor.scene),
       "a new person requires a rebuild");
     check(materia.sim.ui.ApplicationSimulation.of(editor).rebuild(SensorConfiguration.of(editor.session), editor.scene,
-      editor.session.surfaces.simulation),
+      Present.of(editor.session.extensions.get(SimulationHostServices.PROJECT))),
       "the simulation builds with a person: " + materia.sim.ui.ApplicationSimulation.of(editor).error);
     final session = materia.sim.ui.ApplicationSimulation.of(editor).activeSession();
     check(session != null, "the application simulation has a session");

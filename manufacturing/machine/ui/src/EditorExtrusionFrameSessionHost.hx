@@ -1,12 +1,9 @@
 package materia.machine.ui;
 
-import app.persistence.ProjectSessionSource;
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblySceneSurface;
-import app.core.project.DocumentSessionSurface;
-import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.persistence.ProjectDeltas.ProjectSaveData;
+import app.persistence.ProjectSessionSource;
 import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;

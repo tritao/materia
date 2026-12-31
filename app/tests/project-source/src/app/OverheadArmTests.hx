@@ -1,5 +1,7 @@
 package app;
 
+import app.Present;
+import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.sim.ui.SensorConfiguration;
 import materia.machine.testing.RobotArmFixture;
@@ -168,7 +170,8 @@ private class OverheadArmSceneFixture extends Gantry {
         simulation.clear();
         session.dispose();
       }
-      check(simulation.rebuild(SensorConfiguration.of(session), session.scene, session.surfaces.simulation),
+      check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
+        Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
         "Overhead arm builds: " + simulation.error);
       final mission = materia.process.session.MissionSessionProvider.player(simulation);
       if (mission == null) throw "Overhead arm has no mission";

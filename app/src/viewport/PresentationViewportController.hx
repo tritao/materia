@@ -1,22 +1,10 @@
 package app.viewport;
 
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.ui.SceneCollisionPair;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.core.ui.ViewportPresentationHost.PresentationDocumentContext;
-import materia.sim.ui.RobotViewportOverlayLayer.RobotAnnotationVisibility;
-import materia.sim.ui.SensorConfiguration;
-import materia.sim.ui.SimulationEditorExtension;
-import materia.sim.ui.SimulationHostState;
-
-private class ViewportAnnotationVisibilityAdapter implements RobotAnnotationVisibility {
-  public function new(final annotations:ViewportAnnotations) {}
-
-  public function linksVisible():Bool return annotations.linksVisible();
-  public function mountVisible(robot:String, sensor:String):Bool return annotations.mountVisible(robot, sensor);
-  public function readingsVisible(robot:String, sensor:String):Bool return annotations.readingsVisible(robot, sensor);
-}
 
 /** Presentation viewport wiring, overlay/annotation sync, and delegation to the viewport's presentation host. */
 class PresentationViewportController {
@@ -37,47 +25,19 @@ class PresentationViewportController {
     app.session.workbenches().updateFrame(app);
     viewport = app.perspectiveViewport;
     if (viewport != null) {
-      final sim = SimulationHostState.of(app);
       configure(app);
       viewport.setPlacementOptions(app.gridSnapEnabled, app.gridSpacing, app.gridVisible);
-      final frame = sim.currentFramePresentation(app.playback.isActive());
-      final active = app.playback.isActive() || app.playback.isPreviewOpen();
-      if (sim.syncedViewport != viewport || sim.syncedPerspectiveFrame != frame
-        || sim.syncedPerspectiveActive != active) {
-        viewport.setSimulationState(active,
-          frame == null ? [] : frame.environment,
-          frame == null ? 0 : frame.revision);
-        sim.syncedViewport = viewport;
-        sim.syncedPerspectiveFrame = frame;
-        sim.syncedPerspectiveActive = active;
-      }
-      viewport.setSimulationOverlays(app.simulationOverlaysVisible);
-      final inspectedSensor = EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors")
-        ? SensorConfiguration.of(app.session).selected() : null;
-      final annotationSettings = app.preferences.store;
-      final nextAnnotations = ViewportAnnotations({
-        enabled: app.simulationOverlaysVisible,
-        sensors: annotationSettings.getBool(SimulationEditorExtension.SENSOR_MOUNTS),
-        readings: annotationSettings.getBool(SimulationEditorExtension.SENSOR_READINGS),
-        links: annotationSettings.getBool(SimulationEditorExtension.LINK_FRAMES),
-        throughGeometry: annotationSettings.getBool(SimulationEditorExtension.ANNOTATIONS_THROUGH_GEOMETRY),
-        robotId: inspectedSensor == null ? null : SensorConfiguration.of(app.session).robotId,
-        sensorId: inspectedSensor?.id,
-        collisions: annotationSettings.getBool(SimulationEditorExtension.COLLISION_DETAILS)
-      });
-      viewport.setAnnotations(nextAnnotations);
-      if (sim.syncRobotOverlay(app.scene, {
-        doc: app.session.surfaces.machine,
-        sensors: SensorConfiguration.of(app.session),
+      app.simulation.updateViewport(app, {
+        viewport: viewport,
+        session: app.session,
+        scene: app.scene,
         visualRevision: app.scene.visualRevision,
-        active: active,
-        frame: frame,
-        requested: viewport.annotationsRequested(),
-        annotations: ViewportAnnotationVisibilityAdapter(nextAnnotations),
-        annotationKey: nextAnnotations.key()
-      })) {
-        viewport.host.requestFrame();
-      }
+        simulationActive: app.playback.isActive(),
+        previewOpen: app.playback.isPreviewOpen(),
+        overlaysVisible: app.simulationOverlaysVisible,
+        sensorPanelVisible: EditorWorkspaceLayout.panelVisible(app.workspace.root, "sensors"),
+        settings: app.preferences.store
+      });
       viewport.setCosmeticThreads(app.cosmeticThreadsVisible);
       viewport.setCollisions(editingCollisions(app));
       viewport.syncMissionOverlay(app.missionController,

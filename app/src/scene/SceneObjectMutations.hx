@@ -1,8 +1,10 @@
 package app.scene;
 
-import app.core.ui.SceneObjectModel;
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.project.AssemblySceneIds;
 import app.core.project.SceneAssemblyDrag;
+import app.core.ui.MountedPartSurface.MountedPartSurfaces;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
+import app.core.ui.SceneObjectModel;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.EditorSceneRuntimeObject;
 import haxeon.ui.editing.EditHistory.EditOperation;
@@ -18,7 +20,6 @@ import materia.scene.Material;
 import materia.scene.MaterialData;
 import materia.scene.NodeId;
 import materia.scene.Transform;
-import materia.sim.blueprint.ui.ViewportPresentation;
 
 /** Generic object creation, transforms, appearance, and generated refreshes for `EditorScene`. */
 class SceneObjectMutations {
@@ -111,7 +112,8 @@ class SceneObjectMutations {
         geometryIndex = previewGeometryIndexes.get(item.meshSnapshot);
       }
       if (geometryIndex == null && s.isCadKind(item.type)) {
-        session = SceneModelingSurfaces.of(s).createModel(s.objectKinds, item.type, storedCadGraph, item.width, item.height,
+        session = SceneModelingSurfaces.of(s).createModel(s.objectKinds, item.type, storedCadGraph, item.width,
+          item.height,
           item.depth);
         if (storedCadGraph == null) storedCadGraph = session.encode();
         geometryIndex = geometryData.length;
@@ -537,7 +539,7 @@ class SceneObjectMutations {
 
   public static function deleteSelected(owner:EditorScene):Bool {
     if (SceneModelingSurfaces.existing(owner)?.partDocument() != null) return false;
-    if (owner.extrusion.extrusionPlacement.dependents(owner.selectedId).length > 0) {
+    if (MountedPartSurfaces.existing(owner)?.hasMountedDependents(owner.selectedId) == true) {
       throw "Detach mounted accessories before deleting their profile";
     }
     return owner.model.deleteSelected(owner);
@@ -552,7 +554,7 @@ class SceneObjectMutations {
     if (occurrenceIds != null) {
       for (id in occurrenceIds) {
         if (id == null || id == "") throw "Assembly occurrence IDs must be non-empty";
-        final sceneId = ViewportPresentation.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
+        final sceneId = AssemblySceneIds.isAssemblyObject(id) ? id : ProjectSceneId.of(id);
         owner.kinematicOccurrences.set(sceneId, true);
       }
     }

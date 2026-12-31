@@ -10,6 +10,7 @@ import materia.machine.testing.FoamCutterHeatingFixture;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.process.foam.WireFoamThermalModel;
 import materia.robot.simulation.SimulationSpace;
+import materia.sim.ui.EditorMachineDocument;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.geometry.GeometryTools;
@@ -169,7 +170,7 @@ class WireCutConfigurationTests {
     final document = ProjectDocumentSession(false);
     defer document.dispose();
     document.openGeneratedProject(generated, null);
-    final resolved = WireCutJobCapability.of(document.surfaces.machine);
+    final resolved = WireCutJobCapability.of(EditorMachineDocument.of(document));
     if (resolved == null) throw "Document lost its resolved wire job";
     check(resolved.stockSources.length == 1 && resolved.stockSources[0].occurrence == "foam",
       "wire stock occurrence survives document installation");

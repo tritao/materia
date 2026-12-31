@@ -1,12 +1,11 @@
 package app.commands;
 
-import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import app.EditorApp;
+import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
-import materia.sim.ui.SimulationWorkbench;
 
 /** Shared document history and file commands. */
 class EditorDocumentCommands {
@@ -31,9 +30,8 @@ class EditorDocumentCommands {
         app.invalidateView();
         return;
       }
-      final machinePanel = SimulationWorkbench.existingMachineControlPanel(app);
-      if (machinePanel != null && machinePanel.dragging()) {
-        machinePanel.cancelGesture();
+      if (app.simulation.manualControlDragging(app)) {
+        app.simulation.cancelManualControl(app);
         app.invalidateView();
         return;
       }
@@ -41,14 +39,14 @@ class EditorDocumentCommands {
       if (app.session.hasScriptOwnership()) app.refreshScriptMaterialization("Override undone");
     }, Shortcut(UiKey.Z, UiModifier.Control), () -> !app.documents.blocked() && historyBlock(app) == null
       && (sketching(app) ? SceneModelingSurfaces.existing(app.scene)?.canSketchUndo() == true
-      : app.session.canUndo() || SimulationWorkbench.existingMachineControlPanel(app)?.dragging() == true)));
+      : app.session.canUndo() || app.simulation.manualControlDragging(app))));
     app.commands.register(Command("editor.redo", "Redo", () -> {
       if (sketching(app)) {
         _ = SceneModelingSurfaces.of(app.scene).sketchRedo();
         app.invalidateView();
         return;
       }
-      SimulationWorkbench.existingMachineControlPanel(app)?.cancelGesture();
+      app.simulation.cancelManualControl(app);
       app.runSceneEdit("Could not redo", () -> app.session.redo());
       if (app.session.hasScriptOwnership()) app.refreshScriptMaterialization("Override redone");
     }, Shortcut(UiKey.Z, UiModifier.Control | UiModifier.Shift),

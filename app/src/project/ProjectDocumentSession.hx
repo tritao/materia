@@ -1,5 +1,7 @@
 package app.project;
 
+import app.core.project.ScriptedDocument.ScriptedDocumentSlot;
+import app.core.project.ScriptedDocument;
 import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.scene.GeneratedMeshes;
 import app.persistence.ProjectSessionSource;
@@ -39,7 +41,7 @@ import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
-import app.project.ScriptOwnership.ScriptMaterialization;
+import app.project.ScriptedScenes.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.SessionAdapters.SessionSurfaces;
@@ -90,8 +92,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public private(set) var recipe:Null<DocumentRecipe> = null;
   public private(set) var path:Null<String> = null;
   public private(set) var generation:Int = 0;
-  @:borrowed public var scriptOwnership:Null<ScriptOwnership> {
-    get return extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY) as? ScriptOwnership;
+  @:borrowed public var scriptOwnership:Null<ScriptedDocument> {
+    get return extensions.get(ScriptedDocumentSlot.KEY);
   }
   public private(set) var projectReference:Null<String> = null;
   /** Selected configuration or study in the source project. */
@@ -357,7 +359,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
 
   public function prepareScene(records:Array<SceneObjectData>, meshes:Map<String, GeometryData>,
       document:EditorDocument):SceneAuthoringSurface
-    return EditorScene(records, document, null, GeneratedMeshes(meshes), plugins: plugins, objectKinds: objectKinds);
+    return EditorScene(records, document, null, GeneratedMeshes(meshes), plugins:, objectKinds:);
 
   public function installPreparedScene(scene:SceneAuthoringSurface, document:EditorDocument,
       absolute:Null<String>):Void
@@ -499,8 +501,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
     document = replacement.document;
     edits = ProjectEditCoordinator(replacement.document);
     scene = replacement.scene;
-    final ownership:Null<materia.sim.ui.ScriptOwnership> = replacement.ownership;
-    extensions.set(materia.sim.ui.ScriptOwnership.SESSION_KEY, ownership);
+    final ownership:Null<ScriptedDocument> = replacement.ownership;
+    extensions.set(ScriptedDocumentSlot.KEY, ownership);
     projectReference = null;
     projectVariant = null;
     scene.sourceMap = null;
