@@ -1,0 +1,10 @@
+rootPackage = "materia.machine.extension"
+dependencies = [
+  "materia-cad-blueprint-commands",
+  "materia-component",
+  "materia-component-extensions",
+  "materia-machine-core",
+]
+
+[package]
+name = "materia-machine-extension"

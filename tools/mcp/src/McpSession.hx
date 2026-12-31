@@ -21,6 +21,7 @@ import materia.cad.blueprint.commands.ProjectVerificationGate.projectVerifyComma
 import haxeon.mcp.CommandRegistry;
 import haxeon.mcp.McpProtocol;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.arch.BuildingExtensionCapability;
 import materia.extensions.MateriaExtensions;
 import materia.project.HxonInput;
 import materia.project.commands.DrawingCommandHandler;
@@ -77,7 +78,7 @@ class McpSession implements std.Disposable {
     cad = CadCommandHandler(part, hxonPart, this.catalog.partExtensions(), renderBackend);
     cam = CamCommandHandler(this.catalog.partExtensions());
     arch = ArchCommandHandler(plan, variant == null ? null : VariantFiles(variant).text,
-      MateriaExtensions.buildingExtensions(this.catalog));
+      BuildingExtensionCapability.extensionsIn(this.catalog.capabilities()));
     this.project = ProjectCommandHandler(project, OpenDocuments(cad, arch, cnc));
     stock = StockCommandHandler(StockDocuments(cad, cnc));
     drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, this.project));

@@ -1,0 +1,10 @@
+rootPackage = "materia.framing.extension"
+dependencies = [
+  "materia-arch",
+  "materia-cad-blueprint-commands",
+  "materia-component-extensions",
+  "materia-framing-authoring",
+]
+
+[package]
+name = "materia-framing-extension"

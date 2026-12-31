@@ -847,7 +847,7 @@ assembly "Recoverable Cell" {
   static function rigidSnapMatePoseToggleAndParametricFollow():Void {
     final registry = ComponentRegistry(CadPartFormatProvider());
     BlueprintAssemblySession.registerBuiltinBlueprints(registry,
-      materia.extensions.MateriaExtensions.createBuiltin()).unwrap();
+      AecBlueprintTests.blueprintCatalog()).unwrap();
 
     final source = '// Snap mate test assembly\n'
       + 'assembly "Snap Workcell" #snap_cell {\n'

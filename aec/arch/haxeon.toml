@@ -6,6 +6,7 @@ dependencies = [
   "materia-bim-core",
   "materia-cad-authoring",
   "materia-component",
+  "materia-component-extensions",
   "materia-drawing",
   "materia-material",
   "materia-terrain",

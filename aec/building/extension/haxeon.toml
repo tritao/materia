@@ -1,0 +1,11 @@
+rootPackage = "materia.building.extension"
+dependencies = [
+  "materia-building",
+  "materia-building-commands",
+  "materia-cad-blueprint-commands",
+  "materia-component",
+  "materia-component-extensions",
+]
+
+[package]
+name = "materia-building-extension"

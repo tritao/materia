@@ -17,11 +17,20 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
     - `ExtensionCatalog.empty()` has no extensions, and `DocumentKindExtension` wraps one document kind. The `.job.hxon` kinds and their post-processors are in `manufacturing/jobs` (`materia-jobs`).
     - A `DocumentKindContribution` that runs a timed process implements `estimateCycleTime`, which the verification gate sums against its budget.
     - It exposes `parsePart`, `registerBlueprints`, `commandDomains`, `sessionCommandDomains`, and `capabilities` over all its extensions. `capabilitiesMatching(cap -> cap as? MyCapability)` returns the capabilities of one type.
-- **Built-in bundle (`tools/extensions/src/MateriaExtensions.hx`, package `materia-extensions`):**
-  - Composes the `materia.jobs` document kinds and Materia's built-in domain extensions (`SheetMetalExtension`, `FramingExtensionPlugin`, `AecDeliveryExtension`, `MechanicalBlueprintsExtension`) above the domain kits.
-  - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
-  - Delegates AEC + cabinetry blueprint registration to `materia.building.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
-  - Takes the standard fastener components (`StandardFastenersExtension`) from `materia-sim-blueprint`.
+- **Built-in extensions:** each domain owns its `MateriaExtension`.
+
+  | Extension | Package | Directory |
+  | --- | --- | --- |
+  | `SheetMetalExtension` | `materia-cad-blueprint-commands` | `cad/blueprint/commands` |
+  | `FramingExtensionPlugin` | `materia-framing-extension` | `aec/framing/extension` |
+  | `AecDeliveryExtension` | `materia-building-extension` | `aec/building/extension` |
+  | `MechanicalBlueprintsExtension` | `materia-machine-extension` | `manufacturing/machine/extension` |
+  | `StandardFastenersExtension`, `SimkitBlueprintExtension` | `materia-sim-blueprint` | `sim/sim/blueprint` |
+
+  - A `MateriaExtension` needs the native CAD kernel. A domain whose libraries also build for Wasm keeps it in a separate `extension` package.
+  - `materia.arch.BuildingExtensionCapability` carries `BuildingExtension`s through the catalog. Its `loadPlan`, `loadPlanWithImports`, `extensionsIn` and `framingIn` take `catalog.capabilities()`.
+  - `AecDeliveryExtension` delegates AEC + cabinetry blueprint registration to `materia.building.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
+- **Built-in list (`tools/extensions/src/MateriaExtensions.hx`, package `materia-extensions`):** `MateriaExtensions.createBuiltin()` composes these with the `materia.jobs` document kinds. It defines no extensions of its own.
   - Only composition roots depend on it. `BuiltinWorkbenches` passes `MateriaExtensions.createBuiltin` to `AssemblyEditorExtension`; without a catalog, the blueprint UI has no domain components or document kinds.
 - **MCP & CLI hosts (`tools/mcp/`):**
   - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `aec` delivery commands from `materia.building.commands.AecCommandHandler`).

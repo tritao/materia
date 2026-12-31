@@ -1,38 +1,16 @@
 package materia.extensions;
 
-import materia.arch.BuildingExtension;
-import materia.arch.FramingExtension;
-import materia.arch.Plan;
-import materia.building.KitLockfile;
-import materia.building.commands.AecCommandHandler;
-import materia.building.commands.AecCommandService.aecCommands;
-import materia.cad.parametric.PartHxonExtension;
-import materia.cad.sheetmetal.SheetHxon;
-import materia.component.ComponentRegistry;
+import materia.building.extension.AecDeliveryExtension;
 import materia.cad.blueprint.commands.ExtensionCatalog.DocumentKindExtension;
-import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionCommandDomain;
-import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
-import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
 import materia.cad.blueprint.commands.ExtensionCatalog;
-import materia.component.extensions.ExtensionCapability;
-import materia.component.extensions.ExtensionManifest;
-import materia.framing.authoring.FramingAuthoring;
-import materia.machine.blueprints.MachineKitBlueprints;
+import materia.cad.blueprint.commands.SheetMetalExtension;
+import materia.framing.extension.FramingExtensionPlugin;
 import materia.jobs.JobDocumentCatalog;
-import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
+import materia.machine.extension.MechanicalBlueprintsExtension;
+import materia.sim.blueprint.SimkitBlueprintExtension;
 import materia.sim.blueprint.StandardFastenerBlueprints.StandardFastenersExtension;
-import std.document.ImportResolver;
 
-/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `cad/blueprint/commands` to `materia.arch`. */
-class BuildingExtensionCapability implements ExtensionCapability {
-
-  public function new(public final extensions:Array<BuildingExtension>) {}
-}
-
-/**
- * Built-in Materia domain extension bundle composed above the domain kits so
- * `cad/blueprint/commands` remains free of concrete domain dependencies.
- */
+/** The list of extensions Materia ships with, composed above the domain packages that own them. */
 class MateriaExtensions {
   /** `ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions. */
   public static function createBuiltin():ExtensionCatalog return ExtensionCatalog.empty()
@@ -47,91 +25,4 @@ class MateriaExtensions {
       StandardFastenersExtension(),
       SimkitBlueprintExtension()
     ]);
-
-  /** All `materia.arch.BuildingExtension`s across `catalog` (defaulting to `createBuiltin()`). */
-  public static function buildingExtensions(?catalog:ExtensionCatalog):Array<BuildingExtension> return [
-    for (cap in (catalog ?? createBuiltin()).capabilitiesMatching(cap -> cap as? BuildingExtensionCapability))
-      for (ext in cap.extensions) ext
-  ];
-
-  /** First `FramingExtension` in `catalog` (defaulting to `createBuiltin()`), if any. */
-  public static function framingExtension(?catalog:ExtensionCatalog):Null<FramingExtension> {
-    for (ext in buildingExtensions(catalog)) {
-      if (ext is FramingExtension) return ext;
-    }
-    return null;
-  }
-
-  /** Load an architectural `.hxon` plan with all `BuildingExtension`s active. */
-  public static function loadPlan(source:String, ?catalog:ExtensionCatalog):Result<Plan, String>
-    return Plan.load(source, framingExtension(catalog), buildingExtensions(catalog));
-
-  /** Load an architectural `.hxon` plan with relative imports and all `BuildingExtension`s active. */
-  public static function loadPlanWithImports(source:String, escaping resolveImport:ImportResolver,
-      sourcePath:String = "", ?catalog:ExtensionCatalog):Result<Plan, String>
-    return Plan.loadWithImports(source, resolveImport, sourcePath, framingExtension(catalog),
-      buildingExtensions(catalog));
-}
-
-private class SheetMetalExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "materia.cad.sheetmetal";
-
-  public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Sheet metal");
-
-  public function partExtensions():Array<PartHxonExtension> return SheetHxon.extensions();
-}
-
-private class FramingExtensionPlugin implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "materia.framing.authoring";
-
-  public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Structural framing");
-
-  public function capabilities():Array<ExtensionCapability> return [
-    BuildingExtensionCapability(FramingAuthoring.extensions())
-  ];
-}
-
-private class AecDeliveryExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "materia.building.commands";
-
-  public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Building delivery");
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String>
-    return KitLockfile.registerDefaultBlueprints(registry);
-
-  public function sessionCommandDomains(access:ExtensionSessionAccess):Array<ExtensionCommandDomain> return [
-    {
-      name: "aec",
-      build: () -> aecCommands(AecCommandHandler(access.renderBackend))
-    }
-  ];
-}
-
-private class MechanicalBlueprintsExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "materia.machine.blueprints";
-
-  public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Machine components");
-
-  public function registerBlueprints(registry:ComponentRegistry):Result<Void, String> {
-    _ = try MachineKitBlueprints.registerAll(registry);
-    return Ok();
-  }
-}
-
-private class SimkitBlueprintExtension implements MateriaExtension {
-  public function new() {}
-
-  public function id():String return "materia.sim.blueprint";
-
-  public function manifest():ExtensionManifest return ExtensionManifest(id(), displayName: "Simulation export");
-
-  public function capabilities():Array<ExtensionCapability> return [SimkitMjcfExportCapability()];
 }

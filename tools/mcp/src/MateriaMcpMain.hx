@@ -1,5 +1,6 @@
 import McpSession.absolute;
 import haxeon.mcp.McpProtocol;
+import materia.arch.BuildingExtensionCapability;
 import materia.arch.Plan;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
@@ -76,10 +77,12 @@ function openPlan(building:Null<String>):Result<Null<OpenedPlan>, String> {
   final catalog = MateriaExtensions.createBuiltin();
   final variant = try DocumentVariant.load(absolute(building));
   if (variant != null) {
-    return Ok(OpenedPlan(try MateriaExtensions.loadPlan(variant.source, catalog).mapErr(variant.explain), variant));
+    return Ok(OpenedPlan(try BuildingExtensionCapability.loadPlan(variant.source,
+      catalog.capabilities()).mapErr(variant.explain), variant));
   }
   return Ok(OpenedPlan(try
-    MateriaExtensions.loadPlan(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error'), catalog),
+    BuildingExtensionCapability.loadPlan(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error'),
+    catalog.capabilities()),
     null));
 }
 

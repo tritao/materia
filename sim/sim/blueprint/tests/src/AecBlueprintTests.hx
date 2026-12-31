@@ -4,11 +4,13 @@ import app.core.testing.UiQuery;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import materia.arch.AecComponentRegistry;
+import materia.building.extension.AecDeliveryExtension;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.cad.authoring.CadPartFormatProvider;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.component.ComponentRegistry;
-import materia.extensions.MateriaExtensions;
 import materia.machine.blueprints.ServoBlueprint;
+import materia.machine.extension.MechanicalBlueprintsExtension;
 import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintInspectorPanel;
@@ -20,10 +22,13 @@ class AecBlueprintTests {
     if (!ok) throw Exception("AecBlueprintTests failed: " + message);
   }
 
+  /** The extensions whose component blueprints these tests use. */
+  public static function blueprintCatalog():ExtensionCatalog return ExtensionCatalog.empty()
+    .withAll([AecDeliveryExtension(), MechanicalBlueprintsExtension()]);
+
   static function testAllSevenAecBlueprints():Void {
     final registry = ComponentRegistry(CadPartFormatProvider());
-    final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry, MateriaExtensions.createBuiltin())
-      .unwrap();
+    final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry, blueprintCatalog()).unwrap();
     final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);
     for (desc in allAecDescriptors) {
       check(registry.has(desc.id), 'builtin blueprint registry contains ${desc.id}');
