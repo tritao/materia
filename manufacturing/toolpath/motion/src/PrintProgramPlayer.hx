@@ -6,7 +6,7 @@ import materia.motion.robot.PlanCheck;
 import materia.motion.robot.PlanCheck.PlanCheckOptions;
 import materia.motion.robot.StepperSlip;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuildContext;
+import materia.sim.runtime.SessionBuildContext;
 import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.EncoderMonitor;
 import materia.robot.simulation.Simulation;

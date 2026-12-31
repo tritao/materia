@@ -2,14 +2,13 @@ package hobber.session;
 
 import materia.machine.process.guard.EnclosureGuardSessionProvider;
 import materia.machine.process.guard.GuardedProcess;
-import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionCapabilities.SessionTimestep;
-import materia.process.session.SessionController;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionBuildContext;
+import materia.sim.runtime.SessionCapabilities.SessionTimestep;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 /** Runs the hobber's cut on the assembly; the session ticks at the hobbing controller's rate. */
 class HobbingSessionProvider implements SessionProvider implements SessionTimestep {
@@ -33,17 +32,14 @@ class HobbingSessionProvider implements SessionProvider implements SessionTimest
     return machine == null || machine.hobbing == null ? null : 1 / machine.hobbing.controllerHz;
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
     final machine = context?.machineMotion();
     if (machine == null || machine.hobbing == null) return;
-    final assembly = build.assembly;
+    final assembly = robots.assembly;
     if (assembly == null || context == null) throw "Hobbing needs its simulated assembly";
-    final player = HobbingProgramPlayer(machine.hobbing, assembly, build.simulation, build.session, context);
+    final player = HobbingProgramPlayer(machine.hobbing, assembly, robots.simulation, build.session, context);
     build.add(ID, player, SessionOrder.HOBBING);
     final guarded:GuardedProcess = player;
     build.put(EnclosureGuardSessionProvider.GUARDED, guarded);

@@ -4,7 +4,6 @@ dependencies = [
   "materia-collision-native",
   "materia-component-extensions",
   "materia-material",
-  "materia-process-session",
   "materia-project",
   "materia-project-scene",
   "materia-scene",

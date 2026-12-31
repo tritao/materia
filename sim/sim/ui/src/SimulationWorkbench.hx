@@ -25,7 +25,7 @@ import haxeon.ui.widgets.text.Text;
 import materia.machine.process.perception.LaserProfileSessionProvider;
 import materia.process.session.MissionSessionProvider;
 import materia.process.session.RobotMotionSessionProvider;
-import materia.process.session.SessionMembers;
+import materia.sim.runtime.SessionMembers;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.ui.MachineCapabilities.MachineControlCapability;

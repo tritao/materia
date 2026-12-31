@@ -1,50 +1,41 @@
 package materia.process.session;
 
-import materia.process.session.SessionClaim.SessionClaimConflict;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
+import materia.process.simulation.SimulatedWelder;
+import materia.process.simulation.SimulationWelderSupply;
 import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.model.RobotModel;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
 import materia.sim.SimObject;
-import materia.sim.SimSession;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
 
-/** A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`. */
-class SessionEntry {
-
-  public function new(public final id:String, public final member:SessionMember, public final order:Int) {}
-}
-
-/** Runtime geometry, wired signals and virtual-device configuration for `SessionBuild`. */
-typedef SessionBuildOptions = {
-  geometry:SessionRuntimeGeometry,
+/** Wired signals and virtual-device configuration for `RobotSessionBuild`. */
+typedef RobotSessionOptions = {
   signals:Null<CellSignals>,
   virtualWelder:Bool,
   virtualNutrunner:Bool,
-  welderSupplyFactory:Null<(materia.process
-    .simulation.SimulatedWelder) -> materia.process.simulation.SimulationWelderSupply>
+  welderSupplyFactory:Null<(SimulatedWelder) -> SimulationWelderSupply>
 };
 
 /**
- * One session being built: what providers read (the project, the simulation and the robots built so far)
- * and where they put what they build. The session's builder fills it in phase by phase; nothing in it is
- * live until the builder installs the finished session.
+ * The robotics side of a `SessionBuild`: the world, the robot simulation and the robots and tools built so
+ * far. The builder attaches one to each build, and robotics providers read it back with `of`.
  */
-class SessionBuild {
-  /** The project the session simulates, or null for a scene without one. */
-  public final context:Null<SessionBuildContext>;
+class RobotSessionBuild {
+  static final KEY = SessionKey<RobotSessionBuild>("materia.process.session.robots", raw -> raw as? RobotSessionBuild);
+
+  /** The domain-neutral build this extends. */
+  public final build:SessionBuild;
   /** The world the session's robots join once it is installed. */
   public final world:RobotWorld;
-  /** The scene geometry members present on. */
-  public final geometry:SessionRuntimeGeometry;
   /** Run the welders and nutrunners as virtual devices. */
   public final virtualWelder:Bool;
   /** Run nutrunners as virtual devices. */
   public final virtualNutrunner:Bool;
   /** Optional external welder supply factory. */
-  public final welderSupplyFactory:Null<(materia.process
-    .simulation.SimulatedWelder) -> materia.process.simulation.SimulationWelderSupply>;
+  public final welderSupplyFactory:Null<(SimulatedWelder) -> SimulationWelderSupply>;
   /** The cell's wired signals, when it has any. */
   public final signals:Null<CellSignals>;
   /** The assembly robot programs without a controller run on, once the controllers are built. */
@@ -53,73 +44,36 @@ class SessionBuild {
   /** Every simulated robot's id and model, in simulation order. */
   public final robotIds:Array<String> = [];
   public final robotModels:Array<RobotModel> = [];
-  /** The environment's objects and the tools that act on them, once the environment is built. */
+  /** The tools that act on the environment's objects, once the environment is built. */
   public private(set) var tools:Null<SimulatedTools> = null;
-  public private(set) var objects:Array<{id:String, object:SimObject}> = [];
   /** Static environment boxes a mobile robot plans around. */
   public private(set) var floorObstacles:Array<MissionPlayer.FloorObstacle> = [];
-  /** Warnings for the user about what was built. */
-  public final warnings:Array<String> = [];
   final robotsByController = Map<String, AssemblyRobot>();
   final indexByController = Map<String, Int>();
   final allAssemblyRobots:Array<AssemblyRobot> = [];
-  final entries:Array<SessionEntry> = [];
-  final claims:Array<{owner:String, kind:SessionClaimKind}> = [];
   final channelsByRobot = Map<String, Array<ProcessChannelDeclaration>>();
-  final values = Map<String, Any>();
   var preferred:Null<String> = null;
 
-  public function new(context:Null<SessionBuildContext>,
-      world:RobotWorld,
-      public final simulation:Simulation,
-      public final session:SimSession,
-      public final timestep:Float,
-      options:SessionBuildOptions) {
-    this.context = context;
+  function new(build:SessionBuild, world:RobotWorld, public final simulation:Simulation, options:RobotSessionOptions) {
+    this.build = build;
     this.world = world;
-    this.geometry = options.geometry;
     this.signals = options.signals;
     this.virtualWelder = options.virtualWelder;
     this.virtualNutrunner = options.virtualNutrunner;
     this.welderSupplyFactory = options.welderSupplyFactory;
   }
 
-  /** Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says. */
-  public function add(id:String, member:SessionMember,
-      order:Int):Void entries.push(SessionEntry(id, member, order));
-
-  /** The members provider `id` added so far. */
-  public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id)
-    entry.member];
-
-  /** Every member added so far, in feed order; members of one kind keep the order they were added in. */
-  public function members():Array<SessionEntry> {
-    final indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];
-    indexed.sort((a, b) -> {
-      final d = a.entry.order - b.entry.order;
-      return d != 0 ? d : a.index - b.index;
-    });
-    return [for (item in indexed) item.entry];
+  /** Gives `build` its robotics state. */
+  public static function attach(build:SessionBuild, world:RobotWorld, simulation:Simulation,
+      options:RobotSessionOptions):RobotSessionBuild {
+    final robots = RobotSessionBuild(build, world, simulation, options);
+    build.put(KEY, robots);
+    return robots;
   }
 
-  /** Claims that `kind` runs on `owner` (a robot id, or `SessionClaims.CELL`); throws the conflict with an earlier claim. */
-  public function claim(owner:String, kind:SessionClaimKind):Void {
-    for (held in claims) {
-      if (held.owner == owner
-        && SessionClaims.conflicts(owner, held.kind, kind)) {
-        throw SessionClaimConflict(owner, held.kind, kind);
-      }
-    }
-    claims.push({owner: owner, kind: kind});
-  }
-
-  /** Whether `kind` was claimed on `owner`. */
-  public function claimed(owner:String, kind:SessionClaimKind):Bool {
-    for (held in claims) {
-      if (held.owner == owner && held.kind == kind) return true;
-    }
-    return false;
-  }
+  /** The robotics state of `build`; throws when its builder attached none. */
+  @:borrowed public static function of(build:SessionBuild):RobotSessionBuild
+    return build.get(KEY) ?? throw Exception("Session build has no robotics state");
 
   /** Declares process channels the controller's robot must expose. */
   public function declareChannels(controller:SessionController, declarations:Array<ProcessChannelDeclaration>):Void {
@@ -169,17 +123,8 @@ class SessionBuild {
   /** The builder records the built environment. */
   public function environmentReady(objects:Array<{id:String, object:SimObject}>, tools:SimulatedTools,
       floorObstacles:Array<MissionPlayer.FloorObstacle>):Void {
-    this.objects = objects;
     this.tools = tools;
     this.floorObstacles = floorObstacles;
-  }
-
-  /** Shares `value` under `key` with later providers. */
-  public function put<T>(key:SessionKey<T>, escaping value:T):Void values.set(key.name, key.encode(value));
-
-  /** The value shared under `key`, or null. */
-  @:borrowed public function get<T>(key:SessionKey<T>):Null<T> {
-    final raw = values.get(key.name);
-    return raw == null ? null : key.decode(raw);
+    build.environmentReady(objects);
   }
 }

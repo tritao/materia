@@ -5,7 +5,6 @@ import haxeon.ui.core.View;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.component.extensions.ExtensionCapability;
-import materia.process.session.SessionMembers;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.project.SceneArtifact.SceneArtifactMission;
@@ -13,6 +12,7 @@ import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.robot.world.RobotWorld;
 import materia.sim.SimSession;
 import materia.sim.SimulationFidelity;
+import materia.sim.runtime.SessionMembers;
 import std.Int64;
 import std.collections.ReadonlyArray;
 

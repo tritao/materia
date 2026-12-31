@@ -16,21 +16,7 @@ import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.CellSignals;
 import materia.process.session.MissionPlayer;
 import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionBuild.SessionEntry;
-import materia.process.session.SessionCapabilities.SessionOwnerThread;
-import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
-import materia.process.session.SessionCapabilities.SessionPlanAhead;
-import materia.process.session.SessionCapabilities.SessionRetry;
-import materia.process.session.SessionCapabilities.SessionRunState;
-import materia.process.session.SessionCapabilities.SessionStopSafety;
-import materia.process.session.SessionCapabilities.SessionVirtualDeviceWait;
-import materia.process.session.SessionCapabilities.SessionVirtualDevices;
-import materia.process.session.SessionCapabilities.SessionWallClock;
-import materia.process.session.SessionCapabilities.SessionWorldBinding;
-import materia.process.session.SessionMember;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionParticipant;
-import materia.process.session.SessionProvider;
+import materia.process.session.SessionWorldBinding;
 import materia.process.simulation.SimulatedWelder;
 import materia.process.simulation.SimulationWelderSupply;
 import materia.project.scene.ProjectLoadControl;
@@ -52,6 +38,21 @@ import materia.sim.SimSession;
 import materia.sim.SimulationCheck;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.PreviewPerformanceTrace.SimulationTraceSource;
+import materia.sim.runtime.SessionBuild.SessionEntry;
+import materia.sim.runtime.SessionCapabilities.SessionOwnerThread;
+import materia.sim.runtime.SessionCapabilities.SessionPhysicsPresentation;
+import materia.sim.runtime.SessionCapabilities.SessionPlanAhead;
+import materia.sim.runtime.SessionCapabilities.SessionRetry;
+import materia.sim.runtime.SessionCapabilities.SessionRunState;
+import materia.sim.runtime.SessionCapabilities.SessionStopSafety;
+import materia.sim.runtime.SessionCapabilities.SessionTraceStatus;
+import materia.sim.runtime.SessionCapabilities.SessionVirtualDeviceWait;
+import materia.sim.runtime.SessionCapabilities.SessionVirtualDevices;
+import materia.sim.runtime.SessionCapabilities.SessionWallClock;
+import materia.sim.runtime.SessionMember;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionParticipant;
+import materia.sim.runtime.SessionProvider;
 import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -643,6 +644,10 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
     }
     return true;
   }
+
+  public function traceStatuses():Array<SessionTraceStatus>
+    return [for (member in membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
+      ?? throw Exception("Expected MissionPlayer session member")];
 
   /** Emergency stop one simulated robot by its world ID. */
   public function emergencyStopRobot(id:RobotId):Bool {

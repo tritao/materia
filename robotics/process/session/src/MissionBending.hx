@@ -15,6 +15,7 @@ import materia.robot.execution.ProcessChannelDeclaration;
 import materia.robot.localization.Localization;
 import materia.robot.simulation.Simulation;
 import materia.robot.skill.Skill;
+import materia.sim.runtime.SessionBuildContext;
 
 /** One running press-brake bend operation, exposing its process runner for ownership checks and diagnostics. */
 interface BendOperation extends Skill {

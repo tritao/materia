@@ -8,7 +8,7 @@ import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutS
 import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWaypoint;
 import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutWire;
 import materia.process.foam.WireCutJob;
-import materia.process.session.SessionBuild;
+import materia.sim.runtime.SessionBuild;
 import materia.sim.SimWorldOptions;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.ProjectProcessSource;

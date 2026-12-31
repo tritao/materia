@@ -4,6 +4,7 @@ import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.robot.model.JointType;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionMember;
 
 /** Joint/stage binding for a declarative robotic mission. */
 struct DeclarativeMissionJoint {

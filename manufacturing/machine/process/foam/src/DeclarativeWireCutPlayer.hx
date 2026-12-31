@@ -1,10 +1,10 @@
 package materia.machine.process.foam;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionMember;
 import materia.spatial.Vec3;
 import materia.stock.CutMotion;
 import materia.stock.CutMove;

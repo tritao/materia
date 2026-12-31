@@ -2,7 +2,7 @@ package materia.sim.ui;
 
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.WorkbenchRegistry;
-import materia.process.session.SessionProvider;
+import materia.sim.runtime.SessionProvider;
 import materia.sim.runtime.SimulationDomainContributor;
 import std.collections.ReadonlyArray;
 

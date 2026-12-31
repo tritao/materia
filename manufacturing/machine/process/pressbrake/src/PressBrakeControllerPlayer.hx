@@ -4,9 +4,9 @@ import materia.motion.event.EventValue;
 import materia.process.pressbrake.PressBrakeInput;
 import materia.process.pressbrake.PressBrakeOutputs;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionMember;
 
 /** The press cabinet's hosted controller program on the simulation clock, reading its wired request inputs. */
 class PressBrakeControllerPlayer implements SessionMember {

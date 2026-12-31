@@ -3,14 +3,15 @@ package materia.machine.process.foam;
 import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import materia.process.foam.WireCutJob;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionClaim.SessionClaims;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 
 private final class WireCutJobSlot {
   public final value:WireCutJob;
@@ -41,7 +42,7 @@ private class PendingDeclarativeWire {
 }
 
 /** Runs the project's generated or declarative hot-wire cutting job on the controller that owns it. */
-class WireCutSessionProvider implements SessionProvider {
+class WireCutSessionProvider implements RobotSessionProvider {
   public static inline final ID = "wire-cutting";
   public static inline final DECLARATIVE_ID = "wire-cutting-declarative";
   /** Hot-wire cutting job supplied by the host document, when the project has one. */
@@ -115,13 +116,14 @@ class WireCutSessionProvider implements SessionProvider {
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final pending = build.get(PENDING);
     if (pending != null) {
       final project = build.get(PROJECT);
-      final tools = build.tools;
+      final tools = robots.tools;
       final robot = pending.robot;
       if (robot == null || project == null || tools == null) throw "Wire-cutting job lost its controller";
-      final player = WireCutProgramPlayer(pending.job, robot, build.simulation, project, build.session,
+      final player = WireCutProgramPlayer(pending.job, robot, robots.simulation, project, build.session,
         tools.objectsByScene());
       build.add(ID, player, SessionOrder.WIRE_CUTTING);
       return;

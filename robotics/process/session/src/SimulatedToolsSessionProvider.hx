@@ -3,6 +3,11 @@ package materia.process.session;
 import materia.process.SuctionArtifact;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver;
 import materia.process.simulation.SimulatedWelder;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 private final class DriversSlot {
   public final value:Map<String, SimulatedScrewdriver>;
@@ -70,46 +75,43 @@ class SimulatedToolsSessionProvider implements SessionProvider {
     return tools == null || tools.welders.length == 0 ? null : tools.welders[0];
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
-    final tools = build.tools;
+    final robots = RobotSessionBuild.of(build);
+    final tools = robots.tools;
     if (tools == null) throw "Tools need the built environment";
     final context = build.context;
-    final assembly = build.assembly;
-    final supplyFactory = build.welderSupplyFactory;
+    final assembly = robots.assembly;
+    final supplyFactory = robots.welderSupplyFactory;
     final driverByChannel = Map<String, SimulatedScrewdriver>();
     final welderByChannel = Map<String, SimulatedWelder>();
     final toolRobots = build.get(TOOL_ROBOTS);
     if (context != null && assembly != null) {
       for (tool in context.robotTools()) {
         var toolRobot = assembly;
-        var toolIndex = build.assemblyIndex;
+        var toolIndex = robots.assemblyIndex;
         final independent = toolRobots?.get(tool.channel);
         if (independent != null) {
           toolRobot = independent.robot;
           toolIndex = independent.index;
         } else if (context.controllers().length > 0) {
           for (control in context.controllers()) {
-            final bound = build.robotOf(control.id);
+            final bound = robots.robotOf(control.id);
             if (bound != null && bound.toolFrames.exists(tool.contact.occurrence)) {
               toolRobot = bound;
-              final index = build.indexOf(control.id);
+              final index = robots.indexOf(control.id);
               if (index == null) throw 'Controller "${control.id}" has no simulated robot';
               toolIndex = index;
             }
           }
         }
         if (tool.kind == "screwdriver") {
-          final driver = tools.screwdriverFor(build.simulation, toolRobot, toolIndex, tool, context);
-          if (build.virtualNutrunner) {
+          final driver = tools.screwdriverFor(robots.simulation, toolRobot, toolIndex, tool, context);
+          if (robots.virtualNutrunner) {
             final sensor = tool.sensor;
             if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
-            driver.supply = materia.process.screwdriving.simulation.VirtualNutrunnerSupply(build.simulation,
+            driver.supply = materia.process.screwdriving.simulation.VirtualNutrunnerSupply(robots.simulation,
               toolRobot.runtime,
               {
                 robotIndex: toolIndex,
@@ -120,21 +122,21 @@ class SimulatedToolsSessionProvider implements SessionProvider {
                 spindleJoint: driver.spindleJoint
               });
           }
-          build.simulation.addStepObserver(tools.addScrewdriver(driver));
+          robots.simulation.addStepObserver(tools.addScrewdriver(driver));
           driverByChannel.set(tool.channel, driver);
           continue;
         }
         if (tool.kind == "torch") {
-          final welder = tools.welderFor(build.simulation, toolRobot, toolIndex, tool, context);
-          if (build.virtualWelder) {
+          final welder = tools.welderFor(robots.simulation, toolRobot, toolIndex, tool, context);
+          if (robots.virtualWelder) {
             final sensor = tool.sensor;
             if (sensor == null) throw 'Torch tool "${tool.channel}" has no weld sensor';
-            welder.supply = materia.process.simulation.VirtualWelderSupply(build.simulation,
+            welder.supply = materia.process.simulation.VirtualWelderSupply(robots.simulation,
               toolRobot.runtime,
               toolIndex,
               sensor);
           } else if (supplyFactory != null) welder.supply = supplyFactory(welder);
-          build.simulation.addStepObserver(tools.addWelder(welder));
+          robots.simulation.addStepObserver(tools.addWelder(welder));
           welderByChannel.set(tool.channel, welder);
           continue;
         }
@@ -150,7 +152,7 @@ class SimulatedToolsSessionProvider implements SessionProvider {
             toolRobot.blueprint,
             sensor),
             controller);
-          build.simulation.addStepObserver(materia.robot.simulation.ControllerTickObserver(controller.update));
+          robots.simulation.addStepObserver(materia.robot.simulation.ControllerTickObserver(controller.update));
           continue;
         }
         final carrier = toolRobot.part("project:" + tool.contact.occurrence);
@@ -161,7 +163,7 @@ class SimulatedToolsSessionProvider implements SessionProvider {
         }];
         final suction = SuctionArtifact.suction(tool)?.model;
         final sealedKpa = suction == null ? 80.0 : suction.sealedVacuumKpa;
-        build.simulation.addStepObserver(tools.add(materia.robot.simulation.SimulatedSuctionTool(build.simulation,
+        robots.simulation.addStepObserver(tools.add(materia.robot.simulation.SimulatedSuctionTool(robots.simulation,
           toolRobot.runtime,
           toolIndex,
           carrier.linkIndex,

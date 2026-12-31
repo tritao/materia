@@ -1,4 +1,4 @@
-package materia.process.session;
+package materia.sim.runtime;
 
 /** The members of a live session, by the id of the provider that added them. */
 interface SessionMembers {

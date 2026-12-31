@@ -6,6 +6,7 @@ import materia.robot.runtime.RobotRuntime;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.robot.runtime.RobotRuntimeIdentity;
 import materia.robot.simulation.Simulation;
+import materia.sim.runtime.SessionMember;
 
 /**
  * Gravity compensation for one simulated robot's servo drives, as a drive's model-based torque feedforward: before each

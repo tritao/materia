@@ -18,6 +18,7 @@ import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.robot.manipulation.Manipulator;
 import materia.robot.skill.Skill;
+import materia.sim.runtime.SessionAssemblyPlacement;
 import materia.spatial.Transform3;
 import std.Int64;
 import std.collections.ReadonlyArray;

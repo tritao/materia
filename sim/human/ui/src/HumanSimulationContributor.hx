@@ -6,7 +6,7 @@ import materia.human.sim.WorkerSceneTargets;
 import materia.human.sim.WorkforceScene;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.human.sim.WorkforceSessionProvider.WorkforceSessionInput;
-import materia.process.session.SessionBuild;
+import materia.sim.runtime.SessionBuild;
 import materia.project.scene.RepositoryFiles;
 import materia.scene.ChangeSet;
 import materia.scene.NodeId;

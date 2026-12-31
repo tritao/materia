@@ -1,10 +1,10 @@
 package materia.sim.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import materia.process.session.SessionRuntimeGeometry;
 import materia.project.LiveDisplay.LiveJog;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.SceneCollision.SceneCollisionSource;
+import materia.sim.runtime.SessionRuntimeGeometry;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.ui.FidelityPanel.FidelityPreviewCursorState;

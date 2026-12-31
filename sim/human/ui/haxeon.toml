@@ -6,7 +6,6 @@ dependencies = [
   "materia-human",
   "materia-human-facility",
   "materia-human-sim",
-  "materia-process-session",
   "materia-project",
   "materia-project-scene",
   "materia-scene",

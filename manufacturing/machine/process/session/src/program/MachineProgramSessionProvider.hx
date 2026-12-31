@@ -1,16 +1,17 @@
 package materia.machine.process.program;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionController;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 
 /** Runs the machine's axis program on the controller whose robot has the program's first axis. */
-class MachineProgramSessionProvider implements SessionProvider {
+class MachineProgramSessionProvider implements RobotSessionProvider {
   public static inline final ID = "machine-program";
 
   public function new() {}
@@ -29,6 +30,7 @@ class MachineProgramSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
+    final robots = RobotSessionBuild.of(build);
     final machine = machineOf(build);
     if (machine == null || machine.program == null || machine.program.axes.length == 0) return;
     final program = machine.program;
@@ -39,7 +41,7 @@ class MachineProgramSessionProvider implements SessionProvider {
       robot,
       build.session,
       machine.virtualDevice == true,
-      build.signals == null || id == null ? null : build.signals.inputFor(id)), SessionOrder.MACHINE_PROGRAM);
+      robots.signals == null || id == null ? null : robots.signals.inputFor(id)), SessionOrder.MACHINE_PROGRAM);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {

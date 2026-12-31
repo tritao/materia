@@ -3,8 +3,6 @@ package materia.sim.runtime;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionRuntimeGeometry;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 
 /** Project geometry and placement as seen by stock and preflight adapters. */

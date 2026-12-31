@@ -12,7 +12,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
 import materia.process.session.CellSignals.CellSignalInputOverride;
-import materia.process.session.SessionMember;
+import materia.sim.runtime.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import materia.project.SceneArtifact.SceneArtifactToolChangerTool;

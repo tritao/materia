@@ -14,9 +14,9 @@ import materia.motion.robot.ProgramCompiler;
 import materia.motion.robot.StartTolerances;
 import materia.motion.trajectory.ValidationLimits;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactAxisProgram;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionMember;
 import std.Int64;
 
 /** Executes the generated independent-axis program through the normal robot plan stream. */

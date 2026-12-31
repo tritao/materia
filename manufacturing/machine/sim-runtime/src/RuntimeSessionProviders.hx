@@ -6,10 +6,11 @@ import materia.machine.process.MissionCellAdapters;
 import materia.machine.process.SimulatedMobilePower;
 import materia.machine.process.perception.LaserProfileSessionProvider;
 import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionKey;
+import materia.process.session.RobotSessionBuild;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationPoseVisual;
@@ -46,6 +47,7 @@ class RuntimeSessionProviders {
       document:Null<SimulationProjectHost>,
       escaping ?laserRendererFactory:() -> SceneRenderer,
       escaping ?plantPoses:() -> Array<SimulationPoseVisual>):Void {
+    final robots = RobotSessionBuild.of(build);
     if (document != null) {
       build.put(ATTACHED_CONTRIBUTORS, document.attachedContributorRecords().copy());
     }
@@ -65,7 +67,7 @@ class RuntimeSessionProviders {
       (energy, mobileBase, robot, robotIndex, welder) -> SimulatedMobilePower(energy,
       mobileBase,
       robot,
-      build.simulation,
+      robots.simulation,
       robotIndex,
       build.timestep,
       welder));

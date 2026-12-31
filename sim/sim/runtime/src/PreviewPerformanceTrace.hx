@@ -1,8 +1,6 @@
 package materia.sim.runtime;
 
-import materia.process.session.MissionPlayer;
-import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionMembers;
+import materia.sim.runtime.SessionCapabilities.SessionTraceStatus;
 import std.Int64;
 import std.json.Json;
 import std.json.JsonField;
@@ -10,8 +8,9 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 import std.time.Clock;
 
-/** The simulation a trace measures: its mission members and the simulated time of the frame it would draw. */
-interface SimulationTraceSource extends SessionMembers {
+/** The simulation a trace measures: its programs' progress and the simulated time of the frame it would draw. */
+interface SimulationTraceSource {
+  function traceStatuses():Array<SessionTraceStatus>;
   function isRunning():Bool;
   function presentedSimulationTime():Float;
 }
@@ -64,11 +63,10 @@ class PreviewPerformanceTrace {
     final window = now - windowStarted;
     final advanced = lastSimulation - initialSimulation;
     // A cell may run a program on each controller; each is named only when there are several.
-    final missions = [for (member in simulation.membersOf(MissionSessionProvider.ID)) member as? MissionPlayer
-      ?? throw Exception("Expected MissionPlayer session member")];
-    final labels = [for (mission in missions) {
-      final status = mission.presentation.status.detail;
-      missions.length == 1 ? status : (mission.mission.controllerId ?? mission.robotId()) + ": " + status;
+    final statuses = simulation.traceStatuses();
+    final labels = [for (program in statuses) {
+      final status = program.traceStatus();
+      statuses.length == 1 ? status : program.traceOwner() + ": " + status;
     }];
     final label = labels.length == 0 ? null : labels.join(" | ");
     println("PREVIEW_DESKTOP " + Json.print(JsonValue.Object(JsonObject.of([

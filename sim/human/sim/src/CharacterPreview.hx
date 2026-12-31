@@ -16,11 +16,11 @@ import materia.human.HumanGrip;
 import materia.human.HumanLimb;
 import materia.human.HumanWalker;
 import materia.human.action.HumanReachTask;
-import materia.process.session.SessionParticipant;
-import materia.process.session.SessionRuntimeGeometry;
 import materia.scene.NodeId;
 import materia.scene.Transform;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionParticipant;
+import materia.sim.runtime.SessionRuntimeGeometry;
 
 /**
  * Runtime-only animated glTF character for previewing AnimKit and HumanKit in

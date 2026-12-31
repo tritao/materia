@@ -8,6 +8,8 @@ import materia.process.tool.WeldBead;
 import materia.process.tool.WeldPathBead;
 import materia.robot.simulation.Simulation;
 import materia.scene.GeometryData;
+import materia.sim.runtime.SessionMember;
+import materia.sim.runtime.SessionRuntimeGeometry;
 import materia.spatial.Transform3;
 
 /** The weld metal laid along one seam of the mission, and where it is shown. */

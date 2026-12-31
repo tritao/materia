@@ -11,10 +11,7 @@ import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
-import materia.process.session.SessionAssemblyPlacement;
-import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionBuildContext.SessionPlanarFace;
-import materia.process.session.SessionRuntimeGeometry;
+import materia.sim.runtime.SessionBuildContext.SessionPlanarFace;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 
 /** A `SimulationProjectHost` as session members see it. */

@@ -2,7 +2,7 @@ package materia.toolpath.motion;
 
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuildContext;
+import materia.sim.runtime.SessionBuildContext;
 import materia.process.session.SimulationAssemblyParts;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.robot.simulation.Simulation;

@@ -2,14 +2,13 @@ package materia.human.sim;
 
 import materia.human.job.HumanJobTargets;
 import materia.human.sim.HumanWorkforce.WorkforceWorker;
-import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
 import materia.sim.SimObject;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 /** Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`. */
 final class WorkforceSessionInput {
@@ -56,13 +55,10 @@ class WorkforceSessionProvider implements SessionProvider {
     return workforce?.ids() ?? [];
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final input = build.get(INPUT);
     if (input == null) throw "Workers need the workforce session input";
     final objectsById:Map<String, SimObject> = Map();
@@ -72,9 +68,9 @@ class WorkforceSessionProvider implements SessionProvider {
       input.workers,
       input.targets,
       objectsById, {
-        ids: build.robotIds,
-        models: build.robotModels,
-        simulation: build.simulation
+        ids: robots.robotIds,
+        models: robots.robotModels,
+        simulation: robots.simulation
       });
     for (warning in workforce.warnings) build.warnings.push(warning);
     build.add(ID, workforce, SessionOrder.WORKFORCE);

@@ -1,18 +1,17 @@
 package materia.machine.process.perception;
 
 import materia.machine.process.perception.SimulatedLaserProfiles.LaserFrameCapture;
-import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionLaserHost;
 import materia.process.session.MissionPlayer;
 import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
 import materia.process.session.WeldBeads;
 import materia.scene.SceneRenderer;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 private final class LaserRendererSlot {
   public final value:() -> SceneRenderer;
@@ -53,17 +52,12 @@ class LaserProfileSessionProvider implements SessionProvider {
     return null;
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild,
-      controller:SessionController,
-      robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
-    final assembly = build.assembly;
+    final assembly = robots.assembly;
     if (context == null || assembly == null) return;
     final lasers = [for (sensor in context.robotSensors()) if (sensor.kind == "laser") sensor];
     if (lasers.length == 0) return;
@@ -92,8 +86,8 @@ class LaserProfileSessionProvider implements SessionProvider {
     final captureRenderer = makeRenderer();
     var host:SimulatedLaserProfiles;
     try host = SimulatedLaserProfiles(assembly,
-      build.simulation,
-      build.assemblyIndex,
+      robots.simulation,
+      robots.assemblyIndex,
       captureRenderer,
       lasers,
       captureWithBeads,

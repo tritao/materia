@@ -1,4 +1,4 @@
-package materia.process.session;
+package materia.sim.runtime;
 
 /**
  * A typed slot in a session build: one provider (or the builder) puts a value under it and others read

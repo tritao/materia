@@ -1,5 +1,6 @@
 package tests;
 
+import materia.process.session.RobotSessionProvider;
 import app.Present;
 import materia.sim.ui.EditorMachineDocument;
 import materia.sim.ui.SensorConfiguration;
@@ -48,10 +49,10 @@ import haxeon.ui.widgets.text.Text;
 import materia.human.sim.WorkforceSessionProvider;
 import materia.machine.ui.CncWorkbench;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionProvider;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionProvider;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.project.scene.SceneObjectData;
 import materia.robot.world.RobotWorld;
@@ -750,7 +751,7 @@ private final class WrongTypeSlot {
 }
 
 /** Writes down the phases it is asked in, and verifies typed `SessionKey` round-trips on `SessionBuild`. */
-private class RecordingProvider implements SessionProvider {
+private class RecordingProvider implements RobotSessionProvider {
   static final TAGS = SessionKey<Array<String>>("recorder.tags", raw -> (raw as? RecordedTagsSlot)?.value,
     value -> RecordedTagsSlot(value));
   static final WRONG_TYPE = SessionKey<Int>("recorder.tags", raw -> (raw as? WrongTypeSlot)?.value,

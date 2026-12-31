@@ -3,15 +3,16 @@ package materia.machine.process.pressbrake;
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionClaim.SessionClaims;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 
 private final class DeclarativePressBrakeJobSlot {
   public final value:DeclarativePressBrakeJob;
@@ -28,7 +29,7 @@ private class PendingDeclarativePress {
 }
 
 /** Runs the project's authored or declarative press brake program on the controller that owns the press. */
-class PressBrakeSessionProvider implements SessionProvider {
+class PressBrakeSessionProvider implements RobotSessionProvider {
   public static inline final ID = "press-brake";
   public static inline final DECLARATIVE_ID = "press-brake-declarative";
   /** Declarative `pressBrakeJob` overlay supplied by an attached `.job.hxon` document. */
@@ -67,11 +68,12 @@ class PressBrakeSessionProvider implements SessionProvider {
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
+    final robots = RobotSessionBuild.of(build);
     final press = config(build);
     if (press != null && controller.owns(press.controllerId)) {
       build.claim(controller.robotId, SessionClaimKind.Press);
       build.claim(SessionClaims.CELL, SessionClaimKind.Press);
-      build.declareChannels(controller, PressBrakeChannels.declarations(press.extraction != null));
+      robots.declareChannels(controller, PressBrakeChannels.declarations(press.extraction != null));
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);
@@ -83,6 +85,7 @@ class PressBrakeSessionProvider implements SessionProvider {
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
+    final robots = RobotSessionBuild.of(build);
     final pendingDecl = build.get(PENDING_DECLARATIVE);
     if (pendingDecl != null && pendingDecl.robotId == controller.robotId) {
       pendingDecl.robot = robot;
@@ -91,7 +94,7 @@ class PressBrakeSessionProvider implements SessionProvider {
     if (!build.claimed(controller.robotId, SessionClaimKind.Press)) return;
     final press = config(build);
     if (press == null) throw "Press controller lost its press";
-    final signals = build.signals;
+    final signals = robots.signals;
     final controllerId = controller.id();
     if (signals == null || controllerId == null) throw "Press controller needs wired cell request inputs";
     build.add(ID,

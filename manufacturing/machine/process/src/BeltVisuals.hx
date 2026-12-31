@@ -10,7 +10,7 @@ import materia.machine.motion.transmission.TimingBeltParts.BeltPartMesh;
 import materia.machine.motion.transmission.TimingBeltParts.BeltPlacement;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
-import materia.process.session.SessionBuildContext;
+import materia.sim.runtime.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactBeltVisual;
 import materia.robot.simulation.SimulationPresentationSnapshot;
 import materia.scene.GeometryData;

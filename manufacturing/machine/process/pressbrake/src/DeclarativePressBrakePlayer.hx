@@ -1,10 +1,10 @@
 package materia.machine.process.pressbrake;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionMember;
 
 /** Backgauge or ram axis-to-joint/stage binding for a declarative press-brake job. */
 struct DeclarativePressBrakeAxis {

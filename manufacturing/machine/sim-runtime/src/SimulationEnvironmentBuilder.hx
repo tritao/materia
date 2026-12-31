@@ -1,5 +1,7 @@
 package materia.machine.sim.runtime;
 
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
 import materia.sim.runtime.SceneCollision;
 import materia.machine.sim.runtime.ProcessJobs;
 import materia.sim.runtime.SimulationDomainContributor;
@@ -23,14 +25,14 @@ import materia.process.session.CellSignals;
 import materia.process.session.CellSignals.CellSignalInputOverride;
 import materia.process.session.MissionPlayer.FloorObstacle;
 import materia.process.session.ServoGravityFeedforward;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionBuild.SessionEntry;
-import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionCapabilities.SessionTimestep;
-import materia.process.session.SessionController;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionParticipant;
-import materia.process.session.SessionProvider;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionBuild.SessionEntry;
+import materia.sim.runtime.SessionBuildContext;
+import materia.sim.runtime.SessionCapabilities.SessionTimestep;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionParticipant;
+import materia.sim.runtime.SessionProvider;
 import materia.process.session.SimulatedTools;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.simulation.SimulatedWelder;
@@ -383,18 +385,13 @@ internal class SimulationEnvironmentBuilder {
       if (session != null && session.signals.length > 0) {
         state.signals = createSignalBus(session, createdSpace.session, state);
       }
-      final build = SessionBuild(buildContext,
-        input.world,
-        candidate,
-        createdSpace.session,
-        state.timestep,
-        {
-          geometry: input.scene,
-          signals: state.signals,
-          virtualWelder: input.virtualWelder,
-          virtualNutrunner: input.virtualNutrunner,
-          welderSupplyFactory: input.welderSupplyFactory
-        });
+      final build = SessionBuild(buildContext, input.scene, createdSpace.session, state.timestep);
+      RobotSessionBuild.attach(build, input.world, candidate, {
+        signals: state.signals,
+        virtualWelder: input.virtualWelder,
+        virtualNutrunner: input.virtualNutrunner,
+        welderSupplyFactory: input.welderSupplyFactory
+      });
       state.build = build;
       if (state.toolRuntimes != null) build.add(TOOL_RUNTIMES_ID, state.toolRuntimes, SessionOrder.TOOL_RUNTIMES);
       if (state.signals != null) build.add(SIGNALS_ID, state.signals, SessionOrder.SIGNALS);
@@ -489,6 +486,7 @@ internal class SimulationEnvironmentBuilder {
 
   static function addConfiguredRobots(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
       candidate:Simulation, models:Array<PreparedRobotModel>):Void {
+    final robots = RobotSessionBuild.of(build);
     for (index in 0...models.length) {
       input.control?.throwIfCancelled();
       final editable = models[index];
@@ -502,8 +500,8 @@ internal class SimulationEnvironmentBuilder {
         [for (joint in editable.model.joints) joint.id]));
       state.links.push([for (link in editable.model.links) link.id]);
       state.robotModels.push(editable.model);
-      build.robotIds.push(id);
-      build.robotModels.push(editable.model);
+      robots.robotIds.push(id);
+      robots.robotModels.push(editable.model);
       state.runtimes.push(runtime);
       state.blueprints.push(blueprint);
     }
@@ -512,6 +510,7 @@ internal class SimulationEnvironmentBuilder {
   static function addAssemblyRobots(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
       buildContext:Null<SessionBuildContext>, restContactGroup:Int64,
       providers:Array<SessionProvider>):Void {
+    final robots = RobotSessionBuild.of(build);
     final session = input.session;
     final assembly = session?.projectAssemblyDefinition;
     final candidate = state.simulation;
@@ -525,8 +524,10 @@ internal class SimulationEnvironmentBuilder {
         throw 'Robot "$id" is remote and read-only';
       final robotIndex = state.robots.length;
       final controller = SessionController(sessionControl, id, robotIndex, session.controllers.length);
-      for (provider in providers) provider.channels(build, controller);
-      final processChannels = build.channelsFor(controller);
+      for (provider in providers) {
+        if ((provider is RobotSessionProvider)) provider.channels(build, controller);
+      }
+      final processChannels = robots.channelsFor(controller);
       final built = AssemblyRobotBuilder.add(candidate,
         input.scene,
         session,
@@ -547,8 +548,8 @@ internal class SimulationEnvironmentBuilder {
       if (holding != null) build.add("gravity", holding, SessionOrder.GRAVITY);
       state.links.push([for (link in built.model.links) link.id]);
       state.robotModels.push(built.model);
-      build.robotIds.push(built.robot.id());
-      build.robotModels.push(built.model);
+      robots.robotIds.push(built.robot.id());
+      robots.robotModels.push(built.model);
       state.runtimes.push(built.runtime);
       state.blueprints.push(built.blueprint);
       for (part in built.parts) state.assemblyParts.push(prepareAssemblyVisual(part));
@@ -558,8 +559,10 @@ internal class SimulationEnvironmentBuilder {
         state.indexByController.set(sessionControl.id, robotIndex);
       }
       if (built.mobile != null) state.mobile = built.mobile;
-      build.controllerReady(controller, built);
-      for (provider in providers) provider.controllerBuilt(build, controller, built);
+      robots.controllerReady(controller, built);
+      for (provider in providers) {
+        if ((provider is RobotSessionProvider)) provider.controllerBuilt(build, controller, built);
+      }
       appendMachineVisuals(session, buildContext, candidate, built, state);
     }
   }
@@ -582,6 +585,7 @@ internal class SimulationEnvironmentBuilder {
 
   static function addToolChangerRobots(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
       restContactGroup:Int64):Void {
+    final robots = RobotSessionBuild.of(build);
     final toolRuntimes = state.toolRuntimes;
     final session = input.session;
     final candidate = state.simulation;
@@ -612,12 +616,12 @@ internal class SimulationEnvironmentBuilder {
       entry.robot = built;
       entry.robotIndex = robotIndex;
       toolRobots.set(entry.tool.channel, {robot: built, index: robotIndex});
-      build.addAssemblyRobot(built);
+      robots.addAssemblyRobot(built);
       state.robots.push(built.robot);
       state.links.push([for (link in built.model.links) link.id]);
       state.robotModels.push(built.model);
-      build.robotIds.push(built.robot.id());
-      build.robotModels.push(built.model);
+      robots.robotIds.push(built.robot.id());
+      robots.robotModels.push(built.model);
       state.runtimes.push(built.runtime);
       state.blueprints.push(built.blueprint);
       for (part in built.parts) state.assemblyParts.push(prepareAssemblyVisual(part));
@@ -747,6 +751,7 @@ internal class SimulationEnvironmentBuilder {
 
   static function attachBodiesAndTools(input:SimulationBuildInput, state:CandidateBuildState, build:SessionBuild,
       providers:Array<SessionProvider>):Void {
+    final robots = RobotSessionBuild.of(build);
     final createdSpace = state.space;
     final candidate = state.simulation;
     if (createdSpace == null || candidate == null) return;
@@ -767,7 +772,7 @@ internal class SimulationEnvironmentBuilder {
       toolRuntimes.attachInitial(candidate,
         assembly,
         physical.metresPerUnit,
-        build.assemblyRobots(),
+        robots.assemblyRobots(),
         supports,
         occurrence -> {
           for (part in flat.occurrences) {
@@ -783,7 +788,7 @@ internal class SimulationEnvironmentBuilder {
       id: entry.id,
       object: entry.object
     }], candidate);
-    build.environmentReady(state.objects, candidateTools, state.heldBoxes);
+    robots.environmentReady(state.objects, candidateTools, state.heldBoxes);
     final control = input.control;
     if (control != null) {
       control.throwIfCancelled();

@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.sim.runtime.SessionBuildContext;
 import materia.collision.native.NativeCollisionWorld;
 import materia.assembly.AssemblyFrames;
 import materia.motion.kinematics.SixAxisConfiguration;

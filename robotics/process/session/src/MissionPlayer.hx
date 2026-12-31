@@ -1,5 +1,8 @@
 package materia.process.session;
 
+import materia.sim.runtime.SessionAssemblyPlacement;
+import materia.sim.runtime.SessionBuildContext;
+import materia.sim.runtime.SessionMember;
 import RobotKitRuntime;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
@@ -25,9 +28,10 @@ import materia.process.session.MissionStatus.MissionPresentation;
 import materia.process.session.MissionStepSkills.MissionSignalSkill;
 import materia.process.session.MissionStepSkills.MissionTimedSkill;
 import materia.process.session.MissionStepSkills.MissionWaitSkill;
-import materia.process.session.SessionCapabilities.SessionRetry;
-import materia.process.session.SessionCapabilities.SessionRunState;
-import materia.process.session.SessionCapabilities.SessionVirtualDeviceWait;
+import materia.sim.runtime.SessionCapabilities.SessionRetry;
+import materia.sim.runtime.SessionCapabilities.SessionRunState;
+import materia.sim.runtime.SessionCapabilities.SessionTraceStatus;
+import materia.sim.runtime.SessionCapabilities.SessionVirtualDeviceWait;
 import materia.process.session.SimulatedTools.GripObject;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
@@ -135,7 +139,7 @@ typedef MissionPlayerOptions = {
  * In background playback a worker thread runs the mission, so its fields are plain and belong to that thread. Views
  * follow `presentation`: each tick leaves an immutable `MissionStatus`, which `present` shows on the UI thread.
  */
-class MissionPlayer implements SessionMember implements SessionRetry implements SessionRunState implements SessionVirtualDeviceWait {
+class MissionPlayer implements SessionMember implements SessionTraceStatus implements SessionRetry implements SessionRunState implements SessionVirtualDeviceWait {
   public function failedRobot():Null<String> return failure == null ? null : robot.robot.id();
 
   /** Map cells, in metres: fine enough that a wall a tenth of a metre thick covers whole cells. */
@@ -727,6 +731,10 @@ class MissionPlayer implements SessionMember implements SessionRetry implements 
    * Shows the latest tick's status to the views, on the UI thread. Controller pulses are timed in feed(), never here.
    */
   public function present():Void presentation.show(latestStatus());
+
+  public function traceOwner():String return mission.controllerId ?? robotId();
+
+  public function traceStatus():String return presentation.status.detail;
 
   function latestStatus():MissionStatus return status.with(current -> current);
 

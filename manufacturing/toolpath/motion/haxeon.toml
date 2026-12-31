@@ -12,6 +12,7 @@ dependencies = [
   "materia-robot-sim",
   "materia-scene",
   "materia-sim",
+  "materia-sim-runtime",
   "materia-spatial",
   "materia-stock",
   "materia-toolpath",

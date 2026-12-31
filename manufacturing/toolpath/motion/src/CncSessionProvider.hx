@@ -1,15 +1,16 @@
 package materia.toolpath.motion;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
 import materia.process.session.SimulationAssemblyParts;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionClaim.SessionClaims;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 
 private final class CncJobSlot {
@@ -50,7 +51,7 @@ private class PendingDeclarativeCnc {
 }
 
 /** Runs the project's generated or declarative CNC job on the controller that owns it. */
-class CncSessionProvider implements SessionProvider {
+class CncSessionProvider implements RobotSessionProvider {
   public static inline final ID = "cnc";
   public static inline final DECLARATIVE_ID = "cnc-declarative";
   /** CNC job supplied by the host document, when the project has one. */
@@ -113,13 +114,14 @@ class CncSessionProvider implements SessionProvider {
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
+    final robots = RobotSessionBuild.of(build);
     final job = build.get(JOB);
     if (job != null && controller.owns(job.controllerId)) {
       final control = controller.control;
       final interfaceManaged = control != null && control.kind == "cnc" && controller.controllerCount > 1;
       build.claim(controller.robotId, SessionClaimKind.Cnc);
       build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
-      build.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
+      robots.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
       build.put(PENDING, PendingCnc(controller.robotId, interfaceManaged));
       return;
     }
@@ -132,11 +134,12 @@ class CncSessionProvider implements SessionProvider {
   }
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
+    final robots = RobotSessionBuild.of(build);
     final pending = build.get(PENDING);
     if (pending != null && pending.robotId == controller.robotId) {
       final id = controller.id();
       pending.robot = robot;
-      pending.input = build.signals == null || id == null ? null : build.signals.inputFor(id);
+      pending.input = robots.signals == null || id == null ? null : robots.signals.inputFor(id);
       return;
     }
     final pendingDecl = build.get(PENDING_DECLARATIVE);
@@ -146,19 +149,20 @@ class CncSessionProvider implements SessionProvider {
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final pending = build.get(PENDING);
     if (pending != null) {
       final job = build.get(JOB);
-      final tools = build.tools;
+      final tools = robots.tools;
       final robot = pending.robot;
       final context = build.context;
       if (robot == null || job == null || tools == null || context == null)
         throw "CNC job lost its controller";
-      final parts = SimulationAssemblyParts(build.simulation, [robot], tools.objectsByScene(), context,
+      final parts = SimulationAssemblyParts(robots.simulation, [robot], tools.objectsByScene(), context,
         build.get(materia.process.session.MissionSessionProvider.PART_CARRIERS));
       final player = CncProgramPlayer(job,
         robot,
-        build.simulation,
+        robots.simulation,
         context,
         build.session,
         parts,

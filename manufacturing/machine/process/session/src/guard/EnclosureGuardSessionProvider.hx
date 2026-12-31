@@ -1,12 +1,11 @@
 package materia.machine.process.guard;
 
-import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 /** Runs the machine's enclosure guard on the assembly, over the guarded process another provider shares. */
 class EnclosureGuardSessionProvider implements SessionProvider {
@@ -28,21 +27,18 @@ class EnclosureGuardSessionProvider implements SessionProvider {
     return null;
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
     final machine = context?.machineMotion();
     if (context == null || machine == null || machine.enclosureGuard == null) return;
-    final assembly = build.assembly;
+    final assembly = robots.assembly;
     if (assembly == null) throw "Enclosure guard needs one assembled machine runtime";
     build.add(ID, EnclosureGuardPlayer(machine.enclosureGuard,
       assembly,
       build.session,
       context,
-      build.simulation,
+      robots.simulation,
       build.get(GUARDED)), SessionOrder.GUARD);
   }
 

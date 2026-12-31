@@ -4,11 +4,17 @@ import materia.process.WeldingArtifact;
 import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.MissionCellServices.MissionPower;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
 import materia.process.simulation.SimulatedWelder;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionClaim.SessionClaims;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMember;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 
 /** A mobile robot's battery as a member of the session, and the power its mission reads. */
 interface MissionPowerMember extends SessionMember {
@@ -52,7 +58,7 @@ private final class DeclarativeMissionJobSlot {
  * Runs one program per robot controller, with the screw feeders, blow feeds and battery it needs, and lays the weld
  * metal of the one program that welds.
  */
-class MissionSessionProvider implements SessionProvider {
+class MissionSessionProvider implements RobotSessionProvider {
   public static inline final ID = "missions";
   public static inline final DECLARATIVE_ID = "missions-declarative";
   public static inline final BEADS_ID = "weld-beads";
@@ -127,13 +133,14 @@ class MissionSessionProvider implements SessionProvider {
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
     final missions = context?.missions();
     if (missions != null && controller.control != null) {
-      if (missions[0].controllerId == controller.id()) build.preferAssembly(controller);
+      if (missions[0].controllerId == controller.id()) robots.preferAssembly(controller);
       for (program in missions) {
         final declared = MissionBending.processChannels(program, controller.control);
-        if (declared != null) build.declareChannels(controller, declared);
+        if (declared != null) robots.declareChannels(controller, declared);
       }
     }
   }
@@ -143,8 +150,9 @@ class MissionSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
-    final tools = build.tools;
+    final tools = robots.tools;
     if (tools == null) throw "Missions need the built environment";
     final driverByChannel = build.get(SimulatedToolsSessionProvider.DRIVERS);
     final welderByChannel = build.get(SimulatedToolsSessionProvider.WELDERS);
@@ -157,8 +165,8 @@ class MissionSessionProvider implements SessionProvider {
     final cellTools = context == null ? [] : context.robotTools();
     for (work in programs) {
       // Each program runs on its own controller's robot with that controller's tools, feeders and cell I/O.
-      final programRobot = work.controllerId == null ? build.assembly : build.robotOf(work.controllerId);
-      final programIndex = work.controllerId == null ? build.assemblyIndex : build.indexOf(work.controllerId);
+      final programRobot = work.controllerId == null ? robots.assembly : robots.robotOf(work.controllerId);
+      final programIndex = work.controllerId == null ? robots.assemblyIndex : robots.indexOf(work.controllerId);
       if (programRobot == null
         || programIndex == null) {
         throw 'A mission needs the robot of controller "${work.controllerId}"';
@@ -186,28 +194,28 @@ class MissionSessionProvider implements SessionProvider {
       final screwFeeders = screwdriving.screwFeeders;
       if (screwFeeders != null) {
         if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
-        final feederParts = SimulationAssemblyParts(build.simulation,
-          build.assemblyRobots(),
+        final feederParts = SimulationAssemblyParts(robots.simulation,
+          robots.assemblyRobots(),
           tools.objectsByScene(),
           context);
         for (definition in screwFeeders) {
-          final feeder = SimulatedScrewFeeder(definition, build.simulation, programRobot.runtime, feederParts,
+          final feeder = SimulatedScrewFeeder(definition, robots.simulation, programRobot.runtime, feederParts,
             drivers[0]);
           tools.screwFeeders.push(feeder);
           feeders.push(feeder);
-          build.simulation.addStepObserver(feeder);
+          robots.simulation.addStepObserver(feeder);
         }
       }
       final blowFeeds = screwdriving.blowFeeds;
       if (blowFeeds != null) {
         if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-        final parts = SimulationAssemblyParts(build.simulation, build.assemblyRobots(), tools.objectsByScene(),
+        final parts = SimulationAssemblyParts(robots.simulation, robots.assemblyRobots(), tools.objectsByScene(),
           context);
         for (definition in blowFeeds) {
           final delivery = SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
           tools.blowFeeds.push(delivery);
           deliveries.push(delivery);
-          build.simulation.addStepObserver(delivery);
+          robots.simulation.addStepObserver(delivery);
         }
       }
       final pairedScrews:Map<String, Bool> = [];
@@ -232,7 +240,7 @@ class MissionSessionProvider implements SessionProvider {
               != 1) {
               throw 'Fastening "${job.fastening}" has no unique independent screw body "$identity"';
             }
-            build.simulation.excludeContactPair(holder.robotIndex, holder.linkIndex, screws[0]);
+            robots.simulation.excludeContactPair(holder.robotIndex, holder.linkIndex, screws[0]);
             pairedScrews.set(identity, true);
           }
         }
@@ -249,24 +257,24 @@ class MissionSessionProvider implements SessionProvider {
       final player = MissionPlayer(work,
         programRobot,
         {
-          simulation: build.simulation,
+          simulation: robots.simulation,
           robotIndex: robotIndex,
           timestep: build.timestep,
-          obstacles: build.floorObstacles,
+          obstacles: robots.floorObstacles,
           objects: tools.objectsByScene(),
           project: context,
-          cellRobots: build.assemblyRobots(),
+          cellRobots: robots.assemblyRobots(),
           services: services
         },
         {
-          cellInput: build.signals == null || work.controllerId == null
-            ? null : build.signals.inputFor(work.controllerId),
-          cellOutput: build.signals == null || work.controllerId == null ? null
-            : build.signals.outputFor(work.controllerId),
-          cellValueOutput: build.signals == null || work.controllerId == null ? null
-            : build.signals.valueOutputFor(work.controllerId),
+          cellInput: robots.signals == null || work.controllerId == null
+            ? null : robots.signals.inputFor(work.controllerId),
+          cellOutput: robots.signals == null || work.controllerId == null ? null
+            : robots.signals.outputFor(work.controllerId),
+          cellValueOutput: robots.signals == null || work.controllerId == null ? null
+            : robots.signals.valueOutputFor(work.controllerId),
           jointMotionPolicy: null,
-          weldAcceleration: build.virtualWelder || build.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
+          weldAcceleration: robots.virtualWelder || robots.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
             * materia.robot.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
           energyPower: power?.power(),
           screwdrivers: drivers,
@@ -286,7 +294,7 @@ class MissionSessionProvider implements SessionProvider {
         build.claim(SessionClaims.CELL, SessionClaimKind.Weld);
         build.add(BEADS_ID, WeldBeads(player,
           welders[0],
-          build.simulation,
+          robots.simulation,
           build.geometry,
           build.timestep,
           torch.wireDiameterMm,
@@ -298,7 +306,7 @@ class MissionSessionProvider implements SessionProvider {
 
     if (programs.length == 0) {
       final declarative = build.get(DECLARATIVE_JOB);
-      final assemblyRobot = build.assembly;
+      final assemblyRobot = robots.assembly;
       if (declarative != null && assemblyRobot != null && build.membersOf(DECLARATIVE_ID).length == 0) {
         build.claim(assemblyRobot.robot.id(), SessionClaimKind.Mission);
         build.add(DECLARATIVE_ID, DeclarativeMissionPlayer(declarative, assemblyRobot, build.session),

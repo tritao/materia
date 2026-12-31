@@ -1,14 +1,15 @@
 package materia.toolpath.motion;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionClaim.SessionClaims;
-import materia.process.session.SessionController;
-import materia.process.session.SessionKey;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
+import materia.process.session.RobotSessionProvider;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionClaim.SessionClaims;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionKey;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
@@ -29,7 +30,7 @@ private final class DeclarativePrintJobSlot {
 }
 
 /** Runs the project's generated or declarative print job on the simulated printer. */
-class PrintSessionProvider implements SessionProvider {
+class PrintSessionProvider implements RobotSessionProvider {
   public static inline final ID = "print";
   public static inline final DECLARATIVE_ID = "print-declarative";
   /** Print job supplied by the host document, when the project has one. */
@@ -74,12 +75,13 @@ class PrintSessionProvider implements SessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {}
 
   public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {
+    final robots = RobotSessionBuild.of(build);
     final job = build.get(JOB);
     final context = build.context;
     if (context != null && job != null && robot.heaters != null) {
       build.claim(controller.robotId, SessionClaimKind.Print);
       build.claim(SessionClaims.CELL, SessionClaimKind.Print);
-      build.add(ID, PrintProgramPlayer(job, robot, build.simulation, context, build.session), SessionOrder.PRINT);
+      build.add(ID, PrintProgramPlayer(job, robot, robots.simulation, context, build.session), SessionOrder.PRINT);
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);

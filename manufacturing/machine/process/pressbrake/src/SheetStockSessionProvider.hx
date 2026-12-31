@@ -1,15 +1,14 @@
 package materia.machine.process.pressbrake;
 
 import materia.machine.process.pressbrake.SimulatedSheetStock.SheetStockCarrier;
-import materia.process.session.AssemblyRobot;
 import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionController;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionBuild;
 import materia.process.session.SimulatedToolsSessionProvider;
 import materia.process.session.SimulationAssemblyParts.SimulationPartCarrier;
 import materia.robot.simulation.SimulatedSuctionPayload;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionProvider;
 
 /** Publishes physical sheet-metal stock bodies, suction payloads, part carriers, and press-bending adapters. */
 class SheetStockSessionProvider implements SessionProvider {
@@ -33,11 +32,8 @@ class SheetStockSessionProvider implements SessionProvider {
     return null;
   }
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final created = [for (member in build.membersOf(ID)) if (member is SimulatedSheetStock) member];
     if (created.length == 0) return;
     final payloads = Map<String, SimulatedSuctionPayload>();
@@ -45,7 +41,7 @@ class SheetStockSessionProvider implements SessionProvider {
     final sheetsById = Map<String, SimulatedSheet>();
     for (item in created) {
       payloads.set(item.id, SheetSuctionPayload(item.sheet));
-      carriers.set(item.id, SheetStockCarrier(build.simulation, item));
+      carriers.set(item.id, SheetStockCarrier(robots.simulation, item));
       sheetsById.set(item.id, item.sheet);
     }
     build.put(SimulatedToolsSessionProvider.SUCTION_PAYLOADS, payloads);

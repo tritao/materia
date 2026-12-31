@@ -1,5 +1,6 @@
 package materia.process.session;
 
+import materia.sim.runtime.SessionBuildContext;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;

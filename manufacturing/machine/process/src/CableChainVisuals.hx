@@ -8,7 +8,7 @@ import materia.machine.motion.CableChain;
 import materia.machine.motion.PackedCableChainMesh;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.AssemblyRobot.AssemblyPart;
-import materia.process.session.SessionBuildContext;
+import materia.sim.runtime.SessionBuildContext;
 import materia.project.SceneArtifact.SceneArtifactCableChainVisual;
 import materia.project.SceneArtifact.SceneArtifactChainEnd;
 import materia.robot.simulation.SimulationPresentationSnapshot;

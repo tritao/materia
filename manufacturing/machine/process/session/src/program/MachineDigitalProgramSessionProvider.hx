@@ -1,15 +1,15 @@
 package materia.machine.process.program;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionClaim.SessionClaimKind;
-import materia.process.session.SessionController;
-import materia.process.session.SessionMembers;
-import materia.process.session.SessionOrder;
-import materia.process.session.SessionProvider;
+import materia.process.session.RobotSessionProvider;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionController;
+import materia.sim.runtime.SessionMembers;
+import materia.sim.runtime.SessionOrder;
 
 /** Runs the machine's digital program on the assembly, which it must have to itself. */
-class MachineDigitalProgramSessionProvider implements SessionProvider {
+class MachineDigitalProgramSessionProvider implements RobotSessionProvider {
   public static inline final ID = "machine-digital-program";
 
   public function new() {}

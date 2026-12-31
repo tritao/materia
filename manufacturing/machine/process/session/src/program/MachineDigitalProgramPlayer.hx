@@ -2,7 +2,6 @@ package materia.machine.process.program;
 
 import RobotKitRuntime;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionMember;
 import materia.project.SceneArtifact.SceneArtifactDigitalProgram;
 import materia.robot.core.RobotCommand;
 import materia.robot.core.StopMode;
@@ -10,6 +9,7 @@ import materia.robot.execution.ExecutionPlanSubmission;
 import materia.robot.execution.ProcessEventValue;
 import materia.robot.execution.ProcessTimedEvent;
 import materia.robot.execution.TrajectorySegment;
+import materia.sim.runtime.SessionMember;
 import std.Int64;
 
 /** Executes timed machine outputs while the runtime owns passive and process-driven joints. */

@@ -1,7 +1,5 @@
 package materia.sim.runtime;
 
-import materia.process.session.SessionBuild;
-import materia.process.session.SessionMember;
 import materia.project.scene.SceneObjectData;
 import materia.sim.SimObject;
 import materia.sim.SimWorldOptions;

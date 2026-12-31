@@ -1,13 +1,13 @@
 package materia.process.session;
 
-import materia.process.session.SessionCapabilities.SessionOwnerThread;
-import materia.process.session.SessionCapabilities.SessionWorldBinding;
 import materia.project.RobotMotionTrack;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.robot.model.RobotModel;
 import materia.robot.world.RobotWorld;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionCapabilities.SessionOwnerThread;
+import materia.sim.runtime.SessionMember;
 
 /**
  * Plays the document's robot motion tracks: before each tick, every tracked

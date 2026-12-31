@@ -3,7 +3,6 @@ package materia.machine.process.foam;
 import materia.machine.process.foam.WireCuttingStock.WireStock;
 import materia.machine.process.foam.WireCuttingStock.WireStockPose;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionRuntimeGeometry;
 import materia.project.scene.ProjectSceneId;
 import materia.scene.Geometry;
 import materia.scene.Material;
@@ -11,6 +10,7 @@ import materia.scene.MaterialData;
 import materia.scene.NodeId;
 import materia.scene.Scene;
 import materia.scene.Transform;
+import materia.sim.runtime.SessionRuntimeGeometry;
 import std.Int64;
 
 private class WirePieceView {

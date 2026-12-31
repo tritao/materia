@@ -11,7 +11,7 @@ import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJointT
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionStep;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionTool;
 import materia.process.session.MissionSessionProvider;
-import materia.process.session.SessionBuild;
+import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SimulationDomainContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;

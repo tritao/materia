@@ -11,7 +11,7 @@ import materia.human.HumanDisplays;
 import materia.human.facility.FacilityRouteDemo;
 import materia.human.sim.CharacterPreview;
 import materia.human.sim.WorkforceSessionProvider;
-import materia.process.session.SessionRuntimeGeometry;
+import materia.sim.runtime.SessionRuntimeGeometry;
 import materia.project.CanonicalJson;
 import materia.sim.runtime.SimulationParticipantHost;
 import materia.project.scene.RepositoryFiles;

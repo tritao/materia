@@ -1,6 +1,4 @@
-package materia.process.session;
-
-import materia.robot.world.RobotWorld;
+package materia.sim.runtime;
 
 /** A member that follows the session starting and stopping in realtime. */
 interface SessionRunState {
@@ -27,11 +25,6 @@ interface SessionStopSafety {
   function makeSafe():Void;
 }
 
-/** A member bound to the world it was prepared in, rebound when its session is installed in another. */
-interface SessionWorldBinding {
-  function inWorld(world:RobotWorld):SessionMember;
-}
-
 /** A member that must run on the session owner's thread, so the session cannot play back in the background. */
 interface SessionOwnerThread {
   function needsOwnerThread():Bool;
@@ -53,6 +46,14 @@ interface SessionRetry {
   /** The robot whose step failed, or null while nothing failed. */
   function failedRobot():Null<String>;
   function retryFailedStep():Bool;
+}
+
+/** A member whose progress a diagnostic trace reports. */
+interface SessionTraceStatus {
+  /** Who runs it (a controller or robot), shown when a session has several. */
+  function traceOwner():String;
+  /** What it is doing now. */
+  function traceStatus():String;
 }
 
 /** A provider that fixes the session's tick rate for the project it reads. */

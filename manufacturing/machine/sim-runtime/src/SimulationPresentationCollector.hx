@@ -7,8 +7,6 @@ import materia.machine.sim.runtime.RuntimePresentationSnapshot.RuntimePhysicsFra
 import materia.machine.sim.runtime.RuntimePresentationSnapshot.SimulationRobotVisual;
 import materia.machine.sim.runtime.SimulationEnvironmentBuilder.AssemblyVisual;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionCapabilities.SessionPhysicsPresentation;
-import materia.process.session.SessionMember;
 import materia.robot.core.Robot;
 import materia.robot.core.SensorFrame;
 import materia.robot.simulation.Simulation;
@@ -19,6 +17,8 @@ import materia.sim.SimFrame;
 import materia.sim.SimObject;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.GeometryOverlay;
+import materia.sim.runtime.SessionCapabilities.SessionPhysicsPresentation;
+import materia.sim.runtime.SessionMember;
 import materia.sim.runtime.SimulationDomainContributor.GeometryPresentation;
 import materia.sim.runtime.SimulationPoseVisual;
 

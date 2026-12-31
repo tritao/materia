@@ -1,4 +1,4 @@
-package materia.process.session;
+package materia.sim.runtime;
 
 /** What a provider runs on a robot, or once in the cell. */
 enum SessionClaimKind {

@@ -2,6 +2,7 @@ package materia.process.session;
 
 import materia.motion.event.EventValue;
 import materia.project.SceneArtifact.SceneArtifactCellSignal;
+import materia.sim.runtime.SessionMember;
 import std.Int64;
 
 /** Measured physical input override taking precedence over cabinet wire publication. */

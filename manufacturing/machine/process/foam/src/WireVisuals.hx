@@ -3,7 +3,6 @@ package materia.machine.process.foam;
 import NativeKitScene.NksceneVertexFormat;
 import NativeKitScene.NksceneVertexSemantic;
 import materia.process.foam.WireSupplyPlant;
-import materia.process.session.SessionRuntimeGeometry;
 import materia.scene.Geometry;
 import materia.scene.GeometryData;
 import materia.scene.Material;
@@ -11,6 +10,7 @@ import materia.scene.MaterialData;
 import materia.scene.NodeId;
 import materia.scene.Scene;
 import materia.scene.Transform;
+import materia.sim.runtime.SessionRuntimeGeometry;
 import std.bytes.Bytes;
 
 /**

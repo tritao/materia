@@ -1,11 +1,11 @@
 package materia.toolpath.motion;
 
 import materia.process.session.AssemblyRobot;
-import materia.process.session.SessionBuildContext;
-import materia.process.session.SessionMember;
 import materia.robot.core.JointTarget;
 import materia.robot.core.RobotCommand;
 import materia.sim.SimSession;
+import materia.sim.runtime.SessionBuildContext;
+import materia.sim.runtime.SessionMember;
 import materia.spatial.Vec3;
 import materia.stock.CutMotion;
 import materia.stock.CutMove;

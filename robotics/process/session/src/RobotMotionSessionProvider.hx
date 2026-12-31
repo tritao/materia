@@ -1,6 +1,9 @@
 package materia.process.session;
 
-import materia.process.session.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SessionClaim.SessionClaimKind;
+import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionProvider;
 
 /** Plays the document's robot motion tracks on the robots they name, each of which it claims. */
 class RobotMotionSessionProvider implements SessionProvider {
@@ -10,17 +13,14 @@ class RobotMotionSessionProvider implements SessionProvider {
 
   public function id():String return ID;
 
-  public function channels(build:SessionBuild, controller:SessionController):Void {}
-
-  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void {}
-
   public function environmentBuilt(build:SessionBuild):Void {
+    final robots = RobotSessionBuild.of(build);
     final context = build.context;
-    final tracks = RobotMotionPlayer.resolve(context?.robotMotions() ?? [], build.robotIds,
-      build.robotModels);
+    final tracks = RobotMotionPlayer.resolve(context?.robotMotions() ?? [], robots.robotIds,
+      robots.robotModels);
     for (track in tracks) build.claim(track.robotId, SessionClaimKind.MotionTrack);
     if (tracks.length > 0) {
-      build.add(ID, RobotMotionPlayer(build.world, build.session, tracks),
+      build.add(ID, RobotMotionPlayer(robots.world, build.session, tracks),
         SessionOrder.MOTIONS);
     }
   }

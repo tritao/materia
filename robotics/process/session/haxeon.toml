@@ -16,6 +16,7 @@ dependencies = [
   "materia-robot-sim",
   "materia-scene",
   "materia-sim",
+  "materia-sim-runtime",
   "materia-spatial",
   "materia-vision",
 ]
