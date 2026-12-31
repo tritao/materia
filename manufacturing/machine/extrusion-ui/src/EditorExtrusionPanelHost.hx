@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.ui.CatalogBrowser;
 import app.core.workbench.ForwardingWorkbenchHost;
@@ -6,10 +6,10 @@ import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.DocumentTabsHostService;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.parametric.Document;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.extrusion.ui.ExtrusionEditing.ExtrusionEditingSurface;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Observable;
 import std.bytes.Bytes;

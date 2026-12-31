@@ -20,7 +20,7 @@ import app.core.ui.ShellSimulation;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.project.ScriptedDocument;
 import app.core.project.DocumentSessionSurface;
-import materia.machine.ui.RecipeDocuments;
+import materia.machine.extrusion.ui.RecipeDocuments;
 import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.artifacts.MachineArtifacts;
 import app.headless.ProjectLibrary.ContributedProjects;
@@ -41,7 +41,8 @@ import materia.extensions.MateriaExtensions;
 import materia.framing.ui.FramingEditorExtension;
 import materia.human.ui.HumanEditorExtension;
 import materia.machine.ui.MachineEditorExtension;
-import materia.machine.ui.MachineEditorExtension.EnclosureGuardEditorExtension;
+import materia.machine.extrusion.ui.EnclosureGuardEditorExtension;
+import materia.machine.extrusion.ui.ExtrusionEditorExtension;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
 import materia.sim.ui.SimulationEditorExtension;
@@ -65,6 +66,7 @@ class BuiltinWorkbenches {
         CadEditorExtension(),
         AssemblyEditorExtension(MateriaExtensions.createBuiltin),
         MachineEditorExtension(),
+        ExtrusionEditorExtension(),
         SimulationEditorExtension(),
         MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),

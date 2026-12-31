@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
@@ -13,8 +13,8 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import materia.machine.catalog.MotedisCatalog;
 import materia.machine.catalog.MotedisCatalog.MotedisDownload;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.extrusion.ui.ExtrusionEditing;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import std.Observable;
 
 /** Retained filter, selection, and error state for the Motedis supplier catalog source. */

@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.ui.CatalogBrowser;
@@ -29,8 +29,8 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.machine.extrusion.ExtrusionCatalog;
 import materia.machine.extrusion.ExtrusionFrameBuilder;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
+import materia.machine.extrusion.ui.ExtrusionEditing.ExtrusionEditingSurface;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import materia.project.AtomicWrite;
 import std.bytes.Bytes;
 

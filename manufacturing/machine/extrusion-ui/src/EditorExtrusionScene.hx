@@ -1,6 +1,6 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import app.core.ui.SceneSurface;
 import app.core.ui.MountedPartSurface;
 import app.core.ui.ForwardingSceneSurface;
@@ -9,9 +9,9 @@ import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadEditSurface;
 import materia.cad.ui.CadEditSurface.CadEditSurfaces;
 import materia.cad.ui.CadRenderContributor.CadSessionModelRef;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
+import materia.machine.extrusion.ui.ExtrusionEditing.ExtrusionEditingSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionPoseUpdate;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.project.scene.SceneObjectData;
 import std.Observable;
 

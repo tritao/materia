@@ -9,10 +9,10 @@ import haxeon.ui.LayoutFrame;
 import materia.assembly.AssemblyFrames;
 import materia.machine.catalog.SupplierLibraries;
 import materia.machine.extrusion.SupplierHardware;
-import materia.machine.ui.EditorExtrusionScene;
-import materia.machine.ui.ExtrusionBrowser;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
+import materia.machine.extrusion.ui.EditorExtrusionScene;
+import materia.machine.extrusion.ui.ExtrusionBrowser;
+import materia.machine.extrusion.ui.ExtrusionEditing;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import std.fs.Files;
 
 /** Explicit source-dependent gate; fetch pinned source CAD before running. */
@@ -80,9 +80,10 @@ import std.fs.Files;
       "Hardware BOM uses the actual supplier identity");
     final snapshot = model.encode();
     reject(() -> {
-      materia.machine.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
+      materia.machine.extrusion.ui.CadExtrusionModel.open(snapshot.replace('S5IBR2020', 'S5IBR2021'));
     });
-    final changed = materia.machine.ui.CadExtrusionModel(materia.cad.parametric.DocumentCodec.decode(snapshot));
+    final changed =
+      materia.machine.extrusion.ui.CadExtrusionModel(materia.cad.parametric.DocumentCodec.decode(snapshot));
     changed.document.add(materia.cad.parametric.features.BlockFeature(1, 1, 1));
     reject(() -> changed.component());
     changed.close();

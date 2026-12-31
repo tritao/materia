@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneSurface;

@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "materia-machine-sim-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -164,7 +164,18 @@ app = [
 ]
 # The generic editor shell names no vertical; `app` composes the workbenches into it (app.desktop.BuiltinWorkbenches).
 app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-machine-ui = ["aec/**"]
+materia-machine-ui = [
+  "aec/**",
+  # Extrusion framing, supplier hardware and MachineKit recipes are materia-machine-extrusion-ui's.
+  "materia-machine-extrusion",
+  "materia-machine-extrusion-ui",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-document",
+  "app-persistence",
+  "materia-cad",
+  "materia-cad-scene",
+]
 # Blueprint libraries take their domain extensions from the composition root, never from the all-domain bundle.
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]

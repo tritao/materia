@@ -39,7 +39,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import hobber.ui.HobberEditorExtension;
 import materia.human.ui.HumanLaunchContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
-import materia.machine.ui.ExtrusionRenderContributor;
+import materia.machine.extrusion.ui.ExtrusionRenderContributor;
 import materia.machine.ui.MachiningCommands;
 import materia.machine.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
@@ -447,7 +447,8 @@ class EditorPluginBundleTests {
   static function testDefaultBundleExtensions():Void {
     final manifests = BuiltinWorkbenches.defaultBundle().extensions();
     check([for (manifest in manifests) manifest.id].join(",")
-      == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.sim.ui,"
+      == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.machine.extrusion.ui,"
+      + "materia.sim.ui,"
       + "materia.bim.ui,materia.framing.ui,materia.machine.ui.enclosure-guard,hobber.ui,materia.human.ui,app.inspection-camera,"
       + "materia.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');

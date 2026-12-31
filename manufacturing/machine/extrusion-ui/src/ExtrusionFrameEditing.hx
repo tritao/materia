@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.DocumentSessionSurface;
@@ -26,8 +26,8 @@ import materia.machine.extrusion.ExtrusionFrameSettings;
 import materia.machine.extrusion.ExtrusionMember;
 import materia.machine.extrusion.ExtrusionMount;
 import materia.machine.extrusion.ExtrusionProfile;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.material.MaterialDef;
 import materia.project.SceneArtifact;
 import materia.project.scene.SceneObjectData;

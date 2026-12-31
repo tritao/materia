@@ -1,6 +1,6 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import app.core.ui.SceneSurface;
 import materia.cad.ui.CadDocumentSession;
 import materia.cad.ui.CadObjectKindProvider;

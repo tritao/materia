@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
@@ -8,9 +8,9 @@ import materia.machine.extrusion.ExtrusionLibrary;
 import materia.machine.extrusion.ExtrusionLibrary.ExtrusionLibraryEntry;
 import materia.machine.extrusion.ExtrusionMount;
 import materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionEditing.ExtrusionEditingSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.extrusion.ui.ExtrusionEditing;
+import materia.machine.extrusion.ui.ExtrusionEditing.ExtrusionEditingSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import std.Observable;
 
 /** Retained browser state; geometry is generated once per selected part and applied cut length. */

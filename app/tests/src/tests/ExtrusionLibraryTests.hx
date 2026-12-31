@@ -1,11 +1,11 @@
 package tests;
 
-import materia.machine.ui.EditorExtrusionScene;
-import materia.machine.ui.RecipeDocuments;
+import materia.machine.extrusion.ui.EditorExtrusionScene;
+import materia.machine.extrusion.ui.RecipeDocuments;
 import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import materia.cad.ui.SceneCadAdapter;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 import app.EditorApp;
 import app.Present;
 import app.core.testing.UiQuery;
@@ -21,14 +21,14 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.bim.ui.ArchitectureSession;
-import materia.machine.ui.CadExtrusionModel;
-import materia.machine.ui.ExtrusionBrowser;
-import materia.machine.ui.ExtrusionEditing;
-import materia.machine.ui.ExtrusionFrameEditing;
-import materia.machine.ui.ExtrusionLibraryPanel;
-import materia.machine.ui.ExtrusionObjectKind;
-import materia.machine.ui.ExtrusionProjectSchedule;
-import materia.machine.ui.MotedisCatalogPanel.MotedisCatalogSource;
+import materia.machine.extrusion.ui.CadExtrusionModel;
+import materia.machine.extrusion.ui.ExtrusionBrowser;
+import materia.machine.extrusion.ui.ExtrusionEditing;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel;
+import materia.machine.extrusion.ui.ExtrusionObjectKind;
+import materia.machine.extrusion.ui.ExtrusionProjectSchedule;
+import materia.machine.extrusion.ui.MotedisCatalogPanel.MotedisCatalogSource;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import std.fs.Files;
 

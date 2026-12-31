@@ -1,0 +1,25 @@
+rootPackage = "materia.machine.extrusion.ui"
+dependencies = [
+  "app-core",
+  "app-headless",
+  "app-persistence",
+  "haxeon-ui",
+  "materia-cad",
+  "materia-cad-scene",
+  "materia-cad-ui",
+  "materia-machine-artifacts",
+  "materia-machine-catalog",
+  "materia-machine-component",
+  "materia-machine-document",
+  "materia-machine-extrusion",
+  "materia-machine-process-session",
+  "materia-machine-sim-ui",
+  "materia-material",
+  "materia-project",
+  "materia-project-scene",
+  "materia-sim-ui",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-machine-extrusion-ui"

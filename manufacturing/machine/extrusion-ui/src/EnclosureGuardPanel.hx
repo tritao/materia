@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;

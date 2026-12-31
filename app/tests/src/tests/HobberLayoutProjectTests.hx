@@ -5,8 +5,8 @@ import app.project.ProjectDocumentSession;
 import app.scene.EditorScene.EditorSceneObject;
 import materia.cad.parametric.InstanceElement;
 import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.ui.ExtrusionFrameEditing;
-import materia.machine.ui.RecipeDocuments;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing;
+import materia.machine.extrusion.ui.RecipeDocuments;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 
 /**

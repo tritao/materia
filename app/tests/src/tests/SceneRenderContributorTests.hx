@@ -8,7 +8,7 @@ import app.core.workbench.EditorPluginBundle;
 import app.scene.EditorScene;
 import materia.cad.ui.CadRenderContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
-import materia.machine.ui.ExtrusionRenderContributor;
+import materia.machine.extrusion.ui.ExtrusionRenderContributor;
 import materia.machine.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.scene.NodeId;

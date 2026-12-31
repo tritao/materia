@@ -1,13 +1,13 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import materia.machine.extrusion.ExtrusionAccessory;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
-import materia.machine.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
+import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHosts;
 
-/** Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.ui`. */
+/** Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.extrusion.ui`. */
 class ExtrusionCommands {
   public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
     final panel = ExtrusionPanelHosts.of(host);

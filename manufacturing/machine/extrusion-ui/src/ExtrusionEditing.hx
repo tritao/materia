@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.scene.CadModelDimensions;
@@ -8,7 +8,7 @@ import materia.machine.catalog.MotedisCatalog;
 import materia.machine.extrusion.ExtrusionAccessory;
 import materia.machine.extrusion.ExtrusionLibrary;
 import materia.machine.extrusion.ExtrusionMount.ExtrusionSlotMate;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.project.scene.SceneObjectData;
 import materia.spatial.Millimetres;
 

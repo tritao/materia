@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.AssemblyDocumentSurface;
@@ -9,12 +9,12 @@ import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;
 import materia.cad.ui.CadAssemblyRuntime.CadAssemblyRuntimes;
 import materia.machine.artifacts.MachineArtifacts.MachineScene;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
-import materia.machine.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
-import materia.machine.ui.ExtrusionFrameEditing.ResizedFramePayload;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
+import materia.machine.extrusion.ui.ExtrusionFrameEditing.ResizedFramePayload;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 import std.Observable;
 
 /** The generated extrusion frame of the open recipe, backed by the session's surfaces. */

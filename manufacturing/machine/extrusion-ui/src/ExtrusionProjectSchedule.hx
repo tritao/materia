@@ -1,9 +1,9 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import materia.cad.parametric.Document;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.extrusion.ExtrusionSchedule;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 
 /** Live authored extrusion parts plus present generated MachineKit occurrences.
  * Meshes and other objects without a component recipe are counted, never guessed.

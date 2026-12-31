@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.extrusion.ui;
 
 import app.core.project.AssemblyOccurrenceContributor;
 import app.core.project.DocumentSessionSurface;
@@ -6,7 +6,7 @@ import app.core.ui.SceneSurface;
 import haxeon.ui.properties.PropertyDescriptor;
 import materia.cad.parametric.InstanceElement;
 import materia.cad.ui.RecipeInstanceInputs.RecipeInstanceInputSlots;
-import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
+import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
 
 /** Extrusion frames as assembly occurrences: their placement targets, frame settings, and recipe inputs. */
 class ExtrusionOccurrenceContributor implements AssemblyOccurrenceContributor {
