@@ -11,7 +11,11 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
+import materia.cad.commands.CadCommandHandler;
+import materia.cad.commands.CadCommandService.cadCommands;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import materia.material.MaterialDef;
@@ -29,6 +33,8 @@ import materia.cad.ui.SectionPlaneViewport.SectionPlaneInput;
 /** Part modeling, sketching, and drawings: the `cad` and `sketch` workbenches and the viewport tools of parts. */
 class CadEditorExtension implements EditorExtension {
   public static inline final COSMETIC_THREADS:String = SceneDisplaySettings.COSMETIC_THREADS;
+  static final CAD_COMMAND_HANDLER = ExtensionKey<CadCommandHandler>("cad.command-handler",
+    raw -> raw as? CadCommandHandler);
 
   public static function defineSettings(registry:SettingsRegistry):Void {
     final threads = SettingOptions {
@@ -63,6 +69,15 @@ class CadEditorExtension implements EditorExtension {
   public function onHostInit(host:WorkbenchHost):Void {
     if (!host.extensions.has(CadHostServices.HOST)) {
       host.extensions.set<CadHostService>(CadHostServices.HOST, DefaultCadHostService(host));
+    }
+    final domainServices = host.extensions.get(HostServices.DOMAIN_SERVICES);
+    if (domainServices != null) {
+      final handler = host.extensions.get(CAD_COMMAND_HANDLER) ?? {
+        final created = CadCommandHandler();
+        host.extensions.set<CadCommandHandler>(CAD_COMMAND_HANDLER, created);
+        created;
+      };
+      domainServices.registerDomain("cad", () -> cadCommands(handler));
     }
   }
 

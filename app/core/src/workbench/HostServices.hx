@@ -9,6 +9,7 @@ import haxeon.ui.core.View;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import std.bytes.Bytes;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Opens the drawing panels (2D plan, sheets, source code) of the active document domain. */
 interface PanelHostService {
@@ -82,6 +83,21 @@ interface ConfirmationDialogService {
 }
 
 /**
+ * Registry of typed domain RPC services (e.g. `cad.*`, `aec.*`, `project.*`) contributed by built-in
+ * workbenches and exposed to desktop runtime `.hx` extensions through capability-checked `EditorHost` dispatch.
+ */
+interface DomainServicesHost {
+  /** Registers or replaces the service method builder contributed under `domain`. */
+  public function registerDomain(domain:String, escaping build:() -> Array<ServiceMethodInfo>):Void;
+
+  /** Returns all currently registered domain `ServiceMethodInfo` entries. */
+  public function methods():Array<ServiceMethodInfo>;
+
+  /** Returns the registered domain names in registration order. */
+  public function domains():Array<String>;
+}
+
+/**
  * Slots of `WorkbenchHost.extensions` for the shell services several workbenches share. A host registers them once,
  * before any workbench command or panel; a workbench reads them where it needs them and does without an absent one.
  * Services that name domain types declare their own keys in their domain's UI kit.
@@ -108,4 +124,7 @@ class HostServices {
   /** Optional simulation/playback host driving transport chrome, frame sampling, and lifecycle jobs. */
   public static final PLAYBACK = ExtensionKey<SimulationPlaybackHost>("host.playback",
     raw -> raw as? SimulationPlaybackHost);
+  /** Domain RPC service registry exposing typed domain `@:service` methods to desktop extensions. */
+  public static final DOMAIN_SERVICES = ExtensionKey<DomainServicesHost>("host.domain-services",
+    raw -> raw as? DomainServicesHost);
 }

@@ -6,7 +6,11 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
+import app.core.workbench.HostServices;
+import app.core.workbench.Workbench.WorkbenchHost;
 import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
+import materia.building.commands.AecCommandHandler;
+import materia.building.commands.AecCommandService.aecCommands;
 import materia.cad.ui.CadSessionSlots;
 import materia.cad.ui.RecipeInstanceInputs;
 import materia.cad.ui.RecipeInstanceInputs.RecipeInstanceInputSlots;
@@ -24,6 +28,14 @@ class BimEditorExtension implements EditorExtension {
     .withDefaultHxonOpener(BimDocumentOpeners.siteOpener())
     .withDefaultFileOpener(IfcFileOpener())
     .withDocumentLifecycle(() -> BimDocumentLifecycle());
+
+  public function onHostInit(host:WorkbenchHost):Void {
+    final domainServices = host.extensions.get(HostServices.DOMAIN_SERVICES);
+    if (domainServices != null) {
+      final handler = AecCommandHandler();
+      domainServices.registerDomain("aec", () -> aecCommands(handler));
+    }
+  }
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
     session.extensions.set<RecipeInstanceInputs>(RecipeInstanceInputSlots.KEY, BimRecipeInstanceInputs());

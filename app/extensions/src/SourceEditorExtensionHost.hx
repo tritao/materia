@@ -1,11 +1,14 @@
 package app.extensions;
 
+import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
+import materia.project.scene.SceneObjectData;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
@@ -29,12 +32,15 @@ struct EditorSceneObjectSummary {
 @:service
 interface EditorExtensionHostService {
   /** Writes a diagnostic message to the editor console (and this extension's log buffer). */
+  @:readOnly
   function log(message:String):Result<Bool, String>;
 
   /** Logs a failure and displays it in the editor status bar. */
+  @:readOnly
   function reportFailure(message:String):Result<Bool, String>;
 
   /** Clears the active failure banner in the editor status bar. */
+  @:readOnly
   function clearFailure():Result<Bool, String>;
 
   /** Executes a registered editor command by ID on the active `WorkbenchHost`. */
@@ -56,6 +62,10 @@ interface EditorExtensionHostService {
   @:readOnly
   function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String>;
 
+  /** Reads one namespaced custom metadata entry on scene object `id`, or `null` when absent. */
+  @:readOnly
+  function objectMetadata(id:String, key:String):Result<Null<String>, String>;
+
   /** Selects scene object `id` in the active scene and requests a redraw. */
   function selectObject(id:String):Result<Bool, String>;
 
@@ -64,6 +74,37 @@ interface EditorExtensionHostService {
 
   /** Clears active viewport object highlights and requests a redraw. */
   function clearHighlights():Result<Bool, String>;
+
+  /** Creates a new object of registered `kind` at `(x, y, z)` inside an undoable scene edit and returns its ID. */
+  function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String>;
+
+  /** Duplicates scene object `id` inside an undoable scene edit and returns the new object's ID. */
+  function duplicateObject(id:String):Result<String, String>;
+
+  /** Renames scene object `id` to `label` inside an undoable scene edit. */
+  function renameObject(id:String, label:String):Result<Bool, String>;
+
+  /** Moves scene object `id` to world position `(x, y, z)` inside an undoable scene edit. */
+  function setObjectTransform(id:String, x:Float, y:Float, z:Float):Result<Bool, String>;
+
+  /** Sets scene object `id` dimensions `(width, height, depth)` inside an undoable scene edit. */
+  function setObjectDimensions(id:String, width:Float, height:Float, depth:Float):Result<Bool, String>;
+
+  /** Sets scene object `id` visibility inside an undoable scene edit. */
+  function setObjectVisibility(id:String, visible:Bool):Result<Bool, String>;
+
+  /** Sets scene object `id` RGB color (`0.0` to `1.0`) inside an undoable scene edit. */
+  function setObjectColor(id:String, red:Float, green:Float, blue:Float):Result<Bool, String>;
+
+  /** Sets (or removes when `value` is `null`) one namespaced metadata entry on `id` inside an undoable scene edit. */
+  function setObjectMetadata(id:String, key:String, value:Null<String>):Result<Bool, String>;
+
+  /** Deletes scene object `id` inside an undoable scene edit. */
+  function deleteObject(id:String):Result<Bool, String>;
+
+  /** Returns sorted names of typed domain RPC service methods registered on this host (e.g. `cad.*`, `aec.*`). */
+  @:readOnly
+  function availableDomainServices():Result<Array<String>, String>;
 
   /** Returns the active document label, or `""` when no document is attached. */
   @:readOnly
@@ -74,6 +115,7 @@ interface EditorExtensionHostService {
   function isDocumentBlocked():Result<Bool, String>;
 
   /** Requests a UI redraw on the active `WorkbenchHost`. */
+  @:readOnly
   function invalidateView():Result<Bool, String>;
 
   /** Copies plain text to the host clipboard. */
@@ -89,6 +131,8 @@ interface EditorExtensionHostService {
  * No global ambient host is used, so concurrent editor extensions remain completely isolated.
  */
 class SourceEditorInstanceHost implements EditorExtensionHostService {
+  static inline final DEFAULT_UNDO_COST = 1024;
+
   /** Active `WorkbenchHost` bound for the duration of a command, panel render, or lifecycle callback. */
   public var activeHost:Null<WorkbenchHost> = null;
 
@@ -147,6 +191,17 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     return Ok(found == null ? null : summarize(found));
   }
 
+  public function objectMetadata(id:String, key:String):Result<Null<String>, String> {
+    final scene = resolveScene();
+    if (scene == null) return Ok(null);
+    final trimmedKey = key.trim();
+    if (trimmedKey.isEmpty()) return Err("Metadata key cannot be empty");
+    final found = scene.sceneObject(id);
+    if (found != null) return Ok(found.extensions?.get(trimmedKey));
+    final editScene = scene as? SceneEditSurface;
+    return Ok(editScene?.objectRecord(id)?.extension(trimmedKey));
+  }
+
   public function selectObject(id:String):Result<Bool, String> {
     final scene = resolveScene();
     if (scene == null) return Ok(false);
@@ -169,6 +224,143 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     scene.highlightObjects(null);
     activeHost?.invalidateView();
     return Ok(true);
+  }
+
+  public function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) {
+      return Err("Object coordinates must be finite numbers");
+    }
+    final editable = try resolveEditableScene();
+    if (!editable.editScene.canCreate()) return Err("Scene cannot add new objects right now");
+    final normalizedKind = kind.trim().isEmpty() ? "rectangle" : kind.trim();
+    final provider = editable.scene.objectKinds.find(normalizedKind);
+    if (provider == null) return Err('Unknown scene object kind "$normalizedKind"');
+    final id = editable.editScene.allocateSceneId(normalizedKind);
+    final record = provider.createDefaultRecord(id);
+    final trimmedLabel = label.trim();
+    if (!trimmedLabel.isEmpty()) record.label = trimmedLabel;
+    record.x = x;
+    record.y = y;
+    record.z = z;
+    final editLabel = 'Create ${record.label}';
+    _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, record));
+    return Ok(id);
+  }
+
+  public function duplicateObject(id:String):Result<String, String> {
+    final editable = try resolveEditableScene();
+    if (!editable.editScene.canCreate()) return Err("Scene cannot add new objects right now");
+    final source = findRecord(editable.scene, editable.editScene, id);
+    if (source == null) return Err('Scene object "$id" not found');
+    final prefix = source.type.trim().isEmpty() ? "object" : source.type.trim();
+    final newId = editable.editScene.allocateSceneId(prefix);
+    final copy = cloneRecord(source, newId);
+    copy.label = source.label + " copy";
+    copy.x = source.x + Math.max(0.25, Math.abs(source.width) + 0.05);
+    final editLabel = 'Duplicate ${source.label}';
+    _ = try runUndoableEdit(editable.host, editLabel, () -> editable.editScene.addSceneRecord(editLabel, copy));
+    return Ok(newId);
+  }
+
+  public function renameObject(id:String, label:String):Result<Bool, String> {
+    final trimmed = label.trim();
+    if (trimmed.isEmpty()) return Err("Object label cannot be empty");
+    return mutateRecord("Rename object", id, target -> {
+      target.label = trimmed;
+      return Ok();
+    });
+  }
+
+  public function setObjectTransform(id:String, x:Float, y:Float, z:Float):Result<Bool, String> {
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) {
+      return Err("Object coordinates must be finite numbers");
+    }
+    return mutateRecord("Move object", id, target -> {
+      target.x = x;
+      target.y = y;
+      target.z = z;
+      return Ok();
+    });
+  }
+
+  public function setObjectDimensions(id:String, width:Float, height:Float, depth:Float):Result<Bool, String> {
+    if (!Math.isFinite(width) || !Math.isFinite(height) || !Math.isFinite(depth)
+      || width <= 0.0 || height <= 0.0 || depth <= 0.0) {
+      return Err("Object dimensions must be positive finite numbers");
+    }
+    return mutateRecord("Resize object", id, target -> {
+      target.width = width;
+      target.height = height;
+      target.depth = depth;
+      return Ok();
+    });
+  }
+
+  public function setObjectVisibility(id:String, visible:Bool):Result<Bool, String> {
+    final editLabel = visible ? "Show object" : "Hide object";
+    return mutateRecord(editLabel, id, target -> {
+      target.visible = visible;
+      return Ok();
+    });
+  }
+
+  public function setObjectColor(id:String, red:Float, green:Float, blue:Float):Result<Bool, String> {
+    if (!Math.isFinite(red) || !Math.isFinite(green) || !Math.isFinite(blue)
+      || red < 0.0 || red > 1.0 || green < 0.0 || green > 1.0 || blue < 0.0 || blue > 1.0) {
+      return Err("Object color channels must be finite numbers between 0.0 and 1.0");
+    }
+    return mutateRecord("Recolor object", id, target -> {
+      target.red = red;
+      target.green = green;
+      target.blue = blue;
+      return Ok();
+    });
+  }
+
+  public function setObjectMetadata(id:String, key:String, value:Null<String>):Result<Bool, String> {
+    final trimmedKey = key.trim();
+    if (trimmedKey.isEmpty()) return Err("Metadata key cannot be empty");
+    return mutateRecord("Update object metadata", id, target -> {
+      target.setExtension(trimmedKey, value);
+      return Ok();
+    });
+  }
+
+  public function deleteObject(id:String):Result<Bool, String> {
+    final editable = try resolveEditableScene();
+    final records = editable.scene.records();
+    final remaining:Array<SceneObjectData> = [];
+    var removed = false;
+    for (record in records) {
+      if (record.id == id) {
+        removed = true;
+      } else {
+        remaining.push(record);
+      }
+    }
+    if (!removed) return Err('Scene object "$id" not found');
+    final nextSelection = editable.scene.selectedId == id ? "" : editable.scene.selectedId;
+    return runUndoableEdit(editable.host, "Delete object",
+      () -> editable.editScene.replaceRecordsWithUndo("Delete object", remaining, nextSelection, DEFAULT_UNDO_COST));
+  }
+
+  public function availableDomainServices():Result<Array<String>, String> {
+    final registry = activeHost?.extensions?.get(HostServices.DOMAIN_SERVICES);
+    if (registry == null) return Ok([]);
+    final names:Array<String> = [];
+    final seen = Map<String, Bool>();
+    for (method in registry.methods()) {
+      if (!seen.exists(method.name)) {
+        seen.set(method.name, true);
+        names.push(method.name);
+      }
+    }
+    names.sort((a, b) -> {
+      if (a < b) return -1;
+      if (a > b) return 1;
+      return 0;
+    });
+    return Ok(names);
   }
 
   public function documentLabel():Result<String, String> {
@@ -200,9 +392,16 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   public function extensionId():Result<String, String> return Ok(extensionIdValue);
 
-  /** Dispatches `method` against `EditorExtensionHostService` for this extension instance. */
+  /** Dispatches `method` against `EditorExtensionHostService`, then any host-registered domain services. */
   public function dispatch(method:String, payload:String):String {
-    return PluginHostRouter.dispatchServiceChecked(coreMethods, method, payload, capabilityPolicy);
+    final methods = coreMethods.any(candidate -> candidate.name == method)
+      ? coreMethods : resolveDomainMethods();
+    return PluginHostRouter.dispatchServiceChecked(methods, method, payload, capabilityPolicy);
+  }
+
+  function resolveDomainMethods():ReadonlyArray<ServiceMethodInfo> {
+    final registry = activeHost?.extensions?.get(HostServices.DOMAIN_SERVICES);
+    return registry == null ? [] : registry.methods();
   }
 
   function resolveScene():Null<SceneSurface> {
@@ -215,6 +414,91 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
     }
   }
 
+  function resolveEditableScene():Result<{host:WorkbenchHost, scene:SceneSurface, editScene:SceneEditSurface}, String> {
+    final host = activeHost;
+    if (host == null) return Err("No active editor host is bound");
+    if (host.isDocumentBlocked() || !host.canEditObjects()) return Err("Scene cannot be edited right now");
+    final scene = resolveScene();
+    if (scene == null) return Err("No active scene is attached");
+    final editScene = scene as? SceneEditSurface;
+    if (editScene == null) return Err("Active scene does not support undoable edits");
+    return Ok({host: host, scene: scene, editScene: editScene});
+  }
+
+  function mutateRecord(editLabel:String, id:String,
+      mutate:(SceneObjectData) -> Result<Void, String>):Result<Bool, String> {
+    final editable = try resolveEditableScene();
+    final records = editable.scene.records();
+    var target:Null<SceneObjectData> = null;
+    for (record in records) {
+      if (record.id == id) {
+        target = record;
+        break;
+      }
+    }
+    if (target == null) return Err('Scene object "$id" not found');
+    _ = try mutate(target);
+    return runUndoableEdit(editable.host, editLabel,
+      () -> editable.editScene.replaceRecordsWithUndo(editLabel, records, editable.scene.selectedId,
+      DEFAULT_UNDO_COST));
+  }
+
+  static function runUndoableEdit(host:WorkbenchHost, label:String, action:() -> Bool):Result<Bool, String> {
+    var applied = false;
+    var editError:Null<String> = null;
+    host.runSceneEdit(label, () -> {
+      try {
+        applied = action();
+        return applied;
+      } catch (error:Exception) {
+        editError = error.message;
+        throw error;
+      }
+    });
+    if (editError != null) return Err(editError);
+    if (!applied) return Err('$label was rejected by the active scene');
+    host.invalidateView();
+    return Ok(true);
+  }
+
+  static function findRecord(scene:SceneSurface, editScene:SceneEditSurface, id:String):Null<SceneObjectData> {
+    final direct = editScene.objectRecord(id);
+    if (direct != null) return direct;
+    for (record in scene.records()) {
+      if (record.id == id) return record;
+    }
+    return null;
+  }
+
+  static function cloneRecord(source:SceneObjectData, newId:String):SceneObjectData {
+    return SceneObjectData {
+      id = newId,
+      label = source.label,
+      type = source.type,
+      x = source.x,
+      y = source.y,
+      z = source.z,
+      width = source.width,
+      height = source.height,
+      depth = source.depth,
+      collisionEnabled = source.collisionEnabled,
+      dynamicBody = source.dynamicBody,
+      mass = source.mass,
+      red = source.red,
+      green = source.green,
+      blue = source.blue,
+      appearance = source.appearance,
+      materialId = source.materialId,
+      visible = source.visible,
+      hiddenBy = source.hiddenBy?.copy(),
+      rotation = source.rotation?.copy(),
+      cadGraph = source.cadGraph,
+      meshSnapshot = source.meshSnapshot,
+      sketchDraft = source.sketchDraft,
+      extensions = SceneObjectData.copyExtensions(source.extensions)
+    };
+  }
+
   static function summarize(item:SceneItemView):EditorSceneObjectSummary {
     return EditorSceneObjectSummary(item.id, item.label, item.kind, item.x, item.y, item.z, item.width, item.height,
       item.depth, item.visible);
@@ -224,7 +508,8 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 /**
  * Shared `PluginSdkGenerator` factory for desktop `.hx` `EditorExtension` plugins.
  * Injects `materia.EditorHost` generated directly from `@:service interface EditorExtensionHostService`
- * (and `haxeon.ui` via `includePluginUi: true`).
+ * (and `haxeon.ui` via `includePluginUi: true`), plus `callService(method, argsJson)` for host-registered
+ * domain services (`cad.*`, `aec.*`, `project.*`, etc.).
  */
 class SourceEditorExtensionHost {
   /** Supported Materia desktop editor extension API version. */
@@ -241,22 +526,50 @@ class SourceEditorExtensionHost {
       packageName: "materia",
       className: "EditorHost",
       apiVersion: API_VERSION,
-      includeGenericCall: false
+      includeGenericCall: true
     }, methods);
   }
 
-  /** Builds the capability policy mapping desktop host RPC methods to declarative `manifest.capabilities`. */
+  /** Builds the capability policy mapping desktop host and domain RPC methods to declarative `manifest.capabilities`. */
   public static function buildCapabilityPolicy(granted:ReadonlyArray<String>):PluginCapabilityPolicy {
     final methodCaps = Map<String, String>();
     methodCaps.set("selectedObjectId", "scene.read");
     methodCaps.set("sceneObjectCount", "scene.read");
     methodCaps.set("listSceneObjects", "scene.read");
     methodCaps.set("sceneObject", "scene.read");
+    methodCaps.set("objectMetadata", "scene.read");
     methodCaps.set("selectObject", "scene.write");
     methodCaps.set("highlightObjects", "scene.write");
     methodCaps.set("clearHighlights", "scene.write");
+    methodCaps.set("createObject", "scene.write");
+    methodCaps.set("duplicateObject", "scene.write");
+    methodCaps.set("renameObject", "scene.write");
+    methodCaps.set("setObjectTransform", "scene.write");
+    methodCaps.set("setObjectDimensions", "scene.write");
+    methodCaps.set("setObjectVisibility", "scene.write");
+    methodCaps.set("setObjectColor", "scene.write");
+    methodCaps.set("setObjectMetadata", "scene.write");
+    methodCaps.set("deleteObject", "scene.write");
     methodCaps.set("executeCommand", "commands.execute");
     methodCaps.set("copyToClipboard", "clipboard.write");
-    return PluginCapabilityPolicy(granted, methodCaps, false);
+    final prefixes = Map<String, String>();
+    for (domain in [
+      "cad",
+      "aec",
+      "arch",
+      "blueprint",
+      "project",
+      "document",
+      "part",
+      "scene",
+      "robotics",
+      "cam",
+      "cnc",
+      "stock",
+      "simulation"
+    ]) {
+      prefixes.set('$domain.', '$domain.service');
+    }
+    return PluginCapabilityPolicy(granted, methodCaps, true, prefixes);
   }
 }

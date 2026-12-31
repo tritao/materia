@@ -11,6 +11,7 @@ import app.chrome.ProjectBrowserPanel;
 import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.ConfirmationDialogService;
 import app.core.workbench.HostServices.DocumentTabsHostService;
+import app.core.workbench.HostServices.DomainServicesHost;
 import app.core.workbench.HostServices.HostConfirmationRequest;
 import app.core.workbench.HostServices.InspectorHostService;
 import app.core.workbench.HostServices.PanelHostService;
@@ -26,6 +27,7 @@ import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import materia.project.LiveDisplay.LiveJog;
 import std.bytes.Bytes;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /**
  * Registers the editor shell's generic `WorkbenchHost.extensions` services and narrow domain bridges.
@@ -46,6 +48,7 @@ class EditorHostServices {
     slots.set(HostServices.CATALOG, app.catalogBrowser);
     slots.set<ConfirmationDialogService>(HostServices.CONFIRMATION, ConfirmationDialogHost());
     slots.set<DocumentTabsHostService>(HostServices.TABS, TabServices(app));
+    slots.set<DomainServicesHost>(HostServices.DOMAIN_SERVICES, DomainServicesRegistry());
     slots.set<SimulationShellBridge>(SimulationShellBridgeSlot.KEY, AppSimulationShellBridge(app));
   }
 }
@@ -142,4 +145,33 @@ private class ConfirmationDialogHost implements ConfirmationDialogService {
     }
     return null;
   }
+}
+
+/** Collects typed domain `@:service` tables contributed by built-in workbenches for runtime desktop extensions. */
+private class DomainServicesRegistry implements DomainServicesHost {
+  final contributors:Array<{domain:String, build:() -> Array<ServiceMethodInfo>}> = [];
+
+  public function new() {}
+
+  public function registerDomain(domain:String, escaping build:() -> Array<ServiceMethodInfo>):Void {
+    final key = domain.trim();
+    if (key.isEmpty()) return;
+    for (i in 0...contributors.length) {
+      if (contributors[i].domain == key) {
+        contributors[i] = {domain: key, build: build};
+        return;
+      }
+    }
+    contributors.push({domain: key, build: build});
+  }
+
+  public function methods():Array<ServiceMethodInfo> {
+    final out:Array<ServiceMethodInfo> = [];
+    for (entry in contributors) {
+      for (method in entry.build()) out.push(method);
+    }
+    return out;
+  }
+
+  public function domains():Array<String> return [for (entry in contributors) entry.domain];
 }

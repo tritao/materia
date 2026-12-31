@@ -62,12 +62,13 @@ materia --extensions=app/examples/extensions
 Because `app/examples/extensions` contains both `scene-inspector` (`targets = ["editor"]`) and `part-summary` (`targets = ["headless"]`), the desktop loader automatically loads only editor-compatible extensions in topological `dependsOn` order.
 
 Desktop extensions receive the generated `materia.EditorHost` virtual SDK surface (plus `haxeon.ui` widgets):
-- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost` and `SceneSurface`. Capabilities are **fail-closed by default** (least privilege): omitting `capabilities` or setting `capabilities = []` permits only benign logging/status RPCs (`log`, `reportFailure`, `clearFailure`, `documentLabel`, `isDocumentBlocked`, `invalidateView`, `extensionId`), while privileged RPCs require explicit entries in `manifest.capabilities`:
-  - `scene.read`: `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`, `selectedObjectId()`
-  - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`
+- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost`, undoable `SceneEditSurface`, and host-registered domain services (`HostServices.DOMAIN_SERVICES`). Capabilities are **fail-closed by default** (least privilege): omitting `capabilities` or setting `capabilities = []` permits only benign logging/status/discovery RPCs, while privileged RPCs require explicit entries in `manifest.capabilities`:
+  - `scene.read`: `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`, `selectedObjectId()`, `objectMetadata(id, key)`
+  - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, plus undo-safe scene mutations routed through `WorkbenchHost.runSceneEdit(...)` (`createObject(kind, label, x, y, z)`, `duplicateObject(id)`, `renameObject(id, label)`, `setObjectTransform(id, x, y, z)`, `setObjectDimensions(id, width, height, depth)`, `setObjectVisibility(id, visible)`, `setObjectColor(id, red, green, blue)`, `setObjectMetadata(id, key, value)`, `deleteObject(id)`)
   - `commands.execute`: `executeCommand(commandId)`
   - `clipboard.write`: `copyToClipboard(text)`
-  - Always allowed: `documentLabel()`, `isDocumentBlocked()`, `log(message)`, `reportFailure(message)`, `clearFailure()`, `invalidateView()`, `extensionId()`
+  - `<domain>.service` (e.g. `cad.service`, `aec.service`, `project.service`): calling built-in domain RPC services via `EditorHost.callService(method, argsJson)` (matching headless MCP service names and capabilities; other unmapped mutating services require `write`, or `*` for all)
+  - Always allowed: `documentLabel()`, `isDocumentBlocked()`, `availableDomainServices()`, `log(message)`, `reportFailure(message)`, `clearFailure()`, `invalidateView()`, `extensionId()`
 - Panels use only standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)`, decoded by `PluginUiSchema`, and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
 
 Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so missing exports fail immediately with a clear diagnostic.

@@ -4,11 +4,16 @@ import app.core.editor.ObjectKindRegistry;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.AppPreferences;
+import app.core.ui.SceneEditSurface;
+import app.core.ui.SceneEditSurface.SceneOccurrenceTransform;
+import app.core.ui.SceneRenderContributor.SceneObjectPoseUpdate;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
+import app.core.workbench.HostServices;
+import app.core.workbench.HostServices.DomainServicesHost;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
 import app.extensions.SourceEditorExtensionLoader;
@@ -23,8 +28,13 @@ import haxeon.ui.settings.SettingsPanel.SettingsPanelController;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.layout.Column;
 import materia.project.scene.SceneObjectData;
+import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
+import materia.scene.NodeId;
+import materia.scene.Scene;
 import std.fs.Files;
+import std.rpc.ServiceDispatch;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import std.test.Expect;
 
 private class MockSceneItem implements SceneItemView {
@@ -106,7 +116,7 @@ private class MockEditorHost implements WorkbenchHost {
   public var sceneSurface:SceneSurface {
     get return attachedScene ?? throw Exception("Mock host has no scene");
   }
-  public var attachedScene:Null<MockSceneSurface> = null;
+  public var attachedScene:Null<SceneSurface> = null;
   public final extensions = ExtensionMap();
   public final workspace = DockWorkspaceModel();
   public final commands = CommandRegistry();
@@ -122,14 +132,17 @@ private class MockEditorHost implements WorkbenchHost {
   public final consoleLog:Array<String> = [];
   public final failures:Array<String> = [];
   public final openedUrls:Array<String> = [];
+  public final recordedEdits:Array<String> = [];
   public var copiedText:String = "";
   public var selectedKey:Null<String> = "part-42";
   public var invalidations:Int = 0;
+  public var blocked:Bool = false;
+  public var editable:Bool = true;
 
   public function new() {}
 
   public function themeTokens():ThemeTokens throw Exception("Mock host has no theme");
-  public function isDocumentBlocked():Bool return false;
+  public function isDocumentBlocked():Bool return blocked;
   public function copyToClipboard(text:String):Void copiedText = text;
   public function openExternalUrl(url:String):Bool {
     openedUrls.push(url);
@@ -151,12 +164,19 @@ private class MockEditorHost implements WorkbenchHost {
     final scene = attachedScene;
     return scene != null ? scene.treeSelectionKey() : selectedKey;
   }
-  public function canEditObjects():Bool return true;
+  public function canEditObjects():Bool return editable;
   public function isSimulationActive():Bool return false;
   public function isSimulationTransitioning():Bool return false;
   public function isSimulationStopping():Bool return false;
   public function canSimulate():Bool return true;
-  public function runSceneEdit(_label:String, _action:() -> Bool):Void {}
+  public function runSceneEdit(label:String, action:() -> Bool):Void {
+    recordedEdits.push(label);
+    try {
+      _ = action();
+    } catch (error:Exception) {
+      failures.push('$label: ${error.message}');
+    }
+  }
   public function documentChanged():Void {}
   public function openSettings():Void {}
   public function log(message:String):Void consoleLog.push(message);
@@ -813,4 +833,355 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.openedUrls[0], userDir.toString());
 
   Expect.equal(manager.buildPanelView(host) is Column, true);
+}
+
+private typedef UndoSnapshot = {
+  final label:String;
+  final before:Array<SceneObjectData>;
+  final beforeSelection:String;
+  final after:Array<SceneObjectData>;
+  final afterSelection:String;
+}
+
+private class MockEditableSceneSurface implements SceneEditSurface {
+  public final extensions = ExtensionMap();
+  public final objectKinds = ObjectKindRegistry();
+  public var selectedId:String {
+    get return currentSelected;
+  }
+  public var highlightedObjects:Null<Array<String>> {
+    get return highlightedValue;
+  }
+  public var diagnosticHighlights:Null<Map<String, String>> {
+    get return diagnosticValue;
+  }
+
+  public final undoStack:Array<UndoSnapshot> = [];
+  public final redoStack:Array<UndoSnapshot> = [];
+  public var allowCreate:Bool = true;
+
+  var currentRecords:Array<SceneObjectData>;
+  var currentSelected:String = "";
+  var highlightedValue:Null<Array<String>> = null;
+  var diagnosticValue:Null<Map<String, String>> = null;
+  var nextId:Int = 1;
+
+  public function new(initial:Array<SceneObjectData>) {
+    currentRecords = cloneList(initial);
+  }
+
+  public function undo():Bool {
+    final entry = undoStack.pop();
+    if (entry == null) return false;
+    redoStack.push(entry);
+    currentRecords = cloneList(entry.before);
+    currentSelected = entry.beforeSelection;
+    return true;
+  }
+
+  public function redo():Bool {
+    final entry = redoStack.pop();
+    if (entry == null) return false;
+    undoStack.push(entry);
+    currentRecords = cloneList(entry.after);
+    currentSelected = entry.afterSelection;
+    return true;
+  }
+
+  public function select(id:String):Bool {
+    if (sceneObject(id) == null) return false;
+    currentSelected = id;
+    return true;
+  }
+
+  public function treeSelectionKey():String return currentSelected;
+
+  public function isVisible(id:String):Bool {
+    final found = sceneObject(id);
+    return found != null && found.visible;
+  }
+
+  public function sceneObject(id:String):Null<SceneItemView> {
+    for (record in currentRecords) {
+      if (record.id == id) return toView(record);
+    }
+    return null;
+  }
+
+  public function sceneItems():Array<SceneItemView> return [for (record in currentRecords) toView(record)];
+
+  public function records():Array<SceneObjectData> return cloneList(currentRecords);
+
+  public function highlightObjects(ids:Null<Array<String>>):Void highlightedValue = ids;
+
+  public function setDiagnosticHighlights(highlights:Null<Map<String, String>>):Void diagnosticValue = highlights;
+
+  public function replaceGeneratedGeometry(_data:Array<SceneObjectData>,
+      _geometry:Map<String, GeometryData>):Void {}
+
+  public function commonProperties(_id:String, _prefix:String,
+      _kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> return [];
+
+  @:borrowed public function nativeScene():Scene throw Exception("Mock editable scene has no native scene");
+  public function objectNode(_id:String):Null<NodeId> return null;
+  public function setObjectGeometryData(_id:String, _data:GeometryData):Void {}
+  public function mapRuntimeNode(_node:NodeId, _objectId:String):Void {}
+  public function unmapRuntimeNode(_node:NodeId):Void {}
+  public function publishRender(_updatedNodes:Null<Array<NodeId>>, _physicsChanged:Bool = false):Void {}
+  public function publishRuntimeNodes(_nodes:Array<NodeId>, ?_changes:ChangeSet):Void {}
+  public function applyObjectPoses(_updates:Array<SceneObjectPoseUpdate>):Void {}
+
+  public function canCreate():Bool return allowCreate;
+
+  public function createDefault(kind:String, prefix:String, label:String,
+      ?configure:(SceneObjectData) -> Void):Bool {
+    if (!allowCreate) return false;
+    final id = allocateSceneId(prefix);
+    final record = objectKinds.require(kind).createDefaultRecord(id);
+    if (configure != null) configure(record);
+    return addSceneRecord(label, record);
+  }
+
+  public function addSceneRecord(label:String, record:SceneObjectData):Bool {
+    final after = cloneList(currentRecords);
+    after.push(cloneOne(record));
+    return replaceRecordsWithUndo(label, after, record.id, 1024);
+  }
+
+  public function allocateSceneId(prefix:String):String {
+    final id = '$prefix-$nextId';
+    nextId++;
+    return id;
+  }
+
+  public function objectRecord(id:String):Null<SceneObjectData> {
+    for (record in currentRecords) {
+      if (record.id == id) return cloneOne(record);
+    }
+    return null;
+  }
+
+  public function replaceRecordsWithUndo(label:String, after:Array<SceneObjectData>, selection:String,
+      _cost:Int):Bool {
+    undoStack.push({
+      label: label,
+      before: cloneList(currentRecords),
+      beforeSelection: currentSelected,
+      after: cloneList(after),
+      afterSelection: selection
+    });
+    redoStack.truncate(0);
+    currentRecords = cloneList(after);
+    currentSelected = selection;
+    return true;
+  }
+
+  public function partCollisionBounds(_id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}> return null;
+  public function setAssemblyOccurrenceTransforms(_transforms:Array<SceneOccurrenceTransform>):Void {}
+  public function refreshSelectionRevision():Void {}
+
+  static function toView(record:SceneObjectData):SceneItemView {
+    final item = MockSceneItem(record.id, record.label, record.type);
+    item.x = record.x;
+    item.y = record.y;
+    item.z = record.z;
+    item.width = record.width;
+    item.height = record.height;
+    item.depth = record.depth;
+    item.red = record.red;
+    item.green = record.green;
+    item.blue = record.blue;
+    item.visible = record.visible;
+    item.extensions = SceneObjectData.copyExtensions(record.extensions);
+    return item;
+  }
+
+  static function cloneList(list:Array<SceneObjectData>):Array<SceneObjectData>
+    return [for (record in list) cloneOne(record)];
+
+  static function cloneOne(source:SceneObjectData):SceneObjectData {
+    return SceneObjectData {
+      id = source.id,
+      label = source.label,
+      type = source.type,
+      x = source.x,
+      y = source.y,
+      z = source.z,
+      width = source.width,
+      height = source.height,
+      depth = source.depth,
+      collisionEnabled = source.collisionEnabled,
+      dynamicBody = source.dynamicBody,
+      mass = source.mass,
+      red = source.red,
+      green = source.green,
+      blue = source.blue,
+      appearance = source.appearance,
+      materialId = source.materialId,
+      visible = source.visible,
+      hiddenBy = source.hiddenBy?.copy(),
+      rotation = source.rotation?.copy(),
+      cadGraph = source.cadGraph,
+      meshSnapshot = source.meshSnapshot,
+      sketchDraft = source.sketchDraft,
+      extensions = SceneObjectData.copyExtensions(source.extensions)
+    };
+  }
+}
+
+@:service
+private interface MockDomainCadService {
+  @:readOnly
+  @:name("cad.ping")
+  function ping(tag:String):Result<String, String>;
+
+  @:name("aec.check_tag")
+  function checkTag(tag:String):Result<String, String>;
+}
+
+private class MockDomainCadHandler implements MockDomainCadService {
+  public function new() {}
+
+  public function ping(tag:String):Result<String, String> return Ok('cad-pong:$tag');
+
+  public function checkTag(tag:String):Result<String, String> return Ok('aec-ok:$tag');
+}
+
+private class MockDomainServicesRegistry implements DomainServicesHost {
+  final entries:Array<{domain:String, build:() -> Array<ServiceMethodInfo>}> = [];
+
+  public function new() {}
+
+  public function registerDomain(domain:String, escaping build:() -> Array<ServiceMethodInfo>):Void {
+    entries.push({domain: domain, build: build});
+  }
+
+  public function methods():Array<ServiceMethodInfo> {
+    final out:Array<ServiceMethodInfo> = [];
+    for (entry in entries) {
+      for (method in entry.build()) out.push(method);
+    }
+    return out;
+  }
+
+  public function domains():Array<String> return [for (entry in entries) entry.domain];
+}
+
+@:test function undoSafeSceneMutationsAndDomainServiceDispatch():Void {
+  final root = Files.workingDirectory().join("build/tmp-scene-mutations-and-domains");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final extDir = root.join("authoring-ext");
+  _ = Files.createDirectory(extDir);
+  _ = Files.writeText(extDir.join("plugin.toml"), [
+    'id = "test.scene.authoring"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Authoring.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.read", "scene.write", "cad.service"]',
+    '[[commands]]',
+    'id = "test.author.workflow"',
+    'label = "Run Authoring Workflow"',
+    'handler = "runWorkflow"',
+    '[[commands]]',
+    'id = "test.author.denied-aec"',
+    'label = "Call Denied AEC Service"',
+    'handler = "callDeniedAec"'
+  ].join("\n"));
+  _ = Files.writeText(extDir.join("Authoring.hx"), [
+    'import materia.EditorHost;',
+    'function runWorkflow():String {',
+    '  final id = EditorHost.createObject("rectangle", "Base Plate", 1.5, 2.0, 0.25);',
+    '  _ = EditorHost.renameObject(id, "Renamed Plate");',
+    '  _ = EditorHost.setObjectTransform(id, 3.0, 4.0, 0.5);',
+    '  _ = EditorHost.setObjectDimensions(id, 2.4, 1.8, 0.2);',
+    '  _ = EditorHost.setObjectColor(id, 0.9, 0.2, 0.1);',
+    '  _ = EditorHost.setObjectVisibility(id, false);',
+    '  _ = EditorHost.setObjectMetadata(id, "ext.tag", "machined");',
+    '  final meta = EditorHost.objectMetadata(id, "ext.tag") ?? "";',
+    '  final dupId = EditorHost.duplicateObject(id);',
+    '  _ = EditorHost.deleteObject(dupId);',
+    '  final services = EditorHost.availableDomainServices();',
+    '  final cadReply = EditorHost.callService("cad.ping", "{\\"tag\\":\\"plate\\"}");',
+    '  _ = EditorHost.log("id=" + id + "|dup=" + dupId + "|meta=" + meta + "|services=" + services.join(",") + "|cad=" + cadReply);',
+    '  return "ok";',
+    '}',
+    'function callDeniedAec():String {',
+    '  _ = EditorHost.callService("aec.check_tag", "{\\"tag\\":\\"roof\\"}");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPath(extDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(authoring-ext) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+
+  final scene = MockEditableSceneSurface([]);
+  defer scene.extensions.dispose();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+
+  final domainRegistry = MockDomainServicesRegistry();
+  final domainHandler = MockDomainCadHandler();
+  domainRegistry.registerDomain("mock", () -> ServiceDispatch.of<MockDomainCadService>(domainHandler));
+  host.extensions.set<DomainServicesHost>(HostServices.DOMAIN_SERVICES, domainRegistry);
+
+  // Full undoable authoring + CAD domain RPC workflow succeeds.
+  Expect.equal(loaded[0].executeCommand("test.author.workflow", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(scene.sceneItems().length, 1);
+  final created = scene.objectRecord("rectangle-1");
+  Expect.equal(created != null, true);
+  Expect.equal(created?.label ?? "", "Renamed Plate");
+  Expect.equal(created?.x ?? 0.0, 3.0);
+  Expect.equal(created?.y ?? 0.0, 4.0);
+  Expect.equal(created?.z ?? 0.0, 0.5);
+  Expect.equal(created?.width ?? 0.0, 2.4);
+  Expect.equal(created?.height ?? 0.0, 1.8);
+  Expect.equal(created?.depth ?? 0.0, 0.2);
+  Expect.equal(created?.red ?? 0.0, 0.9);
+  Expect.equal(created?.visible ?? true, false);
+  Expect.equal(created?.extension("ext.tag") ?? "", "machined");
+  Expect.equal(scene.undoStack.length, 9);
+  Expect.equal(host.recordedEdits.length, 9);
+
+  final summaryLog = host.consoleLog[host.consoleLog.length - 1];
+  Expect.equal(summaryLog.contains("id=rectangle-1"), true);
+  Expect.equal(summaryLog.contains("dup=rectangle-2"), true);
+  Expect.equal(summaryLog.contains("meta=machined"), true);
+  Expect.equal(summaryLog.contains("services=aec.check_tag,cad.ping"), true);
+  Expect.equal(summaryLog.contains("cad-pong:plate"), true);
+
+  // Undo/Redo walks back and reapplies every edit cleanly.
+  Expect.equal(scene.undo(), true); // undo deleteObject(rectangle-2)
+  Expect.equal(scene.sceneItems().length, 2);
+  Expect.equal(scene.redo(), true); // redo deleteObject(rectangle-2)
+  Expect.equal(scene.sceneItems().length, 1);
+  while (scene.undo()) {}
+  Expect.equal(scene.sceneItems().length, 0);
+  while (scene.redo()) {}
+  Expect.equal(scene.sceneItems().length, 1);
+  Expect.equal(scene.objectRecord("rectangle-1")?.label ?? "", "Renamed Plate");
+
+  // Unpermitted AEC domain service is denied fail-closed.
+  Expect.equal(loaded[0].executeCommand("test.author.denied-aec", host), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("aec.service"), true);
+
+  // Locked document prevents scene mutations without pushing undo entries.
+  final editsBeforeLock = scene.undoStack.length;
+  host.editable = false;
+  Expect.equal(loaded[0].executeCommand("test.author.workflow", host), true);
+  Expect.equal(scene.undoStack.length, editsBeforeLock);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("Scene cannot be edited"), true);
 }
