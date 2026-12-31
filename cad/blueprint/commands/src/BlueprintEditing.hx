@@ -1,7 +1,7 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.component.ComponentRegistry;
-import materia.component.commands.BlueprintCommandService;
+import materia.cad.blueprint.commands.BlueprintCommandService;
 import haxeon.mcp.CommandError;
 import materia.material.MaterialLibrary;
 import materia.project.authoring.ComponentAssembly;

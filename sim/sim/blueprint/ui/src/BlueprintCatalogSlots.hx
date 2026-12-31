@@ -2,7 +2,7 @@ package materia.sim.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 
 /** Non-disposable holder for the `ExtensionCatalog` factory of one session. */
 final class BlueprintCatalogRef {

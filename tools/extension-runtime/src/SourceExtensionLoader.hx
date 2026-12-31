@@ -3,7 +3,7 @@ package materia.extensions.runtime;
 import haxeon.plugins.PluginBatchLoader;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.PluginOrder;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.fs.Path;

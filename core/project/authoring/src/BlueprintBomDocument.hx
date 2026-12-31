@@ -35,7 +35,7 @@ private typedef RolledProcurementLine = {
  * Single source of truth for converting an ADR-006 `EvaluatedAssembly` into schema-v1
  * `machinekit.bom` entries and JSON documents.
  *
- * Shared by Layer-5 `materia.component.commands.BlueprintAssemblyExport` (desktop app, headless CLI,
+ * Shared by Layer-5 `materia.cad.blueprint.commands.BlueprintAssemblyExport` (desktop app, headless CLI,
  * and MCP) and Layer-6 `materia.machine.assembly.BlueprintBom` so every exporter emits byte-for-byte
  * identical schema-v1 `machinekit.bom` JSON without pulling Layer-6 `machinekit` into lower layers.
  */

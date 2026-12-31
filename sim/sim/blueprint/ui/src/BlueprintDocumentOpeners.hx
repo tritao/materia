@@ -7,7 +7,7 @@ import app.core.project.HxonDocumentOpener;
 import app.core.ui.SceneEditSurface;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.CompiledBlueprintCache;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.DocumentKindContribution;
 import haxeon.ui.editing.EditorDocument;

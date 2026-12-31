@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
@@ -10,7 +10,7 @@ import materia.cad.parametric.PlacementFrames;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
-import materia.component.commands.BlueprintCommandService.BlueprintParamOverride;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintParamOverride;
 import materia.component.extensions.DocumentKindContribution;
 import materia.component.extensions.ExtensionCapability;
 import haxeon.mcp.CommandError;

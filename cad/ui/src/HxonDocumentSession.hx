@@ -9,7 +9,7 @@ import materia.cad.parametric.DocumentHxonSchema.HxonPart;
 import materia.cad.parametric.ParameterKind;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.sketch.edit.DimensionInput;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import std.document.Document;
 import std.document.DocumentVariant;
 import std.expression.Value;

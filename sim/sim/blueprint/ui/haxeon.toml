@@ -11,7 +11,7 @@ dependencies = [
   "materia-cad-scene",
   "materia-cad-ui",
   "materia-component",
-  "materia-component-commands",
+  "materia-cad-blueprint-commands",
   "materia-component-extensions",
   "materia-drawing",
   "materia-jobs",

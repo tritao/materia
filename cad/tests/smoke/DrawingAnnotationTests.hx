@@ -5,7 +5,7 @@ import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartComponent;
 import materia.component.ComponentRegistry;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;

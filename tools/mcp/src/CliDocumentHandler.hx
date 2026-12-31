@@ -1,5 +1,5 @@
 import materia.cam.commands.CamJobSceneRender;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.component.extensions.DocumentKindContribution;
 import materia.component.extensions.ExtensionCapability;
 import materia.image.ShadedMeshRenderer;

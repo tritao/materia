@@ -3,7 +3,7 @@ package materia.extensions.runtime;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
-import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
+import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;

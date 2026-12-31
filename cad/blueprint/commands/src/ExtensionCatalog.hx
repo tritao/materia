@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.PartHxonExtension;

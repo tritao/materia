@@ -21,7 +21,7 @@ import materia.cad.ui.CadHostService;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.CadWorkbench.PartInspectorCapability;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.material.MaterialDef;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;

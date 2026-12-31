@@ -1,9 +1,9 @@
 package materia.sim.blueprint.ui;
 
-import materia.component.commands.BlueprintCommandService.BlueprintDynamicClash;
-import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionRequest;
-import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionResult;
-import materia.component.commands.BlueprintMotionSweep;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintDynamicClash;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintSweepMotionRequest;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintSweepMotionResult;
+import materia.cad.blueprint.commands.BlueprintMotionSweep;
 import materia.sim.blueprint.ui.BlueprintDragInterference.DragInterferencePair;
 import materia.sim.blueprint.ui.BlueprintDragInterference.LocalBoundsMm;
 import materia.project.authoring.ComponentAssembly;

@@ -1,7 +1,7 @@
 package materia.sim.blueprint.ui;
 
-import materia.component.commands.BlueprintAssemblyExport;
-import materia.component.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport.BlueprintDrawingArtifact;
 import materia.drawing.Sheet;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;

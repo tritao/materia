@@ -1,7 +1,7 @@
 package materia.sim.blueprint.ui;
 
-import materia.component.commands.BlueprintCommandHandler;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.BlueprintCommandHandler;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 
 /**

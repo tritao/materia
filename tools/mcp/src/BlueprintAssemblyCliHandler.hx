@@ -1,10 +1,10 @@
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
-import materia.component.commands.BlueprintCommandHandler;
-import materia.component.commands.BlueprintCommandService.BlueprintCheckRequest;
-import materia.component.commands.BlueprintCommandService.BlueprintExportRequest;
-import materia.component.commands.BlueprintCommandService.BlueprintInspectRequest;
+import materia.cad.blueprint.commands.BlueprintCommandHandler;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintCheckRequest;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintExportRequest;
+import materia.cad.blueprint.commands.BlueprintCommandService.BlueprintInspectRequest;
 import std.json.Json;
 import std.json.JsonField;
 

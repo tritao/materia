@@ -6,7 +6,7 @@ import materia.cad.ui.MechanicalDrawingSession;
 import materia.cad.ui.MechanicalDrawingSession.DraggableAnnotationRef;
 import materia.cad.ui.MechanicalDrawingSession.DrawingPartInput;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.drawing.SheetAnnotations.SectionCutSpec;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;

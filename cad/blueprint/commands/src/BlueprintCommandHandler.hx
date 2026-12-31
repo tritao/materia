@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -6,7 +6,7 @@ import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.BlueprintIntegrity.BlueprintIntegrityOptions;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.component.ComponentRegistry;
-import materia.component.commands.BlueprintCommandService;
+import materia.cad.blueprint.commands.BlueprintCommandService;
 import materia.drawing.Sheet;
 import materia.drawing.SheetDxf;
 import materia.drawing.SheetPdf;

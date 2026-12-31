@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import haxeon.mcp.CommandError;
 import std.rpc.ServiceDispatch;

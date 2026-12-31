@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.Mesh;
 import materia.cad.Shape;

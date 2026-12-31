@@ -7,7 +7,7 @@ import materia.cad.Shape;
 import materia.cad.commands.CadExportHelpers;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.ui.FastPreviewController.LatestWinsAsyncWorker;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.drawing.Sheet;
 import materia.drawing.Sheet.DrawingRevision;
 import materia.drawing.Sheet.SheetDetails;

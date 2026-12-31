@@ -12,7 +12,7 @@ import materia.cad.ui.MechanicalDrawingSession;
 import materia.cad.ui.MechanicalDrawingSession.DrawingPartInput;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
 import materia.cad.ui.SectionPlaneTool;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.drawing.Sheet;
 import materia.drawing.SheetAnnotations.SectionCutSpec;
 import materia.drawing.SheetDxf;

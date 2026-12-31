@@ -7,7 +7,7 @@ dependencies = [
   "materia-cad",
   "materia-cad-sheetmetal",
   "materia-component",
-  "materia-component-commands",
+  "materia-cad-blueprint-commands",
   "materia-component-extensions",
   "materia-framing-authoring",
   "materia-jobs",

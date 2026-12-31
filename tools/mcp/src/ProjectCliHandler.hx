@@ -1,7 +1,7 @@
 import CliDocumentHandler.CliDocumentArgs;
 import CliDocumentHandler.CliHandlerPriority;
 import CliDocumentHandler.CliJson;
-import materia.component.commands.BlueprintCommandHandler;
+import materia.cad.blueprint.commands.BlueprintCommandHandler;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ProjectModel;
 import materia.project.authoring.ProjectModel.ProjectLink;

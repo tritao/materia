@@ -11,7 +11,7 @@ import materia.component.ComponentRegistry;
 import materia.sim.blueprint.BlueprintFastenerPopulator;
 import materia.sim.blueprint.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import materia.sim.blueprint.BlueprintFastenerPopulator.BlueprintFastenerPlan;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.extensions.MateriaExtensions;
 import materia.machine.catalog.MetricThreadCatalog;
 import materia.machine.catalog.MetricThreadCatalog;

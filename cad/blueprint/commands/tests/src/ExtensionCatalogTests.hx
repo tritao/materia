@@ -1,6 +1,6 @@
-import materia.component.commands.ExtensionCatalog.DocumentKindExtension;
-import materia.component.commands.ExtensionCatalog.MateriaExtension;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog.DocumentKindExtension;
+import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.component.extensions.DocumentKindContribution.DocumentKindCheckResult;
 import materia.component.extensions.DocumentKindContribution;
 import materia.component.extensions.ExtensionCapability;

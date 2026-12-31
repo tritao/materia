@@ -2,7 +2,7 @@ import CliDocumentHandler.CliJson;
 import haxeon.mcp.CommandError;
 import materia.cad.commands.CadCommandService.CadExportRequest;
 import materia.cam.commands.CamCommandService.CamCompileRequest;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.component.extensions.ExtensionCapability;
 import materia.jobs.CamPostProcessor;
 import materia.jobs.MachiningJobExtension;
@@ -76,7 +76,7 @@ class ProjectCamCommandHandler implements ProjectCamCommandService {
 
   public function exportFromProject(projectPath:String, variant:Null<String>, format:String,
       outputPath:Null<String>,
-      params:Null<Array<materia.component.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
+      params:Null<Array<materia.cad.blueprint.commands.BlueprintCommandService.BlueprintParamOverride>>):Result<ExportCamResult, CommandError> {
     try checkFormat(format);
     final source = try Files.readText(projectPath)
       .mapErr(e -> CommandError("io_error", 'Cannot read "$projectPath": ${e.describe()}'));

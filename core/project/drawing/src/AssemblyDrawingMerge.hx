@@ -71,7 +71,7 @@ typedef AutoComposedDrawingSheet = {
  * - projects standard multi-view engineering drawings (`Front`, `Top`, `Right`, `Isometric`) with
  *   canonical A3 -> ortho-only A3 -> A2 auto-fit sheet composition.
  *
- * Shared across `materia.project.commands.DrawingCommandHandler`, `materia.component.commands.BlueprintCommandHandler`,
+ * Shared across `materia.project.commands.DrawingCommandHandler`, `materia.cad.blueprint.commands.BlueprintCommandHandler`,
  * and `app.blueprint.BlueprintAssemblyExporter` so app, CLI, and MCP drawings stay identical.
  */
 class AssemblyDrawingMerge {

@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.Shape;
 import materia.cad.modeling.Part;
@@ -11,9 +11,9 @@ import materia.component.ComponentRegistry;
 import materia.component.MassBudget;
 import materia.component.MassBudget.BodyMassProps;
 import materia.component.MassBudget.InertiaTensor6;
-import materia.component.commands.BlueprintCommandService;
-import materia.component.commands.BlueprintMotionRender.BlueprintMotionKeyframe;
-import materia.component.commands.BlueprintMotionRender.BlueprintMotionRenderResult;
+import materia.cad.blueprint.commands.BlueprintCommandService;
+import materia.cad.blueprint.commands.BlueprintMotionRender.BlueprintMotionKeyframe;
+import materia.cad.blueprint.commands.BlueprintMotionRender.BlueprintMotionRenderResult;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
 import materia.project.authoring.AssemblyMassEvaluator;

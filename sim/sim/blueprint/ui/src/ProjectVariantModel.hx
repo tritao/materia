@@ -2,7 +2,7 @@ package materia.sim.blueprint.ui;
 
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import materia.component.commands.BlueprintAssemblyExport;
+import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.component.extensions.DocumentKindContribution.AttachedDocumentRecord;
 import materia.component.extensions.ExtensionCapability;
 import materia.jobs.CamPostProcessor;

@@ -11,7 +11,7 @@ dependencies = [
   "materia-cad-sheetmetal",
   "materia-cad-ui",
   "materia-component",
-  "materia-component-commands",
+  "materia-cad-blueprint-commands",
   "materia-drawing",
   "materia-kinematics",
   "materia-material",

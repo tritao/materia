@@ -9,7 +9,7 @@ import materia.cad.parametric.AssetStore;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.scene.CadSceneGeometry;
 import materia.component.ComponentRegistry;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.assembly.AssemblyFrames;
 import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;

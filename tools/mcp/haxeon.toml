@@ -11,7 +11,7 @@ dependencies = [
   "materia-cad-commands",
   "materia-cam-commands",
   "materia-cnc-commands",
-  "materia-component-commands",
+  "materia-cad-blueprint-commands",
   "materia-component-extensions",
   "materia-extensions",
   "materia-extensions-runtime",

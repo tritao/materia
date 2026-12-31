@@ -1750,7 +1750,7 @@ private class DemoExtensionHandler implements DemoExtensionService {
   public function ping():Result<DemoPingResponse, haxeon.mcp.CommandError> return Ok(DemoPingResponse("ok"));
 }
 
-private class DemoMateriaExtension implements materia.component.commands.ExtensionCatalog.MateriaExtension {
+private class DemoMateriaExtension implements materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.demo";
   public function capabilities():Array<materia.component.extensions.ExtensionCapability>
@@ -1758,7 +1758,7 @@ private class DemoMateriaExtension implements materia.component.commands.Extensi
       TestExtensionCapability("demo-cap"),
       CliDocumentHandler.CliHandlerCapability([DemoCliHandler()])
     ];
-  public function commandDomains():Array<materia.component.commands.ExtensionCatalog.ExtensionCommandDomain> return [
+  public function commandDomains():Array<materia.cad.blueprint.commands.ExtensionCatalog.ExtensionCommandDomain> return [
     {
       name: "demo",
       build: () -> std.rpc.ServiceDispatch.of<DemoExtensionService>(DemoExtensionHandler())
@@ -1831,7 +1831,7 @@ private class PolicyDocumentKind implements materia.component.extensions.Documen
   }
 }
 
-private class PolicyExtension implements materia.component.commands.ExtensionCatalog.MateriaExtension {
+private class PolicyExtension implements materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension {
   public function new() {}
   public function id():String return "test.policy";
   public function documentKinds():Array<materia.component.extensions.DocumentKindContribution>

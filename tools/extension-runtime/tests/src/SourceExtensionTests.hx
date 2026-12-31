@@ -1,5 +1,5 @@
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.extensions.runtime.SourceExtensionHost.SourceExtensionInstanceHost;
 import materia.extensions.runtime.SourceExtensionLoader;
 import materia.extensions.runtime.SourceMateriaExtension;

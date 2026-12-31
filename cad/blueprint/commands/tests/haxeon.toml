@@ -1,0 +1,5 @@
+rootPackage = "materia.cad.blueprint.commands.tests"
+dependencies = ["materia-cad-blueprint-commands", "materia-component-extensions"]
+
+[package]
+name = "materia-cad-blueprint-commands-tests"

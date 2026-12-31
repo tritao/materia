@@ -3,7 +3,7 @@ dependencies = [
   "haxeon-plugin-core",
   "haxeon-plugin-host",
   "haxeon-plugins",
-  "materia-component-commands",
+  "materia-cad-blueprint-commands",
   "materia-component-extensions",
 ]
 

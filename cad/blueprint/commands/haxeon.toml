@@ -1,4 +1,4 @@
-rootPackage = "materia.component.commands"
+rootPackage = "materia.cad.blueprint.commands"
 dependencies = [
   "haxeon-document",
   "haxeon-expression",
@@ -16,4 +16,4 @@ dependencies = [
 ]
 
 [package]
-name = "materia-component-commands"
+name = "materia-cad-blueprint-commands"

@@ -9,11 +9,11 @@ import materia.building.commands.AecCommandService.aecCommands;
 import materia.cad.parametric.PartHxonExtension;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.component.ComponentRegistry;
-import materia.component.commands.ExtensionCatalog.DocumentKindExtension;
-import materia.component.commands.ExtensionCatalog.ExtensionCommandDomain;
-import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
-import materia.component.commands.ExtensionCatalog.MateriaExtension;
-import materia.component.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog.DocumentKindExtension;
+import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionCommandDomain;
+import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
+import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
+import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
 import materia.framing.authoring.FramingAuthoring;
@@ -23,7 +23,7 @@ import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
 import materia.sim.blueprint.StandardFastenerBlueprints.StandardFastenersExtension;
 import std.document.ImportResolver;
 
-/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/component/commands` to `materia.arch`. */
+/** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `cad/blueprint/commands` to `materia.arch`. */
 class BuildingExtensionCapability implements ExtensionCapability {
 
   public function new(public final extensions:Array<BuildingExtension>) {}
@@ -31,7 +31,7 @@ class BuildingExtensionCapability implements ExtensionCapability {
 
 /**
  * Built-in Materia domain extension bundle composed above the domain kits so
- * `core/component/commands` remains free of concrete domain dependencies.
+ * `cad/blueprint/commands` remains free of concrete domain dependencies.
  */
 class MateriaExtensions {
   /** `ExtensionCatalog` of the built-in job document kinds and all built-in Materia extensions. */

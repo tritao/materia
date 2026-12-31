@@ -1,4 +1,4 @@
-package materia.component.commands;
+package materia.cad.blueprint.commands;
 
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
@@ -14,7 +14,7 @@ import materia.component.ComponentRegistry;
 import materia.component.MassBudget.BodyMassProps;
 import materia.component.MassBudget.InertiaTensor6;
 import materia.component.QuantityUnits;
-import materia.component.commands.BlueprintCommandService;
+import materia.cad.blueprint.commands.BlueprintCommandService;
 import materia.project.authoring.AssemblyMassEvaluator;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
