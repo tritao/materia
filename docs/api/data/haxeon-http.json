@@ -543,7 +543,13 @@
        "name": "onBodyData",
        "kind": "method",
        "signature": "(handler:(Bytes, Bool) -> Void):Void",
-       "doc": "Registers `handler(chunk, eof)` to pull request body chunks as they arrive and immediately drains any buffered bytes."
+       "doc": "Registers `handler(chunk, eof)` to pull request body chunks as they arrive and immediately drains any buffered bytes.\nEach chunk is a copy of its own, which may be kept. It takes the place of `onBodyView`."
+      },
+      {
+       "name": "onBodyView",
+       "kind": "method",
+       "signature": "(handler:(BytesView, Bool) -> Void):Void",
+       "doc": "As `onBodyData`, but each chunk is lent: a view of a buffer the request reads every chunk into, so that a body of any\nsize is read without an allocation or a copy for each. A view is good until `handler` returns; `toBytes()` or `copyTo`\nkeeps what is needed longer. It takes the place of `onBodyData`."
       },
       {
        "name": "onWriteDrain",
@@ -579,7 +585,7 @@
        "name": "respondFile",
        "kind": "method",
        "signature": "(filePath:String, honorRange:Bool = true, ?contentType:String, ?responseHeaders:Array<HttpHeader>):Result<Void, NativeKitError>",
-       "doc": "Serves a local file on the I/O thread (`uv_fs_sendfile`), optionally honoring HTTP `Range`."
+       "doc": "Serves a local file on the I/O thread using zero-copy `sendfile` where supported, optionally honoring HTTP `Range`."
       },
       {
        "name": "beginStream",

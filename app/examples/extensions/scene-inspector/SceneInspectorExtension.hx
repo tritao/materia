@@ -4,11 +4,37 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.PluginUi;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.controls.Toggle;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Divider;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
+import haxeon.ui.widgets.text.TextField;
 import materia.EditorHost;
+
+class InspectorState {
+  public static var searchQuery:String = "";
+  public static var kindFilter:String = "all";
+  public static var visibleOnly:Bool = false;
+}
+
+function matchesFilter(label:String, id:String, kind:String, visible:Bool):Bool {
+  if (InspectorState.visibleOnly && !visible) return false;
+  if (InspectorState.kindFilter != "all" && kind != InspectorState.kindFilter) return false;
+  final query = InspectorState.searchQuery.trim().toLowerCase();
+  if (query.isEmpty()) return true;
+  return label.toLowerCase().contains(query) || id.toLowerCase().contains(query);
+}
+
+function filteredObjectIds():Array<String> {
+  final out:Array<String> = [];
+  for (item in EditorHost.listSceneObjects()) {
+    if (matchesFilter(item.label, item.id, item.kind, item.visible)) out.push(item.id);
+  }
+  return out;
+}
 
 function selectNextObject():String {
   final items = EditorHost.listSceneObjects();
@@ -37,6 +63,13 @@ function highlightAllObjects():String {
   return "ok";
 }
 
+function highlightFilteredObjects():String {
+  final ids = filteredObjectIds();
+  _ = EditorHost.highlightObjects(ids);
+  _ = EditorHost.log('Scene Inspector: highlighted ${ids.length} matching objects');
+  return "ok";
+}
+
 function clearAllHighlights():String {
   _ = EditorHost.clearHighlights();
   _ = EditorHost.log("Scene Inspector: cleared highlights");
@@ -48,9 +81,32 @@ function detailRow(key:String, label:String, value:String):Keyed {
 }
 
 function renderPanel():String {
+  final items = EditorHost.listSceneObjects();
+  final kinds:Array<String> = [];
+  for (item in items) {
+    if (!item.kind.isEmpty() && !kinds.contains(item.kind)) kinds.push(item.kind);
+  }
+  final kindOptions:Array<SelectOption<String>> = [SelectOption("all", "All Kinds", "all")];
+  for (kind in kinds) kindOptions.push(SelectOption(kind, kind, kind));
+
+  var matchCount = 0;
+  for (item in items) {
+    if (matchesFilter(item.label, item.id, item.kind, item.visible)) matchCount++;
+  }
+
   final children:Array<Keyed> = [];
-  final count = EditorHost.sceneObjectCount();
-  children.push(detailRow("count", "Scene Objects", '$count'));
+  children.push(detailRow("count", "Matching Objects", '$matchCount / ${items.length}'));
+  children.push(Keyed("filter-query", TextField(InspectorState.searchQuery, onChange: next -> {
+    InspectorState.searchQuery = next;
+  }, placeholder: "Filter by name or ID...")));
+  children.push(Keyed("filter-kind", Select(kindOptions, InspectorState.kindFilter, onChange: next -> {
+    InspectorState.kindFilter = next;
+  }, accessibilityLabel: "Filter by kind")));
+  children.push(Keyed("filter-visible", Toggle("Visible Only", InspectorState.visibleOnly, onChange: next -> {
+    InspectorState.visibleOnly = next;
+  })));
+  children.push(Keyed("sep-filter", Divider()));
+
   final selectedId = EditorHost.selectedObjectId();
   if (selectedId.isEmpty()) {
     children.push(Keyed("empty", Text("No object selected.")));
@@ -66,12 +122,12 @@ function renderPanel():String {
       children.push(detailRow("vis", "Visible", item.visible ? "yes" : "no"));
     }
   }
-  children.push(Keyed("sep", Divider()));
+  children.push(Keyed("sep-actions", Divider()));
+  children.push(Keyed("highlight-matches", Button("Highlight Matches", onClick: () -> {
+    _ = highlightFilteredObjects();
+  })));
   children.push(Keyed("select-next", Button("Select Next", onClick: () -> {
     _ = selectNextObject();
-  })));
-  children.push(Keyed("highlight-all", Button("Highlight All", onClick: () -> {
-    _ = highlightAllObjects();
   })));
   children.push(Keyed("clear-highlights", Button("Clear Highlights", onClick: () -> {
     _ = clearAllHighlights();

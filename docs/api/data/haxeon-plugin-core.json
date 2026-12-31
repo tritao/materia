@@ -460,6 +460,18 @@
        "doc": "Continuous slider dispatching `(Float) -> Void` via `actionId`."
       },
       {
+       "name": "TextField",
+       "kind": "case",
+       "signature": "(value:String, placeholder:Null<String>, label:Null<String>, actionId:Null<String>, enabled:Bool, readOnly:Bool, style:Null<PluginUiStyle>)",
+       "doc": "Single-line text input dispatching `(String) -> Void` via `actionId`."
+      },
+      {
+       "name": "Select",
+       "kind": "case",
+       "signature": "(options:Array<PluginUiSelectOption>, selectedKey:String, actionId:Null<String>, enabled:Bool, accessibilityLabel:Null<String>, style:Null<PluginUiStyle>)",
+       "doc": "Single-selection dropdown dispatching the chosen option key `(String) -> Void` via `actionId`."
+      },
+      {
        "name": "Divider",
        "kind": "case",
        "signature": "(vertical:Bool, thickness:Float)",
@@ -515,6 +527,41 @@
        "signature": "():Array<PluginUiVirtualFile>",
        "static": true,
        "doc": "Returns the zero-native virtual `haxeon.ui.*` mirror modules injected into UI-enabled plugins."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiSelectOption",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiSchema.hx",
+     "doc": "Selectable option entry decoded for a `PluginUiNode.Select` dropdown.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unique option key sent back as the selected value when chosen."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Human-readable option label shown in the dropdown."
+      },
+      {
+       "name": "enabled",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether this option is selectable."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, label:String, enabled:Bool = true)",
+       "doc": "Selectable option entry decoded for a `PluginUiNode.Select` dropdown."
       }
      ]
     },

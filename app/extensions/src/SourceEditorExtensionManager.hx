@@ -29,12 +29,14 @@ import haxeon.ui.widgets.text.Text;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
+import std.fs.Files;
 import std.fs.Path;
+import std.json.JsonValue;
 
 /**
  * Owns the desktop editor's runtime `.hx` extensions (from explicit `--extensions=PATH` flags and auto-discovered
- * `<configDir>/Materia/extensions`), exposing a built-in **Extensions** dock panel and command palette actions
- * (`extensions.reload-all`, `extensions.toggle-auto-reload`, `extensions.show-diagnostics`).
+ * `<configDir>/Materia/extensions`), exposing a built-in **Extensions** dock panel, persisted per-extension
+ * enable/disable state (`settings.json`), live user-folder rescanning, and command palette actions.
  */
 class SourceEditorExtensionManager implements EditorExtension implements Disposable {
   /** Extension ID for the built-in runtime extensions manager workbench. */
@@ -43,7 +45,10 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   /** Dock panel ID for the built-in Extensions manager panel. */
   public static inline final PANEL_ID = "extensions-manager";
 
-  /** Command ID that synchronously reloads every loaded runtime `.hx` extension. */
+  /** Persistent `SettingsStore` state key storing disabled runtime extension IDs. */
+  public static inline final DISABLED_STATE_KEY = "extensions.disabled";
+
+  /** Command ID that synchronously reloads every enabled runtime `.hx` extension. */
   public static inline final CMD_RELOAD_ALL = "extensions.reload-all";
 
   /** Command ID that toggles automatic frame-loop hot-reloading for loaded runtime extensions. */
@@ -52,18 +57,29 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   /** Command ID that prints all startup and live compile/reload diagnostics to the editor console. */
   public static inline final CMD_SHOW_DIAGNOSTICS = "extensions.show-diagnostics";
 
+  /** Command ID that scans the user extensions folder for newly added extensions without restarting. */
+  public static inline final CMD_RESCAN = "extensions.rescan";
+
+  /** Command ID that creates (if missing) and opens the user extensions folder in the OS file manager. */
+  public static inline final CMD_OPEN_FOLDER = "extensions.open-folder";
+
   /** Loaded desktop `.hx` extensions managed by this instance. */
   public final extensions:Array<SourceEditorExtension>;
 
   /** User extensions directory inspected on interactive desktop launches, or `null` when unavailable. */
   public final userDirectory:Null<Path>;
 
-  /** Non-fatal startup diagnostics captured while auto-discovering the user extensions directory. */
+  /** Non-fatal startup or rescan diagnostics captured while discovering the user extensions directory. */
   public final startupDiagnostics:Array<String>;
 
   /** Whether automatic file-watch hot-reload is currently enabled for managed extensions. */
   public var autoHotReload:Bool = true;
 
+  final disabledIds:Array<String> = [];
+  var disabledStateLoaded:Bool = false;
+  var attachedCommands:Null<CommandRegistry> = null;
+  var attachedWorkspace:Null<DockWorkspaceModel> = null;
+  var attachedContents:Null<Array<DockPanelContent>> = null;
   var disposed:Bool = false;
 
   /** Creates a manager owning `extensions` with optional `userDirectory` and `startupDiagnostics`. */
@@ -115,7 +131,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle {
     final descriptor = WorkbenchDescriptor("extensions", "Extensions", WorkbenchDomain.All,
       "Manage and reload runtime .hx desktop extensions.", true,
-      [CMD_RELOAD_ALL, CMD_TOGGLE_AUTO_RELOAD, CMD_SHOW_DIAGNOSTICS]);
+      [CMD_RELOAD_ALL, CMD_RESCAN, CMD_OPEN_FOLDER, CMD_TOGGLE_AUTO_RELOAD, CMD_SHOW_DIAGNOSTICS]);
     final panelDescriptor = DockPanelDescriptor(PANEL_ID, "Extensions", true, true);
     final placements = Map<String, PanelDockPlacement>();
     placements.set(PANEL_ID,
@@ -129,7 +145,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
       }));
   }
 
-  /** Returns all startup load diagnostics plus any current live compile/reload errors. */
+  /** Returns all startup/rescan load diagnostics plus any current live compile/reload errors. */
   public function diagnostics():Array<String> {
     final out:Array<String> = startupDiagnostics.copy();
     for (ext in extensions) {
@@ -141,12 +157,93 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
     return out;
   }
 
-  /** Synchronously refreshes every loaded runtime extension, returning the number that patched or reloaded. */
+  /** Returns whether extension `extensionId` is currently enabled. */
+  public function isExtensionEnabled(extensionId:String):Bool {
+    for (ext in extensions) {
+      if (ext.manifest().id == extensionId) return ext.enabled;
+    }
+    return !disabledIds.contains(extensionId);
+  }
+
+  /** Enables or disables one extension live and persists the disabled ID list into `host.preferences.store`. */
+  public function setExtensionEnabled(extensionId:String, enabled:Bool, host:WorkbenchHost):Bool {
+    if (disposed) return false;
+    syncDisabledStateFromHost(host);
+    var found:Null<SourceEditorExtension> = null;
+    for (ext in extensions) {
+      if (ext.manifest().id == extensionId) {
+        found = ext;
+        break;
+      }
+    }
+    if (found == null) return false;
+    found.setEnabled(enabled);
+    if (enabled) {
+      _ = disabledIds.remove(extensionId);
+    } else if (!disabledIds.contains(extensionId)) {
+      disabledIds.push(extensionId);
+    }
+    persistDisabledState(host);
+    host.log('Extension "$extensionId" ${enabled ? "enabled" : "disabled"}');
+    host.invalidateView();
+    return true;
+  }
+
+  /**
+   * Scans `userDirectory` for newly added `"editor"` extensions, loads and attaches them live without restarting,
+   * and refreshes `startupDiagnostics`. Returns the number of newly loaded extensions.
+   */
+  public function rescanUserDirectory(host:WorkbenchHost):Int {
+    if (disposed) return 0;
+    syncDisabledStateFromHost(host);
+    final dir = userDirectory;
+    if (dir == null) {
+      host.log("Extensions: no user extensions folder configured");
+      return 0;
+    }
+    final alreadyIds = [for (ext in extensions) ext.manifest().id];
+    final result = SourceEditorExtensionLoader.loadUserDirectory(dir, null, null, alreadyIds);
+    startupDiagnostics.truncate(0);
+    for (diag in result.diagnostics) startupDiagnostics.push(diag);
+    var addedCount = 0;
+    for (ext in result.extensions) {
+      ext.autoHotReload = autoHotReload;
+      if (disabledIds.contains(ext.manifest().id)) ext.setEnabled(false);
+      extensions.push(ext);
+      ext.attachLive(attachedCommands ?? host.commands, attachedWorkspace, attachedContents, host);
+      addedCount++;
+      host.log('Loaded new extension "${ext.manifest().id}"');
+    }
+    if (addedCount == 0 && result.diagnostics.length == 0) {
+      host.log("Extensions: no new extensions found in user folder");
+    } else if (result.diagnostics.length > 0) {
+      host.reportFailure(result.diagnostics[result.diagnostics.length - 1]);
+    }
+    host.invalidateView();
+    return addedCount;
+  }
+
+  /** Ensures `userDirectory` exists on disk and opens it via `host.openExternalUrl`. */
+  public function openUserDirectory(host:WorkbenchHost):Bool {
+    final dir = userDirectory;
+    if (dir == null) {
+      host.reportFailure("No user extensions folder is configured on this host");
+      return false;
+    }
+    ensureDirectoryTree(dir);
+    final target = dir.toString();
+    final opened = host.openExternalUrl(target);
+    host.log('Extensions folder: $target');
+    return opened;
+  }
+
+  /** Synchronously refreshes every enabled runtime extension, returning the number that patched or reloaded. */
   public function reloadAll(host:WorkbenchHost):Int {
     if (disposed) return 0;
     var reloadedCount = 0;
     var failure:Null<String> = null;
     for (ext in extensions) {
+      if (!ext.enabled) continue;
       switch ext.refresh() {
         case Ok(Patched(rev)):
           reloadedCount++;
@@ -220,23 +317,30 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
 
   /** Builds the interactive **Extensions** management dock panel `View`. */
   public function buildPanelView(host:WorkbenchHost):View {
+    syncDisabledStateFromHost(host);
     final children:Array<Keyed> = [];
     final dirLabel = userDirectory == null ? "(unavailable)" : userDirectory.toString();
     children.push(Keyed("header", Text('Loaded Extensions: ${extensions.length}')));
     children.push(Keyed("user-dir", Text('User folder: $dirLabel')));
-    children.push(Keyed("actions", Row([Keyed("reload-all", Button("Reload All", onClick: () -> {
+    children.push(Keyed("actions-primary", Row([Keyed("reload-all", Button("Reload All", onClick: () -> {
       _ = reloadAll(host);
     }, enabled: extensions.length > 0)),
-      Keyed("auto-reload", Toggle("Auto Hot-Reload", autoHotReload, onChange: next -> {
+      Keyed("rescan", Button("Rescan Folder", onClick: () -> {
+      _ = rescanUserDirectory(host);
+    }, enabled: userDirectory != null)),
+      Keyed("open-folder", Button("Open Folder", onClick: () -> {
+      _ = openUserDirectory(host);
+    }, enabled: userDirectory != null))], LayoutStyle {childGap = 6.0})));
+    children.push(Keyed("auto-reload", Toggle("Auto Hot-Reload", autoHotReload, onChange: next -> {
       setAutoHotReload(next);
       host.log('Extensions: auto hot-reload ${next ? "enabled" : "disabled"}');
       host.invalidateView();
-    }))], LayoutStyle {childGap = 8.0})));
+    })));
     children.push(Keyed("sep-list", Divider()));
 
     if (extensions.length == 0) {
       children.push(Keyed("empty-hint",
-        Text("Place plugin.toml + .hx extensions in the user folder above, or pass --extensions=PATH.")));
+        Text("Place plugin.toml + .hx extensions in the user folder above, then click Rescan Folder.")));
     } else {
       for (index => ext in extensions) {
         final captured = ext;
@@ -245,12 +349,17 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
         final err = captured.lastError();
         final caps = captured.pluginManifest.capabilities;
         final capsSuffix = caps.length > 0 ? ' · caps: ${caps.join(", ")}' : "";
-        final statusText = err == null ? 'v${meta.version} · rev ${captured.revision()}$capsSuffix' : 'Error: $err';
-        children.push(Keyed('ext-$index', Column([Keyed("row", Row([Keyed("name", Text('$title (${meta.id})')),
-          Keyed("reload", Button("Reload", onClick: () -> {
-            _ = reloadOne(meta.id, host);
-          }))], LayoutStyle {childGap = 8.0})),
-            Keyed("status", Text(statusText))], LayoutStyle {childGap = 2.0})));
+        final stateLabel = captured.enabled ? "" : " (disabled)";
+        final statusText = err == null
+          ? 'v${meta.version} · rev ${captured.revision()}$capsSuffix$stateLabel' : 'Error: $err';
+        children.push(Keyed('ext-$index',
+          Column([Keyed("row", Row([Keyed("toggle", Toggle('$title (${meta.id})', captured.enabled, onChange: next -> {
+            _ = setExtensionEnabled(meta.id, next, host);
+          })),
+            Keyed("reload", Button("Reload", onClick: () -> {
+          _ = reloadOne(meta.id, host);
+        }, enabled: captured.enabled))], LayoutStyle {childGap = 8.0})),
+          Keyed("status", Text(statusText))], LayoutStyle {childGap = 2.0})));
       }
     }
 
@@ -278,8 +387,16 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   }
 
   function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {
+    attachedCommands = commands;
+    syncDisabledStateFromHost(host);
     commands.register(Command(CMD_RELOAD_ALL, "Extensions: Reload All", () -> {
       _ = reloadAll(host);
+    }));
+    commands.register(Command(CMD_RESCAN, "Extensions: Rescan User Folder", () -> {
+      _ = rescanUserDirectory(host);
+    }));
+    commands.register(Command(CMD_OPEN_FOLDER, "Extensions: Open User Folder", () -> {
+      _ = openUserDirectory(host);
     }));
     commands.register(Command(CMD_TOGGLE_AUTO_RELOAD, "Extensions: Toggle Auto Hot-Reload", () -> {
       setAutoHotReload(!autoHotReload);
@@ -292,9 +409,41 @@ class SourceEditorExtensionManager implements EditorExtension implements Disposa
   }
 
   function registerPanel(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>, host:WorkbenchHost):Void {
+    attachedWorkspace = workspace;
+    attachedContents = contents;
+    syncDisabledStateFromHost(host);
     if (workspace.get(PANEL_ID) == null) {
       workspace.register(DockPanelDescriptor(PANEL_ID, "Extensions", true, true));
     }
     contents.push(DockPanelContent.observing(PANEL_ID, _ -> buildPanelView(host)));
+  }
+
+  function syncDisabledStateFromHost(host:WorkbenchHost):Void {
+    if (disabledStateLoaded) return;
+    disabledStateLoaded = true;
+    final stored = host.preferences.store.getState(DISABLED_STATE_KEY);
+    final items = stored?.asList();
+    if (items == null) return;
+    for (item in items) {
+      final id = item.asText();
+      if (id != null && !id.trim().isEmpty() && !disabledIds.contains(id.trim())) {
+        disabledIds.push(id.trim());
+      }
+    }
+    for (ext in extensions) {
+      if (disabledIds.contains(ext.manifest().id)) ext.setEnabled(false);
+    }
+  }
+
+  function persistDisabledState(host:WorkbenchHost):Void {
+    host.preferences.store.setState(DISABLED_STATE_KEY,
+      JsonValue.List([for (id in disabledIds) JsonValue.Text(id)]));
+  }
+
+  static function ensureDirectoryTree(dir:Path):Void {
+    if (Files.metadata(dir) is Ok(_)) return;
+    final parent = dir.parent();
+    if (parent != null && parent.toString() != dir.toString()) ensureDirectoryTree(parent);
+    _ = Files.createDirectory(dir);
   }
 }

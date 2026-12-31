@@ -46,8 +46,10 @@ Interactive desktop launches automatically discover editor-compatible extensions
 - **Windows:** `%APPDATA%\Materia\extensions`
 - Override the directory with `MATERIA_EXTENSIONS_DIR=/path/to/extensions`, or pass `--no-user-extensions` to skip auto-discovery.
 
-Broken user extensions are isolated into diagnostics rather than blocking startup, and are visible in the built-in **Extensions** dock panel alongside commands:
-- `extensions.reload-all` — synchronously reload all loaded extensions
+Broken user extensions are isolated into diagnostics rather than blocking startup, and are visible in the built-in **Extensions** dock panel alongside per-extension enable/disable toggles (persisted in `settings.json`) and commands:
+- `extensions.reload-all` — synchronously reload all enabled extensions
+- `extensions.rescan` — discover and load newly added extensions from the user folder without restarting
+- `extensions.open-folder` — create (if needed) and open the user extensions folder
 - `extensions.toggle-auto-reload` — toggle automatic frame-loop hot-reloading
 - `extensions.show-diagnostics` — print startup and compile/reload diagnostics
 
@@ -65,7 +67,7 @@ Desktop extensions receive two generated virtual SDK surfaces:
   - `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, `selectedObjectId()`
   - `executeCommand(commandId)`, `documentLabel()`, `isDocumentBlocked()`
   - `log(message)`, `reportFailure(message)`, `clearFailure()`, `copyToClipboard(text)`, `invalidateView()`, `extensionId()`
-- Standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `Button`, `Toggle`, `Slider`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)` and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
+- Standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)` and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
 
 Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so missing exports fail immediately with a clear diagnostic.
 

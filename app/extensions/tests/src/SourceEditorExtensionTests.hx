@@ -121,6 +121,7 @@ private class MockEditorHost implements WorkbenchHost {
 
   public final consoleLog:Array<String> = [];
   public final failures:Array<String> = [];
+  public final openedUrls:Array<String> = [];
   public var copiedText:String = "";
   public var selectedKey:Null<String> = "part-42";
   public var invalidations:Int = 0;
@@ -130,7 +131,10 @@ private class MockEditorHost implements WorkbenchHost {
   public function themeTokens():ThemeTokens throw Exception("Mock host has no theme");
   public function isDocumentBlocked():Bool return false;
   public function copyToClipboard(text:String):Void copiedText = text;
-  public function openExternalUrl(_url:String):Bool return false;
+  public function openExternalUrl(url:String):Bool {
+    openedUrls.push(url);
+    return true;
+  }
   public function cancelPointer(_pointerId:Int, _x:Float, _y:Float):Void {}
   public function hasViewport():Bool return false;
   public function lookAtSketch():Bool return false;
@@ -384,8 +388,17 @@ private class MockEditorHost implements WorkbenchHost {
 
   final panelView = loaded[0].buildPanelView("example-scene-inspector-panel", host);
   Expect.equal(panelView is Column, true);
-  // Dispatching the first registered PluginUi Button callback ("Select Next") cycles selection back to obj-1.
-  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:1", "null", host), true);
+  // Action IDs registered by renderPanel in order:
+  // :1 TextField (searchQuery), :2 Select (kindFilter), :3 Toggle (visibleOnly),
+  // :4 Button (Highlight Matches), :5 Button (Select Next), :6 Button (Clear Highlights).
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:1", '"plate"', host), true);
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:2", '"cad-plate"', host), true);
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:3", "true", host), true);
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:4", "null", host), true);
+  Expect.equal(scene.highlightedObjects?.join(",") ?? "", "obj-2");
+
+  // Dispatching the "Select Next" Button cycles selection back to obj-1.
+  Expect.equal(loaded[0].dispatchUiAction("example-scene-inspector-panel:5", "null", host), true);
   Expect.equal(scene.selectedId, "obj-1");
 }
 
@@ -635,6 +648,47 @@ private class MockEditorHost implements WorkbenchHost {
 
   Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_SHOW_DIAGNOSTICS), true);
   Expect.equal((host.lastFailureMessage() ?? "").contains("user.broken"), true);
+
+  // Per-extension disable persists to AppPreferences.store and detaches commands live; re-enable restores them.
+  Expect.equal(manager.setExtensionEnabled("user.good", false, host), true);
+  Expect.equal(manager.isExtensionEnabled("user.good"), false);
+  Expect.equal(host.commands.get("user.good.ping") == null, true);
+  final savedDisabled = host.preferences.store.getState(SourceEditorExtensionManager.DISABLED_STATE_KEY)?.asList();
+  Expect.equal(savedDisabled != null && savedDisabled.length == 1 && savedDisabled[0].asText() == "user.good", true);
+  Expect.equal(manager.setExtensionEnabled("user.good", true, host), true);
+  Expect.equal(host.commands.get("user.good.ping") != null, true);
+
+  // Dropping a new extension into userDir and running extensions.rescan loads and attaches it live.
+  final freshDir = userDir.join("fresh-ext");
+  _ = Files.createDirectory(freshDir);
+  _ = Files.writeText(freshDir.join("plugin.toml"), [
+    'id = "user.fresh"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'source = "Fresh.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "user.fresh.hello"',
+    'label = "Fresh Hello"',
+    'handler = "hello"'
+  ].join("\n"));
+  _ = Files.writeText(freshDir.join("Fresh.hx"), [
+    'import materia.EditorHost;',
+    'function hello():String {',
+    '  _ = EditorHost.log("fresh-live");',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_RESCAN), true);
+  Expect.equal(manager.extensions.length, 2);
+  Expect.equal(host.commands.execute("user.fresh.hello"), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "fresh-live");
+
+  // extensions.open-folder ensures directory existence and opens it via host.openExternalUrl.
+  Expect.equal(host.commands.execute(SourceEditorExtensionManager.CMD_OPEN_FOLDER), true);
+  Expect.equal(host.openedUrls.length, 1);
+  Expect.equal(host.openedUrls[0], userDir.toString());
 
   Expect.equal(manager.buildPanelView(host) is Column, true);
 }

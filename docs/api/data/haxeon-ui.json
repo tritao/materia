@@ -12940,6 +12940,20 @@
        "doc": "The unit shown after the value, or null."
       },
       {
+       "name": "inlineGroup",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional group heading shared by consecutive numeric descriptors rendered on one compact inline row (e.g. \"Position\", \"Size\")."
+      },
+      {
+       "name": "inlineAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional short axis tag rendered inside an inline-grouped field (e.g. \"X\", \"Y\", \"Z\", \"W\", \"H\", \"D\")."
+      },
+      {
        "name": "defaultValue",
        "kind": "var",
        "signature": ":Null<PropertyValue>",
@@ -13068,6 +13082,18 @@
        "kind": "var",
        "signature": ":Null<String>",
        "doc": "The unit shown after the value."
+      },
+      {
+       "name": "inlineGroup",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "Optional group heading shared by consecutive numeric descriptors rendered on one compact inline row."
+      },
+      {
+       "name": "inlineAxis",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "doc": "Optional short axis tag rendered inside an inline-grouped field (e.g. \"X\", \"Y\", \"Z\")."
       },
       {
        "name": "defaultValue",

@@ -73,6 +73,9 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   /** Whether `onFrameUpdate` polls source timestamps and live-reloads edited `.hx` plugin files automatically. */
   public var autoHotReload:Bool = true;
 
+  /** Whether this extension is currently enabled (commands, panels, and lifecycle hooks active). */
+  public private(set) var enabled:Bool = true;
+
   final managed:ManagedSourcePlugin;
   final instanceHost:SourceEditorInstanceHost;
   final extensionManifest:EditorExtensionManifest;
@@ -168,7 +171,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
 
   /** Executes a plugin-declared command by `commandId` with `host` bound to this extension's isolated token. */
   public function executeCommand(commandId:String, host:WorkbenchHost):Bool {
-    if (disposed) return false;
+    if (disposed || !enabled) return false;
     for (spec in commandSpecs) {
       if (spec.id == commandId) {
         invokeHandler(spec.handler, host);
@@ -176,6 +179,37 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
       }
     }
     return false;
+  }
+
+  /** Enables or disables this extension live, attaching or detaching its commands and dock panels. */
+  public function setEnabled(next:Bool):Void {
+    if (disposed || enabled == next) return;
+    enabled = next;
+    if (!enabled) {
+      for (binding in attachedCommands) {
+        for (id in binding.ids) _ = binding.registry.unregister(id);
+        binding.ids.truncate(0);
+      }
+      for (binding in attachedPanels) {
+        for (id in binding.ids) {
+          _ = binding.workspace.unregister(id);
+          removePanelContent(binding.contents, id);
+        }
+        binding.ids.truncate(0);
+        binding.host.invalidateView();
+      }
+    } else {
+      syncAttachedRegistries();
+    }
+  }
+
+  /** Dynamically attaches this extension's commands and panels into a live host (used after user-folder rescan). */
+  public function attachLive(commands:Null<CommandRegistry>, workspace:Null<DockWorkspaceModel>,
+      contents:Null<Array<DockPanelContent>>, host:WorkbenchHost):Void {
+    if (disposed) return;
+    if (commands != null) registerCommandsInto(commands, host);
+    if (workspace != null && contents != null) registerPanelsInto(workspace, contents, host);
+    host.invalidateView();
   }
 
   /** Evaluates a plugin-declared panel handler and returns its rendered UI `View`. */
@@ -277,7 +311,7 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   }
 
   function handleFrameUpdate(host:WorkbenchHost):Void {
-    if (disposed) return;
+    if (disposed || !enabled) return;
     if (autoHotReload && update(Clock.unixTime())) {
       host.log('Reloaded extension "${extensionManifest.id}" (rev ${managed.revision()})');
       host.invalidateView();
@@ -287,10 +321,14 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
 
   function registerCommandsInto(commands:CommandRegistry, host:WorkbenchHost):Void {
     final registeredIds:Array<String> = [];
-    for (spec in commandSpecs) {
-      final captured = spec;
-      commands.register(Command(captured.id, captured.label, () -> invokeHandler(captured.handler, host)));
-      registeredIds.push(captured.id);
+    if (enabled) {
+      for (spec in commandSpecs) {
+        final captured = spec;
+        if (commands.get(captured.id) == null) {
+          commands.register(Command(captured.id, captured.label, () -> invokeHandler(captured.handler, host)));
+          registeredIds.push(captured.id);
+        }
+      }
     }
     for (binding in attachedCommands) {
       if (binding.registry == commands) {
@@ -305,12 +343,15 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
   function registerPanelsInto(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
       host:WorkbenchHost):Void {
     final registeredIds:Array<String> = [];
-    for (spec in panelSpecs) {
-      final captured = spec;
-      if (workspace.get(captured.id) == null)
-        workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
-      contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)));
-      registeredIds.push(captured.id);
+    if (enabled) {
+      for (spec in panelSpecs) {
+        final captured = spec;
+        if (workspace.get(captured.id) == null)
+          workspace.register(DockPanelDescriptor(captured.id, captured.title, true, true));
+        removePanelContent(contents, captured.id);
+        contents.push(DockPanelContent.observing(captured.id, _ -> renderPanelSpec(captured, host)));
+        registeredIds.push(captured.id);
+      }
     }
     for (binding in attachedPanels) {
       if (binding.workspace == workspace && binding.contents == contents) {
@@ -337,7 +378,10 @@ class SourceEditorExtension implements EditorExtension implements Disposable {
     }
     commandSpecs = nextCommands;
     panelSpecs = nextPanels;
+    if (enabled) syncAttachedRegistries();
+  }
 
+  function syncAttachedRegistries():Void {
     for (binding in attachedCommands) {
       for (oldId in binding.ids) _ = binding.registry.unregister(oldId);
       binding.ids.truncate(0);
