@@ -204,3 +204,94 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
       Expect.fail('example.part_summary failed: ${err.describe()}');
   }
 }
+
+@:test function loadUserDirectoryIsolatesFailuresAndSkipsDependents():Void {
+  final userDir = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-user-ext-dir");
+  _ = Files.removeTree(userDir);
+  _ = Files.createDirectory(userDir);
+  defer _ = Files.removeTree(userDir);
+
+  final goodDir = userDir.join("good-headless");
+  final editorOnlyDir = userDir.join("editor-only");
+  final brokenDir = userDir.join("broken-base");
+  final dependentDir = userDir.join("dependent-on-broken");
+  _ = Files.createDirectory(goodDir);
+  _ = Files.createDirectory(editorOnlyDir);
+  _ = Files.createDirectory(brokenDir);
+  _ = Files.createDirectory(dependentDir);
+
+  _ = Files.writeText(goodDir.join("plugin.toml"), [
+    'id = "user.headless.good"',
+    'version = "1.0.0"',
+    'apiVersion = 1',
+    'displayName = "Good Headless Ext"',
+    'source = "Good.hx"',
+    'targets = ["headless"]',
+  ].join("\n"));
+  _ = Files.writeText(goodDir.join("Good.hx"), [
+    "import materia.ExtensionHost;",
+    'function commandDomain():String return "good";',
+    'function commands():String return \'[{"name":"good.ping","handler":"ping"}]\';',
+    'function ping():String return \'{"ok":true,"id":"\' + ExtensionHost.extensionId() + \'"}\';',
+    "function main():Void {}",
+  ].join("\n"));
+
+  _ = Files.writeText(editorOnlyDir.join("plugin.toml"), [
+    'id = "user.editor.only"',
+    'apiVersion = 1',
+    'source = "EditorOnly.hx"',
+    'targets = ["editor"]',
+  ].join("\n"));
+  _ = Files.writeText(editorOnlyDir.join("EditorOnly.hx"), "function main():Void {}\n");
+
+  _ = Files.writeText(brokenDir.join("plugin.toml"), [
+    'id = "user.broken.base"',
+    'apiVersion = 1',
+    'source = "Broken.hx"',
+    'targets = ["headless"]',
+  ].join("\n"));
+  _ = Files.writeText(brokenDir.join("Broken.hx"), "function broken( { }\n");
+
+  _ = Files.writeText(dependentDir.join("plugin.toml"), [
+    'id = "user.broken.dependent"',
+    'apiVersion = 1',
+    'source = "Dependent.hx"',
+    'targets = ["headless"]',
+    'dependsOn = ["user.broken.base"]',
+  ].join("\n"));
+  _ = Files.writeText(dependentDir.join("Dependent.hx"), "function main():Void {}\n");
+
+  final result = SourceExtensionLoader.loadUserDirectory(userDir);
+  defer {
+    for (ext in result.extensions) ext.dispose();
+  }
+  Expect.equal(result.extensions.length, 1);
+  Expect.equal(result.extensions[0].id(), "user.headless.good");
+  Expect.equal(result.diagnostics.length, 2);
+  Expect.equal(result.diagnostics.any(d -> d.contains("user.broken.base")), true);
+  Expect.equal(result.diagnostics.any(d -> d.contains("user.broken.dependent") && d.contains("user.broken.base")),
+    true);
+  Expect.equal(result.diagnostics.any(d -> d.contains("user.editor.only")), false);
+
+  final emptyInput = JsonValue.Object(JsonObject.of([]));
+  switch result.extensions[0].invokeCommand("good.ping", emptyInput) {
+    case Ok(val):
+      final obj = val.asObject();
+      Expect.equal(obj?.bool("ok") ?? false, true);
+      Expect.equal(obj?.string("id") ?? "", "user.headless.good");
+    case Err(err):
+      Expect.fail('good.ping failed: ${err.describe()}');
+  }
+
+  // Already-loaded IDs are skipped cleanly on subsequent discovery.
+  final deduped = SourceExtensionLoader.loadUserDirectory(userDir, null, null, ["user.headless.good"]);
+  defer {
+    for (ext in deduped.extensions) ext.dispose();
+  }
+  Expect.equal(deduped.extensions.length, 0);
+
+  // Missing user directory returns an empty result with no diagnostics.
+  final missing = SourceExtensionLoader.loadUserDirectory(userDir.join("does-not-exist"));
+  Expect.equal(missing.extensions.length, 0);
+  Expect.equal(missing.diagnostics.length, 0);
+}

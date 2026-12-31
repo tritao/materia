@@ -121,7 +121,8 @@ function run():Result<Void, String> {
     .option("part", "Open a .part.hxon parametric part")
     .option("domains",
     'Comma-separated command domains to expose (default: all; options: ${McpSession.ALL_DOMAINS.join(",")})')
-    .option("extensions", "Load user-authored .hx Materia extensions from a file or directory");
+    .option("extensions", "Load user-authored .hx Materia extensions from a file or directory")
+    .flag("no-user-extensions", "Skip auto-discovering extensions from the user extensions directory");
   final given = switch arguments.parse(mcpArgs) {
     case Ok(parsed): parsed;
     case Err(HelpRequested):
@@ -141,14 +142,26 @@ function run():Result<Void, String> {
       if (!trimmed.isEmpty()) extPaths.push(trimmed);
     }
   }
-  final loadedExtensions:Array<SourceMateriaExtension> = extPaths.length == 0
-    ? [] : try SourceExtensionLoader.loadPaths(extPaths);
+  final builtinCatalog = MateriaExtensions.createBuiltin();
+  final loadedExtensions:Array<SourceMateriaExtension> = [];
   defer {
     for (ext in loadedExtensions) ext.dispose();
   }
+  if (extPaths.length > 0) {
+    final explicit = try SourceExtensionLoader.loadPaths(extPaths, null, builtinCatalog);
+    for (ext in explicit) loadedExtensions.push(ext);
+  }
+  if (!given.has("no-user-extensions")) {
+    final alreadyIds = [for (ext in loadedExtensions) ext.id()];
+    final userResult = SourceExtensionLoader.loadUserDirectory(null, null, builtinCatalog, alreadyIds);
+    for (ext in userResult.extensions) loadedExtensions.push(ext);
+    for (diag in userResult.diagnostics) {
+      _ = Stdio.stderr().writeText('materia-mcp: user extension warning: $diag\n');
+    }
+  }
   final catalog = loadedExtensions.length > 0
-    ? SourceExtensionLoader.registerInto(MateriaExtensions.createBuiltin(), loadedExtensions)
-    : MateriaExtensions.createBuiltin();
+    ? SourceExtensionLoader.registerInto(builtinCatalog, loadedExtensions)
+    : builtinCatalog;
   final session = McpSession(project?.document, null, plan?.plan, plan?.variant, openedPart, catalog);
   defer session.dispose();
   if (loadedExtensions.length > 0) {

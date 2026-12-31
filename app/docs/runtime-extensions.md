@@ -79,9 +79,13 @@ Editing a loaded `.hx` desktop extension on disk automatically triggers a deboun
 
 See [app/examples/extensions/scene-inspector/SceneInspectorExtension.hx](../examples/extensions/scene-inspector/SceneInspectorExtension.hx) for a complete runnable desktop example.
 
-## Headless MCP Extensions (`materia-mcp --extensions=PATH`)
+## Headless MCP Extensions (User Folder & `--extensions=PATH`)
 
-Launch the MCP server with the same directory or a specific extension path:
+Headless `materia-mcp` launches automatically discover `"headless"`-compatible extensions from the same shared user extensions directory (`<configDir>/Materia/extensions`, or `MATERIA_EXTENSIONS_DIR` if set). Pass `--no-user-extensions` to skip auto-discovery.
+
+Broken user extensions are isolated and reported as non-fatal warnings on `stderr` (keeping `stdout` clean for MCP JSON-RPC) without blocking startup, and any extensions that depend on a failed extension are skipped cleanly.
+
+You can also pass one or more comma-separated files or directories explicitly (explicit `--extensions=PATH` errors fail fast):
 
 ```sh
 materia-mcp --extensions=app/examples/extensions
