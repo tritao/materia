@@ -54960,7 +54960,7 @@
      "kind": "class",
      "file": "manufacturing/machine/process/foam/src/WireCutSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the project's generated or declarative hot-wire cutting job on the controller that owns it.",
      "fields": [
@@ -55820,18 +55820,6 @@
        "doc": "The live session's guard, or null when the machine has none."
       },
       {
-       "name": "channels",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController):Void",
-       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
-      },
-      {
-       "name": "controllerBuilt",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
-       "doc": "After `controller`'s robot is built."
-      },
-      {
        "name": "environmentBuilt",
        "kind": "method",
        "signature": "(build:SessionBuild):Void",
@@ -56192,18 +56180,6 @@
        "signature": "(members:SessionMembers):Null<SimulatedLaserProfiles>",
        "static": true,
        "doc": "The cell's rendered laser profiler host, or null when the project mounts no laser sensor."
-      },
-      {
-       "name": "channels",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController):Void",
-       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
-      },
-      {
-       "name": "controllerBuilt",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
-       "doc": "After `controller`'s robot is built."
       },
       {
        "name": "environmentBuilt",
@@ -57281,7 +57257,7 @@
      "kind": "class",
      "file": "manufacturing/machine/process/pressbrake/src/PressBrakeSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the project's authored or declarative press brake program on the controller that owns the press.",
      "fields": [
@@ -57616,18 +57592,6 @@
        "signature": "(members:SessionMembers, id:String):Null<SimulatedSheetStock>",
        "static": true,
        "doc": "The physical sheet stock for scene id `id`, or null when absent."
-      },
-      {
-       "name": "channels",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController):Void",
-       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
-      },
-      {
-       "name": "controllerBuilt",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
-       "doc": "After `controller`'s robot is built."
       },
       {
        "name": "environmentBuilt",
@@ -58286,7 +58250,7 @@
      "kind": "class",
      "file": "manufacturing/machine/process/session/src/program/MachineDigitalProgramSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the machine's digital program on the assembly, which it must have to itself.",
      "fields": [
@@ -58407,7 +58371,7 @@
      "kind": "class",
      "file": "manufacturing/machine/process/session/src/program/MachineProgramSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the machine's axis program on the controller whose robot has the program's first axis.",
      "fields": [
@@ -65625,6 +65589,11 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Latch an emergency stop on every robot in this shared simulated cell."
+      },
+      {
+       "name": "traceStatuses",
+       "kind": "method",
+       "signature": "():Array<SessionTraceStatus>"
       },
       {
        "name": "emergencyStopRobot",

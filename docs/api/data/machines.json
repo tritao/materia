@@ -376,18 +376,6 @@
        "doc": "The tick in seconds the project needs, or null to keep the configured one."
       },
       {
-       "name": "channels",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController):Void",
-       "doc": "Before `controller`'s robot is built: declare the process channels it needs on that robot."
-      },
-      {
-       "name": "controllerBuilt",
-       "kind": "method",
-       "signature": "(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void",
-       "doc": "After `controller`'s robot is built."
-      },
-      {
        "name": "environmentBuilt",
        "kind": "method",
        "signature": "(build:SessionBuild):Void",

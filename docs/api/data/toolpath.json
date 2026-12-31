@@ -1620,7 +1620,7 @@
      "kind": "class",
      "file": "manufacturing/toolpath/motion/src/CncSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the project's generated or declarative CNC job on the controller that owns it.",
      "fields": [
@@ -3435,7 +3435,7 @@
      "kind": "class",
      "file": "manufacturing/toolpath/motion/src/PrintSessionProvider.hx",
      "implements": [
-      "SessionProvider"
+      "RobotSessionProvider"
      ],
      "doc": "Runs the project's generated or declarative print job on the simulated printer.",
      "fields": [

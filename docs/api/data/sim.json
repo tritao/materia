@@ -15920,6 +15920,1018 @@
      ]
     },
     {
+     "name": "SessionAssemblyPlacement",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionAssemblyPlacement.hx",
+     "doc": "The project's assembly in its saved state: joint coordinates and occurrence poses, in CAD units.",
+     "fields": [
+      {
+       "name": "joint",
+       "kind": "method",
+       "signature": "(id:String):Float",
+       "doc": "The saved coordinate of joint `id`."
+      },
+      {
+       "name": "worldPose",
+       "kind": "method",
+       "signature": "(id:String):AssemblyFrame",
+       "doc": "The world pose of occurrence `id`."
+      }
+     ]
+    },
+    {
+     "name": "SessionBuild",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionBuild.hx",
+     "doc": "One session being built: what providers read (the project, the simulation session and what was built so far)\nand where they put what they build. The session's builder fills it in phase by phase; nothing in it is\nlive until the builder installs the finished session. A domain shares its own build state under a `SessionKey`.",
+     "fields": [
+      {
+       "name": "context",
+       "kind": "var",
+       "signature": ":Null<SessionBuildContext>",
+       "final": true,
+       "doc": "The project the session simulates, or null for a scene without one."
+      },
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":SessionRuntimeGeometry",
+       "final": true,
+       "doc": "The scene geometry members present on."
+      },
+      {
+       "name": "objects",
+       "kind": "var",
+       "signature": "(default, null):Array<{id:String, object:SimObject}>",
+       "doc": "The environment's objects, once the environment is built."
+      },
+      {
+       "name": "warnings",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Warnings for the user about what was built."
+      },
+      {
+       "name": "session",
+       "kind": "var",
+       "signature": ":SimSession",
+       "final": true
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(context:Null<SessionBuildContext>, geometry:SessionRuntimeGeometry, session:SimSession, timestep:Float)"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(id:String, member:SessionMember, order:Int):Void",
+       "doc": "Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says."
+      },
+      {
+       "name": "membersOf",
+       "kind": "method",
+       "signature": "(id:String):Array<SessionMember>",
+       "doc": "The members provider `id` added so far."
+      },
+      {
+       "name": "members",
+       "kind": "method",
+       "signature": "():Array<SessionEntry>",
+       "doc": "Every member added so far, in feed order; members of one kind keep the order they were added in."
+      },
+      {
+       "name": "claim",
+       "kind": "method",
+       "signature": "(owner:String, kind:SessionClaimKind):Void",
+       "doc": "Claims that `kind` runs on `owner` (a robot id, or `SessionClaims.CELL`); throws the conflict with an earlier claim."
+      },
+      {
+       "name": "claimed",
+       "kind": "method",
+       "signature": "(owner:String, kind:SessionClaimKind):Bool",
+       "doc": "Whether `kind` was claimed on `owner`."
+      },
+      {
+       "name": "environmentReady",
+       "kind": "method",
+       "signature": "(objects:Array<{id:String, object:SimObject}>):Void",
+       "doc": "The builder records the built environment's objects."
+      },
+      {
+       "name": "put",
+       "kind": "method",
+       "signature": "<T>(key:SessionKey<T>, value:T):Void",
+       "doc": "Shares `value` under `key` with later providers."
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "<T>(key:SessionKey<T>):Null<T>",
+       "doc": "The value shared under `key`, or null."
+      }
+     ]
+    },
+    {
+     "name": "SessionBuildContext",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionBuildContext.hx",
+     "doc": "What a session member reads from the project it simulates: the generated assembly, its physical\ndata and saved placement, the document's process settings and the scene objects it presents on.\nThe application implements it over its document session; members never see the editor.",
+     "fields": [
+      {
+       "name": "assemblyDefinition",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The project's generated assembly, or null when the scene has none."
+      },
+      {
+       "name": "physical",
+       "kind": "method",
+       "signature": "():Null<AssemblyPhysicalData>",
+       "doc": "The assembly's physical parts, or null when they are unavailable."
+      },
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "():Null<SessionAssemblyPlacement>",
+       "doc": "The saved placement of the assembly, or null without one; each call starts from the saved state."
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Metres per assembly CAD unit."
+      },
+      {
+       "name": "assemblyPreviewCenter",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<Array<Float>>",
+       "doc": "Preview centre of a part definition in assembly CAD units, or null."
+      },
+      {
+       "name": "assemblyPlanarFaces",
+       "kind": "method",
+       "signature": "(definitionId:String):Null<Array<SessionPlanarFace>>",
+       "doc": "Measured planar faces of a part definition, or null when none were saved."
+      },
+      {
+       "name": "robotSensors",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactRobotSensor>"
+      },
+      {
+       "name": "robotTools",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactRobotTool>"
+      },
+      {
+       "name": "artifactExtensions",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactExtension>",
+       "doc": "The project's records owned by vertical packages."
+      },
+      {
+       "name": "mobileBase",
+       "kind": "method",
+       "signature": "():Null<SceneArtifactMobileBase>"
+      },
+      {
+       "name": "machineMotion",
+       "kind": "method",
+       "signature": "():Null<SceneArtifactMachineMotion>"
+      },
+      {
+       "name": "signals",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactCellSignal>"
+      },
+      {
+       "name": "controllers",
+       "kind": "method",
+       "signature": "():Array<SceneArtifactCellController>",
+       "doc": "The cell's authored robot controllers; empty for an assembly with one implicit controller."
+      },
+      {
+       "name": "robotMotions",
+       "kind": "method",
+       "signature": "():Array<RobotMotionTrack>",
+       "doc": "The document's robot motion tracks."
+      },
+      {
+       "name": "missions",
+       "kind": "method",
+       "signature": "():Null<Array<SceneArtifactMission>>",
+       "doc": "One program per robot controller, or null when the project ships none."
+      },
+      {
+       "name": "hobbingScenario",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The hobbing scenario the document selected, or null for the configured one."
+      },
+      {
+       "name": "hasSceneObject",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether the scene has object `id`."
+      },
+      {
+       "name": "assemblySceneId",
+       "kind": "method",
+       "signature": "(occurrenceId:String):String",
+       "doc": "Scene object id corresponding to assembly occurrence `occurrenceId`."
+      },
+      {
+       "name": "sceneObjectRotation",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>",
+       "doc": "The rotation (xyzw) of scene object `id`, or null when it has none or is absent."
+      },
+      {
+       "name": "runtimeGeometry",
+       "kind": "method",
+       "signature": "():SessionRuntimeGeometry",
+       "doc": "The scene's runtime geometry."
+      }
+     ]
+    },
+    {
+     "name": "SessionClaimConflict",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionClaim.hx",
+     "extends": [
+      "Exception"
+     ],
+     "doc": "Two claims that cannot hold together on one owner.",
+     "fields": [
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The robot (one per controller) both claims are on, or `SessionClaims.CELL` for the cell as a whole."
+      },
+      {
+       "name": "held",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "final": true
+      },
+      {
+       "name": "claimed",
+       "kind": "var",
+       "signature": ":SessionClaimKind",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(owner:String, held:SessionClaimKind, claimed:SessionClaimKind)"
+      }
+     ]
+    },
+    {
+     "name": "SessionClaimKind",
+     "kind": "enum",
+     "file": "sim/sim/runtime/src/SessionClaim.hx",
+     "doc": "What a provider runs on a robot, or once in the cell.",
+     "fields": [
+      {
+       "name": "Cnc",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Print",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Press",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "AxisProgram",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DigitalProgram",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "MotionTrack",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Mission",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Weld",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WireCutting",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "SessionClaims",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionClaim.hx",
+     "doc": "Which claims exclude each other.",
+     "fields": [
+      {
+       "name": "CELL",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "The owner of a claim the cell can hold once."
+      },
+      {
+       "name": "conflicts",
+       "kind": "method",
+       "signature": "(owner:String, held:SessionClaimKind, claimed:SessionClaimKind):Bool",
+       "static": true,
+       "doc": "Whether `claimed` cannot join `held` on one robot (or, for `CELL`, whether a kind may be held once only)."
+      },
+      {
+       "name": "noun",
+       "kind": "method",
+       "signature": "(kind:SessionClaimKind):String",
+       "static": true,
+       "doc": "The kind with its article: \"a CNC job\"."
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "(kind:SessionClaimKind):String",
+       "static": true,
+       "doc": "The kind's name: \"CNC job\"."
+      }
+     ]
+    },
+    {
+     "name": "SessionController",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionController.hx",
+     "doc": "One robot controller of the project's assembly, as it is being built.",
+     "fields": [
+      {
+       "name": "control",
+       "kind": "var",
+       "signature": ":Null<SceneArtifactCellController>",
+       "final": true,
+       "doc": "The authored controller, or null for an assembly with none (one implicit controller)."
+      },
+      {
+       "name": "robotId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The id of the robot this controller drives."
+      },
+      {
+       "name": "robotIndex",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The robot's index in the simulation."
+      },
+      {
+       "name": "controllerCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "How many controllers the cell authors (0 for the implicit one)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(control:Null<SceneArtifactCellController>, robotId:String, robotIndex:Int, controllerCount:Int)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The authored controller's id, or null for the implicit one."
+      },
+      {
+       "name": "owns",
+       "kind": "method",
+       "signature": "(controllerId:Null<String>):Bool",
+       "doc": "Whether this controller owns something assigned to `controllerId`: the implicit controller owns everything."
+      }
+     ]
+    },
+    {
+     "name": "SessionEntry",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionBuild.hx",
+     "doc": "A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":SessionMember",
+       "final": true
+      },
+      {
+       "name": "order",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, member:SessionMember, order:Int)"
+      }
+     ]
+    },
+    {
+     "name": "SessionKey",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "sim/sim/runtime/src/SessionKey.hx",
+     "doc": "A typed slot in a session build: one provider (or the builder) puts a value under it and others read\nit back with its type, so providers share what they built without naming each other.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, unpack:(Any) -> Null<T>, ?pack:(T) -> Any)"
+      }
+     ]
+    },
+    {
+     "name": "SessionMember",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionMember.hx",
+     "doc": "Something that lives in the application simulation's session and follows its\nlifecycle: it is fed before every tick, presented once per frame, reset\nwith the session, and retired when the session is replaced or cleared. The simulation drives every member the same way, so a new\nkind of member needs no special case there.",
+     "fields": [
+      {
+       "name": "feed",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs before each tick, to supply what that tick will consume."
+      },
+      {
+       "name": "beforeReset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session is about to be reset, and its robots' runtimes still answer: stop what is running through\nthem (a cancel after the reset would stop the fresh runtime, or find it unready)."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "The session has just been reset to its start; return to it too."
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Publishes the current state to the scene: once per presented frame, and after a reset."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "(?releases:Array<() -> Void>):Void",
+       "doc": "Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.\nA release that may block (a worker join, a native world) can be pushed to `releases` instead of run now."
+      }
+     ]
+    },
+    {
+     "name": "SessionMembers",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionMembers.hx",
+     "doc": "The members of a live session, by the id of the provider that added them.",
+     "fields": [
+      {
+       "name": "membersOf",
+       "kind": "method",
+       "signature": "(id:String):Array<SessionMember>",
+       "doc": "The members provider `id` added, in feed order."
+      }
+     ]
+    },
+    {
+     "name": "SessionOrder",
+     "kind": "class",
+     "file": "sim/sim/runtime/src/SessionOrder.hx",
+     "doc": "Where each kind of session member stands in its session's lifecycle: the order members are fed and\npresented in, and when each is retired as its session is replaced, cleared or abandoned half built.\nThis is the one place those orders are declared; providers add their members under these kinds.",
+     "fields": [
+      {
+       "name": "GRAVITY",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Servo gravity compensation of every simulated robot's drives."
+      },
+      {
+       "name": "TOOL_RUNTIMES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Independent removable CAD tool runtimes and their initial mounts."
+      },
+      {
+       "name": "SIGNALS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "The cell's wired controller signals."
+      },
+      {
+       "name": "MOTIONS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "The document's robot motion tracks."
+      },
+      {
+       "name": "TOOLS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "The simulated tools on the robots."
+      },
+      {
+       "name": "SHEETS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Physical sheet-metal stock bodies."
+      },
+      {
+       "name": "POWER",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "A mobile power system's battery."
+      },
+      {
+       "name": "CNC",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "GUARD",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "HOBBING",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRINT",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WIRE_CUTTING",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MACHINE_PROGRAM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "A machine's axis program."
+      },
+      {
+       "name": "DIGITAL_PROGRAM",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "PRESS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "MISSIONS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "One program per robot controller."
+      },
+      {
+       "name": "BEADS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "The weld metal a welding program lays."
+      },
+      {
+       "name": "LASERS",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Rendered laser profilers that observe the plant after beads publish geometry."
+      },
+      {
+       "name": "WORKFORCE",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "REPLACE_BEFORE_WORLD",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired on replace before the old robots leave the world: a mission finishes its planning while the\nnative worlds it plans in are still there."
+      },
+      {
+       "name": "REPLACE_AFTER_INSTALL",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired on replace once the new session is installed, in this order."
+      },
+      {
+       "name": "REPLACE_AFTER_VISUALS",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired on replace after the scene's worker visuals are hidden again, before the old space is released."
+      },
+      {
+       "name": "CLEAR_FIRST",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired first when the session is cleared, before its participants leave."
+      },
+      {
+       "name": "CLEAR_AFTER",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired after the participants have left a cleared session, in this order."
+      },
+      {
+       "name": "FAILED_BUILD",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Int>",
+       "static": true,
+       "final": true,
+       "doc": "Retired when a build fails after creating them: those that hold native resources of their own."
+      }
+     ]
+    },
+    {
+     "name": "SessionOwnerThread",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that must run on the session owner's thread, so the session cannot play back in the background.",
+     "fields": [
+      {
+       "name": "needsOwnerThread",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SessionParticipant",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionParticipant.hx",
+     "extends": [
+      "SessionMember"
+     ],
+     "doc": "A member that outlives any one session and joins each new one, such as a\nperson placed from outside the document. Every rebuild builds a new session.\nMembers built with a session, like the document's workers, need no join.",
+     "fields": [
+      {
+       "name": "join",
+       "kind": "method",
+       "signature": "(session:SimSession):Void",
+       "doc": "Joins a newly built session while it is still stopped."
+      },
+      {
+       "name": "leave",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Leaves the current session, which is about to be released."
+      }
+     ]
+    },
+    {
+     "name": "SessionPhysicsPresentation",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member presented with whether the scene shows live physics rather than through `present()`.",
+     "fields": [
+      {
+       "name": "presentPhysics",
+       "kind": "method",
+       "signature": "(physics:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "SessionPlanAhead",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that may plan ahead beside a realtime run; told before each feed whether the session runs in realtime.",
+     "fields": [
+      {
+       "name": "setPlanAhead",
+       "kind": "method",
+       "signature": "(realtime:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "SessionPlanarFace",
+     "kind": "typedef",
+     "file": "sim/sim/runtime/src/SessionBuildContext.hx",
+     "fields": [
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      }
+     ],
+     "doc": "A measured planar face in its part's CAD frame and units."
+    },
+    {
+     "name": "SessionProvider",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionProvider.hx",
+     "doc": "Builds one kind of session member from the project it reads, in the phases of a session build. Each hook\nmay add members (`build.add`), claim what it runs (`build.claim`) and share what it built (`build.put`).\nA domain adds its own phases as capabilities that extend this interface.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Names the provider; its members are added under this id."
+      },
+      {
+       "name": "environmentBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After every robot and the environment's free objects exist, before the robots' zone monitors."
+      },
+      {
+       "name": "sessionBuilt",
+       "kind": "method",
+       "signature": "(build:SessionBuild):Void",
+       "doc": "After the robots' zone monitors: the tools, programs and people that act on the whole cell."
+      }
+     ]
+    },
+    {
+     "name": "SessionRetry",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that can retry a failed step on its own robot.",
+     "fields": [
+      {
+       "name": "failedRobot",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "The robot whose step failed, or null while nothing failed."
+      },
+      {
+       "name": "retryFailedStep",
+       "kind": "method",
+       "signature": "():Bool"
+      }
+     ]
+    },
+    {
+     "name": "SessionRunState",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that follows the session starting and stopping in realtime.",
+     "fields": [
+      {
+       "name": "setRunning",
+       "kind": "method",
+       "signature": "(running:Bool):Void"
+      }
+     ]
+    },
+    {
+     "name": "SessionRuntimeGeometry",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionRuntimeGeometry.hx",
+     "doc": "The scene's runtime geometry and transient visual nodes, which session members replace while\nthey run (cut stock, laid weld metal, printed layers, hot wires): view state, never saved and\nnever undoable.",
+     "fields": [
+      {
+       "name": "runtimeContentScene",
+       "kind": "method",
+       "signature": "():Scene",
+       "doc": "Native content scene holding runtime visual nodes."
+      },
+      {
+       "name": "setRuntimeNodeSource",
+       "kind": "method",
+       "signature": "(node:NodeId, source:Null<String>):Void",
+       "doc": "Associates a transient runtime visual node with its source object id, or clears it."
+      },
+      {
+       "name": "publishRuntimeNodes",
+       "kind": "method",
+       "signature": "(nodes:Array<NodeId>, ?changes:ChangeSet):Void",
+       "doc": "Publishes runtime node updates and queues optional render changes."
+      },
+      {
+       "name": "setRuntimeGeometry",
+       "kind": "method",
+       "signature": "(id:String, data:GeometryData):Void",
+       "doc": "Replaces object `id`'s displayed geometry."
+      },
+      {
+       "name": "setRuntimeGeometries",
+       "kind": "method",
+       "signature": "(changed:Map<String, GeometryData>):Void",
+       "doc": "Publishes related display geometry updates in one batch."
+      },
+      {
+       "name": "clearRuntimeGeometry",
+       "kind": "method",
+       "signature": "(id:String):Void",
+       "doc": "Returns object `id` to its own geometry."
+      },
+      {
+       "name": "setRuntimeGeometryParts",
+       "kind": "method",
+       "signature": "(id:String, count:Int, changed:Map<Int, GeometryData>):Void",
+       "doc": "Shows object `id` as `count` parts, replacing the geometry of the parts in `changed`."
+      },
+      {
+       "name": "setRuntimeGeometryPartTransform",
+       "kind": "method",
+       "signature": "(id:String, index:Int, transform:Transform):Void",
+       "doc": "Moves or scales part `index` of object `id` without replacing its mesh."
+      },
+      {
+       "name": "setRuntimeGeometryPartTransforms",
+       "kind": "method",
+       "signature": "(changed:Map<String, Map<Int, Transform>>):Void",
+       "doc": "Moves parts of several objects in one batch."
+      }
+     ]
+    },
+    {
+     "name": "SessionStopSafety",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member with equipment to make safe when the session stops.",
+     "fields": [
+      {
+       "name": "makeSafe",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "SessionTimestep",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A provider that fixes the session's tick rate for the project it reads.",
+     "fields": [
+      {
+       "name": "timestep",
+       "kind": "method",
+       "signature": "(context:Null<SessionBuildContext>):Null<Float>",
+       "doc": "The tick in seconds the project needs, or null to keep the configured one."
+      }
+     ]
+    },
+    {
+     "name": "SessionTraceStatus",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member whose progress a diagnostic trace reports.",
+     "fields": [
+      {
+       "name": "traceOwner",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Who runs it (a controller or robot), shown when a session has several."
+      },
+      {
+       "name": "traceStatus",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What it is doing now."
+      }
+     ]
+    },
+    {
+     "name": "SessionVirtualDeviceWait",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that is not fed until the session's virtual devices are ready."
+    },
+    {
+     "name": "SessionVirtualDevices",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member whose simulated devices may be virtual: the robots to wait on before such members are fed.",
+     "fields": [
+      {
+       "name": "welderRobot",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The robot of the first welder, or -1 without one."
+      },
+      {
+       "name": "nutrunnerRobot",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The robot of the first screwdriver, or -1 without one."
+      }
+     ]
+    },
+    {
+     "name": "SessionWallClock",
+     "kind": "interface",
+     "file": "sim/sim/runtime/src/SessionCapabilities.hx",
+     "doc": "A member that also advances on the wall clock (or the fixed tick of a deterministic step) before it is fed.",
+     "fields": [
+      {
+       "name": "advance",
+       "kind": "method",
+       "signature": "(seconds:Float):Void"
+      }
+     ]
+    },
+    {
      "name": "SimulationDomainContributor",
      "kind": "interface",
      "file": "sim/sim/runtime/src/SimulationDomainContributor.hx",
@@ -16216,11 +17228,13 @@
      "name": "SimulationTraceSource",
      "kind": "interface",
      "file": "sim/sim/runtime/src/PreviewPerformanceTrace.hx",
-     "extends": [
-      "SessionMembers"
-     ],
-     "doc": "The simulation a trace measures: its mission members and the simulated time of the frame it would draw.",
+     "doc": "The simulation a trace measures: its programs' progress and the simulated time of the frame it would draw.",
      "fields": [
+      {
+       "name": "traceStatuses",
+       "kind": "method",
+       "signature": "():Array<SessionTraceStatus>"
+      },
       {
        "name": "isRunning",
        "kind": "method",

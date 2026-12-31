@@ -63747,6 +63747,12 @@
        "doc": "Whether the open sketch lies on a face, so that the view should turn to face it."
       },
       {
+       "name": "sketchWantsInitialPlaneView",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether an empty part's initial sketch should face and frame the sketch plane at part scale."
+      },
+      {
        "name": "hasFeatureDraft",
        "kind": "method",
        "signature": "():Bool",
