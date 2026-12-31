@@ -25748,6 +25748,1920 @@
    ]
   },
   {
+   "name": "materia.machine.extrusion.ui",
+   "types": [
+    {
+     "name": "CadExtrusionModel",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/CadExtrusionModel.hx",
+     "extends": [
+      "CadImportedModel"
+     ],
+     "doc": "One self-contained extrusion-library occurrence, persisted as an editable recipe graph.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:Document)"
+      },
+      {
+       "name": "writeSupplierProduct",
+       "kind": "method",
+       "signature": "(model:CadImportedModel, product:MotedisProduct):Void",
+       "static": true
+      },
+      {
+       "name": "readSupplierProduct",
+       "kind": "method",
+       "signature": "(model:CadImportedModel):Null<MotedisProduct>",
+       "static": true
+      },
+      {
+       "name": "appendSupplierProperties",
+       "kind": "method",
+       "signature": "(model:CadSessionModel, prefix:String, correspondence:String, result:Array<PropertyDescriptor>):Void",
+       "static": true,
+       "doc": "Appends read-only supplier metadata rows for imported STEP or supplier extrusion models."
+      },
+      {
+       "name": "setSupplierProduct",
+       "kind": "method",
+       "signature": "(product:MotedisProduct):Void"
+      },
+      {
+       "name": "supplierProduct",
+       "kind": "method",
+       "signature": "():Null<MotedisProduct>"
+      },
+      {
+       "name": "createSupplierHardware",
+       "kind": "method",
+       "signature": "(path:String, id:String):CadExtrusionModel",
+       "static": true
+      },
+      {
+       "name": "supplierHardware",
+       "kind": "method",
+       "signature": "():Null<SupplierHardware>"
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(partId:String, length:Float):CadExtrusionModel",
+       "static": true
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(graph:String):CadExtrusionModel",
+       "static": true
+      },
+      {
+       "name": "instance",
+       "kind": "method",
+       "signature": "():InstanceElement"
+      },
+      {
+       "name": "slotMate",
+       "kind": "method",
+       "signature": "():Null<ExtrusionSlotMate>"
+      },
+      {
+       "name": "setSlotMate",
+       "kind": "method",
+       "signature": "(mate:Null<ExtrusionSlotMate>):Void"
+      },
+      {
+       "name": "component",
+       "kind": "method",
+       "signature": "():MachineComponent"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Null<Float>"
+      },
+      {
+       "name": "setLength",
+       "kind": "method",
+       "signature": "(value:Float):Void"
+      },
+      {
+       "name": "setSceneDimensions",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, depth:Float):Void"
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorExtrusionFrameSessionHost",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EditorExtrusionFrameSessionHost.hx",
+     "implements": [
+      "ExtrusionFrameSessionSurface",
+      "Observable"
+     ],
+     "doc": "The generated extrusion frame of the open recipe, backed by the session's surfaces.",
+     "fields": [
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": "(get, never):ProjectEditCoordinator"
+      },
+      {
+       "name": "projectReference",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<Document>"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "extrusionSceneSurface",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:AssemblyDocumentSurface, saves:ProjectSessionSource)"
+      },
+      {
+       "name": "extrusionAssemblyRuntime",
+       "kind": "method",
+       "signature": "():Null<AssemblyState>"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "retainFrameRecipe",
+       "kind": "method",
+       "signature": "(recipe:Document):Void"
+      },
+      {
+       "name": "refreshRecipeSceneForEdit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "extrusionFrameResizeContext",
+       "kind": "method",
+       "signature": "():ExtrusionFrameResizeContext"
+      },
+      {
+       "name": "applyResizedFrame",
+       "kind": "method",
+       "signature": "(payload:ResizedFramePayload):Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorExtrusionPanelHost",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EditorExtrusionPanelHost.hx",
+     "extends": [
+      "ForwardingWorkbenchHost"
+     ],
+     "implements": [
+      "ExtrusionPanelHost",
+      "Observable"
+     ],
+     "doc": "A workbench host, with the host's tabs and catalog, as the extrusion library and frame panels see it.",
+     "fields": [
+      {
+       "name": "catalogBrowser",
+       "kind": "var",
+       "signature": ":CatalogBrowser",
+       "final": true
+      },
+      {
+       "name": "extrusionBrowser",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionBrowser"
+      },
+      {
+       "name": "extrusionScene",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionEditingSurface"
+      },
+      {
+       "name": "extrusionFrameSession",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionFrameSessionSurface"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost, tabs:DocumentTabsHostService)"
+      },
+      {
+       "name": "isKinematicPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "extrusionDocumentLock",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "extrusionPendingReason",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "requestNewSceneTab",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isEmptyUntitledTab",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasOpenDocumentPath",
+       "kind": "method",
+       "signature": "(path:String):Bool"
+      },
+      {
+       "name": "extrusionRecipeDocument",
+       "kind": "method",
+       "signature": "():Null<Document>"
+      },
+      {
+       "name": "openGeneratedFrameArtifact",
+       "kind": "method",
+       "signature": "(bytes:Bytes, path:String):Void"
+      },
+      {
+       "name": "beginExtrusionPick",
+       "kind": "method",
+       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
+      },
+      {
+       "name": "cancelExtrusionPick",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "EditorExtrusionScene",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EditorExtrusionScene.hx",
+     "extends": [
+      "ForwardingSceneSurface"
+     ],
+     "implements": [
+      "ExtrusionEditingSurface",
+      "MountedPartSurface",
+      "Observable"
+     ],
+     "doc": "Profile placement, supplier imports, and slot mates of one editable scene.",
+     "fields": [
+      {
+       "name": "extrusionTargetProvider",
+       "kind": "var",
+       "signature": ":Null<(String) -> Null<ExtrusionTarget>>"
+      },
+      {
+       "name": "extrusionPlacement",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionPlacement"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:SceneEditSurface)"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):EditorExtrusionScene",
+       "static": true,
+       "doc": "The extrusion surface of a scene this kit initialized."
+      },
+      {
+       "name": "isMountedPart",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "hasMountedDependents",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "extrusionPlacementRef",
+       "kind": "method",
+       "signature": "():ExtrusionPlacement"
+      },
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "externalExtrusionTarget",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionTarget>"
+      },
+      {
+       "name": "applyExtrusionPoses",
+       "kind": "method",
+       "signature": "(updates:Array<SceneObjectPoseUpdate>):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(path:String, productId:String):Bool"
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(id:String, distance:Float):Void"
+      },
+      {
+       "name": "detachExtrusion",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "refreshExtrusionMates",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "allocateSceneId",
+       "kind": "method",
+       "signature": "(prefix:String):String"
+      },
+      {
+       "name": "addSceneRecord",
+       "kind": "method",
+       "signature": "(label:String, record:SceneObjectData):Bool"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "notifyExtrusionSelection",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureGuardEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Controls for the simulated enclosure guard. Its own extension because it needs the simulation\nworkbench, which follows the CNC workbench so that machines start before missions.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      }
+     ]
+    },
+    {
+     "name": "EnclosureGuardPanel",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardPanel.hx",
+     "doc": "Commands are queued to the playback owner; feedback is a coherent published image.",
+     "fields": [
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
+       "static": true,
+       "doc": "Design previews edit the document pose; they never create a simulation or grant cut permission."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnclosureGuardSection",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardPanel.hx",
+     "implements": [
+      "MachineGuardSection"
+     ],
+     "doc": "Shows `EnclosureGuardPanel` as the guard section of a `MachineControlPanel`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
+       "doc": "Controls for the simulated guard; null when the running simulation has none."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
+       "doc": "Controls that move the guard in the document's design pose through `set`; null when the machine has none."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionBrowser",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionBrowser.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Retained browser state; geometry is generated once per selected part and applied cut length.",
+     "fields": [
+      {
+       "name": "HOST_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionBrowser>",
+       "static": true,
+       "final": true,
+       "doc": "Host extension slot key storing the per-host extrusion library browser."
+      },
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "series",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selectedId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "lengthText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "last",
+       "kind": "var",
+       "signature": "(default, null):Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>"
+      },
+      {
+       "name": "scheduleEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "stockLengths",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "sawKerf",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reusableMinimum",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stockOffcuts",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "frameProfile",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameWidth",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameDepth",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameHeight",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountEnabled",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "mountExistingId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountTarget",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "mountFace",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountEnd",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountSlot",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "mountDistance",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "picking",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Array<ExtrusionLibraryEntry>",
+       "final": true
+      },
+      {
+       "name": "previewPending",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "A typed length or position that the preview does not show yet: building geometry waits for `applyPreview`."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):ExtrusionBrowser",
+       "static": true,
+       "doc": "Returns the per-host extrusion library browser, creating and registering it on first access."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "clearDocumentContext",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Mount targets and imported component proxies belong to one document generation."
+      },
+      {
+       "name": "loadFrame",
+       "kind": "method",
+       "signature": "(frame:ExtrusionFrameBuilder):Void"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "():ExtrusionFrameBuilder"
+      },
+      {
+       "name": "stockPlan",
+       "kind": "method",
+       "signature": "(schedule:ExtrusionSchedule):ExtrusionStockPlan"
+      },
+      {
+       "name": "filtered",
+       "kind": "method",
+       "signature": "():Array<ExtrusionLibraryEntry>"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(entry:ExtrusionLibraryEntry):String",
+       "static": true
+      },
+      {
+       "name": "selection",
+       "kind": "method",
+       "signature": "():Null<ExtrusionLibraryEntry>"
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The typed cut length in mm. It may name its unit: mm, cm, m or in."
+      },
+      {
+       "name": "useExisting",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
+      },
+      {
+       "name": "accessory",
+       "kind": "method",
+       "signature": "():ExtrusionAccessory"
+      },
+      {
+       "name": "useTarget",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
+      },
+      {
+       "name": "pickTarget",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, id:String, point:Array<Float>):Void"
+      },
+      {
+       "name": "mountSpec",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface):ExtrusionSlotMate"
+      },
+      {
+       "name": "canInsert",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Bool"
+      },
+      {
+       "name": "insert",
+       "kind": "method",
+       "signature": "(scene:ExtrusionEditingSurface, repeat:Bool = false):Bool"
+      },
+      {
+       "name": "lastLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What \"Repeat last\" inserts."
+      },
+      {
+       "name": "applyPreview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Void",
+       "doc": "Lets the preview follow the typed length or position, once that is valid."
+      },
+      {
+       "name": "shownPreview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>",
+       "doc": "The preview to show now. While typed input is pending it is the one already built, or its failure."
+      },
+      {
+       "name": "built",
+       "kind": "method",
+       "signature": "(key:String, build:() -> Mesh):Null<Mesh>",
+       "doc": "Builds geometry once for each key, and throws the same failure for as long as the key stays."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionCatalogSource",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionLibraryPanel.hx",
+     "implements": [
+      "CatalogSource"
+     ],
+     "doc": "Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):View"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionCommands",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionCommands.hx",
+     "doc": "Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.extrusion.ui`.",
+     "fields": [
+      {
+       "name": "register",
+       "kind": "method",
+       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionEditing",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionEditing.hx",
+     "doc": "Authored STEP/supplier imports and extrusion library mutations operating on `ExtrusionEditingSurface`.",
+     "fields": [
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, path:String, ?supplierId:String):Bool",
+       "static": true
+      },
+      {
+       "name": "insertExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool",
+       "static": true,
+       "doc": "Insert a library part through the same membership edit used by authored CAD."
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, path:String, productId:String):Bool",
+       "static": true
+      },
+      {
+       "name": "mountExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, after:ExtrusionSlotMate):Bool",
+       "static": true
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String, distance:Float):Void",
+       "static": true
+      },
+      {
+       "name": "detachExtrusion",
+       "kind": "method",
+       "signature": "(s:ExtrusionEditingSurface, id:String):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionEditingSurface",
+     "kind": "interface",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionEditing.hx",
+     "extends": [
+      "ExtrusionSceneSurface"
+     ],
+     "doc": "Scene editing hooks needed to insert, import, mount, resize, and detach extrusion objects.",
+     "fields": [
+      {
+       "name": "allocateSceneId",
+       "kind": "method",
+       "signature": "(prefix:String):String"
+      },
+      {
+       "name": "addSceneRecord",
+       "kind": "method",
+       "signature": "(label:String, record:SceneObjectData):Bool"
+      },
+      {
+       "name": "applyCadEdit",
+       "kind": "method",
+       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
+      },
+      {
+       "name": "notifyExtrusionSelection",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionEditorExtension",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Extrusion frames in assemblies, their supplier hardware and the MachineKit recipes that build them.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "onSceneInit",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Gives an authored scene its extrusion surface, which also places the parts mounted on extrusions."
+      },
+      {
+       "name": "onSessionInit",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Void",
+       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameEditing",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionFrameEditing.hx",
+     "doc": "Generated extrusion-frame and CadKit recipe document editing within a project's shared history;\nauthored attachments keep stable parent IDs.",
+     "fields": [
+      {
+       "name": "SESSION_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionFrameSessionSurface>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot of the session's frame recipe surface."
+      },
+      {
+       "name": "DOC_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
+       "static": true,
+       "final": true,
+       "doc": "Document session extension slot of the recipes retained for frame resizes."
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):Null<ExtrusionFrameSessionSurface>",
+       "static": true,
+       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or null when absent."
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface):ExtrusionFrameSessionSurface",
+       "static": true,
+       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or throws when missing."
+      },
+      {
+       "name": "settings",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface):Null<ExtrusionFrameBuilder>",
+       "static": true
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface):Array<PropertyDescriptor>",
+       "static": true
+      },
+      {
+       "name": "problems",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Array<String>",
+       "static": true
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Bool",
+       "static": true
+      },
+      {
+       "name": "extrusionTarget",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, sceneId:String):Null<ExtrusionTarget>",
+       "static": true,
+       "doc": "The source CAD frame, before generated preview centring, in millimetres."
+      },
+      {
+       "name": "applyRecipeEdit",
+       "kind": "method",
+       "signature": "(session:ExtrusionFrameSessionSurface, label:String, change:() -> Void):Bool",
+       "static": true,
+       "doc": "Edit a generated part and rebuild its geometry within the project history."
+      },
+      {
+       "name": "forgetAndCloseRecipe",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameRecipes",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionFrameEditing.hx",
+     "implements": [
+      "Disposable"
+     ],
+     "doc": "Recipes kept open for the frame resizes in a document's history. Disposing closes them, except the document's\n`current` recipe, which its owner closes after the scene.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(current:() -> Null<Document>)"
+      },
+      {
+       "name": "retain",
+       "kind": "method",
+       "signature": "(recipe:Document):Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionFrameResizeContext",
+     "kind": "typedef",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionFrameEditing.hx",
+     "fields": [
+      {
+       "name": "before",
+       "kind": "var",
+       "signature": ":MachineScene"
+      },
+      {
+       "name": "materials",
+       "kind": "var",
+       "signature": ":Array<MaterialDef>"
+      },
+      {
+       "name": "recipeBefore",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "runtime",
+       "kind": "var",
+       "signature": ":AssemblyState"
+      },
+      {
+       "name": "saved",
+       "kind": "var",
+       "signature": ":ProjectSaveData"
+      }
+     ],
+     "doc": "Snapshot of a rectangular frame project prior to resize."
+    },
+    {
+     "name": "ExtrusionFrameSessionSurface",
+     "kind": "interface",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionFrameEditing.hx",
+     "doc": "Narrow session surface used by `ExtrusionFrameEditing` to inspect and edit rectangular frame recipes.",
+     "fields": [
+      {
+       "name": "edits",
+       "kind": "var",
+       "signature": "(get, never):ProjectEditCoordinator"
+      },
+      {
+       "name": "projectReference",
+       "kind": "var",
+       "signature": "(get, never):Null<String>"
+      },
+      {
+       "name": "recipeDocument",
+       "kind": "var",
+       "signature": "(get, never):Null<Document>"
+      },
+      {
+       "name": "projectAssemblyDefinition",
+       "kind": "var",
+       "signature": "(get, never):Null<AssemblyDefinition>"
+      },
+      {
+       "name": "extrusionSceneSurface",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "extrusionAssemblyRuntime",
+       "kind": "method",
+       "signature": "():Null<AssemblyState>"
+      },
+      {
+       "name": "assemblyUnitMetres",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extrusionFrameResizeContext",
+       "kind": "method",
+       "signature": "():ExtrusionFrameResizeContext"
+      },
+      {
+       "name": "retainFrameRecipe",
+       "kind": "method",
+       "signature": "(recipe:Document):Void"
+      },
+      {
+       "name": "applyResizedFrame",
+       "kind": "method",
+       "signature": "(payload:ResizedFramePayload):Void"
+      },
+      {
+       "name": "refreshRecipeSceneForEdit",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "extrusionFrameSettings",
+       "kind": "method",
+       "signature": "():Null<ExtrusionFrameBuilder>"
+      },
+      {
+       "name": "extrusionFrameProblems",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Array<String>"
+      },
+      {
+       "name": "resizeExtrusionFrame",
+       "kind": "method",
+       "signature": "(proposed:ExtrusionFrameBuilder):Bool"
+      },
+      {
+       "name": "extrusionTarget",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<ExtrusionTarget>",
+       "doc": "The source CAD frame, before generated preview centring, in millimetres."
+      },
+      {
+       "name": "applyRecipeEdit",
+       "kind": "method",
+       "signature": "(label:String, change:() -> Void):Bool",
+       "doc": "Edit a generated part and rebuild its geometry within the project history."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionLibraryPanel",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionLibraryPanel.hx",
+     "doc": "Docked library: filters, actual geometry preview, insertion and repeat.",
+     "fields": [
+      {
+       "name": "lockReason",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost):Null<String>",
+       "static": true,
+       "doc": "Why the scene cannot take a part now, or null when it can."
+      },
+      {
+       "name": "fileReason",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost):Null<String>",
+       "static": true,
+       "doc": "Why a file chooser cannot open now, or null when it can."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, context:BuildContext):View",
+       "static": true
+      },
+      {
+       "name": "saveFrameProject",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, plan:ExtrusionFrameBuilder, path:String):Void",
+       "static": true,
+       "doc": "Writes `plan` to `path` and opens it in the active tab when that is empty, otherwise in a new one."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionObjectKind",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionObjectKind.hx",
+     "implements": [
+      "CadObjectKindProvider"
+     ],
+     "doc": "Authored library parts retain their recipe and use scene-level history.",
+     "fields": [
+      {
+       "name": "KIND",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addSection",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addLabel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "addCommand",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "isCad",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsFaceHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsEdgeHover",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasGeneratedGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "supportsSketchEdit",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "isPrimitive",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "showsDimensions",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Whether generic width/height/depth dimension rows appear in the Inspector for this kind."
+      },
+      {
+       "name": "commands",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String):Array<String>"
+      },
+      {
+       "name": "createDefaultRecord",
+       "kind": "method",
+       "signature": "(id:String):SceneObjectData"
+      },
+      {
+       "name": "createCadSession",
+       "kind": "method",
+       "signature": "(graph:Null<String>, width:Float, height:Float, depth:Float):Null<CadDocumentSession>"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionOccurrenceContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionOccurrenceContributor.hx",
+     "implements": [
+      "AssemblyOccurrenceContributor"
+     ],
+     "doc": "Extrusion frames as assembly occurrences: their placement targets, frame settings, and recipe inputs.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(session:DocumentSessionSurface)"
+      },
+      {
+       "name": "configureScene",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Prepares `scene` before its occurrences are declared."
+      },
+      {
+       "name": "occurrenceProperties",
+       "kind": "method",
+       "signature": "(occurrenceId:Null<String>):Array<PropertyDescriptor>",
+       "doc": "Properties listed before the joint properties of an occurrence; null outside the assembly."
+      },
+      {
+       "name": "assemblyInstalled",
+       "kind": "method",
+       "signature": "(scene:SceneSurface):Void",
+       "doc": "Called after an assembly runtime is installed over `scene`."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPanelHost",
+     "kind": "interface",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionLibraryPanel.hx",
+     "extends": [
+      "WorkbenchHost"
+     ],
+     "doc": "Host surface implemented directly by `ReferenceEditorApp` for extrusion and Motedis catalog panels.",
+     "fields": [
+      {
+       "name": "extrusionBrowser",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionBrowser"
+      },
+      {
+       "name": "catalogBrowser",
+       "kind": "var",
+       "signature": ":CatalogBrowser",
+       "final": true
+      },
+      {
+       "name": "extrusionScene",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionEditingSurface"
+      },
+      {
+       "name": "extrusionFrameSession",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionFrameSessionSurface"
+      },
+      {
+       "name": "isKinematicPreviewOpen",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "extrusionDocumentLock",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "extrusionPendingReason",
+       "kind": "method",
+       "signature": "():Null<String>"
+      },
+      {
+       "name": "requestNewSceneTab",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "isEmptyUntitledTab",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hasOpenDocumentPath",
+       "kind": "method",
+       "signature": "(path:String):Bool"
+      },
+      {
+       "name": "extrusionRecipeDocument",
+       "kind": "method",
+       "signature": "():Null<Document>"
+      },
+      {
+       "name": "openGeneratedFrameArtifact",
+       "kind": "method",
+       "signature": "(bytes:Bytes, path:String):Void"
+      },
+      {
+       "name": "beginExtrusionPick",
+       "kind": "method",
+       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
+      },
+      {
+       "name": "cancelExtrusionPick",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPanelHosts",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionLibraryPanel.hx",
+     "doc": "What the extrusion library panel needs of a host.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionPanelHost>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the\ntab services of `owner` and kept in its slot; null without them."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPlacement",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionPlacement.hx",
+     "doc": "Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel.",
+     "fields": [
+      {
+       "name": "SCENE_KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionPlacement>",
+       "static": true,
+       "final": true,
+       "doc": "Typed scene extension key storing per-scene extrusion placement state on `SceneSurface.extensions`."
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": "(default, null):Array<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface)"
+      },
+      {
+       "name": "model",
+       "kind": "method",
+       "signature": "(id:String):Null<CadExtrusionModel>"
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(id:String):ExtrusionTarget"
+      },
+      {
+       "name": "mate",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionSlotMate>"
+      },
+      {
+       "name": "isMounted",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "dependents",
+       "kind": "method",
+       "signature": "(parent:String):Array<String>"
+      },
+      {
+       "name": "objectPose",
+       "kind": "method",
+       "signature": "(id:String):AssemblyFrame"
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(accessory:ExtrusionAccessory, spec:ExtrusionSlotMate):AssemblyFrame"
+      },
+      {
+       "name": "validateLength",
+       "kind": "method",
+       "signature": "(parentId:String, length:Float):Void"
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(parentId:String, point:Array<Float>, accessory:ExtrusionAccessory):ExtrusionSlotMate",
+       "doc": "Pick the nearest outside face and slot from an actual surface hit in viewport metres."
+      },
+      {
+       "name": "assembly",
+       "kind": "method",
+       "signature": "():AssemblyModel",
+       "doc": "An ordinary fixed-joint assembly for all authored slot attachments."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Called inside scene publication, so edits, FK updates and undo all update the followers."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionPoseUpdate",
+     "kind": "typedef",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionPlacement.hx",
+     "alias": "SceneObjectPoseUpdate"
+    },
+    {
+     "name": "ExtrusionProjectSchedule",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionProjectSchedule.hx",
+     "doc": "Live authored extrusion parts plus present generated MachineKit occurrences.\nMeshes and other objects without a component recipe are counted, never guessed.",
+     "fields": [
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":ExtrusionSchedule",
+       "final": true
+      },
+      {
+       "name": "unitemized",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(scene:ExtrusionSceneSurface, ?recipe:Document)"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionRenderContributor",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionRenderContributor.hx",
+     "implements": [
+      "SceneRenderContributor"
+     ],
+     "doc": "Scene render contributor solving mounted extrusion accessory follower poses right before\nscene snapshots publish.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "beforePublish",
+       "kind": "method",
+       "signature": "(host:SceneRenderHost):Bool",
+       "doc": "Runs right before scene publication commits a new snapshot (such as solving follower poses).\nReturn `true` when transforms changed and full spatial bounds should be refreshed."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionSceneSurface",
+     "kind": "interface",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionPlacement.hx",
+     "extends": [
+      "SceneSurface"
+     ],
+     "doc": "Minimal extrusion scene capability implemented directly by `app.ui.EditorScene`.",
+     "fields": [
+      {
+       "name": "extrusionPlacementRef",
+       "kind": "method",
+       "signature": "():ExtrusionPlacement"
+      },
+      {
+       "name": "cadModelFor",
+       "kind": "method",
+       "signature": "(id:String):Null<CadSessionModel>"
+      },
+      {
+       "name": "externalExtrusionTarget",
+       "kind": "method",
+       "signature": "(id:String):Null<ExtrusionTarget>"
+      },
+      {
+       "name": "applyExtrusionPoses",
+       "kind": "method",
+       "signature": "(updates:Array<ExtrusionPoseUpdate>):Void"
+      },
+      {
+       "name": "canCreate",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "importSupplierHardware",
+       "kind": "method",
+       "signature": "(path:String, productId:String):Bool"
+      },
+      {
+       "name": "importStep",
+       "kind": "method",
+       "signature": "(path:String, ?supplierId:String):Bool"
+      },
+      {
+       "name": "detachExtrusion",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "setExtrusionLength",
+       "kind": "method",
+       "signature": "(id:String, value:Float):Void"
+      },
+      {
+       "name": "setExtrusionSlotDistance",
+       "kind": "method",
+       "signature": "(id:String, distance:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionSceneSurfaces",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionPlacement.hx",
+     "doc": "The extrusion surface of a scene.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<ExtrusionSceneSurface>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(owner:Null<SceneSurface>):Null<ExtrusionSceneSurface>",
+       "static": true,
+       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
+      }
+     ]
+    },
+    {
+     "name": "ExtrusionTarget",
+     "kind": "typedef",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionPlacement.hx",
+     "fields": [
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":ExtrusionMember"
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      }
+     ]
+    },
+    {
+     "name": "MachineDocumentRecipe",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/RecipeDocuments.hx",
+     "implements": [
+      "DocumentRecipe"
+     ],
+     "doc": "A MachineKit recipe as the document session holds it.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:Document)"
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The saved form of the recipe."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "MachineRecipeDecoder",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/RecipeDocuments.hx",
+     "implements": [
+      "DocumentRecipeDecoder"
+     ],
+     "doc": "Decodes the MachineKit recipe of a project document.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:String):DocumentRecipe"
+      }
+     ]
+    },
+    {
+     "name": "MotedisCatalogPanel",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/MotedisCatalogPanel.hx",
+     "doc": "Real Motedis products; technical downloads are never presented as verified native recipes.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost, state:MotedisCatalogState, _context:BuildContext):View",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MotedisCatalogSource",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/MotedisCatalogPanel.hx",
+     "implements": [
+      "CatalogSource"
+     ],
+     "doc": "First-class `CatalogSource` exposing real Motedis supplier products inside `CatalogBrowser`.",
+     "fields": [
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":MotedisCatalogState",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:ExtrusionPanelHost)"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):View"
+      }
+     ]
+    },
+    {
+     "name": "MotedisCatalogState",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/MotedisCatalogPanel.hx",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Retained filter, selection, and error state for the Motedis supplier catalog source.",
+     "fields": [
+      {
+       "name": "query",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "category",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "limit",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "error",
+       "kind": "var",
+       "signature": ":Null<{action:String, message:String}>",
+       "doc": "The failed Motedis catalog action, by its key, and why."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "RecipeDocuments",
+     "kind": "class",
+     "file": "manufacturing/machine/extrusion-ui/src/RecipeDocuments.hx",
+     "doc": "Encodes, decodes and reconciles the MachineKit recipe a project document carries.",
+     "fields": [
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Null<String>",
+       "static": true
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(session:AssemblyDocumentSurface):Null<Document>",
+       "static": true,
+       "doc": "The machine recipe document that `session` carries, or null."
+      },
+      {
+       "name": "wrap",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Null<DocumentRecipe>",
+       "static": true
+      },
+      {
+       "name": "decode",
+       "kind": "method",
+       "signature": "(text:Null<String>):Null<Document>",
+       "static": true
+      },
+      {
+       "name": "forgetAndClose",
+       "kind": "method",
+       "signature": "(recipe:Null<Document>):Void",
+       "static": true,
+       "doc": "Forgets MachineKit recipe caches for `recipe` and closes it when non-null."
+      },
+      {
+       "name": "reconcile",
+       "kind": "method",
+       "signature": "(freshText:String, savedText:String, diagnostics:Array<String>):{changed:Bool, text:String}",
+       "static": true,
+       "doc": "Carries the edits of a saved recipe over to a freshly generated one."
+      },
+      {
+       "name": "materializerReconciler",
+       "kind": "method",
+       "signature": "():SavedRecipeReconciler",
+       "static": true,
+       "doc": "Reconciler passed to `ProjectMaterializer.open` for MachineKit recipe and extrusion-frame projects."
+      }
+     ]
+    },
+    {
+     "name": "ResizedFramePayload",
+     "kind": "typedef",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionFrameEditing.hx",
+     "fields": [
+      {
+       "name": "data",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":AssemblyDefinition"
+      },
+      {
+       "name": "dependentJointIds",
+       "kind": "var",
+       "signature": ":Null<Array<String>>"
+      },
+      {
+       "name": "evaluated",
+       "kind": "var",
+       "signature": ":MachineScene"
+      },
+      {
+       "name": "recipe",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "state",
+       "kind": "var",
+       "signature": ":AssemblyState"
+      }
+     ],
+     "doc": "Evaluated frame state applied to the session during resize, undo, or redo."
+    }
+   ]
+  },
+  {
    "name": "materia.machine.facets",
    "types": [
     {
@@ -78666,114 +80580,6 @@
    "name": "materia.machine.ui",
    "types": [
     {
-     "name": "CadExtrusionModel",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/CadExtrusionModel.hx",
-     "extends": [
-      "CadImportedModel"
-     ],
-     "doc": "One self-contained extrusion-library occurrence, persisted as an editable recipe graph.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(document:Document)"
-      },
-      {
-       "name": "writeSupplierProduct",
-       "kind": "method",
-       "signature": "(model:CadImportedModel, product:MotedisProduct):Void",
-       "static": true
-      },
-      {
-       "name": "readSupplierProduct",
-       "kind": "method",
-       "signature": "(model:CadImportedModel):Null<MotedisProduct>",
-       "static": true
-      },
-      {
-       "name": "appendSupplierProperties",
-       "kind": "method",
-       "signature": "(model:CadSessionModel, prefix:String, correspondence:String, result:Array<PropertyDescriptor>):Void",
-       "static": true,
-       "doc": "Appends read-only supplier metadata rows for imported STEP or supplier extrusion models."
-      },
-      {
-       "name": "setSupplierProduct",
-       "kind": "method",
-       "signature": "(product:MotedisProduct):Void"
-      },
-      {
-       "name": "supplierProduct",
-       "kind": "method",
-       "signature": "():Null<MotedisProduct>"
-      },
-      {
-       "name": "createSupplierHardware",
-       "kind": "method",
-       "signature": "(path:String, id:String):CadExtrusionModel",
-       "static": true
-      },
-      {
-       "name": "supplierHardware",
-       "kind": "method",
-       "signature": "():Null<SupplierHardware>"
-      },
-      {
-       "name": "create",
-       "kind": "method",
-       "signature": "(partId:String, length:Float):CadExtrusionModel",
-       "static": true
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(graph:String):CadExtrusionModel",
-       "static": true
-      },
-      {
-       "name": "instance",
-       "kind": "method",
-       "signature": "():InstanceElement"
-      },
-      {
-       "name": "slotMate",
-       "kind": "method",
-       "signature": "():Null<ExtrusionSlotMate>"
-      },
-      {
-       "name": "setSlotMate",
-       "kind": "method",
-       "signature": "(mate:Null<ExtrusionSlotMate>):Void"
-      },
-      {
-       "name": "component",
-       "kind": "method",
-       "signature": "():MachineComponent"
-      },
-      {
-       "name": "length",
-       "kind": "method",
-       "signature": "():Null<Float>"
-      },
-      {
-       "name": "setLength",
-       "kind": "method",
-       "signature": "(value:Float):Void"
-      },
-      {
-       "name": "setSceneDimensions",
-       "kind": "method",
-       "signature": "(width:Float, height:Float, depth:Float):Void"
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
      "name": "CncJobCapability",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/ProcessJobCapabilities.hx",
@@ -78924,1568 +80730,13 @@
      ]
     },
     {
-     "name": "EditorExtrusionFrameSessionHost",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EditorExtrusionFrameSessionHost.hx",
-     "implements": [
-      "ExtrusionFrameSessionSurface",
-      "Observable"
-     ],
-     "doc": "The generated extrusion frame of the open recipe, backed by the session's surfaces.",
-     "fields": [
-      {
-       "name": "edits",
-       "kind": "var",
-       "signature": "(get, never):ProjectEditCoordinator"
-      },
-      {
-       "name": "projectReference",
-       "kind": "var",
-       "signature": "(get, never):Null<String>"
-      },
-      {
-       "name": "recipeDocument",
-       "kind": "var",
-       "signature": "(get, never):Null<Document>"
-      },
-      {
-       "name": "projectAssemblyDefinition",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyDefinition>"
-      },
-      {
-       "name": "extrusionSceneSurface",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionSceneSurface"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(session:AssemblyDocumentSurface, saves:ProjectSessionSource)"
-      },
-      {
-       "name": "extrusionAssemblyRuntime",
-       "kind": "method",
-       "signature": "():Null<AssemblyState>"
-      },
-      {
-       "name": "assemblyUnitMetres",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "retainFrameRecipe",
-       "kind": "method",
-       "signature": "(recipe:Document):Void"
-      },
-      {
-       "name": "refreshRecipeSceneForEdit",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "extrusionFrameResizeContext",
-       "kind": "method",
-       "signature": "():ExtrusionFrameResizeContext"
-      },
-      {
-       "name": "applyResizedFrame",
-       "kind": "method",
-       "signature": "(payload:ResizedFramePayload):Void"
-      }
-     ]
-    },
-    {
-     "name": "EditorExtrusionPanelHost",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EditorExtrusionPanelHost.hx",
-     "extends": [
-      "ForwardingWorkbenchHost"
-     ],
-     "implements": [
-      "ExtrusionPanelHost",
-      "Observable"
-     ],
-     "doc": "A workbench host, with the host's tabs and catalog, as the extrusion library and frame panels see it.",
-     "fields": [
-      {
-       "name": "catalogBrowser",
-       "kind": "var",
-       "signature": ":CatalogBrowser",
-       "final": true
-      },
-      {
-       "name": "extrusionBrowser",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionBrowser"
-      },
-      {
-       "name": "extrusionScene",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionEditingSurface"
-      },
-      {
-       "name": "extrusionFrameSession",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionFrameSessionSurface"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost, tabs:DocumentTabsHostService)"
-      },
-      {
-       "name": "isKinematicPreviewOpen",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "extrusionDocumentLock",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "extrusionPendingReason",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "requestNewSceneTab",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "isEmptyUntitledTab",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "hasOpenDocumentPath",
-       "kind": "method",
-       "signature": "(path:String):Bool"
-      },
-      {
-       "name": "extrusionRecipeDocument",
-       "kind": "method",
-       "signature": "():Null<Document>"
-      },
-      {
-       "name": "openGeneratedFrameArtifact",
-       "kind": "method",
-       "signature": "(bytes:Bytes, path:String):Void"
-      },
-      {
-       "name": "beginExtrusionPick",
-       "kind": "method",
-       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
-      },
-      {
-       "name": "cancelExtrusionPick",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "EditorExtrusionScene",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EditorExtrusionScene.hx",
-     "extends": [
-      "ForwardingSceneSurface"
-     ],
-     "implements": [
-      "ExtrusionEditingSurface",
-      "MountedPartSurface",
-      "Observable"
-     ],
-     "doc": "Profile placement, supplier imports, and slot mates of one editable scene.",
-     "fields": [
-      {
-       "name": "extrusionTargetProvider",
-       "kind": "var",
-       "signature": ":Null<(String) -> Null<ExtrusionTarget>>"
-      },
-      {
-       "name": "extrusionPlacement",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionPlacement"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:SceneEditSurface)"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(scene:SceneSurface):EditorExtrusionScene",
-       "static": true,
-       "doc": "The extrusion surface of a scene this kit initialized."
-      },
-      {
-       "name": "isMountedPart",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "hasMountedDependents",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "extrusionPlacementRef",
-       "kind": "method",
-       "signature": "():ExtrusionPlacement"
-      },
-      {
-       "name": "cadModelFor",
-       "kind": "method",
-       "signature": "(id:String):Null<CadSessionModel>"
-      },
-      {
-       "name": "externalExtrusionTarget",
-       "kind": "method",
-       "signature": "(id:String):Null<ExtrusionTarget>"
-      },
-      {
-       "name": "applyExtrusionPoses",
-       "kind": "method",
-       "signature": "(updates:Array<SceneObjectPoseUpdate>):Void"
-      },
-      {
-       "name": "canCreate",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "importStep",
-       "kind": "method",
-       "signature": "(path:String, ?supplierId:String):Bool"
-      },
-      {
-       "name": "importSupplierHardware",
-       "kind": "method",
-       "signature": "(path:String, productId:String):Bool"
-      },
-      {
-       "name": "setExtrusionLength",
-       "kind": "method",
-       "signature": "(id:String, value:Float):Void"
-      },
-      {
-       "name": "setExtrusionSlotDistance",
-       "kind": "method",
-       "signature": "(id:String, distance:Float):Void"
-      },
-      {
-       "name": "detachExtrusion",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "refreshExtrusionMates",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "allocateSceneId",
-       "kind": "method",
-       "signature": "(prefix:String):String"
-      },
-      {
-       "name": "addSceneRecord",
-       "kind": "method",
-       "signature": "(label:String, record:SceneObjectData):Bool"
-      },
-      {
-       "name": "applyCadEdit",
-       "kind": "method",
-       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
-      },
-      {
-       "name": "notifyExtrusionSelection",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureGuardEditorExtension",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/MachineEditorExtension.hx",
-     "implements": [
-      "EditorExtension"
-     ],
-     "doc": "Controls for the simulated enclosure guard. Apart from `MachineEditorExtension` because it needs the simulation\nworkbench, which follows the CNC workbench so that machines start before missions.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "manifest",
-       "kind": "method",
-       "signature": "():ExtensionManifest",
-       "doc": "The id, and the extensions whose workbenches or services this one builds on."
-      },
-      {
-       "name": "contribute",
-       "kind": "method",
-       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
-       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
-      }
-     ]
-    },
-    {
-     "name": "EnclosureGuardPanel",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EnclosureGuardPanel.hx",
-     "doc": "Commands are queued to the playback owner; feedback is a coherent published image.",
-     "fields": [
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
-       "static": true,
-       "doc": "Design previews edit the document pose; they never create a simulation or grant cut permission."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EnclosureGuardSection",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/EnclosureGuardPanel.hx",
-     "implements": [
-      "MachineGuardSection"
-     ],
-     "doc": "Shows `EnclosureGuardPanel` as the guard section of a `MachineControlPanel`.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
-       "doc": "Controls for the simulated guard; null when the running simulation has none."
-      },
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
-       "doc": "Controls that move the guard in the document's design pose through `set`; null when the machine has none."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionBrowser",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionBrowser.hx",
-     "implements": [
-      "Observable"
-     ],
-     "doc": "Retained browser state; geometry is generated once per selected part and applied cut length.",
-     "fields": [
-      {
-       "name": "HOST_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionBrowser>",
-       "static": true,
-       "final": true,
-       "doc": "Host extension slot key storing the per-host extrusion library browser."
-      },
-      {
-       "name": "query",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "series",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "selectedId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "lengthText",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "error",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "last",
-       "kind": "var",
-       "signature": "(default, null):Null<{id:String, length:Float, mate:Null<ExtrusionSlotMate>}>"
-      },
-      {
-       "name": "scheduleEnabled",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "stockLengths",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "sawKerf",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "reusableMinimum",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "stockOffcuts",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frameEnabled",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "frameProfile",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frameWidth",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frameDepth",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "frameHeight",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mountEnabled",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "mountExistingId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mountTarget",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "mountFace",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "mountEnd",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "mountSlot",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "mountDistance",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "picking",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "entries",
-       "kind": "var",
-       "signature": ":Array<ExtrusionLibraryEntry>",
-       "final": true
-      },
-      {
-       "name": "previewPending",
-       "kind": "var",
-       "signature": ":Bool",
-       "doc": "A typed length or position that the preview does not show yet: building geometry waits for `applyPreview`."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost):ExtrusionBrowser",
-       "static": true,
-       "doc": "Returns the per-host extrusion library browser, creating and registering it on first access."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "clearDocumentContext",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Mount targets and imported component proxies belong to one document generation."
-      },
-      {
-       "name": "loadFrame",
-       "kind": "method",
-       "signature": "(frame:ExtrusionFrameBuilder):Void"
-      },
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "():ExtrusionFrameBuilder"
-      },
-      {
-       "name": "stockPlan",
-       "kind": "method",
-       "signature": "(schedule:ExtrusionSchedule):ExtrusionStockPlan"
-      },
-      {
-       "name": "filtered",
-       "kind": "method",
-       "signature": "():Array<ExtrusionLibraryEntry>"
-      },
-      {
-       "name": "label",
-       "kind": "method",
-       "signature": "(entry:ExtrusionLibraryEntry):String",
-       "static": true
-      },
-      {
-       "name": "selection",
-       "kind": "method",
-       "signature": "():Null<ExtrusionLibraryEntry>"
-      },
-      {
-       "name": "select",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      },
-      {
-       "name": "length",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "The typed cut length in mm. It may name its unit: mm, cm, m or in."
-      },
-      {
-       "name": "useExisting",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
-      },
-      {
-       "name": "accessory",
-       "kind": "method",
-       "signature": "():ExtrusionAccessory"
-      },
-      {
-       "name": "useTarget",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface, id:String):Void"
-      },
-      {
-       "name": "pickTarget",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface, id:String, point:Array<Float>):Void"
-      },
-      {
-       "name": "mountSpec",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface):ExtrusionSlotMate"
-      },
-      {
-       "name": "canInsert",
-       "kind": "method",
-       "signature": "(?scene:ExtrusionSceneSurface):Bool"
-      },
-      {
-       "name": "insert",
-       "kind": "method",
-       "signature": "(scene:ExtrusionEditingSurface, repeat:Bool = false):Bool"
-      },
-      {
-       "name": "lastLabel",
-       "kind": "method",
-       "signature": "():Null<String>",
-       "doc": "What \"Repeat last\" inserts."
-      },
-      {
-       "name": "applyPreview",
-       "kind": "method",
-       "signature": "(?scene:ExtrusionSceneSurface):Void",
-       "doc": "Lets the preview follow the typed length or position, once that is valid."
-      },
-      {
-       "name": "shownPreview",
-       "kind": "method",
-       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>",
-       "doc": "The preview to show now. While typed input is pending it is the one already built, or its failure."
-      },
-      {
-       "name": "built",
-       "kind": "method",
-       "signature": "(key:String, build:() -> Mesh):Null<Mesh>",
-       "doc": "Builds geometry once for each key, and throws the same failure for as long as the key stays."
-      },
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(?scene:ExtrusionSceneSurface):Null<Mesh>"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionCatalogSource",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionLibraryPanel.hx",
-     "implements": [
-      "CatalogSource"
-     ],
-     "doc": "Catalog source adapter registering the extrusion and supplier catalog inside `CatalogBrowser`.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost)"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "title",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(context:BuildContext):View"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionCommands",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionCommands.hx",
-     "doc": "Extrusion library, mounting, frame-editing, and Motedis catalog commands owned by `materia.machine.ui`.",
-     "fields": [
-      {
-       "name": "register",
-       "kind": "method",
-       "signature": "(commands:CommandRegistry, host:WorkbenchHost):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionEditing",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionEditing.hx",
-     "doc": "Authored STEP/supplier imports and extrusion library mutations operating on `ExtrusionEditingSurface`.",
-     "fields": [
-      {
-       "name": "importStep",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, path:String, ?supplierId:String):Bool",
-       "static": true
-      },
-      {
-       "name": "insertExtrusion",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, partId:String, length:Float, ?slotMate:ExtrusionSlotMate):Bool",
-       "static": true,
-       "doc": "Insert a library part through the same membership edit used by authored CAD."
-      },
-      {
-       "name": "importSupplierHardware",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, path:String, productId:String):Bool",
-       "static": true
-      },
-      {
-       "name": "mountExtrusion",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, id:String, after:ExtrusionSlotMate):Bool",
-       "static": true
-      },
-      {
-       "name": "setExtrusionLength",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, id:String, value:Float):Void",
-       "static": true
-      },
-      {
-       "name": "setExtrusionSlotDistance",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, id:String, distance:Float):Void",
-       "static": true
-      },
-      {
-       "name": "detachExtrusion",
-       "kind": "method",
-       "signature": "(s:ExtrusionEditingSurface, id:String):Bool",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionEditingSurface",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/ExtrusionEditing.hx",
-     "extends": [
-      "ExtrusionSceneSurface"
-     ],
-     "doc": "Scene editing hooks needed to insert, import, mount, resize, and detach extrusion objects.",
-     "fields": [
-      {
-       "name": "allocateSceneId",
-       "kind": "method",
-       "signature": "(prefix:String):String"
-      },
-      {
-       "name": "addSceneRecord",
-       "kind": "method",
-       "signature": "(label:String, record:SceneObjectData):Bool"
-      },
-      {
-       "name": "applyCadEdit",
-       "kind": "method",
-       "signature": "(id:String, label:String, redo:(CadDocumentSession) -> Void, undo:(CadDocumentSession) -> Void):Bool"
-      },
-      {
-       "name": "notifyExtrusionSelection",
-       "kind": "method",
-       "signature": "(id:String):Void"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionFrameEditing",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "doc": "Generated extrusion-frame and CadKit recipe document editing within a project's shared history;\nauthored attachments keep stable parent IDs.",
-     "fields": [
-      {
-       "name": "SESSION_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionFrameSessionSurface>",
-       "static": true,
-       "final": true,
-       "doc": "Document session extension slot of the session's frame recipe surface."
-      },
-      {
-       "name": "DOC_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionFrameRecipes>",
-       "static": true,
-       "final": true,
-       "doc": "Document session extension slot of the recipes retained for frame resizes."
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface):Null<ExtrusionFrameSessionSurface>",
-       "static": true,
-       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or null when absent."
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface):ExtrusionFrameSessionSurface",
-       "static": true,
-       "doc": "Returns the `ExtrusionFrameSessionSurface` registered on `session`, or throws when missing."
-      },
-      {
-       "name": "settings",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface):Null<ExtrusionFrameBuilder>",
-       "static": true
-      },
-      {
-       "name": "properties",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface):Array<PropertyDescriptor>",
-       "static": true
-      },
-      {
-       "name": "problems",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Array<String>",
-       "static": true
-      },
-      {
-       "name": "resize",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface, proposed:ExtrusionFrameBuilder):Bool",
-       "static": true
-      },
-      {
-       "name": "extrusionTarget",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface, sceneId:String):Null<ExtrusionTarget>",
-       "static": true,
-       "doc": "The source CAD frame, before generated preview centring, in millimetres."
-      },
-      {
-       "name": "applyRecipeEdit",
-       "kind": "method",
-       "signature": "(session:ExtrusionFrameSessionSurface, label:String, change:() -> Void):Bool",
-       "static": true,
-       "doc": "Edit a generated part and rebuild its geometry within the project history."
-      },
-      {
-       "name": "forgetAndCloseRecipe",
-       "kind": "method",
-       "signature": "(recipe:Null<Document>):Void",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionFrameRecipes",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "implements": [
-      "Disposable"
-     ],
-     "doc": "Recipes kept open for the frame resizes in a document's history. Disposing closes them, except the document's\n`current` recipe, which its owner closes after the scene.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(current:() -> Null<Document>)"
-      },
-      {
-       "name": "retain",
-       "kind": "method",
-       "signature": "(recipe:Document):Void"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases what the resource holds. Afterwards the value must not be used."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionFrameResizeContext",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "fields": [
-      {
-       "name": "before",
-       "kind": "var",
-       "signature": ":MachineScene"
-      },
-      {
-       "name": "materials",
-       "kind": "var",
-       "signature": ":Array<MaterialDef>"
-      },
-      {
-       "name": "recipeBefore",
-       "kind": "var",
-       "signature": ":Document"
-      },
-      {
-       "name": "runtime",
-       "kind": "var",
-       "signature": ":AssemblyState"
-      },
-      {
-       "name": "saved",
-       "kind": "var",
-       "signature": ":ProjectSaveData"
-      }
-     ],
-     "doc": "Snapshot of a rectangular frame project prior to resize."
-    },
-    {
-     "name": "ExtrusionFrameSessionSurface",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "doc": "Narrow session surface used by `ExtrusionFrameEditing` to inspect and edit rectangular frame recipes.",
-     "fields": [
-      {
-       "name": "edits",
-       "kind": "var",
-       "signature": "(get, never):ProjectEditCoordinator"
-      },
-      {
-       "name": "projectReference",
-       "kind": "var",
-       "signature": "(get, never):Null<String>"
-      },
-      {
-       "name": "recipeDocument",
-       "kind": "var",
-       "signature": "(get, never):Null<Document>"
-      },
-      {
-       "name": "projectAssemblyDefinition",
-       "kind": "var",
-       "signature": "(get, never):Null<AssemblyDefinition>"
-      },
-      {
-       "name": "extrusionSceneSurface",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionSceneSurface"
-      },
-      {
-       "name": "extrusionAssemblyRuntime",
-       "kind": "method",
-       "signature": "():Null<AssemblyState>"
-      },
-      {
-       "name": "assemblyUnitMetres",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "extrusionFrameResizeContext",
-       "kind": "method",
-       "signature": "():ExtrusionFrameResizeContext"
-      },
-      {
-       "name": "retainFrameRecipe",
-       "kind": "method",
-       "signature": "(recipe:Document):Void"
-      },
-      {
-       "name": "applyResizedFrame",
-       "kind": "method",
-       "signature": "(payload:ResizedFramePayload):Void"
-      },
-      {
-       "name": "refreshRecipeSceneForEdit",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "extrusionFrameSettings",
-       "kind": "method",
-       "signature": "():Null<ExtrusionFrameBuilder>"
-      },
-      {
-       "name": "extrusionFrameProblems",
-       "kind": "method",
-       "signature": "(proposed:ExtrusionFrameBuilder):Array<String>"
-      },
-      {
-       "name": "resizeExtrusionFrame",
-       "kind": "method",
-       "signature": "(proposed:ExtrusionFrameBuilder):Bool"
-      },
-      {
-       "name": "extrusionTarget",
-       "kind": "method",
-       "signature": "(sceneId:String):Null<ExtrusionTarget>",
-       "doc": "The source CAD frame, before generated preview centring, in millimetres."
-      },
-      {
-       "name": "applyRecipeEdit",
-       "kind": "method",
-       "signature": "(label:String, change:() -> Void):Bool",
-       "doc": "Edit a generated part and rebuild its geometry within the project history."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionLibraryPanel",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionLibraryPanel.hx",
-     "doc": "Docked library: filters, actual geometry preview, insertion and repeat.",
-     "fields": [
-      {
-       "name": "lockReason",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost):Null<String>",
-       "static": true,
-       "doc": "Why the scene cannot take a part now, or null when it can."
-      },
-      {
-       "name": "fileReason",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost):Null<String>",
-       "static": true,
-       "doc": "Why a file chooser cannot open now, or null when it can."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost, context:BuildContext):View",
-       "static": true
-      },
-      {
-       "name": "saveFrameProject",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost, plan:ExtrusionFrameBuilder, path:String):Void",
-       "static": true,
-       "doc": "Writes `plan` to `path` and opens it in the active tab when that is empty, otherwise in a new one."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionObjectKind",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionObjectKind.hx",
-     "implements": [
-      "CadObjectKindProvider"
-     ],
-     "doc": "Authored library parts retain their recipe and use scene-level history.",
-     "fields": [
-      {
-       "name": "KIND",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addSection",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addLabel",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "addCommand",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "isCad",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsFaceHover",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsEdgeHover",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "hasGeneratedGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "supportsSketchEdit",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "isPrimitive",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "showsDimensions",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Whether generic width/height/depth dimension rows appear in the Inspector for this kind."
-      },
-      {
-       "name": "commands",
-       "kind": "method",
-       "signature": "(surface:SceneSurface, id:String):Array<String>"
-      },
-      {
-       "name": "createDefaultRecord",
-       "kind": "method",
-       "signature": "(id:String):SceneObjectData"
-      },
-      {
-       "name": "createCadSession",
-       "kind": "method",
-       "signature": "(graph:Null<String>, width:Float, height:Float, depth:Float):Null<CadDocumentSession>"
-      },
-      {
-       "name": "properties",
-       "kind": "method",
-       "signature": "(surface:SceneSurface, id:String, prefix:String):Array<PropertyDescriptor>"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionOccurrenceContributor",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionOccurrenceContributor.hx",
-     "implements": [
-      "AssemblyOccurrenceContributor"
-     ],
-     "doc": "Extrusion frames as assembly occurrences: their placement targets, frame settings, and recipe inputs.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface)"
-      },
-      {
-       "name": "configureScene",
-       "kind": "method",
-       "signature": "(scene:SceneSurface):Void",
-       "doc": "Prepares `scene` before its occurrences are declared."
-      },
-      {
-       "name": "occurrenceProperties",
-       "kind": "method",
-       "signature": "(occurrenceId:Null<String>):Array<PropertyDescriptor>",
-       "doc": "Properties listed before the joint properties of an occurrence; null outside the assembly."
-      },
-      {
-       "name": "assemblyInstalled",
-       "kind": "method",
-       "signature": "(scene:SceneSurface):Void",
-       "doc": "Called after an assembly runtime is installed over `scene`."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionPanelHost",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/ExtrusionLibraryPanel.hx",
-     "extends": [
-      "WorkbenchHost"
-     ],
-     "doc": "Host surface implemented directly by `ReferenceEditorApp` for extrusion and Motedis catalog panels.",
-     "fields": [
-      {
-       "name": "extrusionBrowser",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionBrowser"
-      },
-      {
-       "name": "catalogBrowser",
-       "kind": "var",
-       "signature": ":CatalogBrowser",
-       "final": true
-      },
-      {
-       "name": "extrusionScene",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionEditingSurface"
-      },
-      {
-       "name": "extrusionFrameSession",
-       "kind": "var",
-       "signature": "(get, never):ExtrusionFrameSessionSurface"
-      },
-      {
-       "name": "isKinematicPreviewOpen",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "extrusionDocumentLock",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "extrusionPendingReason",
-       "kind": "method",
-       "signature": "():Null<String>"
-      },
-      {
-       "name": "requestNewSceneTab",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "isEmptyUntitledTab",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "hasOpenDocumentPath",
-       "kind": "method",
-       "signature": "(path:String):Bool"
-      },
-      {
-       "name": "extrusionRecipeDocument",
-       "kind": "method",
-       "signature": "():Null<Document>"
-      },
-      {
-       "name": "openGeneratedFrameArtifact",
-       "kind": "method",
-       "signature": "(bytes:Bytes, path:String):Void"
-      },
-      {
-       "name": "beginExtrusionPick",
-       "kind": "method",
-       "signature": "(onPick:(String, Array<Float>) -> Bool, onCancel:() -> Void):Void"
-      },
-      {
-       "name": "cancelExtrusionPick",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionPanelHosts",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionLibraryPanel.hx",
-     "doc": "What the extrusion library panel needs of a host.",
-     "fields": [
-      {
-       "name": "KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionPanelHost>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(owner:Null<WorkbenchHost>):Null<ExtrusionPanelHost>",
-       "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface, else one made over the\ntab services of `owner` and kept in its slot; null without them."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionPlacement",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
-     "doc": "Fixed slot mates are saved on accessory recipes; their poses are solved through AssemblyModel.",
-     "fields": [
-      {
-       "name": "SCENE_KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionPlacement>",
-       "static": true,
-       "final": true,
-       "doc": "Typed scene extension key storing per-scene extrusion placement state on `SceneSurface.extensions`."
-      },
-      {
-       "name": "diagnostics",
-       "kind": "var",
-       "signature": "(default, null):Array<String>"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface)"
-      },
-      {
-       "name": "model",
-       "kind": "method",
-       "signature": "(id:String):Null<CadExtrusionModel>"
-      },
-      {
-       "name": "target",
-       "kind": "method",
-       "signature": "(id:String):ExtrusionTarget"
-      },
-      {
-       "name": "mate",
-       "kind": "method",
-       "signature": "(id:String):Null<ExtrusionSlotMate>"
-      },
-      {
-       "name": "isMounted",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "dependents",
-       "kind": "method",
-       "signature": "(parent:String):Array<String>"
-      },
-      {
-       "name": "objectPose",
-       "kind": "method",
-       "signature": "(id:String):AssemblyFrame"
-      },
-      {
-       "name": "frame",
-       "kind": "method",
-       "signature": "(accessory:ExtrusionAccessory, spec:ExtrusionSlotMate):AssemblyFrame"
-      },
-      {
-       "name": "validateLength",
-       "kind": "method",
-       "signature": "(parentId:String, length:Float):Void"
-      },
-      {
-       "name": "pick",
-       "kind": "method",
-       "signature": "(parentId:String, point:Array<Float>, accessory:ExtrusionAccessory):ExtrusionSlotMate",
-       "doc": "Pick the nearest outside face and slot from an actual surface hit in viewport metres."
-      },
-      {
-       "name": "assembly",
-       "kind": "method",
-       "signature": "():AssemblyModel",
-       "doc": "An ordinary fixed-joint assembly for all authored slot attachments."
-      },
-      {
-       "name": "refresh",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "Called inside scene publication, so edits, FK updates and undo all update the followers."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionPoseUpdate",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
-     "alias": "SceneObjectPoseUpdate"
-    },
-    {
-     "name": "ExtrusionProjectSchedule",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionProjectSchedule.hx",
-     "doc": "Live authored extrusion parts plus present generated MachineKit occurrences.\nMeshes and other objects without a component recipe are counted, never guessed.",
-     "fields": [
-      {
-       "name": "schedule",
-       "kind": "var",
-       "signature": ":ExtrusionSchedule",
-       "final": true
-      },
-      {
-       "name": "unitemized",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(scene:ExtrusionSceneSurface, ?recipe:Document)"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionRenderContributor",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionRenderContributor.hx",
-     "implements": [
-      "SceneRenderContributor"
-     ],
-     "doc": "Scene render contributor solving mounted extrusion accessory follower poses right before\nscene snapshots publish.",
-     "fields": [
-      {
-       "name": "ID",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "beforePublish",
-       "kind": "method",
-       "signature": "(host:SceneRenderHost):Bool",
-       "doc": "Runs right before scene publication commits a new snapshot (such as solving follower poses).\nReturn `true` when transforms changed and full spatial bounds should be refreshed."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionSceneSurface",
-     "kind": "interface",
-     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
-     "extends": [
-      "SceneSurface"
-     ],
-     "doc": "Minimal extrusion scene capability implemented directly by `app.ui.EditorScene`.",
-     "fields": [
-      {
-       "name": "extrusionPlacementRef",
-       "kind": "method",
-       "signature": "():ExtrusionPlacement"
-      },
-      {
-       "name": "cadModelFor",
-       "kind": "method",
-       "signature": "(id:String):Null<CadSessionModel>"
-      },
-      {
-       "name": "externalExtrusionTarget",
-       "kind": "method",
-       "signature": "(id:String):Null<ExtrusionTarget>"
-      },
-      {
-       "name": "applyExtrusionPoses",
-       "kind": "method",
-       "signature": "(updates:Array<ExtrusionPoseUpdate>):Void"
-      },
-      {
-       "name": "canCreate",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "importSupplierHardware",
-       "kind": "method",
-       "signature": "(path:String, productId:String):Bool"
-      },
-      {
-       "name": "importStep",
-       "kind": "method",
-       "signature": "(path:String, ?supplierId:String):Bool"
-      },
-      {
-       "name": "detachExtrusion",
-       "kind": "method",
-       "signature": "(id:String):Bool"
-      },
-      {
-       "name": "setExtrusionLength",
-       "kind": "method",
-       "signature": "(id:String, value:Float):Void"
-      },
-      {
-       "name": "setExtrusionSlotDistance",
-       "kind": "method",
-       "signature": "(id:String, distance:Float):Void"
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionSceneSurfaces",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
-     "doc": "The extrusion surface of a scene.",
-     "fields": [
-      {
-       "name": "KEY",
-       "kind": "var",
-       "signature": ":ExtensionKey<ExtrusionSceneSurface>",
-       "static": true,
-       "final": true
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(owner:Null<SceneSurface>):Null<ExtrusionSceneSurface>",
-       "static": true,
-       "doc": "The capability attached to `owner`, or `owner` itself when it implements the interface; null otherwise."
-      }
-     ]
-    },
-    {
-     "name": "ExtrusionTarget",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/ExtrusionPlacement.hx",
-     "fields": [
-      {
-       "name": "member",
-       "kind": "var",
-       "signature": ":ExtrusionMember"
-      },
-      {
-       "name": "pose",
-       "kind": "var",
-       "signature": ":AssemblyFrame"
-      }
-     ]
-    },
-    {
-     "name": "MachineDocumentRecipe",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/RecipeDocuments.hx",
-     "implements": [
-      "DocumentRecipe"
-     ],
-     "doc": "A MachineKit recipe as the document session holds it.",
-     "fields": [
-      {
-       "name": "document",
-       "kind": "var",
-       "signature": ":Document",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(document:Document)"
-      },
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The saved form of the recipe."
-      },
-      {
-       "name": "close",
-       "kind": "method",
-       "signature": "():Void"
-      }
-     ]
-    },
-    {
      "name": "MachineEditorExtension",
      "kind": "class",
      "file": "manufacturing/machine/ui/src/MachineEditorExtension.hx",
      "implements": [
       "EditorExtension"
      ],
-     "doc": "Making parts: the `cnc` workbench, cutting plans for CAD parts, and extrusion frames in assemblies.",
+     "doc": "Making parts: the `cnc` workbench and cutting plans for CAD parts.",
      "fields": [
       {
        "name": "new",
@@ -80505,43 +80756,10 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
-       "name": "onSceneInit",
-       "kind": "method",
-       "signature": "(scene:SceneSurface):Void",
-       "doc": "Gives an authored scene its extrusion surface, which also places the parts mounted on extrusions."
-      },
-      {
-       "name": "onSessionInit",
-       "kind": "method",
-       "signature": "(session:DocumentSessionSurface):Void",
-       "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
-      },
-      {
        "name": "thumbnailMeshProviders",
        "kind": "method",
        "signature": "():Array<ThumbnailMeshProvider>",
        "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
-      }
-     ]
-    },
-    {
-     "name": "MachineRecipeDecoder",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/RecipeDocuments.hx",
-     "implements": [
-      "DocumentRecipeDecoder"
-     ],
-     "doc": "Decodes the MachineKit recipe of a project document.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:String):DocumentRecipe"
       }
      ]
     },
@@ -80585,99 +80803,6 @@
        "signature": "(program:String):String",
        "static": true,
        "doc": "The highest temperatures `program` sets, for the user to check before it runs."
-      }
-     ]
-    },
-    {
-     "name": "MotedisCatalogPanel",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/MotedisCatalogPanel.hx",
-     "doc": "Real Motedis products; technical downloads are never presented as verified native recipes.",
-     "fields": [
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost, state:MotedisCatalogState, _context:BuildContext):View",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "MotedisCatalogSource",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/MotedisCatalogPanel.hx",
-     "implements": [
-      "CatalogSource"
-     ],
-     "doc": "First-class `CatalogSource` exposing real Motedis supplier products inside `CatalogBrowser`.",
-     "fields": [
-      {
-       "name": "state",
-       "kind": "var",
-       "signature": ":MotedisCatalogState",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(host:ExtrusionPanelHost)"
-      },
-      {
-       "name": "id",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "title",
-       "kind": "method",
-       "signature": "():String"
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(context:BuildContext):View"
-      }
-     ]
-    },
-    {
-     "name": "MotedisCatalogState",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/MotedisCatalogPanel.hx",
-     "implements": [
-      "Observable"
-     ],
-     "doc": "Retained filter, selection, and error state for the Motedis supplier catalog source.",
-     "fields": [
-      {
-       "name": "query",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "category",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "selected",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "limit",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "error",
-       "kind": "var",
-       "signature": ":Null<{action:String, message:String}>",
-       "doc": "The failed Motedis catalog action, by its key, and why."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
       }
      ]
     },
@@ -80929,98 +81054,6 @@
      "file": "manufacturing/machine/ui/src/ProcessJobDecoder.hx",
      "alias": "MachineJobs",
      "doc": "Machine artifacts always include the job decoder. Older test hosts may still call register."
-    },
-    {
-     "name": "RecipeDocuments",
-     "kind": "class",
-     "file": "manufacturing/machine/ui/src/RecipeDocuments.hx",
-     "doc": "Encodes, decodes and reconciles the MachineKit recipe a project document carries.",
-     "fields": [
-      {
-       "name": "encode",
-       "kind": "method",
-       "signature": "(recipe:Null<Document>):Null<String>",
-       "static": true
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(session:AssemblyDocumentSurface):Null<Document>",
-       "static": true,
-       "doc": "The machine recipe document that `session` carries, or null."
-      },
-      {
-       "name": "wrap",
-       "kind": "method",
-       "signature": "(recipe:Null<Document>):Null<DocumentRecipe>",
-       "static": true
-      },
-      {
-       "name": "decode",
-       "kind": "method",
-       "signature": "(text:Null<String>):Null<Document>",
-       "static": true
-      },
-      {
-       "name": "forgetAndClose",
-       "kind": "method",
-       "signature": "(recipe:Null<Document>):Void",
-       "static": true,
-       "doc": "Forgets MachineKit recipe caches for `recipe` and closes it when non-null."
-      },
-      {
-       "name": "reconcile",
-       "kind": "method",
-       "signature": "(freshText:String, savedText:String, diagnostics:Array<String>):{changed:Bool, text:String}",
-       "static": true,
-       "doc": "Carries the edits of a saved recipe over to a freshly generated one."
-      },
-      {
-       "name": "materializerReconciler",
-       "kind": "method",
-       "signature": "():SavedRecipeReconciler",
-       "static": true,
-       "doc": "Reconciler passed to `ProjectMaterializer.open` for MachineKit recipe and extrusion-frame projects."
-      }
-     ]
-    },
-    {
-     "name": "ResizedFramePayload",
-     "kind": "typedef",
-     "file": "manufacturing/machine/ui/src/ExtrusionFrameEditing.hx",
-     "fields": [
-      {
-       "name": "data",
-       "kind": "var",
-       "signature": ":Array<SceneObjectData>"
-      },
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": ":AssemblyDefinition"
-      },
-      {
-       "name": "dependentJointIds",
-       "kind": "var",
-       "signature": ":Null<Array<String>>"
-      },
-      {
-       "name": "evaluated",
-       "kind": "var",
-       "signature": ":MachineScene"
-      },
-      {
-       "name": "recipe",
-       "kind": "var",
-       "signature": ":Document"
-      },
-      {
-       "name": "state",
-       "kind": "var",
-       "signature": ":AssemblyState"
-      }
-     ],
-     "doc": "Evaluated frame state applied to the session during resize, undo, or redo."
     },
     {
      "name": "SheetWorkflowPanel",

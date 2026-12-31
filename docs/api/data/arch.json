@@ -994,6 +994,35 @@
      ]
     },
     {
+     "name": "BimEnumSchema",
+     "kind": "class",
+     "file": "aec/arch/src/BimEnumSchema.hx",
+     "doc": "The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each\nfield accepts. This adds the choices that depend on the state of the object. Kits add those that come from their\ncatalogues, and the Inspector those drawn from the project itself, such as materials and deck surfaces.",
+     "fields": [
+      {
+       "name": "choices",
+       "kind": "method",
+       "signature": "(kind:String, field:String, parapet:Bool = false, scuppers:Bool = false):Array<String>",
+       "static": true,
+       "doc": "The choices for `field` on a `kind` block, or an empty array when the field is not a dropdown. A roof's drainage\nchoices also depend on its state: `parapet` allows scuppers, and `scuppers` always need a downpipe."
+      },
+      {
+       "name": "scupperEdges",
+       "kind": "method",
+       "signature": "(edges:Array<String>):Array<String>",
+       "static": true,
+       "doc": "The parapet edges that can take scuppers, after the choices that select several."
+      },
+      {
+       "name": "storesNone",
+       "kind": "method",
+       "signature": "(kind:String, field:String):Bool",
+       "static": true,
+       "doc": "Whether \"none\" is a value the source stores. For every other dropdown it clears the field to an empty string."
+      }
+     ]
+    },
+    {
      "name": "BoardCircuit",
      "kind": "class",
      "file": "aec/arch/src/BoardSchedule.hx",

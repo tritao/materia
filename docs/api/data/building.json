@@ -1800,6 +1800,39 @@
      ]
     },
     {
+     "name": "BuildingIssue",
+     "kind": "class",
+     "file": "aec/building/src/BuildingReportView.hx",
+     "doc": "A finding of the steel or millwork audits, as a report lists it.",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":IssueSeverity",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subjects",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The ids it is about, the most specific first."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:IssueSeverity, text:String, subjects:Array<String>)",
+       "doc": "A finding of the steel or millwork audits, as a report lists it."
+      }
+     ]
+    },
+    {
      "name": "BuildingMillwork",
      "kind": "class",
      "file": "aec/building/src/BuildingMillwork.hx",
@@ -2224,6 +2257,88 @@
        "name": "file",
        "kind": "method",
        "signature": "(name:String):Null<BuildingPackageFile>"
+      }
+     ]
+    },
+    {
+     "name": "BuildingReportView",
+     "kind": "class",
+     "file": "aec/building/src/BuildingReportView.hx",
+     "doc": "The audit and rule findings of a building, in the terms of a report rather than of the audits that made them.",
+     "fields": [
+      {
+       "name": "steelFindings",
+       "kind": "method",
+       "signature": "(state:BuildingState):Array<BuildingIssue>",
+       "static": true
+      },
+      {
+       "name": "millworkIssues",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):Array<BuildingIssue>",
+       "static": true
+      },
+      {
+       "name": "rules",
+       "kind": "method",
+       "signature": "(state:BuildingState):Array<BuildingRule>",
+       "static": true
+      },
+      {
+       "name": "steelIssue",
+       "kind": "method",
+       "signature": "(f:AuditFinding):BuildingIssue",
+       "static": true
+      },
+      {
+       "name": "millworkIssue",
+       "kind": "method",
+       "signature": "(issue:CabinetMepIssue):BuildingIssue",
+       "static": true
+      },
+      {
+       "name": "rule",
+       "kind": "method",
+       "signature": "(r:RuleResult):BuildingRule",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingRule",
+     "kind": "class",
+     "file": "aec/building/src/BuildingReportView.hx",
+     "doc": "A building code rule's result, as a report lists it.",
+     "fields": [
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "outcome",
+       "kind": "var",
+       "signature": ":RuleOutcome",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rule:String, subject:String, outcome:RuleOutcome, text:String)",
+       "doc": "A building code rule's result, as a report lists it."
       }
      ]
     },
@@ -3512,6 +3627,26 @@
      ]
     },
     {
+     "name": "IssueSeverity",
+     "kind": "enum",
+     "file": "aec/building/src/BuildingReportView.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Warning",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
      "name": "KitBlueprintPin",
      "kind": "class",
      "file": "aec/building/src/KitLockfile.hx",
@@ -4612,6 +4747,31 @@
        "kind": "method",
        "signature": "(storeyId:String, storeyLabel:String, roomId:String, roomLabel:String, assemblyId:String, assemblyLabel:String, layerId:String, material:String, thicknessMm:Float, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, productId:String, offerName:String, supplierName:String, supplied:Bool, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
        "doc": "One room × lining layer budget row with exact net area around openings, sheet count, waste, materials, and labour."
+      }
+     ]
+    },
+    {
+     "name": "RuleOutcome",
+     "kind": "enum",
+     "file": "aec/building/src/BuildingReportView.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "fields": [
+      {
+       "name": "Passed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Review",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Failed",
+       "kind": "case",
+       "signature": ""
       }
      ]
     },

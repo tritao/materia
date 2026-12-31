@@ -11735,6 +11735,22 @@
      ]
     },
     {
+     "name": "ArchitectureAuditContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Audits of a building that add warnings to the editor's checks.",
+     "fields": [
+      {
+       "name": "warnings",
+       "kind": "method",
+       "signature": "(building:Building, geometry:ArchitectureGeometry):Array<BuildingWarning>"
+      }
+     ]
+    },
+    {
      "name": "ArchitectureDocumentOps",
      "kind": "class",
      "file": "aec/bim/ui/src/ArchitectureDocumentOps.hx",
@@ -11824,7 +11840,7 @@
      "name": "ArchitectureElementInspector",
      "kind": "class",
      "file": "aec/bim/ui/src/ArchitectureElementInspector.hx",
-     "doc": "Internal section builders for finishes, roofs, polygon rooms, walls, and cabinetry inside `ArchitectureInspector`.",
+     "doc": "Internal section builders for finishes, roofs, polygon rooms, and walls inside `ArchitectureInspector`.",
      "fields": [
       {
        "name": "appendDoorFloor",
@@ -11892,7 +11908,7 @@
       {
        "name": "fieldChoices",
        "kind": "method",
-       "signature": "(plan:Plan, block:Block, name:String, choiceCtx:FieldChoiceContext):Null<Array<PropertyOption>>",
+       "signature": "(state:ArchitectureSession, plan:Plan, block:Block, name:String, choiceCtx:FieldChoiceContext):Null<Array<PropertyOption>>",
        "static": true
       },
       {
@@ -11938,9 +11954,10 @@
        "signature": ":Null<String>"
       },
       {
-       "name": "framing",
+       "name": "extensions",
        "kind": "var",
-       "signature": "(default, null):Null<ResolvedFraming>"
+       "signature": "(default, null):ExtensionMap",
+       "doc": "What the scene contributors resolved for the building shown, under keys of their own."
       },
       {
        "name": "tessellations",
@@ -11953,22 +11970,17 @@
        "signature": "(workbenches:WorkbenchRegistry, ?previewCache:FastPreviewCache)"
       },
       {
-       "name": "roofSteelId",
-       "kind": "method",
-       "signature": "(steel:PurlinRoof, part:RoofSteelPart):String",
-       "static": true
-      },
-      {
-       "name": "serviceSteelId",
-       "kind": "method",
-       "signature": "(frame:ServiceFrameSteel, part:RoofSteelPart):String",
-       "static": true
-      },
-      {
        "name": "sourceId",
        "kind": "method",
        "signature": "(sceneId:String):String",
        "static": true
+      },
+      {
+       "name": "afterHost",
+       "kind": "method",
+       "signature": "(id:String, host:String):String",
+       "static": true,
+       "doc": "The part of the scene id `id` that follows its host element's id."
       },
       {
        "name": "buildTerrainMesh",
@@ -12112,11 +12124,23 @@
        "doc": "Reset an explicit optional field on `block` back to its inherited `defaults` or schema default by removing it."
       },
       {
+       "name": "renameField",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, id:String, label:String, ?category:String):Null<PropertyDescriptor>",
+       "static": true
+      },
+      {
        "name": "sections",
        "kind": "method",
        "signature": "(state:ArchitectureSession, selected:String):Array<PropertyInspectorSection>",
        "static": true,
        "doc": "The properties under one heading per category, in the order they first appear. Foundations start closed, except on\na column, whose own footing is there. With nothing selected every level is listed, and only the one on the plan\nstarts open: they all have the same fields."
+      },
+      {
+       "name": "reading",
+       "kind": "method",
+       "signature": "(result:Array<PropertyDescriptor>, key:String, label:String, text:String, ?category:String, ?description:String):Void",
+       "static": true
       },
       {
        "name": "properties",
@@ -12138,6 +12162,118 @@
        "signature": "(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void"
       }
      ]
+    },
+    {
+     "name": "ArchitectureSceneContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Draws a kit's detailed construction into the exact scene of a building.",
+     "fields": [
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(building:Building, target:ArchitectureSceneTarget):ArchitectureSceneProjection"
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureSceneProjection",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "doc": "One contributor's work on one projection of a building, called in the order the scene is drawn.",
+     "fields": [
+      {
+       "name": "appendRoof",
+       "kind": "method",
+       "signature": "(roof:Roof):Void"
+      },
+      {
+       "name": "appendRoofStructure",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Structure drawn after every roof."
+      },
+      {
+       "name": "replacesPad",
+       "kind": "method",
+       "signature": "(id:String):Bool",
+       "doc": "Whether this projection draws its own solid in place of the element's."
+      },
+      {
+       "name": "replacesBeam",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "replacesColumn",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "replacesSlab",
+       "kind": "method",
+       "signature": "(id:String):Bool"
+      },
+      {
+       "name": "appendFoundation",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Runs after the foundations have records, which it may change."
+      },
+      {
+       "name": "appendStorey",
+       "kind": "method",
+       "signature": "(storey:Storey):Void"
+      },
+      {
+       "name": "appendFloor",
+       "kind": "method",
+       "signature": "(storey:Storey, panel:Slab):Void"
+      },
+      {
+       "name": "appendWall",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, contribution:Null<WallContribution>, detailedWall:Null<String>):Void",
+       "doc": "`contribution` is the wall's named contribution and `detailedWall` the wall shown with its machining."
+      },
+      {
+       "name": "publish",
+       "kind": "method",
+       "signature": "(slots:ExtensionMap):Void",
+       "doc": "Keeps what was resolved in the slots of the geometry that shows it."
+      }
+     ]
+    },
+    {
+     "name": "ArchitectureSceneTarget",
+     "kind": "typedef",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "nextSections",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      },
+      {
+       "name": "records",
+       "kind": "var",
+       "signature": ":Array<SceneObjectData>"
+      },
+      {
+       "name": "sectionCache",
+       "kind": "var",
+       "signature": ":Map<String, GeometryData>"
+      }
+     ],
+     "doc": "The buffers of one scene projection, which contributors add their records and meshes to."
     },
     {
      "name": "ArchitectureSession",
@@ -12498,10 +12634,11 @@
        "final": true
       },
       {
-       "name": "cabinetTool",
+       "name": "extensions",
        "kind": "var",
-       "signature": ":CabinetToolState",
-       "final": true
+       "signature": ":ExtensionMap",
+       "final": true,
+       "doc": "Tool state that kits keep for this building, under keys of their own."
       },
       {
        "name": "serviceTool",
@@ -13353,6 +13490,39 @@
      ]
     },
     {
+     "name": "BimCapabilities",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "doc": "The capabilities of a document's workbenches that the building editor reads.",
+     "fields": [
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "<T>(workbenches:WorkbenchRegistry, match:(WorkbenchCapability) -> Null<T>):Array<T>",
+       "static": true
+      },
+      {
+       "name": "cabinets",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry):Null<CabinetUiContributor>",
+       "static": true
+      },
+      {
+       "name": "framing",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry):Null<FramingExtension>",
+       "static": true,
+       "doc": "The framing to load building sources with, or null when no kit brings one."
+      },
+      {
+       "name": "fieldPolicies",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry):Array<BimFieldPolicyContributor>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "BimDocumentDomain",
      "kind": "class",
      "file": "aec/bim/ui/src/BimDocumentDomain.hx",
@@ -13600,6 +13770,35 @@
      ]
     },
     {
+     "name": "BimFieldPolicyContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "What a kit knows about the Inspector's fields.",
+     "fields": [
+      {
+       "name": "fieldChoices",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block, name:String):Null<Array<PropertyOption>>",
+       "doc": "The choices of a field the kit owns, or null to leave the field to others."
+      },
+      {
+       "name": "hidesField",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block, name:String, id:String):Bool",
+       "doc": "Whether the field does not apply to the element `id`."
+      },
+      {
+       "name": "isCustomSteelAssembly",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "doc": "Whether an assembly naming this steel system has layers that are edited freely around a steel core."
+      }
+     ]
+    },
+    {
      "name": "BimInspectorDescriptors",
      "kind": "class",
      "file": "aec/bim/ui/src/BimInspectorDescriptors.hx",
@@ -13831,23 +14030,16 @@
        "doc": "Resolve the offending HXON `#id` for a service clash."
       },
       {
-       "name": "resolveSteelBlockId",
+       "name": "resolveIssueBlockId",
        "kind": "method",
-       "signature": "(editor:ArchitectureSession, finding:AuditFinding):Null<String>",
+       "signature": "(editor:ArchitectureSession, issue:BuildingIssue):Null<String>",
        "static": true,
-       "doc": "Resolve the offending HXON `#id` for a steel connection audit finding."
-      },
-      {
-       "name": "resolveMillworkBlockId",
-       "kind": "method",
-       "signature": "(editor:ArchitectureSession, issue:CabinetMepIssue):Null<String>",
-       "static": true,
-       "doc": "Resolve the offending HXON `#id` for a millwork-vs-MEP coordination issue."
+       "doc": "Resolve the offending HXON `#id` for a steel connection or millwork-vs-MEP finding."
       },
       {
        "name": "resolveRuleBlockId",
        "kind": "method",
-       "signature": "(editor:ArchitectureSession, result:RuleResult):Null<String>",
+       "signature": "(editor:ArchitectureSession, result:BuildingRule):Null<String>",
        "static": true,
        "doc": "Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped."
       },
@@ -13900,6 +14092,50 @@
      ]
     },
     {
+     "name": "CabinetCutPanel",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "doc": "One panel to cut for a cabinet run.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, length:Float, width:Float, thickness:Float, material:String)",
+       "doc": "One panel to cut for a cabinet run."
+      }
+     ]
+    },
+    {
      "name": "CabinetGhost",
      "kind": "class",
      "file": "aec/bim/ui/src/PlanCreation.hx",
@@ -13919,9 +14155,9 @@
        "final": true
       },
       {
-       "name": "issues",
+       "name": "clearance",
        "kind": "var",
-       "signature": ":Array<CabinetMepIssue>",
+       "signature": ":PlanClearance",
        "final": true
       },
       {
@@ -13959,251 +14195,10 @@
      ]
     },
     {
-     "name": "CabinetPanel",
-     "kind": "class",
-     "file": "aec/bim/ui/src/CabinetRunView.hx",
-     "doc": "One placed panel and the cut row it comes from.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":CabinetPanelId",
-       "final": true
-      },
-      {
-       "name": "part",
-       "kind": "var",
-       "signature": ":CabinetPart",
-       "final": true
-      },
-      {
-       "name": "world",
-       "kind": "var",
-       "signature": ":AssemblyFrame",
-       "final": true,
-       "doc": "The panel's centre in building millimetres, with X along the host wall and Z up."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:CabinetPanelId, part:CabinetPart, world:AssemblyFrame)",
-       "doc": "One placed panel and the cut row it comes from."
-      }
-     ]
-    },
-    {
-     "name": "CabinetPanelId",
-     "kind": "class",
-     "file": "aec/bim/ui/src/CabinetRunView.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it.",
-     "fields": [
-      {
-       "name": "generation",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "`ArchitectureSession.generation` and `revision` when the panel was read."
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "storey",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "host",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "component",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "The generator's own ID, unique within the host wall."
-      },
-      {
-       "name": "sceneId",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The scene object that `ArchitectureGeometry` draws for this panel."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(generation:Int, revision:Int, storey:String, host:String, component:String)",
-       "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it."
-      }
-     ]
-    },
-    {
-     "name": "CabinetRunOptions",
-     "kind": "class",
-     "file": "aec/bim/ui/src/CabinetRunView.hx",
-     "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`.",
-     "fields": [
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Null<Plan>",
-       "final": true
-      },
-      {
-       "name": "cuttingMode",
-       "kind": "var",
-       "signature": ":SheetCuttingMode",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(plan:Null<Plan> = null, cuttingMode:SheetCuttingMode = CncRouter)",
-       "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`."
-      }
-     ]
-    },
-    {
-     "name": "CabinetRunView",
-     "kind": "class",
-     "file": "aec/bim/ui/src/CabinetRunView.hx",
-     "doc": "The panels, typed `CabinetUnits`, hardware schedule, nesting metrics, and live `CabinetMepAudit` findings\nof one wall-hosted run, derived again from the building for each revision. It owns no edits.",
-     "fields": [
-      {
-       "name": "assembly",
-       "kind": "var",
-       "signature": ":AssemblyDefinition",
-       "final": true,
-       "doc": "The run on its host wall. Panels cut alike share one definition."
-      },
-      {
-       "name": "panels",
-       "kind": "var",
-       "signature": ":Array<CabinetPanel>",
-       "final": true
-      },
-      {
-       "name": "units",
-       "kind": "var",
-       "signature": ":Array<MillworkUnit>",
-       "final": true,
-       "doc": "Typed `MillworkUnit` breakdown (one unit per cabinet plus its countertop slab)."
-      },
-      {
-       "name": "placedUnits",
-       "kind": "var",
-       "signature": ":Array<PlacedMillworkUnit>",
-       "final": true,
-       "doc": "World-mm placed coordinates for every unit in `units`, ready for `CabinetMepAudit`."
-      },
-      {
-       "name": "hardware",
-       "kind": "var",
-       "signature": ":HardwareSchedule",
-       "final": true,
-       "doc": "Aggregated hardware and linear edge-banding schedule across `units`."
-      },
-      {
-       "name": "panelCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Total CNC panel count across all `units`."
-      },
-      {
-       "name": "hardwareCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true,
-       "doc": "Total hardware piece count summed across `hardware.items`."
-      },
-      {
-       "name": "cuttingMode",
-       "kind": "var",
-       "signature": ":SheetCuttingMode",
-       "final": true,
-       "doc": "Sheet cutting mode used to compute `nesting` (`CncRouter` = 8 mm kerf, `PanelSaw` = 4 mm kerf)."
-      },
-      {
-       "name": "nesting",
-       "kind": "var",
-       "signature": ":Null<NestingResult>",
-       "final": true,
-       "doc": "Optional 2D sheet-stock nesting summary for carcass/shelf/plinth/back/front panels."
-      },
-      {
-       "name": "nestingError",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "mepIssues",
-       "kind": "var",
-       "signature": ":Array<CabinetMepIssue>",
-       "final": true,
-       "doc": "Live `CabinetMepAudit` coordination findings when constructed with a `Plan`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?options:CabinetRunOptions)"
-      },
-      {
-       "name": "selected",
-       "kind": "method",
-       "signature": "(sceneId:String):Null<CabinetPanel>",
-       "doc": "The panel that a scene selection names, or null when it names something else."
-      },
-      {
-       "name": "identical",
-       "kind": "method",
-       "signature": "(part:CabinetPart):Int",
-       "doc": "How many panels of the run are cut from the same blank as `part`, itself included."
-      },
-      {
-       "name": "cabinetUnit",
-       "kind": "method",
-       "signature": "(cabinetIndex:Int):Null<MillworkUnit>",
-       "doc": "The typed `MillworkUnit` for 1-based `cabinetIndex`, or null when out of range."
-      },
-      {
-       "name": "mepIssuesFor",
-       "kind": "method",
-       "signature": "(unitId:String):Array<CabinetMepIssue>",
-       "doc": "Live `CabinetMepAudit` findings referencing `unitId`."
-      },
-      {
-       "name": "auditMep",
-       "kind": "method",
-       "signature": "(plan:Plan, ?config:MepAuditConfig):Array<CabinetMepIssue>",
-       "doc": "Audit this cabinet run's placed millwork units against the building's MEP boxes, frames, and points."
-      },
-      {
-       "name": "summary",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "Concise single-line summary of units, panels, nested sheets, hardware, edge banding, and MEP status."
-      }
-     ]
-    },
-    {
-     "name": "CabinetToolState",
-     "kind": "class",
-     "file": "aec/bim/ui/src/CabinetToolState.hx",
-     "implements": [
-      "Observable"
-     ],
-     "doc": "What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Owned per session.",
+     "name": "CabinetPlacementSettings",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "doc": "What the Cabinets tool places next.",
      "fields": [
       {
        "name": "countText",
@@ -14216,86 +14211,60 @@
        "signature": ":String"
       },
       {
-       "name": "kind",
-       "kind": "var",
-       "signature": ":MillworkKind"
-      },
-      {
-       "name": "cuttingMode",
-       "kind": "var",
-       "signature": ":SheetCuttingMode"
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "boardSpec",
-       "kind": "method",
-       "signature": "():SheetBoardSpec",
-       "doc": "Sheet-stock board specification derived from `cuttingMode` (`CncRouter` = 8 mm, `PanelSaw` = 4 mm)."
-      },
-      {
-       "name": "cuttingModeKey",
-       "kind": "method",
-       "signature": "(mode:SheetCuttingMode):String",
-       "static": true,
-       "doc": "Stable Inspector/UI key for `mode`."
-      },
-      {
-       "name": "parseCuttingMode",
-       "kind": "method",
-       "signature": "(key:String):SheetCuttingMode",
-       "static": true,
-       "doc": "Parse a UI cutting-mode key (`\"cnc\"` or `\"saw\"`), defaulting to `CncRouter`."
-      },
-      {
        "name": "count",
        "kind": "method",
        "signature": "():Int",
        "doc": "The typed number of cabinets, or zero when it is not a positive whole number."
-      },
+      }
+     ]
+    },
+    {
+     "name": "CabinetUiContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "The cabinetry parts of the building editor. Without one the editor places and lists no cabinets.",
+     "fields": [
       {
-       "name": "previewUnits",
+       "name": "placementSettings",
        "kind": "method",
-       "signature": "():Array<MillworkUnit>",
-       "doc": "Build typed `MillworkUnit` previews for the current cabinet count and kind."
-      },
-      {
-       "name": "previewHardware",
-       "kind": "method",
-       "signature": "():HardwareSchedule",
-       "doc": "Summarized hardware and edge-banding schedule for the pending cabinet run."
-      },
-      {
-       "name": "previewSheetCount",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "Estimated nested sheet count for the pending cabinet run under `cuttingMode`."
+       "signature": "(state:ArchitectureSession):CabinetPlacementSettings"
       },
       {
        "name": "clearance",
        "kind": "method",
-       "signature": "(issues:Array<CabinetMepIssue>):{label:String, level:ClearanceLevel}",
-       "static": true,
-       "doc": "The worst of some findings with how many there are, for a badge beside the cabinets."
+       "signature": "(state:ArchitectureSession, storey:Storey, wall:Wall, along:Int):PlanClearance",
+       "doc": "The clearance of the pending run when it starts `along` the wall."
       },
       {
-       "name": "auditWall",
+       "name": "inspectWall",
        "kind": "method",
-       "signature": "(plan:Plan, storey:Storey, wall:Wall, alongMm:Int = 0, ?config:MepAuditConfig):Array<CabinetMepIssue>",
-       "doc": "Live `CabinetMepAudit` clearance check for placing the current run along `wall`."
+       "signature": "(ctx:InspectContext, selected:String, storey:Storey, wall:Wall, id:String):Void",
+       "doc": "Adds the Inspector rows of the cabinet runs on a selected wall."
+      },
+      {
+       "name": "cutPanels",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun):Array<CabinetCutPanel>"
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "doc": "The cut list of every run, as CSV. Exports call this on a worker."
       }
      ]
     },
     {
      "name": "ClearanceLevel",
      "kind": "enum",
-     "file": "aec/bim/ui/src/CabinetToolState.hx",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
      "implements": [
       "Equatable"
      ],
+     "doc": "How much room the cabinets have from the services of the building.",
      "fields": [
       {
        "name": "Clear",
@@ -16755,6 +16724,22 @@
      ]
     },
     {
+     "name": "PlanAuthoringContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "The structural framing that a building's source is loaded and validated with.",
+     "fields": [
+      {
+       "name": "framingExtension",
+       "kind": "method",
+       "signature": "():FramingExtension"
+      }
+     ]
+    },
+    {
      "name": "PlanChecksPopover",
      "kind": "class",
      "file": "aec/bim/ui/src/PlanChecksPopover.hx",
@@ -16771,6 +16756,38 @@
        "kind": "method",
        "signature": "(state:ArchitectureSession, warnings:Array<BuildingWarning>, tokens:ThemeTokens):View",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "PlanClearance",
+     "kind": "class",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "doc": "A clearance badge for cabinets, with the worst finding's message when there is one.",
+     "fields": [
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":ClearanceLevel",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(label:String, level:ClearanceLevel, message:Null<String> = null)",
+       "doc": "A clearance badge for cabinets, with the worst finding's message when there is one."
       }
      ]
     },
@@ -19937,28 +19954,25 @@
      ]
     },
     {
-     "name": "WallSectionMesh",
-     "kind": "class",
-     "file": "aec/bim/ui/src/WallSectionMesh.hx",
+     "name": "WallContributionCapability",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Wall contributions that a kit adds to every building: named systems and layers on top of any wall.",
      "fields": [
       {
-       "name": "panel",
+       "name": "namedWallContributions",
        "kind": "method",
-       "signature": "(piece:SheathingPiece, vertical:Bool):GeometryData",
-       "static": true
+       "signature": "():ReadonlyMap<String, WallContribution>",
+       "doc": "Contributions that an assembly asks for by id."
       },
       {
-       "name": "machined",
+       "name": "additiveWallContributions",
        "kind": "method",
-       "signature": "(entry:MemberSchedule, verticalWall:Bool, turned:Bool = false):GeometryData",
-       "static": true
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(item:WallComponent, section:WallSection, verticalWall:Bool):GeometryData",
-       "static": true,
-       "doc": "Tessellate the nominal lipped channel, centred on the component bounds."
+       "signature": "():ReadonlyArray<WallContribution>",
+       "doc": "Contributions drawn on every wall that has something for them."
       }
      ]
     },

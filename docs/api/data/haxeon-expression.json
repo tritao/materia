@@ -23,6 +23,13 @@
        "final": true
       },
       {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Map<String, Value>",
+       "final": true,
+       "doc": "Host-supplied read-only variables visible to bare path lookups when not shadowed by a binding or `let`."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -38,7 +45,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(context:Context, bindings:Map<String, Expression>, ?aliases:Map<String, String>)"
+       "signature": "(context:Context, bindings:Map<String, Expression>, ?aliases:Map<String, String>, ?locals:Map<String, Map<String, String>>)"
       },
       {
        "name": "evaluatedKeys",
@@ -55,7 +62,7 @@
       {
        "name": "update",
        "kind": "method",
-       "signature": "(inputs:Map<String, Expression>, ?context:Context, ?invalidate:Array<String>, ?aliases:Map<String, String>):Evaluator",
+       "signature": "(inputs:Map<String, Expression>, ?context:Context, ?invalidate:Array<String>, ?aliases:Map<String, String>, ?locals:Map<String, Map<String, String>>):Evaluator",
        "doc": "Start an independent pass. Supply all current expressions, including unchanged ones."
       },
       {
@@ -149,7 +156,7 @@
        "name": "Binary",
        "kind": "case",
        "signature": "(op:String, left:Expression, right:Expression)",
-       "doc": "Arithmetic (`+ - * /`), a comparison (`== != < <= > >=`) or logic (`&& ||`, which skip a right side that cannot matter)."
+       "doc": "Arithmetic (`+ - * /`), list `+ -`, comparisons (`== != < <= > >= in`), or logic (`&& ||`, short-circuiting)."
       },
       {
        "name": "Conditional",

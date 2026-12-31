@@ -56,6 +56,13 @@
        "final": true
       },
       {
+       "name": "locals",
+       "kind": "var",
+       "signature": ":Array<LetBinding>",
+       "final": true,
+       "doc": "The `let name = expr` bindings directly inside this block."
+      },
+      {
        "name": "defaults",
        "kind": "var",
        "signature": ":Array<Block>",
@@ -67,6 +74,24 @@
        "kind": "method",
        "signature": "(name:String):Null<Field>",
        "doc": "The field written in this block."
+      },
+      {
+       "name": "local",
+       "kind": "method",
+       "signature": "(name:String):Null<LetBinding>",
+       "doc": "The `let` binding written directly in this block."
+      },
+      {
+       "name": "resolvedLocal",
+       "kind": "method",
+       "signature": "(name:String):Null<LetBinding>",
+       "doc": "The innermost `let` binding with `name` in scope for this block (its own, an enclosing block's, or the file's)."
+      },
+      {
+       "name": "resolvedLocals",
+       "kind": "method",
+       "signature": "():Map<String, LetBinding>",
+       "doc": "All `let` bindings visible inside this block, innermost overriding outer bindings of the same name."
       },
       {
        "name": "inherited",
@@ -468,6 +493,78 @@
      "doc": "Finds the text of an imported file, or says why it cannot. `path` is normalized and relative to the directory of the main\ndocument (or continues the main document's own path, when it was parsed with one), so a host can use it as a key as it is."
     },
     {
+     "name": "LetBinding",
+     "kind": "class",
+     "file": "haxeon/packages/document/src/LetBinding.hx",
+     "doc": "A scoped local binding (`let name = expr`) at file top level or inside a block.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "expression",
+       "kind": "var",
+       "signature": ":Expression",
+       "final": true
+      },
+      {
+       "name": "file",
+       "kind": "var",
+       "signature": ":SourceFile",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Start of the expression value."
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Past-the-end byte offset of the expression value."
+      },
+      {
+       "name": "letStart",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Start of the `let` keyword."
+      },
+      {
+       "name": "nameStart",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Start of the binding name."
+      },
+      {
+       "name": "text",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The expression as written."
+      },
+      {
+       "name": "range",
+       "kind": "method",
+       "signature": "():SourceRange",
+       "doc": "The whole binding, from `let` to the end of the expression."
+      },
+      {
+       "name": "nameRange",
+       "kind": "method",
+       "signature": "():SourceRange",
+       "doc": "The binding name."
+      }
+     ]
+    },
+    {
      "name": "Problem",
      "kind": "class",
      "file": "haxeon/packages/document/src/Problem.hx",
@@ -536,6 +633,18 @@
        "kind": "method",
        "signature": "():Array<Block>",
        "doc": "The `defaults KIND { ... }` blocks at the top level of the file."
+      },
+      {
+       "name": "localBindings",
+       "kind": "method",
+       "signature": "():Array<LetBinding>",
+       "doc": "The `let name = expr` bindings at the top level of the file."
+      },
+      {
+       "name": "resolvedLocals",
+       "kind": "method",
+       "signature": "():Map<String, LetBinding>",
+       "doc": "All `let` bindings visible at the top level of this file (including any inherited from importers)."
       },
       {
        "name": "position",

@@ -26,6 +26,25 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 
+/** Options controlling visual state, accessibility, and tooltip for `StudioPanel.toolTile`. */
+struct ToolTileOptions {
+  public final enabled:Bool = true;
+  public final selected:Bool = false;
+  public final variant:ButtonVariant = ButtonVariant.Secondary;
+  public final danger:Bool = false;
+  public final accessibilityLabel:Null<String> = null;
+  public final tooltip:Null<String> = null;
+}
+
+/** Optional selection, muted styling, accessibility, and trailing delete button for `StudioPanel.entityListRow`. */
+typedef EntityListRowOptions = {
+  @:optional final selected:Bool;
+  @:optional final muted:Bool;
+  @:optional final accessibilityLabel:String;
+  @:optional final trailingDelete:() -> Void;
+  @:optional final deleteLabel:String;
+}
+
 /**
  * Shared studio-grade dock panel primitives layered on `ThemeTokens` and `EditorStyles`:
  * - `collapsibleSection`: tinted `surfaceSunken` chevron bar with optional count pill (zero ASCII `- `/`+ ` prefixes).
@@ -147,19 +166,20 @@ class StudioPanel {
   }
 
   /** Icon + label tool button sized for `toolGrid` cells, with tooltip support. */
-  public static function toolTile(label:String, icon:IconName, onClick:() -> Void, enabled:Bool = true,
-      selected:Bool = false, variant:ButtonVariant = ButtonVariant.Secondary, danger:Bool = false,
-      ?accessibilityLabel:String, ?tooltip:String):View {
+  public static function toolTile(label:String, icon:IconName, onClick:() -> Void, ?options:ToolTileOptions):View {
+    final opts = options ?? ToolTileOptions();
+    final variant = opts.variant;
     final cls = if (variant == ButtonVariant.Primary) []
-      else if (danger) [EditorStyles.ToolTileDanger]
+      else if (opts.danger) [EditorStyles.ToolTileDanger]
       else [EditorStyles.ToolTile];
     final style = tileStyle();
     if (variant == ButtonVariant.Primary) {
       style.height = LayoutAxis.fixed(28.0);
       style.padding = Insets(6.0, 0.0, 6.0, 0.0);
     }
-    final btn = Button(label, style, onClick, enabled, variant, selected, cls, leadingIcon: icon,
-      ellipsizeLabel: true, iconSize: TileIconSize, accessibilityLabel: accessibilityLabel);
+    final btn = Button(label, style, onClick, opts.enabled, variant, opts.selected, cls, leadingIcon: icon,
+      ellipsizeLabel: true, iconSize: TileIconSize, accessibilityLabel: opts.accessibilityLabel);
+    final tooltip = opts.tooltip;
     if (tooltip == null || tooltip == "") return btn;
     return Tooltip(btn, Text(tooltip), placement: TooltipPlacement.Below, fillAnchor: true);
   }
@@ -168,13 +188,15 @@ class StudioPanel {
    * Full-width selectable entity list row: leading type icon, human-readable title, right-aligned muted value/detail,
    * and an optional trailing inline action icon button (e.g. Delete on the selected row).
    */
-  public static function entityListRow(icon:IconName, title:String, detail:String, selected:Bool,
-      tokens:ThemeTokens, onSelect:() -> Void, accessibilityLabel:String, ?muted:Bool,
-      ?trailingDelete:() -> Void, ?deleteLabel:String):View {
-    final iconColor = if (selected) tokens.accent
-      else if (muted == true) tokens.textSecondary
-      else tokens.textSecondary;
-    final titleColor = if (muted == true && !selected) tokens.textSecondary else tokens.textPrimary;
+  public static function entityListRow(icon:IconName, title:String, detail:String, tokens:ThemeTokens,
+      onSelect:() -> Void, ?options:EntityListRowOptions):View {
+    final selected = options?.selected == true;
+    final muted = options?.muted == true;
+    final accessibilityLabel = options?.accessibilityLabel ?? title;
+    final trailingDelete = options?.trailingDelete;
+    final deleteLabel = options?.deleteLabel;
+    final iconColor = selected ? tokens.accent : tokens.textSecondary;
+    final titleColor = if (muted && !selected) tokens.textSecondary else tokens.textPrimary;
     final titleStyle = TextStyleOverride.combine(TitleTextStyle, TextStyleOverride.foreground(titleColor));
     final titleBox = Row([Keyed("title", MiddleEllipsisText(title, false, titleStyle))], LayoutStyle {
       width = LayoutAxis.grow(),
@@ -201,7 +223,7 @@ class StudioPanel {
       classes: [EditorStyles.EntityRow],
       leadingView: Icon(icon, Length.px(12.0), iconColor),
       labelView: content,
-      accessibilityLabel: accessibilityLabel);
+      accessibilityLabel:);
     if (trailingDelete == null) return rowBtn;
     final delLabel = deleteLabel ?? ("Delete " + title);
     final delBtn = IconButton(IconName.Trash, delLabel, trailingDelete, LayoutStyle {

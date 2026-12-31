@@ -3554,6 +3554,409 @@
    "name": "materia.cabinetry.ui",
    "types": [
     {
+     "name": "CabinetPanel",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetRunView.hx",
+     "doc": "One placed panel and the cut row it comes from.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":CabinetPanelId",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":CabinetPart",
+       "final": true
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":AssemblyFrame",
+       "final": true,
+       "doc": "The panel's centre in building millimetres, with X along the host wall and Z up."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:CabinetPanelId, part:CabinetPart, world:AssemblyFrame)",
+       "doc": "One placed panel and the cut row it comes from."
+      }
+     ]
+    },
+    {
+     "name": "CabinetPanelId",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetRunView.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it.",
+     "fields": [
+      {
+       "name": "generation",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "`ArchitectureSession.generation` and `revision` when the panel was read."
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The generator's own ID, unique within the host wall."
+      },
+      {
+       "name": "sceneId",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The scene object that `ArchitectureGeometry` draws for this panel."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(generation:Int, revision:Int, storey:String, host:String, component:String)",
+       "doc": "Names one generated panel in one accepted revision. The generator reuses its component IDs after an edit, so an ID from\nan earlier revision matches nothing: read the selection again instead. Never save it."
+      }
+     ]
+    },
+    {
+     "name": "CabinetRunOptions",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetRunView.hx",
+     "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Null<Plan>",
+       "final": true
+      },
+      {
+       "name": "cuttingMode",
+       "kind": "var",
+       "signature": ":SheetCuttingMode",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(plan:Null<Plan> = null, cuttingMode:SheetCuttingMode = CncRouter)",
+       "doc": "Optional building plan and sheet cutting mode passed to `CabinetRunView`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetRunView",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetRunView.hx",
+     "doc": "The panels, typed `CabinetUnits`, hardware schedule, nesting metrics, and live `CabinetMepAudit` findings\nof one wall-hosted run, derived again from the building for each revision. It owns no edits.",
+     "fields": [
+      {
+       "name": "assembly",
+       "kind": "var",
+       "signature": ":AssemblyDefinition",
+       "final": true,
+       "doc": "The run on its host wall. Panels cut alike share one definition."
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<CabinetPanel>",
+       "final": true
+      },
+      {
+       "name": "units",
+       "kind": "var",
+       "signature": ":Array<MillworkUnit>",
+       "final": true,
+       "doc": "Typed `MillworkUnit` breakdown (one unit per cabinet plus its countertop slab)."
+      },
+      {
+       "name": "placedUnits",
+       "kind": "var",
+       "signature": ":Array<PlacedMillworkUnit>",
+       "final": true,
+       "doc": "World-mm placed coordinates for every unit in `units`, ready for `CabinetMepAudit`."
+      },
+      {
+       "name": "hardware",
+       "kind": "var",
+       "signature": ":HardwareSchedule",
+       "final": true,
+       "doc": "Aggregated hardware and linear edge-banding schedule across `units`."
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Total CNC panel count across all `units`."
+      },
+      {
+       "name": "hardwareCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Total hardware piece count summed across `hardware.items`."
+      },
+      {
+       "name": "cuttingMode",
+       "kind": "var",
+       "signature": ":SheetCuttingMode",
+       "final": true,
+       "doc": "Sheet cutting mode used to compute `nesting` (`CncRouter` = 8 mm kerf, `PanelSaw` = 4 mm kerf)."
+      },
+      {
+       "name": "nesting",
+       "kind": "var",
+       "signature": ":Null<NestingResult>",
+       "final": true,
+       "doc": "Optional 2D sheet-stock nesting summary for carcass/shelf/plinth/back/front panels."
+      },
+      {
+       "name": "nestingError",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "mepIssues",
+       "kind": "var",
+       "signature": ":Array<CabinetMepIssue>",
+       "final": true,
+       "doc": "Live `CabinetMepAudit` coordination findings when constructed with a `Plan`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, generation:Int, revision:Int, ?options:CabinetRunOptions)"
+      },
+      {
+       "name": "selected",
+       "kind": "method",
+       "signature": "(sceneId:String):Null<CabinetPanel>",
+       "doc": "The panel that a scene selection names, or null when it names something else."
+      },
+      {
+       "name": "identical",
+       "kind": "method",
+       "signature": "(part:CabinetPart):Int",
+       "doc": "How many panels of the run are cut from the same blank as `part`, itself included."
+      },
+      {
+       "name": "cabinetUnit",
+       "kind": "method",
+       "signature": "(cabinetIndex:Int):Null<MillworkUnit>",
+       "doc": "The typed `MillworkUnit` for 1-based `cabinetIndex`, or null when out of range."
+      },
+      {
+       "name": "mepIssuesFor",
+       "kind": "method",
+       "signature": "(unitId:String):Array<CabinetMepIssue>",
+       "doc": "Live `CabinetMepAudit` findings referencing `unitId`."
+      },
+      {
+       "name": "auditMep",
+       "kind": "method",
+       "signature": "(plan:Plan, ?config:MepAuditConfig):Array<CabinetMepIssue>",
+       "doc": "Audit this cabinet run's placed millwork units against the building's MEP boxes, frames, and points."
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Concise single-line summary of units, panels, nested sheets, hardware, edge banding, and MEP status."
+      }
+     ]
+    },
+    {
+     "name": "CabinetToolState",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetToolState.hx",
+     "implements": [
+      "CabinetPlacementSettings",
+      "Observable"
+     ],
+     "doc": "What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Owned per session.",
+     "fields": [
+      {
+       "name": "KEY",
+       "kind": "var",
+       "signature": ":ExtensionKey<CabinetToolState>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "countText",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "side",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MillworkKind"
+      },
+      {
+       "name": "cuttingMode",
+       "kind": "var",
+       "signature": ":SheetCuttingMode"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):CabinetToolState",
+       "static": true,
+       "doc": "The tool state of the building that `state` edits."
+      },
+      {
+       "name": "boardSpec",
+       "kind": "method",
+       "signature": "():SheetBoardSpec",
+       "doc": "Sheet-stock board specification derived from `cuttingMode` (`CncRouter` = 8 mm, `PanelSaw` = 4 mm)."
+      },
+      {
+       "name": "cuttingModeKey",
+       "kind": "method",
+       "signature": "(mode:SheetCuttingMode):String",
+       "static": true,
+       "doc": "Stable Inspector/UI key for `mode`."
+      },
+      {
+       "name": "parseCuttingMode",
+       "kind": "method",
+       "signature": "(key:String):SheetCuttingMode",
+       "static": true,
+       "doc": "Parse a UI cutting-mode key (`\"cnc\"` or `\"saw\"`), defaulting to `CncRouter`."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "The typed number of cabinets, or zero when it is not a positive whole number."
+      },
+      {
+       "name": "previewUnits",
+       "kind": "method",
+       "signature": "():Array<MillworkUnit>",
+       "doc": "Build typed `MillworkUnit` previews for the current cabinet count and kind."
+      },
+      {
+       "name": "previewHardware",
+       "kind": "method",
+       "signature": "():HardwareSchedule",
+       "doc": "Summarized hardware and edge-banding schedule for the pending cabinet run."
+      },
+      {
+       "name": "previewSheetCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Estimated nested sheet count for the pending cabinet run under `cuttingMode`."
+      },
+      {
+       "name": "clearance",
+       "kind": "method",
+       "signature": "(issues:Array<CabinetMepIssue>):PlanClearance",
+       "static": true,
+       "doc": "The worst of some findings with how many there are, for a badge beside the cabinets."
+      },
+      {
+       "name": "auditWall",
+       "kind": "method",
+       "signature": "(plan:Plan, storey:Storey, wall:Wall, alongMm:Int = 0, ?config:MepAuditConfig):Array<CabinetMepIssue>",
+       "doc": "Live `CabinetMepAudit` clearance check for placing the current run along `wall`."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryBimCapability",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryBimCapability.hx",
+     "implements": [
+      "WallContributionCapability",
+      "CabinetUiContributor"
+     ],
+     "doc": "Base and wall cabinets as the building editor sees them: their panels, placement, Inspector rows and cut list.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "namedWallContributions",
+       "kind": "method",
+       "signature": "():ReadonlyMap<String, WallContribution>",
+       "doc": "Contributions that an assembly asks for by id."
+      },
+      {
+       "name": "additiveWallContributions",
+       "kind": "method",
+       "signature": "():ReadonlyArray<WallContribution>",
+       "doc": "Contributions drawn on every wall that has something for them."
+      },
+      {
+       "name": "placementSettings",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession):CabinetPlacementSettings"
+      },
+      {
+       "name": "clearance",
+       "kind": "method",
+       "signature": "(state:ArchitectureSession, storey:Storey, wall:Wall, along:Int):PlanClearance",
+       "doc": "The clearance of the pending run when it starts `along` the wall."
+      },
+      {
+       "name": "cutPanels",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, run:CabinetRun):Array<CabinetCutPanel>"
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "doc": "The cut list of every run, as CSV. Exports call this on a worker."
+      },
+      {
+       "name": "inspectWall",
+       "kind": "method",
+       "signature": "(ctx:InspectContext, selected:String, l:Storey, w:Wall, id:String):Void",
+       "doc": "Adds the Inspector rows of the cabinet runs on a selected wall."
+      }
+     ]
+    },
+    {
      "name": "CabinetryCncExtension",
      "kind": "class",
      "file": "aec/cabinetry/ui/src/CabinetryCncExtension.hx",
@@ -3864,6 +4267,34 @@
        "kind": "method",
        "signature": "(previewIndex:Int = 0, profile:Null<RouterProfile> = null, spacing:Null<Float> = null)",
        "doc": "Optional configuration for cabinetry CNC sheet verification."
+      }
+     ]
+    },
+    {
+     "name": "CabinetryEditorExtension",
+     "kind": "class",
+     "file": "aec/cabinetry/ui/src/CabinetryEditorExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Cabinets in the building editor. CNC preview of their panels is `CabinetryCncExtension`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       }
      ]
     }

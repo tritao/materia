@@ -12119,6 +12119,354 @@
        "kind": "case",
        "signature": "",
        "doc": "The vertical more (overflow menu) icon."
+      },
+      {
+       "name": "Select",
+       "kind": "case",
+       "signature": "",
+       "doc": "The pointer select icon."
+      },
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "",
+       "doc": "The line segment icon."
+      },
+      {
+       "name": "Rectangle",
+       "kind": "case",
+       "signature": "",
+       "doc": "The rectangle icon."
+      },
+      {
+       "name": "Circle",
+       "kind": "case",
+       "signature": "",
+       "doc": "The circle icon."
+      },
+      {
+       "name": "Arc",
+       "kind": "case",
+       "signature": "",
+       "doc": "The arc icon."
+      },
+      {
+       "name": "Ellipse",
+       "kind": "case",
+       "signature": "",
+       "doc": "The ellipse icon."
+      },
+      {
+       "name": "Slot",
+       "kind": "case",
+       "signature": "",
+       "doc": "The slot (stadium) icon."
+      },
+      {
+       "name": "Polygon",
+       "kind": "case",
+       "signature": "",
+       "doc": "The polygon icon."
+      },
+      {
+       "name": "Spline",
+       "kind": "case",
+       "signature": "",
+       "doc": "The spline curve icon."
+      },
+      {
+       "name": "Conic",
+       "kind": "case",
+       "signature": "",
+       "doc": "The conic curve icon."
+      },
+      {
+       "name": "Point",
+       "kind": "case",
+       "signature": "",
+       "doc": "The sketch point icon."
+      },
+      {
+       "name": "Guide",
+       "kind": "case",
+       "signature": "",
+       "doc": "The reference guide icon."
+      },
+      {
+       "name": "Project",
+       "kind": "case",
+       "signature": "",
+       "doc": "The project geometry icon."
+      },
+      {
+       "name": "Move",
+       "kind": "case",
+       "signature": "",
+       "doc": "The four-way move icon."
+      },
+      {
+       "name": "RemoveContour",
+       "kind": "case",
+       "signature": "",
+       "doc": "The remove contour icon."
+      },
+      {
+       "name": "Trim",
+       "kind": "case",
+       "signature": "",
+       "doc": "The trim curve icon."
+      },
+      {
+       "name": "Extend",
+       "kind": "case",
+       "signature": "",
+       "doc": "The extend curve icon."
+      },
+      {
+       "name": "Split",
+       "kind": "case",
+       "signature": "",
+       "doc": "The split curve icon."
+      },
+      {
+       "name": "Fillet",
+       "kind": "case",
+       "signature": "",
+       "doc": "The rounded fillet corner icon."
+      },
+      {
+       "name": "Chamfer",
+       "kind": "case",
+       "signature": "",
+       "doc": "The beveled chamfer corner icon."
+      },
+      {
+       "name": "Mirror",
+       "kind": "case",
+       "signature": "",
+       "doc": "The mirror symmetry icon."
+      },
+      {
+       "name": "Offset",
+       "kind": "case",
+       "signature": "",
+       "doc": "The parallel offset icon."
+      },
+      {
+       "name": "Pattern",
+       "kind": "case",
+       "signature": "",
+       "doc": "The linear pattern icon."
+      },
+      {
+       "name": "CircularPattern",
+       "kind": "case",
+       "signature": "",
+       "doc": "The circular pattern icon."
+      },
+      {
+       "name": "Blend",
+       "kind": "case",
+       "signature": "",
+       "doc": "The blend curve icon."
+      },
+      {
+       "name": "Dimension",
+       "kind": "case",
+       "signature": "",
+       "doc": "The linear dimension icon."
+      },
+      {
+       "name": "Coincident",
+       "kind": "case",
+       "signature": "",
+       "doc": "The coincident constraint icon."
+      },
+      {
+       "name": "Horizontal",
+       "kind": "case",
+       "signature": "",
+       "doc": "The horizontal constraint icon."
+      },
+      {
+       "name": "Vertical",
+       "kind": "case",
+       "signature": "",
+       "doc": "The vertical constraint icon."
+      },
+      {
+       "name": "AutoConstrain",
+       "kind": "case",
+       "signature": "",
+       "doc": "The auto constrain icon."
+      },
+      {
+       "name": "Parallel",
+       "kind": "case",
+       "signature": "",
+       "doc": "The parallel constraint icon."
+      },
+      {
+       "name": "Perpendicular",
+       "kind": "case",
+       "signature": "",
+       "doc": "The perpendicular constraint icon."
+      },
+      {
+       "name": "Tangent",
+       "kind": "case",
+       "signature": "",
+       "doc": "The tangent constraint icon."
+      },
+      {
+       "name": "Equal",
+       "kind": "case",
+       "signature": "",
+       "doc": "The equal constraint icon."
+      },
+      {
+       "name": "Collinear",
+       "kind": "case",
+       "signature": "",
+       "doc": "The collinear constraint icon."
+      },
+      {
+       "name": "Concentric",
+       "kind": "case",
+       "signature": "",
+       "doc": "The concentric constraint icon."
+      },
+      {
+       "name": "Midpoint",
+       "kind": "case",
+       "signature": "",
+       "doc": "The midpoint constraint icon."
+      },
+      {
+       "name": "Symmetric",
+       "kind": "case",
+       "signature": "",
+       "doc": "The symmetric constraint icon."
+      },
+      {
+       "name": "Fix",
+       "kind": "case",
+       "signature": "",
+       "doc": "The fix anchor / lock icon."
+      },
+      {
+       "name": "Construction",
+       "kind": "case",
+       "signature": "",
+       "doc": "The construction geometry icon."
+      },
+      {
+       "name": "Slice",
+       "kind": "case",
+       "signature": "",
+       "doc": "The slice section plane icon."
+      },
+      {
+       "name": "Extrude",
+       "kind": "case",
+       "signature": "",
+       "doc": "The extrude / pad solid icon."
+      },
+      {
+       "name": "Pocket",
+       "kind": "case",
+       "signature": "",
+       "doc": "The pocket / cut solid icon."
+      },
+      {
+       "name": "Hole",
+       "kind": "case",
+       "signature": "",
+       "doc": "The hole bore icon."
+      },
+      {
+       "name": "Plane",
+       "kind": "case",
+       "signature": "",
+       "doc": "The datum plane icon."
+      },
+      {
+       "name": "Revolve",
+       "kind": "case",
+       "signature": "",
+       "doc": "The revolve solid icon."
+      },
+      {
+       "name": "Boolean",
+       "kind": "case",
+       "signature": "",
+       "doc": "The boolean solid icon."
+      },
+      {
+       "name": "Sweep",
+       "kind": "case",
+       "signature": "",
+       "doc": "The sweep solid icon."
+      },
+      {
+       "name": "Loft",
+       "kind": "case",
+       "signature": "",
+       "doc": "The loft solid icon."
+      },
+      {
+       "name": "Shell",
+       "kind": "case",
+       "signature": "",
+       "doc": "The shell solid icon."
+      },
+      {
+       "name": "Draft",
+       "kind": "case",
+       "signature": "",
+       "doc": "The draft wall angle icon."
+      },
+      {
+       "name": "Edit",
+       "kind": "case",
+       "signature": "",
+       "doc": "The edit pencil icon."
+      },
+      {
+       "name": "Eye",
+       "kind": "case",
+       "signature": "",
+       "doc": "The eye visibility icon."
+      },
+      {
+       "name": "EyeOff",
+       "kind": "case",
+       "signature": "",
+       "doc": "The hidden / suppressed eye icon."
+      },
+      {
+       "name": "Paste",
+       "kind": "case",
+       "signature": "",
+       "doc": "The clipboard paste icon."
+      },
+      {
+       "name": "Drawing",
+       "kind": "case",
+       "signature": "",
+       "doc": "The 2D engineering drawing sheet icon."
+      },
+      {
+       "name": "SheetMetal",
+       "kind": "case",
+       "signature": "",
+       "doc": "The folded sheet metal icon."
+      },
+      {
+       "name": "Export",
+       "kind": "case",
+       "signature": "",
+       "doc": "The export icon."
       }
      ]
     }
@@ -22279,6 +22627,20 @@
        "doc": "An icon before the label."
       },
       {
+       "name": "iconSize",
+       "kind": "var",
+       "signature": ":Null<Length>",
+       "final": true,
+       "doc": "Size of the leading icon; defaults to the button's standard size (16 px)."
+      },
+      {
+       "name": "ellipsizeLabel",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Shorten a single-line label with an ellipsis when the button is narrow."
+      },
+      {
        "name": "classes",
        "kind": "var",
        "signature": ":Array<StyleClass>",
@@ -22295,7 +22657,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(commandId:String, ?registry:CommandRegistry, ?invocationContext:CommandContext, ?style:LayoutStyle, ?onResult:(CommandResult) -> Void, variant:ButtonVariant = ButtonVariant.Secondary, ?displayLabel:String, ?leadingIcon:IconName, ?classes:Array<StyleClass>)",
+       "signature": "(commandId:String, ?registry:CommandRegistry, ?invocationContext:CommandContext, ?style:LayoutStyle, ?onResult:(CommandResult) -> Void, variant:ButtonVariant = ButtonVariant.Secondary, ?displayLabel:String, ?leadingIcon:IconName, ?classes:Array<StyleClass>, ?iconSize:Length, ellipsizeLabel:Bool = false)",
        "doc": "A button running the command `commandId`."
       },
       {

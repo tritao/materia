@@ -2,6 +2,7 @@ package materia.cad.ui;
 
 import app.core.ui.EditorStyles;
 import app.core.ui.StudioPanel;
+import app.core.ui.StudioPanel.ToolTileOptions;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Insets;
@@ -109,15 +110,13 @@ private class PartToolsBuilder {
   }
 
   static function keyedButton(key:String, label:String, onClick:() -> Void, enabled:Bool = true,
-      variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String,
-      danger:Bool = false, ?tooltip:String):Keyed {
+      variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String):Keyed {
     final icon = leadingIcon ?? IconName.Cube;
     if (leadingIcon != null || variant != ButtonVariant.Primary) {
-      return Keyed(key, StudioPanel.toolTile(label, icon, onClick, enabled, false, variant, danger,
-        accessibilityLabel, tooltip));
+      return Keyed(key, StudioPanel.toolTile(label, icon, onClick, ToolTileOptions(enabled:, variant:,
+        accessibilityLabel:)));
     }
-    return Keyed(key, Button(label, stretchWidthStyle(), onClick, enabled, variant,
-      accessibilityLabel: accessibilityLabel));
+    return Keyed(key, Button(label, stretchWidthStyle(), onClick, enabled, variant, accessibilityLabel:));
   }
 
   static function solidIcon(kind:String):IconName {
@@ -424,16 +423,19 @@ private class PartToolsBuilder {
           part.beginRename();
           host.invalidateView();
         }, enabled, leadingIcon: IconName.Edit, accessibilityLabel: "Rename feature"),
-          keyedButton("delete-feature", "Delete", () -> perform(part.deleteStep(step.id, revision)), enabled,
-          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature", danger: true)], 2)));
+          Keyed("delete-feature", StudioPanel.toolTile("Delete", IconName.Trash,
+          () -> perform(part.deleteStep(step.id, revision)),
+          ToolTileOptions(enabled:, danger: true, accessibilityLabel: "Delete feature")))], 2)));
     }
     final earlier = part.moveBlock(step.id, -1);
     final later = part.moveBlock(step.id, 1);
     rows.push(Keyed("order", StudioPanel.toolGrid("order", [
       Keyed("earlier", explained(StudioPanel.toolTile("Earlier", IconName.ArrowUp,
-        () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
+        () -> perform(part.moveStep(step.id, -1, revision)), ToolTileOptions(enabled: enabled && earlier == null)),
+        earlier)),
       Keyed("later", explained(StudioPanel.toolTile("Later", IconName.ArrowDown,
-        () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
+        () -> perform(part.moveStep(step.id, 1, revision)), ToolTileOptions(enabled: enabled && later == null)),
+        later))
     ], 2)));
   }
 
@@ -486,8 +488,8 @@ private class PartToolsBuilder {
       return Keyed(operation, explained(StudioPanel.toolTile(label, icon, () -> {
         part.beginExtrusion(operation);
         host.invalidateView();
-      }, enabled && blocked == null, false, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary),
-        blocked));
+      }, ToolTileOptions(enabled: enabled && blocked == null,
+        variant: operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary)), blocked));
     }
     rows.push(Keyed("features-heading", StudioPanel.sectionBar("FEATURES", tokens, topSpace: 4.0)));
     rows.push(Keyed("extrude-actions", StudioPanel.toolGrid("extrude", [extrusion("pad", "Pad", IconName.Extrude),
@@ -550,15 +552,15 @@ private class PartToolsBuilder {
         part.beginHole();
         host.invalidateView();
       }, enabled && ready && face?.pointMm != null, leadingIcon: IconName.Hole),
-        keyedButton("face-datum-plane", "Offset plane", () -> {
-        final idx = face?.index ?? -1;
-        switch part.addFaceDatumPlane(idx, 10.0) {
-          case Ok(_): part.report("");
-          case Err(reason): part.report(reason);
-        }
-        host.invalidateView();
-      }, enabled && ready, leadingIcon: IconName.Plane, accessibilityLabel: "Offset plane",
-        tooltip: "Add an offset datum plane parallel to the selected face")], 2)));
+        Keyed("face-datum-plane", StudioPanel.toolTile("Offset plane", IconName.Plane, () -> {
+          final idx = face?.index ?? -1;
+          switch part.addFaceDatumPlane(idx, 10.0) {
+            case Ok(_): part.report("");
+            case Err(reason): part.report(reason);
+          }
+          host.invalidateView();
+        }, ToolTileOptions(enabled: enabled && ready, accessibilityLabel: "Offset plane",
+          tooltip: "Add an offset datum plane parallel to the selected face")))], 2)));
     }
     // What a picked flat face is for comes before the tools that do not need one.
     if (ready) faceTools();
@@ -580,21 +582,21 @@ private class PartToolsBuilder {
       StudioPanel.sectionBar("SKETCHES & DATUMS", tokens, topSpace: 4.0)));
     rows.push(Keyed("sketch-planes-label", groupCaption("New sketch")));
     rows.push(Keyed("sketch-planes", StudioPanel.toolGrid("sketch-plane", [for (plane in ["XY", "XZ", "YZ"])
-      keyedButton(plane, plane, () -> {
+      Keyed(plane, StudioPanel.toolTile(plane, IconName.Grid, () -> {
         part.beginProfile(plane);
         host.invalidateView();
-      }, enabled, leadingIcon: IconName.Grid, accessibilityLabel: "Sketch " + plane,
-        tooltip: "Sketch on " + plane + " plane")], 3)));
+      }, ToolTileOptions(enabled:, accessibilityLabel: "Sketch " + plane,
+        tooltip: "Sketch on " + plane + " plane")))], 3)));
     rows.push(Keyed("datum-planes-label", groupCaption("Datum plane")));
     rows.push(Keyed("datum-planes", StudioPanel.toolGrid("datum-plane", [for (plane in ["XY", "XZ", "YZ"])
-      keyedButton("datum-" + plane, plane, () -> {
+      Keyed("datum-" + plane, StudioPanel.toolTile(plane, IconName.Plane, () -> {
         switch part.addDatumPlane(plane, 10.0) {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled, leadingIcon: IconName.Plane, accessibilityLabel: "Plane " + plane,
-        tooltip: "Add offset datum plane parallel to " + plane)], 3)));
+      }, ToolTileOptions(enabled:, accessibilityLabel: "Plane " + plane,
+        tooltip: "Add offset datum plane parallel to " + plane)))], 3)));
     final datums = part.datumPlanes();
     if (datums.length > 0) {
       rows.push(Keyed("sketch-datum-planes", StudioPanel.toolGrid("sketch-datum", [for (datum in datums)
@@ -605,11 +607,11 @@ private class PartToolsBuilder {
     }
     rows.push(Keyed("path-planes-label", groupCaption("Sweep path")));
     rows.push(Keyed("path-planes", StudioPanel.toolGrid("path-plane", [for (plane in ["XY", "XZ", "YZ"])
-      keyedButton(plane, plane, () -> {
+      Keyed(plane, StudioPanel.toolTile(plane, IconName.Spline, () -> {
         part.beginPath(plane);
         host.invalidateView();
-      }, enabled, leadingIcon: IconName.Spline, accessibilityLabel: "Path " + plane,
-        tooltip: "Draw open sweep path on " + plane + " plane")], 3)));
+      }, ToolTileOptions(enabled:, accessibilityLabel: "Path " + plane,
+        tooltip: "Draw open sweep path on " + plane + " plane")))], 3)));
     if (!ready) {
       faceTools();
       rows.push(Keyed("pick-face", Text(face == null

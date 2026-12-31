@@ -2,6 +2,7 @@ package materia.cad.ui;
 
 import app.core.ui.EditorStyles;
 import app.core.ui.StudioPanel;
+import app.core.ui.StudioPanel.ToolTileOptions;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -219,7 +220,7 @@ class SketchPanel {
       style.height = LayoutAxis.fixed(28.0);
       style.padding = Insets(6.0, 0.0, 6.0, 0.0);
     }
-    final btn = CommandButton(command, host.commands, style: style, variant: variant, displayLabel: text,
+    final btn = CommandButton(command, host.commands, style:, variant:, displayLabel: text,
       leadingIcon: icon, classes: cls, iconSize: TileIconSize, ellipsizeLabel: true);
     return Tooltip(btn, Text(text + host.shortcutHint(command)), placement: TooltipPlacement.Below,
       fillAnchor: true);
@@ -290,7 +291,7 @@ class SketchPanel {
         return Keyed(command + "-" + id, StudioPanel.toolTile(label, icon, () -> {
           scene.sketchCommand(command, id);
           host.invalidateView();
-        }, true, danger: danger, accessibilityLabel: label + " · " + id));
+        }, ToolTileOptions(danger:, accessibilityLabel: label + " · " + id)));
       }
       result.push(Keyed("pattern-actions-" + id, StudioPanel.toolGrid("pattern-act-" + id, [
         action("Select all", IconName.Select, "pattern-select"),
@@ -304,10 +305,10 @@ class SketchPanel {
         for (index in 0...issues.length) {
           final issue = issues[index];
           result.push(Keyed('dependency-$id-$index',
-            StudioPanel.entityListRow(IconName.AlertTriangle, issue.describe(), "", false, tokens, () -> {
+            StudioPanel.entityListRow(IconName.AlertTriangle, issue.describe(), "", tokens, () -> {
               scene.sketchCommand("pattern-inspect", issue.id);
               host.invalidateView();
-            }, issue.describe())));
+            }, {accessibilityLabel: issue.describe()})));
         }
       }
       function field(label:String, value:String, command:String, key:String):Void {
@@ -330,7 +331,8 @@ class SketchPanel {
           StudioPanel.toolTile("Use selected point as center", IconName.Point, () -> {
             scene.sketchCommand("pattern-center", id);
             host.invalidateView();
-          }, editor.selection.points().length == 1, accessibilityLabel: "Use selected point as center · " + id)));
+          }, ToolTileOptions(enabled: editor.selection.points().length == 1,
+            accessibilityLabel: "Use selected point as center · " + id))));
       } else {
         final vector = editor.peek().viewEntities().find(e -> e.id == link.third);
         if (vector != null) {
@@ -445,22 +447,17 @@ class SketchPanel {
         final accessible = describe(constraint, editor, names.get(id));
         final title = rowTitle(constraint, names.get(id));
         final detail = rowDetail(constraint, editor);
-        final row = StudioPanel.entityListRow(constraintIcon(constraint.kind),
-          title,
-          detail,
-          isSelected,
-          tokens,
-          () -> {
-            scene.sketchSelectConstraint(id);
-            host.invalidateView();
-          },
-            accessible,
-            muted: constraint.reference || constraint.inactive,
-            trailingDelete: isSelected ? () -> {
-          scene.sketchCommand("delete", "");
+        final row = StudioPanel.entityListRow(constraintIcon(constraint.kind), title, detail, tokens, () -> {
+          scene.sketchSelectConstraint(id);
           host.invalidateView();
-        } : null,
-          deleteLabel: "Delete " + id);
+        }, {selected: isSelected,
+          muted: constraint.reference || constraint.inactive,
+          accessibilityLabel: accessible,
+          trailingDelete: isSelected ? () -> {
+            scene.sketchCommand("delete", "");
+            host.invalidateView();
+          } : null,
+            deleteLabel: "Delete " + id});
         listRows.push(Keyed("sketch-constraint-" + id, row));
       }
       result.push(Keyed("sketch-constraint-list-items", Column(listRows, LayoutStyle {

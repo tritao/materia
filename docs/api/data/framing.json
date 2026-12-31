@@ -7863,35 +7863,6 @@
    "name": "materia.framing.authoring",
    "types": [
     {
-     "name": "BimEnumSchema",
-     "kind": "class",
-     "file": "aec/framing/authoring/src/BimEnumSchema.hx",
-     "doc": "The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each\nfield accepts. This adds the choices that depend on the state of the object or that come from a catalogue. Lists drawn\nfrom the project itself, such as materials and deck surfaces, are built by the Inspector.",
-     "fields": [
-      {
-       "name": "choices",
-       "kind": "method",
-       "signature": "(kind:String, field:String, parapet:Bool = false, scuppers:Bool = false):Array<String>",
-       "static": true,
-       "doc": "The choices for `field` on a `kind` block, or an empty array when the field is not a dropdown. A roof's drainage\nchoices also depend on its state: `parapet` allows scuppers, and `scuppers` always need a downpipe."
-      },
-      {
-       "name": "scupperEdges",
-       "kind": "method",
-       "signature": "(edges:Array<String>):Array<String>",
-       "static": true,
-       "doc": "The parapet edges that can take scuppers, after the choices that select several."
-      },
-      {
-       "name": "storesNone",
-       "kind": "method",
-       "signature": "(kind:String, field:String):Bool",
-       "static": true,
-       "doc": "Whether \"none\" is a value the source stores. For every other dropdown it clears the field to an empty string."
-      }
-     ]
-    },
-    {
      "name": "CableRun",
      "kind": "class",
      "file": "aec/framing/authoring/src/CableRun.hx",
@@ -11234,6 +11205,78 @@
      ]
     },
     {
+     "name": "FramingBimCapability",
+     "kind": "class",
+     "file": "aec/framing/ui/src/FramingBimCapability.hx",
+     "implements": [
+      "WallContributionCapability",
+      "ArchitectureSceneContributor",
+      "ArchitectureAuditContributor",
+      "BimFieldPolicyContributor",
+      "PlanAuthoringContributor"
+     ],
+     "doc": "Light-gauge steel framing as the building editor sees it: its walls, scene, audit, fields and source rules.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "resolved",
+       "kind": "method",
+       "signature": "(geometry:ArchitectureGeometry):Null<ResolvedFraming>",
+       "static": true,
+       "doc": "The framing resolved for the building that `geometry` shows, or null when it has none."
+      },
+      {
+       "name": "namedWallContributions",
+       "kind": "method",
+       "signature": "():ReadonlyMap<String, WallContribution>",
+       "doc": "Contributions that an assembly asks for by id."
+      },
+      {
+       "name": "additiveWallContributions",
+       "kind": "method",
+       "signature": "():ReadonlyArray<WallContribution>",
+       "doc": "Contributions drawn on every wall that has something for them."
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(building:Building, target:ArchitectureSceneTarget):ArchitectureSceneProjection"
+      },
+      {
+       "name": "warnings",
+       "kind": "method",
+       "signature": "(building:Building, geometry:ArchitectureGeometry):Array<BuildingWarning>"
+      },
+      {
+       "name": "fieldChoices",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block, name:String):Null<Array<PropertyOption>>",
+       "doc": "The choices of a field the kit owns, or null to leave the field to others."
+      },
+      {
+       "name": "hidesField",
+       "kind": "method",
+       "signature": "(plan:Plan, block:Block, name:String, id:String):Bool",
+       "doc": "Whether the field does not apply to the element `id`."
+      },
+      {
+       "name": "isCustomSteelAssembly",
+       "kind": "method",
+       "signature": "(name:String):Bool",
+       "doc": "Whether an assembly naming this steel system has layers that are edited freely around a steel core."
+      },
+      {
+       "name": "framingExtension",
+       "kind": "method",
+       "signature": "():FramingExtension"
+      }
+     ]
+    },
+    {
      "name": "FramingEditorExtension",
      "kind": "class",
      "file": "aec/framing/ui/src/FramingEditorExtension.hx",
@@ -11668,6 +11711,32 @@
        "name": "dispose",
        "kind": "method",
        "signature": "():Void"
+      }
+     ]
+    },
+    {
+     "name": "WallSectionMesh",
+     "kind": "class",
+     "file": "aec/framing/ui/src/WallSectionMesh.hx",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "method",
+       "signature": "(piece:SheathingPiece, vertical:Bool):GeometryData",
+       "static": true
+      },
+      {
+       "name": "machined",
+       "kind": "method",
+       "signature": "(entry:MemberSchedule, verticalWall:Bool, turned:Bool = false):GeometryData",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(item:WallComponent, section:WallSection, verticalWall:Bool):GeometryData",
+       "static": true,
+       "doc": "Tessellate the nominal lipped channel, centred on the component bounds."
       }
      ]
     }
