@@ -1,11 +1,31 @@
-package materia.human.sim;
+package materia.process.session;
 
 import materia.robot.model.CollisionShape;
 import materia.robot.model.RobotModel;
+import materia.sim.runtime.DynamicObstacles.DynamicObstacle;
+import materia.sim.runtime.DynamicObstacles.DynamicObstacleSource;
 import materia.spatial.Transform3;
 
-/** Bounding spheres for a robot model's authored link collision shapes. */
-class RobotLinkBounds {
+/** The session's robots as moving obstacles: a bounding sphere for each authored link collision shape. */
+class RobotLinkBounds implements DynamicObstacleSource {
+  public function new(final robots:RobotSessionBuild) {}
+
+  public function obstacles():Array<DynamicObstacle> {
+    final result:Array<DynamicObstacle> = [];
+    final simulation = robots.simulation;
+    for (robotIndex in 0...robots.robotModels.length) {
+      for (bound in shapes(robots.robotModels[robotIndex])) {
+        final linkIndex = bound.link;
+        final offset = bound.offset;
+        result.push(DynamicObstacle(robots.robotIds[robotIndex], bound.radius, () -> {
+          final link = simulation.linkPose(robotIndex, linkIndex);
+          return worldCenter(link.position, link.rotation, offset);
+        }));
+      }
+    }
+    return result;
+  }
+
   public static function shapes(model:RobotModel):Array<{link:Int, shape:Int, offset:Array<Float>, radius:Float}> {
     final result = [];
     for (link in 0...model.links.length) {

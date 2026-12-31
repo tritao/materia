@@ -1,9 +1,9 @@
 package materia.automation.fleet;
 
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRoute;
-import materia.automation.facility.FacilityRouteLeg;
-import materia.automation.facility.FacilityRouter;
+import materia.facility.Facility;
+import materia.facility.FacilityRoute;
+import materia.facility.FacilityRouteLeg;
+import materia.facility.FacilityRouter;
 import std.collections.ReadonlyArray;
 
 /** Priority reservations for facility lanes and route intersections. */

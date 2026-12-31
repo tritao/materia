@@ -1,4 +1,4 @@
-package materia.automation.facility;
+package materia.facility;
 
 /** Rack slot pose in a named facility frame, metres and yaw radians. */
 class RackSlotPose {

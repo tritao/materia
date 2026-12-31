@@ -1,13 +1,11 @@
 package materia.human.facility;
 
-import materia.automation.facility.FacilityRoute;
-import materia.robot.navigation.Path;
+import materia.facility.FacilityRoute;
+import materia.facility.FloorPath;
 
 /**
- * Bridges AutomationKit's facility routing to HumanWalker. HumanKit itself
- * does not depend on RobotKit or AutomationKit; this small package is the
- * one place that knows about both, so a person can walk a FacilityRoute (or
- * any robotkit Path) planned above it.
+ * Bridges facility routing to HumanWalker, so a person can walk a FacilityRoute (or any floor path).
+ * HumanKit itself does not depend on the facility model; this small package is the one place that knows both.
  */
 class FacilityWalk {
   /**
@@ -16,7 +14,7 @@ class FacilityWalk {
    * collapsed, so a route never carries a zero-length final segment that
    * would leave the walker's ending heading undefined.
    */
-  public static function routeFromPath(path:Path):Array<Array<Float>> {
+  public static function routeFromPath(path:FloorPath):Array<Array<Float>> {
     final points:Array<Array<Float>> = [];
     for (pose in path.poses()) {
       final point = [pose.x, pose.y];

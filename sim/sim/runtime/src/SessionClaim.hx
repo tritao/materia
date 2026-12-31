@@ -1,16 +1,31 @@
 package materia.sim.runtime;
 
-/** What a provider runs on a robot, or once in the cell. */
-enum SessionClaimKind {
-  Cnc;
-  Print;
-  Press;
-  AxisProgram;
-  DigitalProgram;
-  MotionTrack;
-  Mission;
-  Weld;
-  WireCutting;
+import std.collections.ReadonlyArray;
+
+/** One kind of thing a provider runs on an owner (a robot), or once in the cell. A domain declares its own. */
+final class SessionClaimKind {
+  /** Identifies the kind. */
+  public final id:String;
+  /** The kind's name: "CNC job". */
+  public final name:String;
+  /** The article `name` takes: "a" or "an". */
+  public final article:String;
+  /** Ids of the kinds that cannot share an owner with this one; either side of a pair may declare it. */
+  public final conflictsWith:ReadonlyArray<String>;
+
+  public function new(id:String, name:String, article:String, ?conflictsWith:Array<String>) {
+    this.id = id;
+    this.name = name;
+    this.article = article;
+    this.conflictsWith = conflictsWith == null ? [] : conflictsWith.copy();
+  }
+
+  /** The name with its article: "a CNC job". */
+  public function noun():String return '$article $name';
+
+  /** Whether this kind and `other` cannot hold together on one owner. */
+  public function excludes(other:SessionClaimKind):Bool return conflictsWith.contains(other.id)
+    || other.conflictsWith.contains(id);
 }
 
 /** Two claims that cannot hold together on one owner. */
@@ -21,8 +36,8 @@ class SessionClaimConflict extends Exception {
   public function new(owner:String, public final held:SessionClaimKind, public final claimed:SessionClaimKind) {
     this.owner = owner;
     super(owner == SessionClaims.CELL
-      ? 'A project simulation can run only one ${SessionClaims.name(claimed)}'
-      : 'Robot "$owner" cannot run ${SessionClaims.noun(claimed)} together with ${SessionClaims.noun(held)}');
+      ? 'A project simulation can run only one ${claimed.name}'
+      : 'Robot "$owner" cannot run ${claimed.noun()} together with ${held.noun()}');
   }
 }
 
@@ -33,37 +48,7 @@ class SessionClaims {
 
   /** Whether `claimed` cannot join `held` on one robot (or, for `CELL`, whether a kind may be held once only). */
   public static function conflicts(owner:String, held:SessionClaimKind, claimed:SessionClaimKind):Bool {
-    if (owner == CELL) return held == claimed;
-    return pair(held, claimed) || pair(claimed, held);
-  }
-
-  /** The kind with its article: "a CNC job". */
-  public static function noun(kind:SessionClaimKind):String return (kind == AxisProgram ? "an " : "a ") + name(kind);
-
-  /** The kind's name: "CNC job". */
-  public static function name(kind:SessionClaimKind):String return switch kind {
-    case Cnc: "CNC job";
-    case Print: "print job";
-    case Press: "press program";
-    case AxisProgram: "axis program";
-    case DigitalProgram: "machine digital program";
-    case MotionTrack: "robot motion track";
-    case Mission: "mission";
-    case Weld: "welding program";
-    case WireCutting: "wire-cutting job";
-  }
-
-  static function pair(a:SessionClaimKind, b:SessionClaimKind):Bool return switch [a, b] {
-    case [Press, Cnc] | [Cnc, Print] | [AxisProgram, Cnc] | [AxisProgram, Press] | [Press, MotionTrack]: true;
-    case [WireCutting, Cnc] | [WireCutting, Print] | [WireCutting, Press] | [WireCutting, AxisProgram]
-      | [WireCutting, DigitalProgram]: true;
-    case [DigitalProgram, MotionTrack] | [DigitalProgram, Cnc] | [DigitalProgram, AxisProgram] | [
-      DigitalProgram,
-      Mission
-    ] | [
-      DigitalProgram,
-      DigitalProgram
-    ]: true;
-    case _: false;
+    if (owner == CELL) return held.id == claimed.id;
+    return held.excludes(claimed);
   }
 }

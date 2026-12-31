@@ -1,4 +1,4 @@
-package materia.automation.facility;
+package materia.facility;
 
 /** Facility topology kept above RobotWorld and RobotKit's live robot model. */
 class Facility {

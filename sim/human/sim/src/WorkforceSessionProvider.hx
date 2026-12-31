@@ -2,13 +2,15 @@ package materia.human.sim;
 
 import materia.human.job.HumanJobTargets;
 import materia.human.sim.HumanWorkforce.WorkforceWorker;
-import materia.process.session.RobotSessionBuild;
 import materia.sim.SimObject;
+import materia.sim.runtime.DynamicObstacles;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.sim.runtime.SessionProvider;
+import materia.sim.runtime.SessionSlot;
+import materia.sim.runtime.SessionSlot.SessionClearPhase;
+import materia.sim.runtime.SessionSlot.SessionReplacePhase;
 
 /** Host-provided scene, worker definitions, and job targets for `WorkforceSessionProvider`. */
 final class WorkforceSessionInput {
@@ -19,6 +21,9 @@ final class WorkforceSessionInput {
 /** Puts the scene's human workers into the session, each running its job among the cell's robots. */
 class WorkforceSessionProvider implements SessionProvider {
   public static inline final ID = "workforce";
+  /** Workers act after every machine of the tick, and leave first when the session is cleared. */
+  public static final SLOT = SessionSlot(18, SessionReplacePhase.AfterVisuals, SessionClearPhase.AfterParticipants, 0,
+    true);
   /** Scene, workers, and job targets supplied by the host before `sessionBuilt`. */
   public static final INPUT = SessionKey<WorkforceSessionInput>("workforce.input",
     raw -> raw as? WorkforceSessionInput);
@@ -58,7 +63,8 @@ class WorkforceSessionProvider implements SessionProvider {
   public function environmentBuilt(build:SessionBuild):Void {}
 
   public function sessionBuilt(build:SessionBuild):Void {
-    final robots = RobotSessionBuild.of(build);
+    // Absent in a cell without machines: the workers then have nothing to stay clear of.
+    final source = build.get(DynamicObstacles.KEY);
     final input = build.get(INPUT);
     if (input == null) throw "Workers need the workforce session input";
     final objectsById:Map<String, SimObject> = Map();
@@ -67,12 +73,9 @@ class WorkforceSessionProvider implements SessionProvider {
       input.scene,
       input.workers,
       input.targets,
-      objectsById, {
-        ids: robots.robotIds,
-        models: robots.robotModels,
-        simulation: robots.simulation
-      });
+      objectsById,
+      source == null ? [] : source.obstacles());
     for (warning in workforce.warnings) build.warnings.push(warning);
-    build.add(ID, workforce, SessionOrder.WORKFORCE);
+    build.add(ID, workforce, SLOT);
   }
 }

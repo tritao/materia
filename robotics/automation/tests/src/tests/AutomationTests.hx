@@ -1,17 +1,20 @@
 package tests;
 
 import haxeon.platform.app.Runtime;
-import materia.automation.facility.Charger;
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRouter;
-import materia.automation.facility.Intersection;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Rack;
-import materia.automation.facility.RackSlot;
-import materia.automation.facility.RackSlotPose;
-import materia.automation.facility.Station;
-import materia.automation.facility.Surface;
-import materia.automation.facility.Zone;
+import materia.facility.Charger;
+import materia.automation.navigation.FacilityNavigation;
+import materia.facility.Facility;
+import materia.facility.FloorPath;
+import materia.facility.FloorPolygon;
+import materia.facility.FacilityRouter;
+import materia.facility.Intersection;
+import materia.facility.Lane;
+import materia.facility.Rack;
+import materia.facility.RackSlot;
+import materia.facility.RackSlotPose;
+import materia.facility.Station;
+import materia.facility.Surface;
+import materia.facility.Zone;
 import materia.automation.fleet.Dispatcher;
 import materia.automation.fleet.Fleet;
 import materia.automation.fleet.FleetAssignment;
@@ -45,7 +48,6 @@ import materia.robot.localization.LocalizationState;
 import materia.robot.localization.PoseCovariance2;
 import materia.robot.localization.WheelOdometryLocalization;
 import materia.robot.material.Payload;
-import materia.robot.mobile.Footprint;
 import materia.robot.model.Joint;
 import materia.robot.model.JointLimits;
 import materia.robot.model.JointType;
@@ -53,7 +55,6 @@ import materia.robot.model.Link;
 import materia.robot.model.RobotModel;
 import materia.robot.navigation.Navigation;
 import materia.robot.navigation.NavigationGoal;
-import materia.robot.navigation.Path;
 import materia.robot.profile.RobotDriveConfiguration;
 import materia.robot.profile.RobotMobileConfiguration;
 import materia.robot.recording.McapRecordingReader;
@@ -83,7 +84,7 @@ class AutomationTests {
     try {
       final payload = Payload(500.0, 1.2, 0.8, 0.15, 0.6);
       final facility = Facility("warehouse", "Warehouse A");
-      facility.addZone(Zone("main", "Main floor", "map", Footprint.rectangle(40.0, 20.0)));
+      facility.addZone(Zone("main", "Main floor", "map", FloorPolygon.rectangle(40.0, 20.0)));
       final inbound = Station("inbound", "Inbound", "main", "map", Pose2(0.0, 0.0));
       final outbound = Station("outbound", "Outbound", "main", "map", Pose2(4.0, 0.0));
       final rack = Rack("rack-4",
@@ -100,20 +101,20 @@ class AutomationTests {
       facility.addLane(Lane("inbound-outbound",
         inbound.id,
         outbound.id,
-        Path([inbound.pose, outbound.pose], "map"),
+        FloorPath([inbound.pose, outbound.pose], "map"),
         2.0,
         0.2,
         false));
       facility.addLane(Lane("inbound-rack",
         inbound.id,
         rack.id,
-        Path([inbound.pose, Pose2(2.0, 0.0), rack.pose], "map"),
+        FloorPath([inbound.pose, Pose2(2.0, 0.0), rack.pose], "map"),
         1.5,
         1.5));
       facility.addLane(Lane("rack-outbound",
         rack.id,
         outbound.id,
-        Path([rack.pose, Pose2(3.0, 1.0), outbound.pose], "map"),
+        FloorPath([rack.pose, Pose2(3.0, 1.0), outbound.pose], "map"),
         1.5,
         0.3));
       facility.addIntersection(Intersection("crossing",
@@ -133,7 +134,7 @@ class AutomationTests {
       throws(() -> facility.addLane(Lane("bad-frame",
         inbound.id,
         outbound.id,
-        Path([inbound.pose, outbound.pose], "odom"),
+        FloorPath([inbound.pose, outbound.pose], "odom"),
         1.0,
         0.5)),
         "facility rejects a lane whose frame differs from its stations");
@@ -499,7 +500,7 @@ class AutomationTests {
       world.attach(liveRobot);
 
       final facility = Facility("test-warehouse", "Test warehouse");
-      facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 5.0)));
+      facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(10.0, 5.0)));
       final origin = Station("origin", "Origin", "floor", "map", Pose2());
       final destination = Station("destination", "Destination", "floor", "map", Pose2(0.18, 0.0, 0.0));
       facility.addStation(origin);
@@ -507,7 +508,7 @@ class AutomationTests {
       facility.addLane(Lane("main-lane",
         origin.id,
         destination.id,
-        Path([origin.pose, destination.pose], "map"),
+        FloorPath([origin.pose, destination.pose], "map"),
         1.5,
         0.5));
 
@@ -845,9 +846,9 @@ private class FacilityTransportSkillFactory implements TaskSkillFactory {
         final navigation = Navigation(base, localization, 0.2, 0.2, 0.8);
         final route = FacilityRouter(facility).route(pickup.id, destination.id);
         FollowPath(navigation,
-          route.path,
+          FacilityNavigation.path(route),
           NavigationGoal(destination.pose, destination.frameId),
-          route.speedLimits());
+          FacilityNavigation.speedLimits(route));
       case _:
         throw 'unsupported task kind ${task.kind}';
     }
@@ -894,9 +895,9 @@ private class MobileTransportSkillFactory implements TaskSkillFactory {
         lastNavigation = navigation;
         final route = FacilityRouter(facility).route(pickup.id, destination.id);
         FollowPath(navigation,
-          route.path,
+          FacilityNavigation.path(route),
           NavigationGoal(destination.pose, destination.frameId, 0.02, 0.1),
-          route.speedLimits());
+          FacilityNavigation.speedLimits(route));
       case _:
         throw 'unsupported task kind ${task.kind}';
     }

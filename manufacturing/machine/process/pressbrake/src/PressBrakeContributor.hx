@@ -8,10 +8,10 @@ import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.Declarativ
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
 import materia.machine.sim.runtime.RuntimeSessionProviders;
 import materia.machine.sim.runtime.SimulationProcessContributor;
+import materia.process.session.ProcessSessionOrder;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.scene.SceneObjectData;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionOrder;
 import materia.sim.runtime.SimulationDomainContributor.BodyFactory;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
@@ -40,7 +40,7 @@ class PressBrakeContributor implements SimulationProcessContributor {
       final context = build.context ?? throw "Missing sheet build context";
       final stock = SimulatedSheetStock(records[0], object, context, build.session, build.geometry);
       // Register immediately so a later factory failure retires this stock with the other candidate members.
-      build.add(SheetStockSessionProvider.ID, stock, SessionOrder.SHEETS);
+      build.add(SheetStockSessionProvider.ID, stock, ProcessSessionOrder.SHEETS);
       return stock.sheet.root;
     };
   }

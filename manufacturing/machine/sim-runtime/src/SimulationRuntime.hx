@@ -50,7 +50,8 @@ import materia.sim.runtime.SessionCapabilities.SessionVirtualDeviceWait;
 import materia.sim.runtime.SessionCapabilities.SessionVirtualDevices;
 import materia.sim.runtime.SessionCapabilities.SessionWallClock;
 import materia.sim.runtime.SessionMember;
-import materia.sim.runtime.SessionOrder;
+import materia.sim.runtime.SessionRetirement;
+import materia.sim.runtime.SessionRetirement.SessionRetirementPoint;
 import materia.sim.runtime.SessionParticipant;
 import materia.sim.runtime.SessionProvider;
 import materia.sim.runtime.SimulationDomainContributor;
@@ -367,7 +368,7 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
     final previousSpace = space;
     // Finish the old mission's planning before retiring its native worlds.
     final previousEntries = entries;
-    SimulationEnvironmentBuilder.retire(previousEntries, SessionOrder.REPLACE_BEFORE_WORLD);
+    SessionRetirement.retire(previousEntries, SessionRetirementPoint.ReplaceBeforeWorld);
     final previousIds = simulatedIds.copy();
     final previousRobots:Array<Robot> = [];
     for (id in previousIds) {
@@ -403,7 +404,7 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
     for (visual in cableChainVisuals) visual.reset();
     beltVisuals = candidate.beltVisuals;
     cableChainVisuals = candidate.cableChainVisuals;
-    SimulationEnvironmentBuilder.retire(previousEntries, SessionOrder.REPLACE_AFTER_INSTALL);
+    SessionRetirement.retire(previousEntries, SessionRetirementPoint.ReplaceAfterInstall);
     entries = candidate.build.members();
     final previousZones = zoneMonitors;
     zoneMonitors = candidate.zones;
@@ -433,7 +434,7 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
     if (publishVisuals) {
       for (domain in domains) domain.showAuthored(scene, false);
     }
-    SimulationEnvironmentBuilder.retire(previousEntries, SessionOrder.REPLACE_AFTER_VISUALS);
+    SessionRetirement.retire(previousEntries, SessionRetirementPoint.ReplaceAfterVisuals);
     SimulationEnvironmentBuilder.releaseSpace(previousSpace, previousSimulation);
     for (zone in previousZones) zone.dispose();
     for (robot in previousRobots) robot.close();
@@ -505,7 +506,7 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
     beltVisuals = prepared.beltVisuals;
     cableChainVisuals = prepared.cableChainVisuals;
     entries = [for (entry in prepared.entries) {
-      (entry.member is SessionWorldBinding) ? SessionEntry(entry.id, entry.member.inWorld(world), entry.order)
+      (entry.member is SessionWorldBinding) ? SessionEntry(entry.id, entry.member.inWorld(world), entry.slot)
         : entry;
     }];
     mobile = prepared.mobile;
@@ -1033,13 +1034,13 @@ class SimulationRuntime implements Observable implements SimulationParticipantHo
       else target.push(action);
     }
     stop();
-    SimulationEnvironmentBuilder.retire(entries, SessionOrder.CLEAR_FIRST);
+    SessionRetirement.retire(entries, SessionRetirementPoint.ClearBeforeParticipants);
     for (participant in participants) participant.leave();
     for (visual in beltVisuals) visual.reset();
     for (visual in cableChainVisuals) visual.reset();
     beltVisuals = [];
     cableChainVisuals = [];
-    SimulationEnvironmentBuilder.retire(entries, SessionOrder.CLEAR_AFTER, releases);
+    SessionRetirement.retire(entries, SessionRetirementPoint.ClearAfterParticipants, releases);
     entries = [];
     final authored = visualsScene;
     if (authored != null) {

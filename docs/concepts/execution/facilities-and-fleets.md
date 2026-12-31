@@ -119,8 +119,8 @@ releases the route when the task ends.
 
 | Piece | Where |
 |---|---|
-| Facility topology | `materia.automation.facility`: `Facility`, `Zone`, `Station`, `Lane`, `Intersection`, `Rack`, `RackSlot`, `Charger`, `Surface` |
-| Routing | `FacilityRouter` → `FacilityRoute` (path, legs, `speedLimits()`) |
+| Facility topology | `materia.facility`: `Facility`, `Zone`, `Station`, `Lane`, `Intersection`, `Rack`, `RackSlot`, `Charger`, `Surface` |
+| Routing | `FacilityRouter` → `FacilityRoute` (`FloorPath`, legs, `speedLimits()`); `materia.automation.navigation.FacilityNavigation` turns it into a robot `Path` and `PathSpeedLimit`s |
 | Tasks | `materia.automation.task`: `Task`, `TaskKind`, `Transport`, `Pick`, `Place`, `Charge` |
 | Missions | `materia.automation.mission`: `Mission`, `MissionStatus`, `MissionExecutor`, `MissionExecutionStatus`, `TaskSkillFactory` |
 | Fleet and traffic | `materia.automation.fleet`: `Fleet`, `FleetAssignment`, `Dispatcher`, `TrafficManager`, `TrafficSpeedZone` |

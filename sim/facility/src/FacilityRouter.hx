@@ -1,7 +1,5 @@
-package materia.automation.facility;
+package materia.facility;
 
-import materia.robot.navigation.Path;
-import materia.robot.navigation.PathSpeedLimit;
 import materia.spatial.Pose2;
 
 /** Plans the minimum-travel-time lane route between named facility stations. */
@@ -105,9 +103,9 @@ class FacilityRouter {
       legPoseRanges.push(FacilityRoutePoseRange(startIndex, poses.length - 1, speed));
       maximumSpeed = Math.min(maximumSpeed, speed);
     }
-    final routePath = Path(poses, start.frameId);
-    final speedLimits:Array<PathSpeedLimit> =
-      [for (range in legPoseRanges) PathSpeedLimit(routePath.distanceAtWaypoint(range.startIndex),
+    final routePath = FloorPath(poses, start.frameId);
+    final speedLimits:Array<RouteSpeedLimit> =
+      [for (range in legPoseRanges) RouteSpeedLimit(routePath.distanceAtWaypoint(range.startIndex),
       routePath.distanceAtWaypoint(range.endIndex),
       range.maximumSpeed)];
     return FacilityRoute(facility.id, fromStationId, toStationId, legs, routePath, speedLimits, maximumSpeed);

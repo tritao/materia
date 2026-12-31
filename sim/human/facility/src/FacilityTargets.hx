@@ -1,9 +1,9 @@
 package materia.human.facility;
 
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRoute;
-import materia.automation.facility.FacilityRouter;
-import materia.automation.facility.Station;
+import materia.facility.Facility;
+import materia.facility.FacilityRoute;
+import materia.facility.FacilityRouter;
+import materia.facility.Station;
 import materia.human.HumanTargetBox;
 import materia.spatial.Pose2;
 

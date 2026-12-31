@@ -3,16 +3,16 @@ package materia.machine.process.pressbrake;
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.RobotSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactPressBrake;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 
 private final class DeclarativePressBrakeJobSlot {
   public final value:DeclarativePressBrakeJob;
@@ -71,15 +71,15 @@ class PressBrakeSessionProvider implements RobotSessionProvider {
     final robots = RobotSessionBuild.of(build);
     final press = config(build);
     if (press != null && controller.owns(press.controllerId)) {
-      build.claim(controller.robotId, SessionClaimKind.Press);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Press);
+      build.claim(controller.robotId, ProcessClaims.PRESS);
+      build.claim(SessionClaims.CELL, ProcessClaims.PRESS);
       robots.declareChannels(controller, PressBrakeChannels.declarations(press.extraction != null));
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);
     if (declarative != null && build.get(PENDING_DECLARATIVE) == null) {
-      build.claim(controller.robotId, SessionClaimKind.Press);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Press);
+      build.claim(controller.robotId, ProcessClaims.PRESS);
+      build.claim(SessionClaims.CELL, ProcessClaims.PRESS);
       build.put(PENDING_DECLARATIVE, PendingDeclarativePress(controller.robotId, declarative));
     }
   }
@@ -91,7 +91,7 @@ class PressBrakeSessionProvider implements RobotSessionProvider {
       pendingDecl.robot = robot;
       return;
     }
-    if (!build.claimed(controller.robotId, SessionClaimKind.Press)) return;
+    if (!build.claimed(controller.robotId, ProcessClaims.PRESS)) return;
     final press = config(build);
     if (press == null) throw "Press controller lost its press";
     final signals = robots.signals;
@@ -99,19 +99,20 @@ class PressBrakeSessionProvider implements RobotSessionProvider {
     if (signals == null || controllerId == null) throw "Press controller needs wired cell request inputs";
     build.add(ID,
       PressBrakeControllerPlayer(press, robot, build.session, signals.inputFor(controllerId)),
-      SessionOrder.PRESS);
+      ProcessSessionOrder.PRESS);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {
     final press = config(build);
-    if (press != null && !build.claimed(SessionClaims.CELL, SessionClaimKind.Press)) {
+    if (press != null && !build.claimed(SessionClaims.CELL, ProcessClaims.PRESS)) {
       throw "Press program has no controller owning its axes";
     }
     final pendingDecl = build.get(PENDING_DECLARATIVE);
     if (pendingDecl == null) return;
     final robot = pendingDecl.robot;
     if (robot == null) throw "Declarative press-brake job lost its controller";
-    build.add(DECLARATIVE_ID, DeclarativePressBrakePlayer(pendingDecl.job, robot, build.session), SessionOrder.PRESS);
+    build.add(DECLARATIVE_ID, DeclarativePressBrakePlayer(pendingDecl.job, robot, build.session),
+      ProcessSessionOrder.PRESS);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

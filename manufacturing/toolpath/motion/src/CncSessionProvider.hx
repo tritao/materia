@@ -1,16 +1,16 @@
 package materia.toolpath.motion;
 
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.RobotSessionProvider;
 import materia.process.session.SimulationAssemblyParts;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 
 private final class CncJobSlot {
@@ -119,16 +119,16 @@ class CncSessionProvider implements RobotSessionProvider {
     if (job != null && controller.owns(job.controllerId)) {
       final control = controller.control;
       final interfaceManaged = control != null && control.kind == "cnc" && controller.controllerCount > 1;
-      build.claim(controller.robotId, SessionClaimKind.Cnc);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
+      build.claim(controller.robotId, ProcessClaims.CNC);
+      build.claim(SessionClaims.CELL, ProcessClaims.CNC);
       robots.declareChannels(controller, CncProgramPlayer.processChannels(job, interfaceManaged));
       build.put(PENDING, PendingCnc(controller.robotId, interfaceManaged));
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);
     if (declarative != null && build.get(PENDING_DECLARATIVE) == null) {
-      build.claim(controller.robotId, SessionClaimKind.Cnc);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Cnc);
+      build.claim(controller.robotId, ProcessClaims.CNC);
+      build.claim(SessionClaims.CELL, ProcessClaims.CNC);
       build.put(PENDING_DECLARATIVE, PendingDeclarativeCnc(controller.robotId, declarative));
     }
   }
@@ -174,7 +174,7 @@ class CncSessionProvider implements RobotSessionProvider {
         for (stock in job.stocks)
           parts.get(resolveSceneId(stock)).excludeContactWith(cutter.robotIndex, cutter.linkIndex);
       }
-      build.add(ID, player, SessionOrder.CNC);
+      build.add(ID, player, ProcessSessionOrder.CNC);
       return;
     }
     final pendingDecl = build.get(PENDING_DECLARATIVE);
@@ -182,7 +182,7 @@ class CncSessionProvider implements RobotSessionProvider {
     final robot = pendingDecl.robot;
     if (robot == null) throw "Declarative CNC job lost its controller";
     build.add(DECLARATIVE_ID, DeclarativeCncPlayer(pendingDecl.job, robot, build.session, build.context),
-      SessionOrder.CNC);
+      ProcessSessionOrder.CNC);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

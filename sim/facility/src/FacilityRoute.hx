@@ -1,21 +1,19 @@
-package materia.automation.facility;
+package materia.facility;
 
-import materia.robot.navigation.Path;
-import materia.robot.navigation.PathSpeedLimit;
 import std.collections.ReadonlyArray;
 
 /** Shortest-time lane sequence and composed path through one facility frame. */
 class FacilityRoute {
-  public final path:Path;
+  public final path:FloorPath;
   final legValues:Array<FacilityRouteLeg>;
-  final speedLimitValues:Array<PathSpeedLimit>;
+  final speedLimitValues:Array<RouteSpeedLimit>;
 
   public function new(public final facilityId:String,
       public final fromStationId:String,
       public final toStationId:String,
       legs:Array<FacilityRouteLeg>,
-      path:Path,
-      speedLimits:Array<PathSpeedLimit>,
+      path:FloorPath,
+      speedLimits:Array<RouteSpeedLimit>,
       public final maximumSpeedMetersPerSecond:Float) {
     if (facilityId == null
       || facilityId == "" || fromStationId == null || fromStationId == "" || toStationId == null
@@ -37,7 +35,7 @@ class FacilityRoute {
       != path.frameId) {
       throw "Facility route path frame and lane sequence must match its endpoints";
     }
-    this.path = Path(path.poses(), path.frameId);
+    this.path = FloorPath(path.poses(), path.frameId);
     speedLimitValues = speedLimits.copy();
     if (speedLimitValues.length != legValues.length) throw "Facility route requires one speed limit interval per lane";
     var previousEnd = 0.0;
@@ -55,5 +53,5 @@ class FacilityRoute {
   }
 
   public function legs():ReadonlyArray<FacilityRouteLeg> return legValues;
-  public function speedLimits():ReadonlyArray<PathSpeedLimit> return speedLimitValues;
+  public function speedLimits():ReadonlyArray<RouteSpeedLimit> return speedLimitValues;
 }

@@ -471,7 +471,7 @@ class WorkerDemoTests {
 
   static function linkBounds():Void {
     final quarter = Math.sqrt(0.5);
-    final center = materia.human.sim.RobotLinkBounds.worldCenter([1.0,
+    final center = materia.process.session.RobotLinkBounds.worldCenter([1.0,
       2.0, 1.3], [0.0, 0.0, quarter, quarter], [
         0.45,
         0.0,

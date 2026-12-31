@@ -114,8 +114,13 @@ applicationOnly = ["materia-robot"]
 # The simulation kernel, including the session-composition SPI, is domain-free: robotics and manufacturing
 # runtime code lives in materia-process-session and materia-machine-sim-runtime.
 materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
-# Human simulation needs the kernel only, not the robotics and manufacturing runtime.
-materia-human-ui = ["materia-machine-sim-runtime", "materia-machine-sim-ui", "aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**"]
+# People, the facility they work in and their simulation name no machine domain: machines reach them only as
+# obstacles shared through the session kernel.
+materia-human = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-sim = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-ui = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
 # The generic simulation UI names no vertical: machines and workers plug their panels into its workbench.
 materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-human*", "materia-jobs", "materia-sim-blueprint*"]
 # Desktop composition root stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
@@ -189,9 +194,11 @@ materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
 materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
-# Workers still reach robotics and process types through materia-human-sim and materia-human-facility, so only the
-# machine stack and the CAD kernel can be ratcheted transitively.
-materia-human-ui = ["materia-machine-sim-runtime", "materia-machine-sim-ui", "manufacturing/machine/**", "aec/**", "machines/**", "materia-cad", "materia-cad-ui", "materia-cad-commands", "materia-cad-blueprint-commands", "materia-cad-scene", "materia-cad-sheetmetal"]
+materia-human = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-sim = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-human-ui = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
+materia-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
 materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]

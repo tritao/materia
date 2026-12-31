@@ -26,11 +26,12 @@ import materia.process.session.CellSignals.CellSignalInputOverride;
 import materia.process.session.MissionPlayer.FloorObstacle;
 import materia.process.session.ServoGravityFeedforward;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionBuild.SessionEntry;
 import materia.sim.runtime.SessionBuildContext;
 import materia.sim.runtime.SessionCapabilities.SessionTimestep;
 import materia.sim.runtime.SessionController;
-import materia.sim.runtime.SessionOrder;
+import materia.process.session.ProcessSessionOrder;
+import materia.sim.runtime.SessionRetirement;
+import materia.sim.runtime.SessionRetirement.SessionRetirementPoint;
 import materia.sim.runtime.SessionParticipant;
 import materia.sim.runtime.SessionProvider;
 import materia.process.session.SimulatedTools;
@@ -146,7 +147,7 @@ internal class BuiltSimulationCandidate {
 
   /** Releases all native and session resources owned by an uninstalled candidate. */
   public function disposeOnFailure():Void {
-    SimulationEnvironmentBuilder.retire(build.members(), SessionOrder.FAILED_BUILD);
+    SessionRetirement.retire(build.members(), SessionRetirementPoint.BuildFailed);
     cameras?.dispose();
     SimulationEnvironmentBuilder.releaseSpace(space, simulation);
     for (zone in zones) zone.dispose();
@@ -192,7 +193,7 @@ private class CandidateBuildState {
     try closeTopology() catch (_:Exception) {
       // The original build failure is what is reported.
     }
-    if (build != null) SimulationEnvironmentBuilder.retire(build.members(), SessionOrder.FAILED_BUILD);
+    if (build != null) SessionRetirement.retire(build.members(), SessionRetirementPoint.BuildFailed);
     cameras?.dispose();
     SimulationEnvironmentBuilder.releaseSpace(space, simulation);
     for (zone in zones) zone.dispose();
@@ -307,16 +308,6 @@ internal class SimulationEnvironmentBuilder {
     return false;
   }
 
-  /** Retires the members of the kinds in `orders`, kind by kind in that order. */
-  public static function retire(retired:Array<SessionEntry>, orders:ReadonlyArray<Int>,
-      ?releases:Array<() -> Void>):Void {
-    for (order in orders) {
-      for (entry in retired) {
-        if (entry.order == order) entry.member.dispose(releases);
-      }
-    }
-  }
-
   /** Stops a space, removes its robots, then releases the space itself. */
   public static function releaseSpace(released:Null<SimulationSpace>, robots:Null<Simulation>):Void {
     if (released != null) {
@@ -393,8 +384,9 @@ internal class SimulationEnvironmentBuilder {
         welderSupplyFactory: input.welderSupplyFactory
       });
       state.build = build;
-      if (state.toolRuntimes != null) build.add(TOOL_RUNTIMES_ID, state.toolRuntimes, SessionOrder.TOOL_RUNTIMES);
-      if (state.signals != null) build.add(SIGNALS_ID, state.signals, SessionOrder.SIGNALS);
+      if (state.toolRuntimes != null)
+        build.add(TOOL_RUNTIMES_ID, state.toolRuntimes, ProcessSessionOrder.TOOL_RUNTIMES);
+      if (state.signals != null) build.add(SIGNALS_ID, state.signals, ProcessSessionOrder.SIGNALS);
       final plant = candidate;
       final plantPoses = () -> SimulationPresentationCollector.capturePlantPoses(plant, state.assemblyParts,
         state.objects);
@@ -545,7 +537,7 @@ internal class SimulationEnvironmentBuilder {
         });
       state.robots.push(built.robot);
       final holding = ServoGravityFeedforward.of(candidate, robotIndex, built.runtime, built.model, built.blueprint);
-      if (holding != null) build.add("gravity", holding, SessionOrder.GRAVITY);
+      if (holding != null) build.add("gravity", holding, ProcessSessionOrder.GRAVITY);
       state.links.push([for (link in built.model.links) link.id]);
       state.robotModels.push(built.model);
       robots.robotIds.push(built.robot.id());

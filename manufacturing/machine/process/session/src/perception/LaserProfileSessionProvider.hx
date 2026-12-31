@@ -4,13 +4,13 @@ import materia.machine.process.perception.SimulatedLaserProfiles.LaserFrameCaptu
 import materia.process.session.MissionLaserHost;
 import materia.process.session.MissionPlayer;
 import materia.process.session.MissionSessionProvider;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.WeldBeads;
 import materia.scene.SceneRenderer;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.sim.runtime.SessionProvider;
 
 private final class LaserRendererSlot {
@@ -98,6 +98,6 @@ class LaserProfileSessionProvider implements SessionProvider {
     }
     build.put(MissionSessionProvider.LASER_HOST, (host:MissionLaserHost));
     activeMission.setLaserHost(host);
-    build.add(ID, host, SessionOrder.LASERS);
+    build.add(ID, host, ProcessSessionOrder.LASERS);
   }
 }

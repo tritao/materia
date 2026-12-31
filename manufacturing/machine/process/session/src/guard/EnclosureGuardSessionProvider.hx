@@ -1,10 +1,10 @@
 package materia.machine.process.guard;
 
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.sim.runtime.SessionProvider;
 
 /** Runs the machine's enclosure guard on the assembly, over the guarded process another provider shares. */
@@ -39,7 +39,7 @@ class EnclosureGuardSessionProvider implements SessionProvider {
       build.session,
       context,
       robots.simulation,
-      build.get(GUARDED)), SessionOrder.GUARD);
+      build.get(GUARDED)), ProcessSessionOrder.GUARD);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

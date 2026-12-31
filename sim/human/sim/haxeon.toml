@@ -2,12 +2,8 @@ rootPackage = "materia.human.sim"
 dependencies = [
   "haxeon-animation",
   "materia-anim",
-  "materia-collision",
   "materia-human",
-  "materia-process-session",
   "materia-project-scene",
-  "materia-robot-core",
-  "materia-robot-sim",
   "materia-scene",
   "materia-sim",
   "materia-sim-runtime",

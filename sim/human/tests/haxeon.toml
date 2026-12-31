@@ -1,5 +1,5 @@
 entry = "HumanKitTests"
-dependencies = ["haxeon-platform", "materia-anim", "materia-automation", "materia-human", "materia-human-facility", "materia-scene"]
+dependencies = ["haxeon-platform", "materia-anim", "materia-facility", "materia-human", "materia-human-facility", "materia-scene"]
 
 [package]
 name = "materia-human-tests"

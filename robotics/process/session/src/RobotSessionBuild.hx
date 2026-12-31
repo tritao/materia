@@ -7,6 +7,8 @@ import materia.robot.model.RobotModel;
 import materia.robot.simulation.Simulation;
 import materia.robot.world.RobotWorld;
 import materia.sim.SimObject;
+import materia.sim.runtime.DynamicObstacles;
+import materia.sim.runtime.DynamicObstacles.DynamicObstacleSource;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
@@ -68,6 +70,8 @@ class RobotSessionBuild {
       options:RobotSessionOptions):RobotSessionBuild {
     final robots = RobotSessionBuild(build, world, simulation, options);
     build.put(KEY, robots);
+    final obstacles:DynamicObstacleSource = RobotLinkBounds(robots);
+    build.put(DynamicObstacles.KEY, obstacles);
     return robots;
   }
 

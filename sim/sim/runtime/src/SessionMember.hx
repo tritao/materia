@@ -23,7 +23,7 @@ interface SessionMember {
   function present():Void;
 
   /**
-   * Retires the member when its session is replaced or cleared, at the point `SessionOrder` gives its kind.
+   * Retires the member when its session is replaced or cleared, at the points its `SessionSlot` names.
    * A release that may block (a worker join, a native world) can be pushed to `releases` instead of run now.
    */
   function dispose(?releases:Array<() -> Void>):Void;

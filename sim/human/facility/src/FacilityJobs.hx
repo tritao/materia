@@ -1,6 +1,6 @@
 package materia.human.facility;
 
-import materia.automation.facility.Facility;
+import materia.facility.Facility;
 
 /** Creates lane-following worker jobs from named facility targets. */
 class FacilityJobs {

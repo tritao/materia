@@ -1,15 +1,15 @@
 package materia.human.facility;
 
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRouter;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Rack;
-import materia.automation.facility.RackSlot;
-import materia.automation.facility.RackSlotPose;
-import materia.automation.facility.Station;
-import materia.automation.facility.Zone;
-import materia.robot.mobile.Footprint;
-import materia.robot.navigation.Path;
+import materia.facility.Facility;
+import materia.facility.FacilityRouter;
+import materia.facility.FloorPath;
+import materia.facility.FloorPolygon;
+import materia.facility.Lane;
+import materia.facility.Rack;
+import materia.facility.RackSlot;
+import materia.facility.RackSlotPose;
+import materia.facility.Station;
+import materia.facility.Zone;
 import materia.spatial.Pose2;
 
 /**
@@ -35,7 +35,7 @@ class FacilityRouteDemo {
     final existing = facility;
     if (existing != null) return existing;
     final built = Facility("preview", "Preview facility");
-    built.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12.0, 12.0)));
+    built.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(12.0, 12.0)));
     final dock = Station("dock", "Dock", "floor", "map", Pose2(0.0, 0.0, 0.0));
     final shelf = Rack(
       "shelf",
@@ -51,8 +51,8 @@ class FacilityRouteDemo {
     built.addStation(dock);
     built.addRack(shelf);
     built.addStation(bench);
-    built.addLane(Lane("dock-shelf", dock.id, shelf.id, Path([dock.pose, shelf.pose], "map"), 1.0, 1.4));
-    built.addLane(Lane("shelf-bench", shelf.id, bench.id, Path([shelf.pose, bench.pose], "map"), 1.0, 1.4));
+    built.addLane(Lane("dock-shelf", dock.id, shelf.id, FloorPath([dock.pose, shelf.pose], "map"), 1.0, 1.4));
+    built.addLane(Lane("shelf-bench", shelf.id, bench.id, FloorPath([shelf.pose, bench.pose], "map"), 1.0, 1.4));
     facility = built;
     return built;
   }

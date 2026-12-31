@@ -1,4 +1,4 @@
-package materia.automation.facility;
+package materia.facility;
 
 import std.collections.ReadonlyArray;
 

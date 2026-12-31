@@ -1,4 +1,4 @@
-package materia.automation.facility;
+package materia.facility;
 
 /** One directed traversal of a facility lane. */
 class FacilityRouteLeg {

@@ -1,12 +1,14 @@
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
-import materia.automation.facility.Facility;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Rack;
-import materia.automation.facility.RackSlot;
-import materia.automation.facility.RackSlotPose;
-import materia.automation.facility.Station;
-import materia.automation.facility.Zone;
+import materia.facility.Facility;
+import materia.facility.FloorPath;
+import materia.facility.FloorPolygon;
+import materia.facility.Lane;
+import materia.facility.Rack;
+import materia.facility.RackSlot;
+import materia.facility.RackSlotPose;
+import materia.facility.Station;
+import materia.facility.Zone;
 import materia.human.HumanBodyProxy;
 import materia.human.HumanCharacter;
 import materia.human.HumanDescription;
@@ -19,8 +21,6 @@ import materia.human.job.HumanJob;
 import materia.human.job.HumanJobSpec;
 import materia.human.sim.HumanWorker;
 import materia.human.sim.HumanZone;
-import materia.robot.mobile.Footprint;
-import materia.robot.navigation.Path;
 import materia.scene.Scene;
 import materia.sim.MotionType;
 import materia.sim.MujocoSimWorld;
@@ -370,7 +370,7 @@ class HumanSimTests {
     final proxy = HumanBodyProxy.standard(human.pose, HumanDescription.measure(human.pose, human.height()));
     final worker = HumanWorker(session, human, proxy, Transform3(0, 0, 0));
     final facility = Facility("short-retreat", "Short retreat");
-    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(8, 8)));
+    facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(8, 8)));
     final rack = Rack("rack",
       "Rack",
       "floor",
@@ -380,7 +380,7 @@ class HumanSimTests {
     final table = Station("table", "Table", "floor", "map", Pose2(1.9, -0.2));
     facility.addRack(rack);
     facility.addStation(table);
-    facility.addLane(Lane("carry", "rack", "table", Path([rack.pose, table.pose], "map"), 1, 1));
+    facility.addLane(Lane("carry", "rack", "table", FloorPath([rack.pose, table.pose], "map"), 1, 1));
     final part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
       Transform3(0.9, -0.2, 1.10),

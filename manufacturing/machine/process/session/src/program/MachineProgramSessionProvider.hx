@@ -1,14 +1,14 @@
 package materia.machine.process.program;
 
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.RobotSessionProvider;
 import materia.project.SceneArtifact.SceneArtifactMachineMotion;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 
 /** Runs the machine's axis program on the controller whose robot has the program's first axis. */
 class MachineProgramSessionProvider implements RobotSessionProvider {
@@ -35,13 +35,13 @@ class MachineProgramSessionProvider implements RobotSessionProvider {
     if (machine == null || machine.program == null || machine.program.axes.length == 0) return;
     final program = machine.program;
     if (![for (joint in robot.model.joints) joint.id].contains(program.axes[0])) return;
-    build.claim(controller.robotId, SessionClaimKind.AxisProgram);
+    build.claim(controller.robotId, ProcessClaims.AXIS_PROGRAM);
     final id = controller.id();
     build.add(ID, MachineProgramPlayer(program,
       robot,
       build.session,
       machine.virtualDevice == true,
-      robots.signals == null || id == null ? null : robots.signals.inputFor(id)), SessionOrder.MACHINE_PROGRAM);
+      robots.signals == null || id == null ? null : robots.signals.inputFor(id)), ProcessSessionOrder.MACHINE_PROGRAM);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {

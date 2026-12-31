@@ -1,4 +1,4 @@
-package materia.automation.facility;
+package materia.facility;
 
 /** Identified slot with a pose relative to its rack, and optionally the size of what it holds. */
 class RackSlot {

@@ -8,13 +8,11 @@ import materia.process.simulation.SimulatedWelder;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactMobileEnergy;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMember;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 
 /** A mobile robot's battery as a member of the session, and the power its mission reads. */
 interface MissionPowerMember extends SessionMember {
@@ -285,32 +283,32 @@ class MissionSessionProvider implements RobotSessionProvider {
         });
       final laserHost = build.get(LASER_HOST);
       if (laserHost != null) player.setLaserHost(laserHost);
-      build.claim(programRobot.robot.id(), SessionClaimKind.Mission);
-      build.add(ID, player, SessionOrder.MISSIONS);
+      build.claim(programRobot.robot.id(), ProcessClaims.MISSION);
+      build.add(ID, player, ProcessSessionOrder.MISSIONS);
       // A program that welds lays the weld metal as its welder deposits it.
       if (welds) {
         final torch = WeldingArtifact.torch([for (tool in ownTools) if (tool.kind == "torch") tool][0]);
         if (welders.length != 1 || torch == null) throw "A mission that welds needs the robot's one simulated welder";
-        build.claim(SessionClaims.CELL, SessionClaimKind.Weld);
+        build.claim(SessionClaims.CELL, ProcessClaims.WELD);
         build.add(BEADS_ID, WeldBeads(player,
           welders[0],
           robots.simulation,
           build.geometry,
           build.timestep,
           torch.wireDiameterMm,
-          torch.depositionEfficiency), SessionOrder.BEADS);
+          torch.depositionEfficiency), ProcessSessionOrder.BEADS);
       }
     }
 
-    if (power != null) build.add(POWER_ID, power, SessionOrder.POWER);
+    if (power != null) build.add(POWER_ID, power, ProcessSessionOrder.POWER);
 
     if (programs.length == 0) {
       final declarative = build.get(DECLARATIVE_JOB);
       final assemblyRobot = robots.assembly;
       if (declarative != null && assemblyRobot != null && build.membersOf(DECLARATIVE_ID).length == 0) {
-        build.claim(assemblyRobot.robot.id(), SessionClaimKind.Mission);
+        build.claim(assemblyRobot.robot.id(), ProcessClaims.MISSION);
         build.add(DECLARATIVE_ID, DeclarativeMissionPlayer(declarative, assemblyRobot, build.session),
-          SessionOrder.MISSIONS);
+          ProcessSessionOrder.MISSIONS);
       }
     }
   }

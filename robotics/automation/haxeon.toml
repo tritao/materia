@@ -1,5 +1,5 @@
 rootPackage = "materia.automation"
-dependencies = ["materia-robot-autonomy", "materia-robot-core", "materia-spatial"]
+dependencies = ["materia-facility", "materia-robot-autonomy", "materia-robot-core"]
 
 [package]
 name = "materia-automation"

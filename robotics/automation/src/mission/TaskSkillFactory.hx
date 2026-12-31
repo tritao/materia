@@ -1,7 +1,7 @@
 package materia.automation.mission;
 
-import materia.automation.facility.Facility;
 import materia.automation.task.Task;
+import materia.facility.Facility;
 import materia.robot.core.Robot;
 import materia.robot.skill.Skill;
 

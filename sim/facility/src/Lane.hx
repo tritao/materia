@@ -1,15 +1,13 @@
-package materia.automation.facility;
-
-import materia.robot.navigation.Path;
+package materia.facility;
 
 /** Directed travel corridor connecting two facility stations. */
 class Lane {
-  public final centerline:Path;
+  public final centerline:FloorPath;
 
   public function new(public final id:String,
       public final fromStationId:String,
       public final toStationId:String,
-      centerline:Path,
+      centerline:FloorPath,
       public final widthMeters:Float,
       public final maximumSpeedMetersPerSecond:Float,
       public final bidirectional:Bool = true) {
@@ -19,6 +17,6 @@ class Lane {
       <= 0.0) {
       throw "Lane requires endpoints, a centerline, and positive width and speed";
     }
-    this.centerline = Path(centerline.poses(), centerline.frameId);
+    this.centerline = FloorPath(centerline.poses(), centerline.frameId);
   }
 }

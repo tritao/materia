@@ -1,13 +1,15 @@
 import haxeon.animation.AnimationAsset;
 import haxeon.animation.rig.HumanoidRig;
-import materia.automation.facility.Facility;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Rack;
-import materia.automation.facility.RackSlot;
-import materia.automation.facility.RackSlotPose;
-import materia.automation.facility.Station;
-import materia.automation.facility.Surface;
-import materia.automation.facility.Zone;
+import materia.facility.Facility;
+import materia.facility.FloorPath;
+import materia.facility.FloorPolygon;
+import materia.facility.Lane;
+import materia.facility.Rack;
+import materia.facility.RackSlot;
+import materia.facility.RackSlotPose;
+import materia.facility.Station;
+import materia.facility.Surface;
+import materia.facility.Zone;
 import materia.human.HumanBodyProxy;
 import materia.human.HumanCharacter;
 import materia.human.HumanDescription;
@@ -15,8 +17,6 @@ import materia.human.HumanLimb;
 import materia.human.HumanTargetBox;
 import materia.human.facility.FacilityJobs;
 import materia.human.sim.HumanWorker;
-import materia.robot.mobile.Footprint;
-import materia.robot.navigation.Path;
 import materia.scene.Scene;
 import materia.sim.MotionType;
 import materia.sim.MujocoSimWorld;
@@ -70,7 +70,7 @@ class FacilityScenario {
     final stand = [station[0] - 0.65 * leg[0] / legLength, station[1] - 0.65 * leg[1] / legLength];
     final modelled = describe == Modelled;
     final facility = Facility("sweep", "Sweep");
-    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
+    facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(12, 12)));
     final rack = Rack("rack",
       "Rack",
       "floor",
@@ -91,7 +91,7 @@ class FacilityScenario {
     final lane = [rack.pose];
     for (point in layout.via) lane.push(Pose2(point[0], point[1]));
     lane.push(table.pose);
-    facility.addLane(Lane("carry", "rack", "table", Path(lane, "map"), 1, 1));
+    facility.addLane(Lane("carry", "rack", "table", FloorPath(lane, "map"), 1, 1));
     final part = session.createObject(MotionType.Dynamic,
       SimShape.box(0.04, 0.04, 0.04),
       Transform3(0.9, -0.2, surface + 0.04),

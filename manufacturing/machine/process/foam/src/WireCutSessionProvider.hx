@@ -3,15 +3,15 @@ package materia.machine.process.foam;
 import materia.machine.process.foam.DeclarativeWireCutPlayer.DeclarativeWireCutJob;
 import materia.process.foam.WireCutJob;
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.RobotSessionProvider;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 
 private final class WireCutJobSlot {
   public final value:WireCutJob;
@@ -90,15 +90,15 @@ class WireCutSessionProvider implements RobotSessionProvider {
   public function channels(build:SessionBuild, controller:SessionController):Void {
     final job = build.get(JOB);
     if (job != null && controller.owns(job.specification.program.controllerId)) {
-      build.claim(controller.robotId, SessionClaimKind.WireCutting);
-      build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
+      build.claim(controller.robotId, ProcessClaims.WIRE_CUTTING);
+      build.claim(SessionClaims.CELL, ProcessClaims.WIRE_CUTTING);
       build.put(PENDING, PendingWire(controller.robotId, job));
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);
     if (declarative != null && build.get(PENDING_DECLARATIVE) == null) {
-      build.claim(controller.robotId, SessionClaimKind.WireCutting);
-      build.claim(SessionClaims.CELL, SessionClaimKind.WireCutting);
+      build.claim(controller.robotId, ProcessClaims.WIRE_CUTTING);
+      build.claim(SessionClaims.CELL, ProcessClaims.WIRE_CUTTING);
       build.put(PENDING_DECLARATIVE, PendingDeclarativeWire(controller.robotId, declarative));
     }
   }
@@ -125,7 +125,7 @@ class WireCutSessionProvider implements RobotSessionProvider {
       if (robot == null || project == null || tools == null) throw "Wire-cutting job lost its controller";
       final player = WireCutProgramPlayer(pending.job, robot, robots.simulation, project, build.session,
         tools.objectsByScene());
-      build.add(ID, player, SessionOrder.WIRE_CUTTING);
+      build.add(ID, player, ProcessSessionOrder.WIRE_CUTTING);
       return;
     }
     final pendingDecl = build.get(PENDING_DECLARATIVE);
@@ -133,7 +133,7 @@ class WireCutSessionProvider implements RobotSessionProvider {
     final robot = pendingDecl.robot;
     if (robot == null) throw "Declarative wire-cutting job lost its controller";
     build.add(DECLARATIVE_ID, DeclarativeWireCutPlayer(pendingDecl.job, robot, build.session),
-      SessionOrder.WIRE_CUTTING);
+      ProcessSessionOrder.WIRE_CUTTING);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

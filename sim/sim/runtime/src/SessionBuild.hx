@@ -6,10 +6,10 @@ import materia.sim.runtime.SessionClaim.SessionClaimConflict;
 import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 
-/** A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`. */
+/** A member a provider added to a session, under the provider's id and its kind's slot. */
 class SessionEntry {
 
-  public function new(public final id:String, public final member:SessionMember, public final order:Int) {}
+  public function new(public final id:String, public final member:SessionMember, public final slot:SessionSlot) {}
 }
 
 /**
@@ -38,9 +38,9 @@ class SessionBuild {
     this.geometry = geometry;
   }
 
-  /** Adds `member` under provider `id`, fed and retired as `order` (a `SessionOrder` kind) says. */
+  /** Adds `member` under provider `id`, fed and retired as `slot` says. */
   public function add(id:String, member:SessionMember,
-      order:Int):Void entries.push(SessionEntry(id, member, order));
+      slot:SessionSlot):Void entries.push(SessionEntry(id, member, slot));
 
   /** The members provider `id` added so far. */
   public function membersOf(id:String):Array<SessionMember> return [for (entry in entries) if (entry.id == id)
@@ -50,7 +50,7 @@ class SessionBuild {
   public function members():Array<SessionEntry> {
     final indexed = [for (i in 0...entries.length) {entry: entries[i], index: i}];
     indexed.sort((a, b) -> {
-      final d = a.entry.order - b.entry.order;
+      final d = a.entry.slot.order - b.entry.slot.order;
       return d != 0 ? d : a.index - b.index;
     });
     return [for (item in indexed) item.entry];
@@ -70,7 +70,7 @@ class SessionBuild {
   /** Whether `kind` was claimed on `owner`. */
   public function claimed(owner:String, kind:SessionClaimKind):Bool {
     for (held in claims) {
-      if (held.owner == owner && held.kind == kind) return true;
+      if (held.owner == owner && held.kind.id == kind.id) return true;
     }
     return false;
   }

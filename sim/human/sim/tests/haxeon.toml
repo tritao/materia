@@ -1,5 +1,5 @@
 entry = "HumanSimTests"
-dependencies = ["haxeon-platform", "materia-anim", "materia-human-facility", "materia-human-sim", "materia-scene", "materia-spatial"]
+dependencies = ["haxeon-platform", "materia-anim", "materia-facility", "materia-human-facility", "materia-human-sim", "materia-scene", "materia-spatial"]
 
 [package]
 name = "materia-human-sim-tests"
@@ -10,4 +10,4 @@ cmake = { target = "humankit_sim_tests_native", inputs = ["native/CMakeLists.txt
 [lint]
 # materia-anim: provides haxeon.animation.* via haxeon-animation and animkit_core native target
 # haxeon-platform: provides nativekit.ffi.* via haxeon-nativekit
-allowUnusedDependencies = ["materia-anim", "haxeon-platform"]
+allowUnusedDependencies = ["materia-anim", "materia-facility", "haxeon-platform"]

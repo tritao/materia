@@ -3,15 +3,17 @@ import haxeon.animation.rig.HumanBone;
 import haxeon.animation.rig.HumanPose;
 import haxeon.animation.rig.HumanoidRig;
 import haxeon.animation.rig.RigMapping;
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRouter;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Rack;
-import materia.automation.facility.RackSlot;
-import materia.automation.facility.RackSlotPose;
-import materia.automation.facility.Station;
-import materia.automation.facility.Surface;
-import materia.automation.facility.Zone;
+import materia.facility.Facility;
+import materia.facility.FacilityRouter;
+import materia.facility.FloorPath;
+import materia.facility.FloorPolygon;
+import materia.facility.Lane;
+import materia.facility.Rack;
+import materia.facility.RackSlot;
+import materia.facility.RackSlotPose;
+import materia.facility.Station;
+import materia.facility.Surface;
+import materia.facility.Zone;
 import materia.human.CapsulePlacement;
 import materia.human.HumanBody;
 import materia.human.HumanBodyProxy;
@@ -46,8 +48,6 @@ import materia.human.job.HumanJob;
 import materia.human.job.HumanJobBuilder;
 import materia.human.job.HumanJobSpec;
 import materia.human.quality.Naturalness;
-import materia.robot.mobile.Footprint;
-import materia.robot.navigation.Path;
 import materia.scene.Scene;
 import materia.scene.SceneRenderer;
 import materia.scene.SceneView;
@@ -1024,7 +1024,7 @@ class HumanKitTests {
    */
   static function facilityRoute(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
     final facility = Facility("warehouse", "Warehouse A");
-    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(10.0, 10.0)));
+    facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(10.0, 10.0)));
     final start = Station("start", "Start", "floor", "map", Pose2(0.0, 0.0, 0.0));
     final corner = Station("corner", "Corner", "floor", "map", Pose2(4.0, 0.0, 0.0));
     final dest = Station("dest", "Dest", "floor", "map", Pose2(4.0, 3.0, Math.PI / 2));
@@ -1032,8 +1032,8 @@ class HumanKitTests {
     facility.addStation(corner);
     facility.addStation(dest);
     facility.addLane(Lane("start-corner",
-      start.id, corner.id, Path([start.pose, corner.pose], "map"), 1.0, 1.4));
-    facility.addLane(Lane("corner-dest", corner.id, dest.id, Path([corner.pose, dest.pose], "map"), 1.0, 1.4));
+      start.id, corner.id, FloorPath([start.pose, corner.pose], "map"), 1.0, 1.4));
+    facility.addLane(Lane("corner-dest", corner.id, dest.id, FloorPath([corner.pose, dest.pose], "map"), 1.0, 1.4));
     final route = FacilityRouter(facility).route(start.id, dest.id);
     final points = FacilityWalk.routeFromFacilityRoute(route);
     if (points.length != 3) throw 'Expected 3 route points, got ${points.length}';
@@ -1426,7 +1426,7 @@ class HumanKitTests {
   /** A facility's surfaces and slot items become boxes in its frame, turned with their owners. */
   static function facilitySurfaces():Void {
     final facility = Facility("surfaces", "Surfaces");
-    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
+    facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(12, 12)));
     // A rack turned a quarter turn, its top offset along its own x axis, holding a 10 x 8 x 6 cm item.
     final rack = Rack("rack",
       "Rack",
@@ -1444,7 +1444,7 @@ class HumanKitTests {
     facility.addLane(Lane("rack-table",
       "rack",
       "table",
-      Path([rack.pose, Pose2(3, 1), table.pose], "map"),
+      FloorPath([rack.pose, Pose2(3, 1), table.pose], "map"),
       1,
       1));
     final targets = FacilityTargets(facility);
@@ -1486,7 +1486,7 @@ class HumanKitTests {
   /** Rack-relative slots resolve in facility space and jobs use routed lanes. */
   static function facilityTargets(scene:Scene, asset:AnimationAsset, rig:HumanoidRig):Void {
     final facility = Facility("fetch", "Fetch facility");
-    facility.addZone(Zone("floor", "Floor", "map", Footprint.rectangle(12, 12)));
+    facility.addZone(Zone("floor", "Floor", "map", FloorPolygon.rectangle(12, 12)));
     final dock = Station("dock", "Dock", "floor", "map", Pose2(0, 0));
     final rack = Rack("rack",
       "Rack",
@@ -1501,13 +1501,13 @@ class HumanKitTests {
     facility.addLane(Lane("dock-rack",
       "dock",
       "rack",
-      Path([dock.pose, Pose2(2, 0), rack.pose], "map"),
+      FloorPath([dock.pose, Pose2(2, 0), rack.pose], "map"),
       1,
       1));
     facility.addLane(Lane("rack-table",
       "rack",
       "table",
-      Path([rack.pose, Pose2(3, 1), table.pose], "map"),
+      FloorPath([rack.pose, Pose2(3, 1), table.pose], "map"),
       1,
       1));
     final targets = FacilityTargets(facility);

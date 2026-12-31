@@ -1,6 +1,6 @@
 entry = "tests.IntegrationMain"
 outputDir = "../build/integration"
-dependencies = ["haxeon-platform", "materia-automation", "materia-motion", "materia-robot", "materia-robot-inference", "robotd"]
+dependencies = ["haxeon-platform", "materia-automation", "materia-facility", "materia-motion", "materia-robot", "materia-robot-inference", "robotd"]
 
 [package]
 name = "materia-robot-integration-tests"

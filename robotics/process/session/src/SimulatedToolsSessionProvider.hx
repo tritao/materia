@@ -6,7 +6,6 @@ import materia.process.simulation.SimulatedWelder;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.sim.runtime.SessionProvider;
 
 private final class DriversSlot {
@@ -179,6 +178,6 @@ class SimulatedToolsSessionProvider implements SessionProvider {
     }
     build.put(DRIVERS, driverByChannel);
     build.put(WELDERS, welderByChannel);
-    build.add(ID, tools, SessionOrder.TOOLS);
+    build.add(ID, tools, ProcessSessionOrder.TOOLS);
   }
 }

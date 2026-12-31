@@ -10,21 +10,13 @@ import materia.human.job.HumanJob;
 import materia.human.job.HumanJobSpec;
 import materia.human.job.HumanJobTargets;
 import materia.human.sim.WorkforceScene.WorkforceWorker;
-import materia.robot.model.RobotModel;
-import materia.robot.simulation.Simulation;
 import materia.scene.Transform;
 import materia.sim.SimObject;
 import materia.sim.SimSession;
+import materia.sim.runtime.DynamicObstacles.DynamicObstacle;
 import materia.sim.runtime.SessionCapabilities.SessionOwnerThread;
 import materia.sim.runtime.SessionMember;
 import materia.spatial.Transform3;
-
-/** Robot models and live simulation handle shared with a workforce for link clearance tracking. */
-typedef WorkforceRobots = {
-  ids:Array<String>,
-  models:Array<RobotModel>,
-  simulation:Simulation
-}
 
 /** One worker with the character and asset it animates; the worker is set once it is built. */
 class WorkforceEntry {
@@ -60,10 +52,10 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       workers:Array<WorkforceWorker>,
       targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
-      robots:WorkforceRobots):HumanWorkforce {
+      obstacles:Array<DynamicObstacle>):HumanWorkforce {
     final workforce = HumanWorkforce(scene);
     try workforce.populate(session,
-      workers, targets, objectsById, robots) catch (failure:Exception) {
+      workers, targets, objectsById, obstacles) catch (failure:Exception) {
       workforce.dispose();
       throw failure;
     }
@@ -74,7 +66,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       workers:Array<WorkforceWorker>,
       targets:HumanJobTargets,
       objectsById:Map<String, SimObject>,
-      robots:WorkforceRobots):Void {
+      obstacles:Array<DynamicObstacle>):Void {
     for (record in workers) {
       final data = record;
       final asset = AnimationAsset.load(record.assetPath);
@@ -122,17 +114,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
         }
         worker.addZone(HumanZone(zoneId, polygon));
       }
-      for (robotIndex in 0...robots.models.length) {
-        for (bound in RobotLinkBounds.shapes(robots.models[robotIndex])) {
-          final linkIndex = bound.link;
-          final offset = bound.offset;
-          final radius = bound.radius;
-          worker.addRobotLinkPose(robots.ids[robotIndex], () -> {
-            final link = robots.simulation.linkPose(robotIndex, linkIndex);
-            return RobotLinkBounds.worldCenter(link.position, link.rotation, offset);
-          }, radius);
-        }
-      }
+      for (obstacle in obstacles) worker.addRobotLinkPose(obstacle.ownerId, obstacle.center, obstacle.radius);
       try worker.runSpec(HumanJobSpec.parse(data.job), targets, objectsById) catch (failure:Exception) {
         final failed = HumanJob().add(Wait(1.0));
         worker.run(failed);

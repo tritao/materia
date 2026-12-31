@@ -1,12 +1,12 @@
 package materia.machine.process.program;
 
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionProvider;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 
 /** Runs the machine's digital program on the assembly, which it must have to itself. */
 class MachineDigitalProgramSessionProvider implements RobotSessionProvider {
@@ -32,13 +32,13 @@ class MachineDigitalProgramSessionProvider implements RobotSessionProvider {
     if (machine == null || machine.digitalProgram == null) return;
     final digital = machine.digitalProgram;
     // The robot's other work claims it too; a conflict with it is reported by the claim.
-    build.claim(controller.robotId, SessionClaimKind.DigitalProgram);
+    build.claim(controller.robotId, ProcessClaims.DIGITAL_PROGRAM);
     final context = build.context;
     if (controller.controllerCount > 1 || machine.program != null || (context != null && context.missions() != null)
       || robot.mobile != null) {
       throw "Machine digital program needs exclusive assembly execution ownership";
     }
-    build.add(ID, MachineDigitalProgramPlayer(digital, robot), SessionOrder.DIGITAL_PROGRAM);
+    build.add(ID, MachineDigitalProgramPlayer(digital, robot), ProcessSessionOrder.DIGITAL_PROGRAM);
   }
 
   public function environmentBuilt(build:SessionBuild):Void {}

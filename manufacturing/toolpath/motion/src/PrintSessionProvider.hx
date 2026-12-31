@@ -1,15 +1,15 @@
 package materia.toolpath.motion;
 
 import materia.process.session.AssemblyRobot;
+import materia.process.session.ProcessClaims;
+import materia.process.session.ProcessSessionOrder;
 import materia.process.session.RobotSessionBuild;
 import materia.process.session.RobotSessionProvider;
 import materia.sim.runtime.SessionBuild;
-import materia.sim.runtime.SessionClaim.SessionClaimKind;
 import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.sim.runtime.SessionOrder;
 import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
@@ -79,16 +79,17 @@ class PrintSessionProvider implements RobotSessionProvider {
     final job = build.get(JOB);
     final context = build.context;
     if (context != null && job != null && robot.heaters != null) {
-      build.claim(controller.robotId, SessionClaimKind.Print);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Print);
-      build.add(ID, PrintProgramPlayer(job, robot, robots.simulation, context, build.session), SessionOrder.PRINT);
+      build.claim(controller.robotId, ProcessClaims.PRINT);
+      build.claim(SessionClaims.CELL, ProcessClaims.PRINT);
+      build.add(ID, PrintProgramPlayer(job, robot, robots.simulation, context, build.session),
+        ProcessSessionOrder.PRINT);
       return;
     }
     final declarative = build.get(DECLARATIVE_JOB);
     if (declarative != null && build.membersOf(DECLARATIVE_ID).length == 0) {
-      build.claim(controller.robotId, SessionClaimKind.Print);
-      build.claim(SessionClaims.CELL, SessionClaimKind.Print);
-      build.add(DECLARATIVE_ID, DeclarativePrintPlayer(declarative, robot, build.session), SessionOrder.PRINT);
+      build.claim(controller.robotId, ProcessClaims.PRINT);
+      build.claim(SessionClaims.CELL, ProcessClaims.PRINT);
+      build.add(DECLARATIVE_ID, DeclarativePrintPlayer(declarative, robot, build.session), ProcessSessionOrder.PRINT);
     }
   }
 

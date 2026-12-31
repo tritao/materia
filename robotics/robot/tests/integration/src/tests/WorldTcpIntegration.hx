@@ -2,12 +2,14 @@ package tests;
 
 import RobotKitRuntime;
 import haxeon.platform.app.Runtime;
-import materia.automation.facility.Facility;
-import materia.automation.facility.FacilityRouter;
-import materia.automation.facility.Lane;
-import materia.automation.facility.Station;
-import materia.automation.facility.Zone;
+import materia.facility.Facility;
+import materia.facility.FacilityRouter;
+import materia.facility.FloorPath;
+import materia.facility.Lane;
+import materia.facility.Station;
+import materia.facility.Zone;
 import materia.automation.fleet.Dispatcher;
+import materia.automation.navigation.FacilityNavigation;
 import materia.automation.fleet.Fleet;
 import materia.automation.fleet.FleetAssignment;
 import materia.automation.mission.Mission;
@@ -34,7 +36,6 @@ import materia.robot.navigation.NavigationGoal;
 import materia.robot.navigation.Navigator;
 import materia.robot.navigation.OccupancyCell;
 import materia.robot.navigation.OccupancyGrid2;
-import materia.robot.navigation.Path;
 import materia.robot.perception.PerceptionSnapshot;
 import materia.robot.recording.McapRecordingReader;
 import materia.robot.recording.McapRobotRecording;
@@ -426,7 +427,7 @@ class WorldTcpIntegration {
       }
 
       final facility = Facility("serial-facility", "Serial integration facility");
-      facility.addZone(Zone("floor", "Floor", "map", materia.robot.mobile.Footprint.rectangle(5.0, 5.0)));
+      facility.addZone(Zone("floor", "Floor", "map", materia.facility.FloorPolygon.rectangle(5.0, 5.0)));
       final receiving = Station("receiving", "Receiving", "floor", "map", Pose2());
       final staging = Station("staging", "Staging", "floor", "map", Pose2(0.1, 0.0, 0.0));
       facility.addStation(receiving);
@@ -434,7 +435,7 @@ class WorldTcpIntegration {
       facility.addLane(Lane("receiving-to-staging",
         receiving.id,
         staging.id,
-        Path([receiving.pose, staging.pose], "map"),
+        FloorPath([receiving.pose, staging.pose], "map"),
         1.5,
         0.5));
       final fleet = Fleet("serial-fleet", world);
@@ -518,7 +519,8 @@ private class SerialTransportSkillFactory implements materia.automation.mission.
         final navigation = Navigation(base, localization, 0.2, route.maximumSpeedMetersPerSecond, 1.0);
         final goalStation = facility.station(transport.destinationStationId);
         if (goalStation == null) throw "transport mission destination is missing";
-        FollowPath(navigation, route.path, NavigationGoal(goalStation.pose, goalStation.frameId, 0.02, 0.1));
+        FollowPath(navigation, FacilityNavigation.path(route),
+          NavigationGoal(goalStation.pose, goalStation.frameId, 0.02, 0.1));
       case _:
         throw 'serial integration does not support task kind ${task.kind}';
     }

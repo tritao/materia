@@ -1,5 +1,5 @@
 entry = "tests.AutomationTests"
-dependencies = ["haxeon-platform", "materia-automation", "materia-robot-recording", "materia-robot-sim"]
+dependencies = ["haxeon-platform", "materia-automation", "materia-facility", "materia-robot-recording", "materia-robot-sim"]
 
 [package]
 name = "materia-automation-tests"
