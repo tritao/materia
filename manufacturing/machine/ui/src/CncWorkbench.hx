@@ -1,10 +1,10 @@
 package materia.machine.ui;
 
+import app.core.workbench.DeclaredWorkbench;
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.DocumentTabsHostService;
 import app.core.workbench.HostServices.HostConfirmationRequest;
-import app.core.workbench.DeclaredWorkbench;
-import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
@@ -139,9 +139,8 @@ class PrinterHostState implements Observable implements Disposable {
 class CncWorkbench {
   static final stockKind = StockSimulationKind();
 
-  /** Registers native hardware display/LED drivers and process-job artifact decoding once per host startup. */
+  /** Registers native hardware display/LED drivers once per host startup. */
   public static function registerHardwareDrivers():Void {
-    ProcessJobDecoder.register();
     #if !wasm
     // The drivers for the live displays the editor knows how to fill (the web build has no native pendant core yet).
     materia.machine.pendant.device.PendantDisplayDriver.register();

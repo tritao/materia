@@ -3,13 +3,10 @@ sourceRoots = ["."]
 dependencies = [
   "app-headless",
   "app-persistence",
-  "materia-cad-sheetmetal-ir",
+  "materia-machine-artifacts",
   "materia-machine-catalog",
-  "materia-process",
-  "materia-process-screwdriving",
   "materia-project",
   "materia-project-scene",
-  "materia-toolpath",
 ]
 
 [package]

@@ -1,10 +1,9 @@
-package app.headless;
+package app.headless.pipeline;
 
+import app.headless.pipeline.ProjectContributors.ArtifactStore;
 import app.persistence.ProjectManifestSnapshot;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
-import materia.cad.cache.DiskStore;
-import materia.cad.modeling.AssemblyState;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
@@ -13,13 +12,12 @@ import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
+import materia.project.authoring.ProjectModel.ProjectGenerator;
 import materia.project.scene.PreparedSceneCaches;
 import materia.project.scene.ProjectLoadControl;
 import materia.project.scene.ProjectVariants;
 import materia.project.scene.RepositoryFiles;
 import materia.project.scene.SceneObjectData;
-import materia.toolpath.machining.MachiningArtifact;
-import materia.toolpath.machining.SceneArtifactProgram;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -30,17 +28,15 @@ import std.json.JsonValue;
 #if !wasm
 import std.process.Environment;
 #end
-import materia.project.authoring.ProjectModel.ProjectGenerator;
 import std.thread.Mutex;
 import std.toml.Toml;
 import std.toml.TomlField;
 import std.toml.TomlTable;
 import std.toml.TomlValue;
 
-/* A closed triangle mesh whose triangles share vertices, in a part's frame and length unit. */
-
 /** Resolves a Materia project entrypoint and materializes its generated viewport geometry. */
-class MateriaProjectRunner {
+class MateriaProjectRunner<Model> {
+  public function new(private final contributors:ProjectContributors<Model>) {}
   static final MAX_OUTPUT_BYTES:Int = 150000000;
   /** Serialises this process's builds of generator projects, which share the cache directory's build trees. */
   @:processWide("guards the generator build trees, which the whole process shares")
@@ -68,14 +64,14 @@ class MateriaProjectRunner {
     };
   }
 
-  public static function load(projectPath:String, validation:SceneArtifactValidation):Array<SceneObjectData>
+  public function load(projectPath:String, validation:SceneArtifactValidation):Array<SceneObjectData>
     return loadProject(projectPath, validation).objects;
 
-  public static function loadProject(projectPath:String,
+  public function loadProject(projectPath:String,
       validation:SceneArtifactValidation,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene<Model> {
     final manifest = snapshot ?? ProjectManifestSnapshot(LaunchPaths.existing(projectPath));
     final manifestPath = manifest.path;
     final root = manifest.generator;
@@ -110,7 +106,7 @@ class MateriaProjectRunner {
    * The manifest's optional `dynamicParts` lists parts that the simulation moves freely instead of
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
-  static function applyDynamicParts(root:ProjectGenerator, scene:GeneratedAssemblyScene):Void {
+  function applyDynamicParts(root:ProjectGenerator, scene:GeneratedAssemblyScene<Model>):Void {
     for (id in root.dynamicParts) {
       var found = false;
       for (record in scene.objects) {
@@ -130,7 +126,7 @@ class MateriaProjectRunner {
    * motion track, and the tracks drive the project's own assembly in a simulation. Work with a
    * tool (picking, placing) is a mission of skills, not timed commands beside the tracks.
    */
-  static function projectMotions(document:Null<JsonObject>, scene:GeneratedAssemblyScene):Array<RobotMotionTrack> {
+  function projectMotions(document:Null<JsonObject>, scene:GeneratedAssemblyScene<Model>):Array<RobotMotionTrack> {
     if (document == null) return [];
     if (document.has("grips"))
       throw "Project motion grips are no longer supported: pick and place with the scene's mission";
@@ -152,22 +148,22 @@ class MateriaProjectRunner {
     return RobotMotionTrack.decode(raw);
   }
 
-  static function loadGeneratedProject(projectPath:String,
+  function loadGeneratedProject(projectPath:String,
       validation:SceneArtifactValidation,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene<Model> {
     return previewRecords(generateArtifact(projectPath, validation, recipeDocument, control, variantId, snapshot),
       validation,
       control,
-      ProjectSourceLoader.programReader(projectPath));
+      contributors.programReader(projectPath));
   }
 
   /**
    * Produces geometry bytes; external program paths remain relative to the source project. `validation` says how the
    * artifact's extension records are checked.
    */
-  public static function generateArtifact(projectPath:String,
+  public function generateArtifact(projectPath:String,
       validation:SceneArtifactValidation,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
@@ -212,12 +208,12 @@ class MateriaProjectRunner {
     control?.throwIfCancelled();
     // An entrypoint that declares `cache = true` keeps its output in the process's store (`MATERIA_CACHE=off` keeps nothing), under
     // what ran (the plan's identity) and the document, whose content joins the key so an unchanged document hits.
-    final store = entry.cache ? DiskStore.process() : null;
+    final store = entry.cache ? contributors.store() : null;
     final key = if (store == null) null else plan.identity + "\n"
       + (if (recipeDocument == null) "" else CanonicalJson.digestText(recipeDocument));
     // `MATERIA_CACHE_VERIFY=1` regenerates even a cached output and compares, which is the check that it is deterministic.
     final stored = store == null || key == null ? null : readCachedArtifact(store, key, control, validation);
-    if (stored != null && !DiskStore.verifying()) return stored;
+    if (stored != null && !contributors.verifying()) return stored;
     final temporaryRoot =
       Environment.temporaryDirectory().join("materia-project-" + Environment.id() + "-"
       + std.random.Random.fromEntropy().int(1000000000));
@@ -433,7 +429,7 @@ class MateriaProjectRunner {
   }
 
   /** Resolves source-only runtime settings into a self-contained downloadable artifact. */
-  public static function exportArtifact(projectPath:String, validation:SceneArtifactValidation,
+  public function exportArtifact(projectPath:String, validation:SceneArtifactValidation,
       ?variantId:String):Bytes {
     final path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, validation, null, null, variantId));
@@ -441,35 +437,22 @@ class MateriaProjectRunner {
     final selected = ProjectVariants.selected(manifest, variantId);
     final motion = motionDocument(path, manifest);
     artifact = mergeProjectSettings(artifact, manifest, selected, motion);
-    if (MachiningArtifact.machining(artifact.extensions)?.programFile != null) {
-      throw "Use exportArtifactBundle for a project with an external machining program";
-    }
+    contributors.dependencies(artifact, path, null);
     return SceneArtifact.encode(artifact);
   }
 
   /** The artifact remains small; preserve the program's relative path when writing these files. */
-  public static function exportArtifactBundle(projectPath:String, validation:SceneArtifactValidation,
+  public function exportArtifactBundle(projectPath:String, validation:SceneArtifactValidation,
       ?variantId:String):Map<String, Bytes> {
     final path = LaunchPaths.existing(projectPath);
     final bytes = generateArtifact(path, validation, null, null, variantId);
     var artifact = SceneArtifact.decodeView(bytes);
     final files = Map<String, Bytes>();
-    final job = MachiningArtifact.machining(artifact.extensions);
-    final programFile = job?.programFile;
-    if (job != null && programFile != null) {
-      final program = ProjectSourceLoader.programReader(path)(programFile);
-      SceneArtifactProgram.resolve(job, _ -> program);
-      // Reserved top-level artifact name must never overwrite a dependency.
-      if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
-      files.set(programFile, program);
-      final manifest = ProjectVariants.parse(FileAccess.readText(path));
-      final selected = ProjectVariants.selected(manifest, variantId);
-      final motion = motionDocument(path, manifest);
-      artifact = mergeProjectSettings(artifact, manifest, selected, motion);
-      files.set("preview.mtrg", SceneArtifact.encode(artifact));
-    } else {
-      files.set("preview.mtrg", exportArtifact(path, validation, variantId));
-    }
+    contributors.dependencies(artifact, path, files);
+    final manifest = ProjectVariants.parse(FileAccess.readText(path));
+    artifact = mergeProjectSettings(artifact, manifest, ProjectVariants.selected(manifest, variantId),
+      motionDocument(path, manifest));
+    files.set("preview.mtrg", SceneArtifact.encode(artifact));
     return files;
   }
 
@@ -490,7 +473,7 @@ class MateriaProjectRunner {
   }
 
   /** The kept output for `key` when the files its run read are unchanged, else null (a damaged one is dropped). */
-  static function readCachedArtifact(store:DiskStore, key:String, control:Null<ProjectLoadControl>,
+  static function readCachedArtifact(store:ArtifactStore, key:String, control:Null<ProjectLoadControl>,
       validation:SceneArtifactValidation):Null<Bytes> {
     final cached = store.read(outputKey(key));
     if (cached == null) return null;
@@ -636,19 +619,17 @@ class MateriaProjectRunner {
   }
   #end
 
-  static function previewRecords(snapshot:Bytes, validation:SceneArtifactValidation, ?control:ProjectLoadControl,
-      ?programReader:(String) -> Bytes):GeneratedAssemblyScene
-    return ProjectArtifactLoader(validation, PreparedSceneCaches.current(), programReader).load(snapshot, control);
+  function previewRecords(snapshot:Bytes, validation:SceneArtifactValidation, ?control:ProjectLoadControl,
+      ?programReader:(String) -> Bytes):GeneratedAssemblyScene<Model>
+    return ProjectArtifactLoader(contributors, validation, PreparedSceneCaches.current(),
+      programReader).load(snapshot, control);
 
   /** Re-evaluate generated occurrence placements for a project-owned configuration. */
-  public static function evaluateAssemblyState(generated:GeneratedAssemblyScene,
-      stateRecord:AssemblyStateRecord):GeneratedAssemblyScene {
+  public function evaluateAssemblyState(generated:GeneratedAssemblyScene<Model>,
+      stateRecord:AssemblyStateRecord):GeneratedAssemblyScene<Model> {
     final definition = generated.assemblyDefinition;
     if (definition == null) throw "Generated project has no kinematic assembly definition";
-    final state = (generated.assemblyModel != null
-      && generated.assemblyModel.definition == definition) ? AssemblyState.fromModel(generated.assemblyModel,
-      stateRecord) : AssemblyState(definition,
-      stateRecord);
+    final state = contributors.evaluate(definition, stateRecord, generated.assemblyModel, false);
     final objects:Array<SceneObjectData> = [];
     final byId:Map<String, SceneObjectData> = Map();
     for (source in generated.objects) {
@@ -693,7 +674,7 @@ class MateriaProjectRunner {
       item.z = worldCenter.z * generated.metresPerUnit;
       item.rotation = [pose.qx, pose.qy, pose.qz, pose.qw];
     }
-    return GeneratedAssemblyScene {
+    return GeneratedAssemblyScene<Model> {
       objects,
       partNumbers = generated.partNumbers,
       sourceMap = generated.sourceMap,

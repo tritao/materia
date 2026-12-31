@@ -1,8 +1,8 @@
-package app.headless;
+package app.headless.pipeline;
 
-import materia.project.scene.ProjectLoadControl;
 #if !wasm
 import materia.project.JsonText;
+import materia.project.scene.ProjectLoadControl;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;

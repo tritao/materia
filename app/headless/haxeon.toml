@@ -1,19 +1,12 @@
 rootPackage = "app.headless"
 dependencies = [
   "app-persistence",
-  "materia-cad",
-  "materia-cad-scene",
-  "materia-cad-sheetmetal-ir",
   "materia-material",
-  "materia-process",
-  "materia-process-screwdriving",
-  "materia-process-session",
   "materia-project",
   "materia-project-authoring",
   "materia-project-presentation",
   "materia-project-scene",
   "materia-scene",
-  "materia-toolpath",
 ]
 
 [package]

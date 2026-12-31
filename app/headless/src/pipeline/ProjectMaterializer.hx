@@ -1,4 +1,4 @@
-package app.headless;
+package app.headless.pipeline;
 
 import app.persistence.AssemblyDependencies;
 import app.persistence.HiddenByMasks;
@@ -8,19 +8,17 @@ import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
 import app.persistence.SceneCodec;
-import app.persistence.SceneObjectValidators;
 import app.persistence.ScenePaths;
-import materia.cad.scene.CadSceneObjectValidators;
-import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.material.MaterialDef;
+import materia.material.MaterialLibrary;
 import materia.presentation.AssemblyPresentation;
 import materia.project.Appearance.Appearances;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.JsonText;
-import materia.material.MaterialDef;
-import materia.material.MaterialLibrary;
+import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.presentation.PresentationEdits;
 import materia.project.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.scene.SceneObjectData;
@@ -31,9 +29,10 @@ import std.json.JsonObject;
 import std.wire.JsonWire;
 
 /** Domain recipe hook passed to `ProjectMaterializer.open` to reconcile saved recipe documents. */
-typedef SavedRecipeReconciler = {
+typedef SavedRecipeReconciler<Model> = {
   /** Regenerates `generated` from `savedRecipe` when a domain recipe overrides it, or returns `generated`. */
-  function applyFrameOverride(generated:GeneratedAssemblyScene, savedRecipe:String):GeneratedAssemblyScene;
+  function applyFrameOverride(generated:GeneratedAssemblyScene<Model>,
+      savedRecipe:String):GeneratedAssemblyScene<Model>;
   /** Reconciles `savedRecipe` onto `freshRecipe`, appending stale-edit diagnostics. */
   function reconcile(freshRecipe:String, savedRecipe:String, diagnostics:Array<String>):{
     text:String,
@@ -42,19 +41,19 @@ typedef SavedRecipeReconciler = {
 }
 
 /** Extension validation, and optional manifest snapshot and recipe reconciler, for `ProjectMaterializer.open`. */
-typedef ProjectOpenOptions = {
+typedef ProjectOpenOptions<Model> = {
   /** How the artifact's extension records are checked. */
   validation:SceneArtifactValidation,
   ?snapshot:ProjectManifestSnapshot,
-  ?recipes:SavedRecipeReconciler,
+  ?recipes:SavedRecipeReconciler<Model>,
   /** Scene object validators used to decode authored objects and validate generated overrides. */
   ?objectValidators:ReadonlyArray<SceneObjectValidator>
 }
 
 /** A saved project with its source generated and its edits applied, ready to show, export or inspect. */
-typedef MaterializedProject = {
+typedef MaterializedProject<Model> = {
   /** The generated project at the saved assembly state; its `objects` are the baseline the edits apply to. */
-  final generated:GeneratedAssemblyScene;
+  final generated:GeneratedAssemblyScene<Model>;
   /** The assembly state `generated` was evaluated at, or null for its default. */
   final assemblyState:Null<AssemblyStateRecord>;
   /** Every scene object: the generated ones with their edits, copied instances and authored objects. */
@@ -66,17 +65,18 @@ typedef MaterializedProject = {
 }
 
 /** A scene document's project opened from disk. */
-typedef OpenedProject = {
+typedef OpenedProject<Model> = {
   /** Canonical path of the project's manifest or artifact. */
   final reference:String;
-  final content:MaterializedProject;
+  final content:MaterializedProject<Model>;
   final authoredPresentation:Null<AuthoredPresentation>;
   /** Null means no saved choice (derive from the definition); an empty list is an explicit choice of none. */
   final dependentJoints:Null<Array<String>>;
 }
 
 /** Generates a saved project from its source, reconciles its recipe, and applies its authored edits. */
-class ProjectMaterializer {
+class ProjectMaterializer<Model> {
+  public function new(private final contributors:ProjectContributors<Model>) {}
   static final VISUAL_FIELDS:ReadonlyArray<String> = [
     "visual.baseColor",
     "visual.finish",
@@ -84,13 +84,9 @@ class ProjectMaterializer {
     "visual.roughness"
   ];
 
-  /** Default validators for headless project materialization (core rectangle + CAD object kinds). */
-  public static function defaultObjectValidators():Array<SceneObjectValidator>
-    return SceneObjectValidators.withExtra(CadSceneObjectValidators.all());
-
   /** Generates and materializes the `project` that the scene document `root`, saved at `absolute`, refers to. */
-  public static function open(absolute:String, root:JsonObject, project:ProjectSceneRecord,
-      materials:Array<MaterialDef>, options:ProjectOpenOptions):OpenedProject {
+  public function open(absolute:String, root:JsonObject, project:ProjectSceneRecord,
+      materials:Array<MaterialDef>, options:ProjectOpenOptions<Model>):OpenedProject<Model> {
     final snapshot = options.snapshot;
     final recipes = options.recipes;
     final validation = options.validation;
@@ -101,7 +97,7 @@ class ProjectMaterializer {
     final savedRecipe = root.string("recipeDocument");
     final diagnostics:Array<String> = [];
     final projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId, snapshot);
-    var generated = ProjectSourceLoader.load(reference, validation,
+    var generated = ProjectSourceLoader(contributors).load(reference, validation,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
       project.variantId, snapshot);
@@ -117,7 +113,7 @@ class ProjectMaterializer {
       && generated.recipeDocument != null) {
       final reconciled = recipes.reconcile(generated.recipeDocument, savedRecipe, diagnostics);
       if (reconciled.changed) {
-        generated = ProjectSourceLoader.load(reference, validation,
+        generated = ProjectSourceLoader(contributors).load(reference, validation,
           reconciled.text,
           null,
           project.variantId, snapshot);
@@ -141,10 +137,10 @@ class ProjectMaterializer {
     }
     if (stateRecord != null
       && generated.assemblyDefinition != null) {
-      generated = MateriaProjectRunner.evaluateAssemblyState(generated,
+      generated = MateriaProjectRunner(contributors).evaluateAssemblyState(generated,
         stateRecord);
     }
-    final validators = options.objectValidators ?? defaultObjectValidators();
+    final validators = options.objectValidators ?? contributors.objectValidators();
     final objects = materializeProject(generated.objects, project, SceneCodec.decodeRoot(root, validators),
       diagnostics, materials, validators);
     return {
@@ -162,16 +158,17 @@ class ProjectMaterializer {
   }
 
   /** Regenerates the project at `reference` with an edited recipe and applies the edits already made in the scene. */
-  public static function regenerate(reference:String, encodedRecipe:Null<String>, saved:ProjectSaveData,
+  public function regenerate(reference:String, encodedRecipe:Null<String>, saved:ProjectSaveData,
       authoredPresentation:Null<AuthoredPresentation>, materials:Array<MaterialDef>,
       validation:SceneArtifactValidation,
-      ?objectValidators:ReadonlyArray<SceneObjectValidator>):MaterializedProject {
-    var generated = MateriaProjectRunner.loadProject(reference, validation, encodedRecipe);
+      ?objectValidators:ReadonlyArray<SceneObjectValidator>):MaterializedProject<Model> {
+    var generated = MateriaProjectRunner(contributors).loadProject(reference, validation, encodedRecipe);
     var stateRecord = generated.assemblyState;
-    if (saved.record.assemblyState != null && generated.assemblyDefinition != null)
-      stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, saved.record.assemblyState);
+    final savedState = saved.record.assemblyState;
+    if (savedState != null && generated.assemblyDefinition != null)
+      stateRecord = AssemblyDefinitionCodec.decodeState(generated.assemblyDefinition, savedState);
     if (stateRecord != null && generated.assemblyDefinition != null)
-      generated = MateriaProjectRunner.evaluateAssemblyState(generated, stateRecord);
+      generated = MateriaProjectRunner(contributors).evaluateAssemblyState(generated, stateRecord);
     final presentation = mergedPresentation(generated, authoredPresentation);
     final diagnostics:Array<String> = [];
     final objects = materializeProject(generated.objects, saved.record, saved.authored, diagnostics, materials,
@@ -188,13 +185,13 @@ class ProjectMaterializer {
     };
   }
 
-  public static function mergedPresentation(generated:GeneratedAssemblyScene,
+  public function mergedPresentation(generated:GeneratedAssemblyScene<Model>,
       authored:Null<AuthoredPresentation>):Null<AssemblyPresentation> {
     final definition = generated.assemblyDefinition;
     return definition == null ? null : PresentationEdits.merge(definition, generated.presentation, authored);
   }
 
-  public static function materializeProject(baseline:Array<SceneObjectData>,
+  public function materializeProject(baseline:Array<SceneObjectData>,
       project:ProjectSceneRecord,
       authored:Array<SceneObjectData>,
       diagnostics:Array<String>,
@@ -241,7 +238,7 @@ class ProjectMaterializer {
       data.push(applyDeltas(source, instance.id, instance.overrides, diagnostics, materials, objectValidators));
     }
     for (item in authored) {
-      if (item.type == "cad-preview") throw "Project-owned previews must reference a generated part";
+      if (item.type == contributors.previewKind()) throw "Project-owned previews must reference a generated part";
       if (ids.exists(item.id)) throw 'Duplicate project object ID: ${item.id}';
       ids.set(item.id, true);
       data.push(item);
@@ -332,13 +329,13 @@ class ProjectMaterializer {
     }
   }
 
-  public static function applyDeltas(source:SceneObjectData,
+  public function applyDeltas(source:SceneObjectData,
       id:String,
       edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>,
       materials:Array<MaterialDef>,
       ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData {
-    final validators = objectValidators ?? defaultObjectValidators();
+    final validators = objectValidators ?? contributors.objectValidators();
     var value = withoutMesh(source);
     value.id = id;
     if (edits != null) {

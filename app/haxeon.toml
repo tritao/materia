@@ -18,6 +18,7 @@ dependencies = [
   "materia-extensions",
   "materia-framing-ui",
   "materia-human-ui",
+  "materia-machine-artifacts",
   "materia-machine-ui",
   "materia-material",
   "materia-project",

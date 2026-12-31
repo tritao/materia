@@ -1,0 +1,21 @@
+rootPackage = "app.headless"
+dependencies = [
+  "app-headless",
+  "app-persistence",
+  "materia-cad",
+  "materia-cad-scene",
+  "materia-cad-sheetmetal-ir",
+  "materia-material",
+  "materia-process",
+  "materia-process-foam",
+  "materia-process-screwdriving",
+  "materia-process-session",
+  "materia-project",
+  "materia-project-scene",
+  "materia-scene",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-artifacts"

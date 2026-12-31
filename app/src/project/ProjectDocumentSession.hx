@@ -1,50 +1,51 @@
 package app.project;
 
-import app.core.project.SceneFileDialogs;
-import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
-import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleSession;
-import app.core.workbench.DocumentLifecycleContributor.OpenDocument;
-import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectMaterializer;
-import app.headless.SceneArtifactValidators;
-import app.persistence.DesignFiles;
-import app.persistence.DesignProject;
-import app.persistence.ProjectDeltas;
-import app.persistence.ProjectManifestSnapshot;
-import app.persistence.ProjectSceneRecord;
-import app.persistence.SceneCodec;
-import app.persistence.ScenePaths;
-
 import app.core.editor.ObjectKindRegistry;
+import app.core.editor.ProjectEditCoordinator;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.project.SceneAssemblyDrag;
+import app.core.project.SceneFileDialogs;
 import app.core.project.SceneInstallSurface;
 import app.core.ui.SceneEditSurface;
-import app.core.editor.ProjectEditCoordinator;
 import app.core.ui.SceneSurface;
+import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleContributors;
+import app.core.workbench.DocumentLifecycleContributor.DocumentLifecycleSession;
+import app.core.workbench.DocumentLifecycleContributor.OpenDocument;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
+import app.headless.GeneratedAssemblyScene;
+import app.headless.MachineArtifacts;
+import app.headless.SceneArtifactValidators;
+import app.headless.pipeline.ProjectMaterializer;
+import app.persistence.DesignFiles;
+import app.persistence.DesignProject;
+import app.persistence.ProjectDeltas;
+import app.persistence.ProjectManifestSnapshot;
+import app.persistence.ProjectSceneRecord;
 import app.persistence.ProjectSceneRecord.ProjectFieldOverride;
+import app.persistence.SceneCodec;
+import app.persistence.ScenePaths;
 import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptOwnership.ScriptMaterialization;
 import app.scene.EditorScene;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.SessionAdapters.SessionSurfaces;
-import materia.cad.ui.SceneCadAdapter;
-import materia.cad.parametric.CompiledBlueprintCache;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.cad.parametric.CompiledBlueprintCache;
+import materia.cad.ui.SceneCadAdapter;
+import materia.material.MaterialDef;
 import materia.presentation.AssemblyPresentation;
 import materia.project.LiveDisplay.LiveJog;
 import materia.project.RobotMotionTrack;
@@ -54,11 +55,10 @@ import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.project.SceneArtifactExtension;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.SceneSourceMap.SceneNavigation;
-import materia.material.MaterialDef;
-import materia.scene.GeometryData;
 import materia.project.scene.HxonFileWatcher;
 import materia.project.scene.SceneObjectData;
 import materia.project.scene.SceneObjectValidator;
+import materia.scene.GeometryData;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
@@ -508,7 +508,8 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>, materials:Array<MaterialDef>,
       ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData
-    return ProjectMaterializer.applyDeltas(source, id, edits, diagnostics, materials, objectValidators);
+    return ProjectMaterializer(MachineArtifacts()).applyDeltas(source, id, edits, diagnostics, materials,
+      objectValidators);
 
   internal static function checkedPath(value:String):String return ScenePaths.checked(value);
 

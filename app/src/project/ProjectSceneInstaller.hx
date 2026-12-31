@@ -5,7 +5,8 @@ import app.core.project.AssemblySessionHost.PreparedAssembly;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectMaterializer;
+import app.headless.MachineArtifacts;
+import app.headless.pipeline.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.ProjectSceneRecord;
@@ -55,7 +56,8 @@ class ProjectSceneInstaller {
     session.setNavigation(generated.navigation);
     final presentation = PresentationSessionHosts.of(session);
     presentation.adoptGenerated(generated.presentation);
-    presentation.setCurrent(ProjectMaterializer.mergedPresentation(generated, presentation.authored));
+    presentation.setCurrent(ProjectMaterializer(MachineArtifacts()).mergedPresentation(generated,
+      presentation.authored));
   }
 
   /** Remember each part's recorded steps with the frame of its static geometry, so it can be rolled back later. */
@@ -168,7 +170,7 @@ class ProjectSceneInstaller {
       absolute:String,
       root:JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final opened = ProjectMaterializer.open(absolute, root, project, materials, {
+    final opened = ProjectMaterializer(MachineArtifacts()).open(absolute, root, project, materials, {
       snapshot: snapshot,
       recipes: session.surfaces.recipeReconciler(),
       validation: session.artifactValidation(),
@@ -258,7 +260,7 @@ class ProjectSceneInstaller {
       reference:String,
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
-    final next = ProjectMaterializer.regenerate(reference, encodedRecipe, saved,
+    final next = ProjectMaterializer(MachineArtifacts()).regenerate(reference, encodedRecipe, saved,
       PresentationSessionHosts.of(session).authored,
       session.customMaterials, session.artifactValidation(), session.sceneObjectValidators());
     final generated = next.generated;

@@ -1,22 +1,26 @@
 package materia.machine.ui;
 
-import app.headless.SceneArtifactValidators;
+import app.core.editor.ProjectEditCoordinator;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import app.core.editor.ProjectEditCoordinator;
 import app.headless.GeneratedAssemblyScene;
+import app.headless.MachineArtifacts;
 import app.headless.MateriaProjectRunner;
 import app.headless.ProjectArtifactLoader;
-import app.headless.ProjectMaterializer;
+import app.headless.SceneArtifactValidators;
+import app.headless.pipeline.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectSceneRecord;
-import materia.cad.modeling.AssemblyState;
-import materia.cad.parametric.Document;
-import materia.cad.parametric.InstanceElement;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.cad.modeling.AssemblyState;
+import materia.cad.parametric.Document;
+import materia.cad.parametric.InstanceElement;
 import materia.machine.document.MachineKitRecipes;
 import materia.machine.extrusion.ExtrusionAccessory;
 import materia.machine.extrusion.ExtrusionFrameBuilder;
@@ -26,11 +30,8 @@ import materia.machine.extrusion.ExtrusionMount;
 import materia.machine.extrusion.ExtrusionProfile;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.ui.ExtrusionPlacement.ExtrusionTarget;
-import materia.assembly.AssemblyDefinition;
-import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.project.SceneArtifact;
 import materia.material.MaterialDef;
+import materia.project.SceneArtifact;
 import materia.project.scene.SceneObjectData;
 
 /** Snapshot of a rectangular frame project prior to resize. */
@@ -252,7 +253,8 @@ class ExtrusionFrameEditing {
       final state = AssemblyState(definition, stateRecord);
       final evaluated = MateriaProjectRunner.evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
-      final data = ProjectMaterializer.materializeProject(evaluated.objects, record, authored, diagnostics,
+      final data = ProjectMaterializer(MachineArtifacts()).materializeProject(evaluated.objects, record,
+        authored, diagnostics,
         materials);
       if (diagnostics.length > 0) throw "Could not preserve frame edits: " + diagnostics.join("; ");
       session.applyResizedFrame({

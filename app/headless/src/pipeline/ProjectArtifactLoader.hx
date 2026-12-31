@@ -1,18 +1,14 @@
-package app.headless;
+package app.headless.pipeline;
 
 import materia.assembly.AssemblyBodies;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalPart;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.cad.modeling.AssemblyState;
-import materia.cad.scene.CadPreviewGeometry;
 import materia.material.MaterialLibrary;
-import materia.process.session.PrintedPatternTextures;
 import materia.project.MeshMassProperties;
 import materia.project.PatternTexture;
 import materia.project.RobotMotionTrack;
 import materia.project.SceneArtifact;
-import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SceneArtifactExtension.SceneArtifactExtensions;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -25,61 +21,28 @@ import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
-import std.thread.Guarded;
-
-/** Context supplied to registered artifact job decoders after an artifact's scene records are constructed. */
-typedef ArtifactJobContext = {
-  final artifact:SceneArtifactData;
-  final records:Array<SceneObjectData>;
-  final scale:Float;
-  final programReader:Null<(String) -> Bytes>;
-  final assemblyDefinition:Null<materia.assembly.AssemblyDefinition>;
-  final generated:GeneratedAssemblyScene;
-}
-
-/** Decodes domain-specific process jobs from an artifact without coupling `app-headless` to vertical job packages. */
-typedef ArtifactJobDecoder = (context:ArtifactJobContext) -> Void;
 
 /** Materializes immutable artifact bytes without knowing how they were produced or stored. */
-class ProjectArtifactLoader {
-  @:processWide("domain artifact job decoders registered once before loading artifacts")
-  static final jobDecoders:Guarded<Array<{
-    id:String,
-    decode:ArtifactJobDecoder
-  }>> = Guarded([]);
-
-  /** Registers or replaces a domain artifact job decoder keyed by `id`. */
-  public static function registerJobDecoder(id:String, escaping decode:ArtifactJobDecoder):Void {
-    jobDecoders.withVoid(entries -> {
-      for (i in 0...entries.length) {
-        if (entries[i].id == id) {
-          entries[i] = {id: id, decode: decode};
-          return;
-        }
-      }
-      entries.push({id: id, decode: decode});
-    });
-  }
+class ProjectArtifactLoader<Model> {
   final cache:Null<PreparedSceneCaches.PreparedSceneCacheContext>;
   final programReader:Null<(String) -> Bytes>;
-  final validation:SceneArtifactValidation;
   /** `validation` says how the extension records of the artifacts loaded are checked. */
-  public function new(validation:SceneArtifactValidation, ?cache:PreparedSceneCaches.PreparedSceneCacheContext,
+  public function new(final contributors:ProjectContributors<Model>, final validation:SceneArtifactValidation,
+      ?cache:PreparedSceneCaches.PreparedSceneCacheContext,
       ?programReader:(String) -> Bytes) {
-    this.validation = validation;
     this.cache = cache;
     this.programReader = programReader;
   }
 
   public function load(snapshot:Bytes,
-      ?control:ProjectLoadControl, ?preparedBytes:Bytes, persistPrepared:Bool = false):GeneratedAssemblyScene {
+      ?control:ProjectLoadControl, ?preparedBytes:Bytes, persistPrepared:Bool = false):GeneratedAssemblyScene<Model> {
     final loaded = loadInternal(snapshot, control, preparedBytes, persistPrepared, true);
     if (loaded == null) throw "Project preparation produced no scene";
     return loaded;
   }
 
   /** Fast cache path: never computes missing preparation on the caller's thread. */
-  public function tryLoadCached(snapshot:Bytes, ?control:ProjectLoadControl):Null<GeneratedAssemblyScene> {
+  public function tryLoadCached(snapshot:Bytes, ?control:ProjectLoadControl):Null<GeneratedAssemblyScene<Model>> {
     return loadInternal(snapshot, control, null, false, false);
   }
 
@@ -87,7 +50,7 @@ class ProjectArtifactLoader {
       control:Null<ProjectLoadControl>,
       preparedBytes:Null<Bytes>,
       persistPrepared:Bool,
-      allowPreparation:Bool):Null<GeneratedAssemblyScene> {
+      allowPreparation:Bool):Null<GeneratedAssemblyScene<Model>> {
     control?.throwIfCancelled();
     control?.phase("Decoding the artifact");
     final artifact = SceneArtifact.decodeView(snapshot);
@@ -102,20 +65,16 @@ class ProjectArtifactLoader {
     final poses:Map<String, AssemblyFrame> = Map();
     final partNumbers = Map<String, String>();
     var labels = Map<String, String>();
-    var runtimeState:Null<AssemblyState> = null;
+    var runtimeState:Null<ProjectContributors.AssemblyEvaluation<Model>> = null;
     var assemblyDefinition = artifact.assemblyDefinition;
     if (assemblyDefinition != null) {
-      final initialState = artifact.assemblyState
-        == null ? null : materia.assembly.AssemblyDefinitionFlattener.flattenState(assemblyDefinition,
-        artifact.assemblyState);
-      final model = materia.cad.modeling.CompiledAssembly.takeOwnership(assemblyDefinition);
-      assemblyDefinition = model.definition;
-      runtimeState = AssemblyState.fromModel(model, initialState);
-      for (occurrence in model.definition.occurrences) {
+      runtimeState = contributors.evaluate(assemblyDefinition, artifact.assemblyState, null, true);
+      assemblyDefinition = runtimeState.definition;
+      for (occurrence in assemblyDefinition.occurrences) {
         poses.set(occurrence.id, runtimeState.worldPose(occurrence.id));
       }
       final siblings = Map<String, Array<String>>();
-      for (occurrence in model.definition.occurrences) {
+      for (occurrence in assemblyDefinition.occurrences) {
         final parent = occurrence.groupPath ?? (if (occurrence.includePath == null) "" else occurrence.includePath);
         var ids = siblings.get(parent);
         if (ids == null) {
@@ -131,27 +90,7 @@ class ProjectArtifactLoader {
       labels = AssemblyBodies.occurrenceLabels([for (part in artifact.parts) part.id]);
     }
 
-    final patternsByDefinition = Map<String, Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern>>();
-    final printedPatterns = artifact.machineMotion?.printedPatterns;
-    if (printedPatterns != null && printedPatterns.length > 0 && assemblyDefinition != null) {
-      final definitionOf = Map<String, String>();
-      for (occurrence in assemblyDefinition.occurrences) {
-        definitionOf.set(occurrence.id,
-          occurrence.definition);
-      }
-      // Occurrences of one definition share its mesh, so the patterns of the first occurrence carrying them print it.
-      final printer = Map<String, String>();
-      for (pattern in printedPatterns) {
-        final definition = definitionOf.get(pattern.occurrence);
-        if (definition == null) throw 'Printed pattern on unknown occurrence "${pattern.occurrence}"';
-        if (!printer.exists(definition)) printer.set(definition, pattern.occurrence);
-        if (printer.get(definition) != pattern.occurrence) continue;
-        var list = patternsByDefinition.get(definition);
-        if (list == null) patternsByDefinition.set(definition, list = []);
-        list.push(pattern);
-      }
-    }
-
+    final texture = contributors.textures(artifact, assemblyDefinition);
     final boundsByDefinition:Map<String, {minimum:Array<Float>, maximum:Array<Float>}> = Map();
     final geometryKeyByDefinition:Map<String, String> = Map();
     final localCentersByDefinition:Map<String, Array<Float>> = Map();
@@ -176,27 +115,14 @@ class ProjectArtifactLoader {
     }
     for (index in 0...components.length) {
       control?.throwIfCancelled();
-      var component = components[index];
+      final component = components[index];
       final part = prepared[index];
       final minimum = part.geometry.minimum;
       final maximum = part.geometry.maximum;
-      final geometry = CadPreviewGeometry.fromPrepared(component, part.geometry, scale);
+      final geometry = contributors.geometry(component, part.geometry, scale);
       final geometryKey = "materia.artifact-part/1:" + artifactHash + ":" + component.id;
-      final patterns = patternsByDefinition.get(component.id);
-      if (patterns != null) {
-        #if wasm
-        // The browser's host has no VisionKit to draw a marker with (app/web/README.md).
-        println('Materia project: "${component.id}" is shown without its printed pattern, which needs the desktop editor');
-        #else
-        var printed = PrintedPatternTextures.build(component, patterns);
-        geometry.addStream(NativeKitScene.NksceneVertexSemantic.Texcoord0,
-          NativeKitScene.NksceneVertexFormat.Float32x2,
-          printed.texcoords,
-          component.vertexCount,
-          8);
-        patternTexturesBySnapshot.set(geometryKey, printed.texture);
-        #end
-      }
+      final printed = texture(component, geometry);
+      if (printed != null) patternTexturesBySnapshot.set(geometryKey, printed);
       geometryBySnapshot.set(geometryKey, geometry);
       boundsByDefinition.set(component.id, {minimum: minimum, maximum: maximum});
       final faces = component.faceDescriptors;
@@ -227,7 +153,7 @@ class ProjectArtifactLoader {
       final parts = Map<String, SceneArtifactPart>();
       for (part in artifact.parts) parts.set(part.id, part);
       for (occurrence in assembly.occurrences) {
-        var component = parts.get(occurrence.definition);
+        final component = parts.get(occurrence.definition);
         if (component == null) throw 'Missing geometry definition "${occurrence.definition}"';
         addOccurrenceRecord(records, {
           component: component,
@@ -260,7 +186,7 @@ class ProjectArtifactLoader {
       }
     }
 
-    var project = artifact.project;
+    final project = artifact.project;
     var motions:Array<RobotMotionTrack> = [];
     if (project != null) {
       for (record in records) {
@@ -278,7 +204,7 @@ class ProjectArtifactLoader {
       }
     }
 
-    final generated = GeneratedAssemblyScene {
+    final generated = GeneratedAssemblyScene<Model> {
       objects = records,
       partNumbers,
       sourceMap = project?.sources,
@@ -308,22 +234,11 @@ class ProjectArtifactLoader {
       signals = artifact.signals,
       extensions = artifact.extensions
     };
-    final decoders = jobDecoders.with(entries -> entries.copy());
-    if (decoders.length > 0) {
-      final context:ArtifactJobContext = {
-        artifact: artifact,
-        records: records,
-        scale: scale,
-        programReader: programReader,
-        assemblyDefinition: assemblyDefinition,
-        generated: generated
-      };
-      for (entry in decoders) entry.decode(context);
-    }
+    for (decode in contributors.decoders()) decode(artifact, generated, programReader);
     return generated;
   }
 
-  static function addOccurrenceRecord(records:Array<SceneObjectData>, spec:{final component:SceneArtifactPart;
+  function addOccurrenceRecord(records:Array<SceneObjectData>, spec:{final component:SceneArtifactPart;
   final occurrenceId:String;
   final definitionId:String;
   final pose:Null<AssemblyFrame>;
@@ -360,7 +275,7 @@ class ProjectArtifactLoader {
     records.push(SceneObjectData {
       id = "project:" + occurrenceId,
       label,
-      type = "cad-preview",
+      type = contributors.previewKind(),
       x = center.x * scale,
       y = center.y * scale,
       z = center.z * scale,

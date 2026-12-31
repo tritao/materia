@@ -2,7 +2,7 @@ package app.workbench;
 
 import app.core.workbench.DocumentLifecycleContributor.DocumentBoundState;
 import app.headless.GeneratedAssemblyScene;
-import app.headless.ProjectMaterializer.SavedRecipeReconciler;
+import app.headless.MachineArtifacts.SavedRecipeReconciler;
 import app.persistence.SceneCodec.SensorRecordSource;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;

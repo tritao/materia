@@ -10,6 +10,7 @@ dependencies = [
   "materia-cam-commands",
   "materia-component-extensions",
   "materia-jobs",
+  "materia-machine-artifacts",
   "materia-machine-catalog",
   "materia-machine-component",
   "materia-machine-document",

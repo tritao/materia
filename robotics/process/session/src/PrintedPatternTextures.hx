@@ -1,8 +1,11 @@
 package materia.process.session;
 
+import materia.assembly.AssemblyDefinition;
 import materia.project.PatternTexture;
+import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import materia.project.SceneArtifact.SceneArtifactPrintedPattern;
+import materia.scene.GeometryData;
 import materia.vision.BoardSpec;
 import materia.vision.MarkerDetector;
 import std.bytes.Bytes;
@@ -37,6 +40,53 @@ class PrintedPatternTextures {
   static inline final MAX_SIDE:Int = 4096;
   /** Width of the white strip unprinted faces sample, pixels. */
   static inline final BLANK:Int = 2;
+
+  /** Index one print per shared mesh and attach its UV stream as geometry is restored. */
+  public static function forArtifact(artifact:SceneArtifactData,
+      assemblyDefinition:Null<AssemblyDefinition>):(SceneArtifactPart, GeometryData) -> Null<PatternTexture> {
+    final patternsByDefinition = Map<String, Array<SceneArtifactPrintedPattern>>();
+    final printedPatterns = artifact.machineMotion?.printedPatterns;
+    if (printedPatterns != null && printedPatterns.length > 0 && assemblyDefinition != null) {
+      final definitionOf = Map<String, String>();
+      for (occurrence in assemblyDefinition.occurrences) {
+        definitionOf.set(occurrence.id,
+          occurrence.definition);
+      }
+      // Occurrences of one definition share its mesh, so the patterns of the first occurrence carrying them print it.
+      final printer = Map<String, String>();
+      for (pattern in printedPatterns) {
+        final definition = definitionOf.get(pattern.occurrence);
+        if (definition == null) throw 'Printed pattern on unknown occurrence "${pattern.occurrence}"';
+        if (!printer.exists(definition)) printer.set(definition, pattern.occurrence);
+        if (printer.get(definition) != pattern.occurrence) continue;
+        var list = patternsByDefinition.get(definition);
+        if (list == null) {
+          list = [];
+          patternsByDefinition.set(definition, list);
+        }
+        list.push(pattern);
+      }
+    }
+
+    return (component, geometry) -> {
+      final patterns = patternsByDefinition.get(component.id);
+      if (patterns != null) {
+        #if wasm
+        // The browser's host has no VisionKit to draw a marker with (app/web/README.md).
+        println('Materia project: "${component.id}" is shown without its printed pattern, which needs the desktop editor');
+        #else
+        final printed = PrintedPatternTextures.build(component, patterns);
+        geometry.addStream(NativeKitScene.NksceneVertexSemantic.Texcoord0,
+          NativeKitScene.NksceneVertexFormat.Float32x2,
+          printed.texcoords,
+          component.vertexCount,
+          8);
+        return printed.texture;
+        #end
+      }
+      return null;
+    };
+  }
 
   public static function build(part:SceneArtifactPart, patterns:Array<SceneArtifactPrintedPattern>):PrintedSurface {
     if (patterns.length == 0) throw 'Part "${part.id}" has no printed pattern to texture';

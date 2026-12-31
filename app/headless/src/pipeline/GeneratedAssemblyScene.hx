@@ -1,4 +1,4 @@
-package app.headless;
+package app.headless.pipeline;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
@@ -8,7 +8,7 @@ import materia.project.RobotMotionTrack;
 import materia.project.scene.SceneObjectData;
 import materia.scene.GeometryData;
 
-class GeneratedAssemblyScene {
+class GeneratedAssemblyScene<Model> {
   public var extensions:Null<Array<materia.project.SceneArtifactExtension>> = null;
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   public var navigation:Null<Array<materia.project.SceneSourceMap.SceneNavigation>> = null;
@@ -26,7 +26,7 @@ class GeneratedAssemblyScene {
   public var assemblyDefinition:Null<AssemblyDefinition> = null;
   public var assemblyState:Null<AssemblyStateRecord> = null;
   /** Immutable topology and compiled kinematics reused when installing or reconfiguring the scene. */
-  public var assemblyModel:Null<materia.cad.modeling.CompiledAssembly> = null;
+  public var assemblyModel:Null<Model> = null;
   public var localCentersByDefinition:Map<String, Array<Float>> = Map();
   /** What each definition's faces offer a mate (`GeometricConnectors.describeFaces`), when the project wrote it. */
   public var faceDescriptorsByDefinition:Null<Map<String, String>> = null;

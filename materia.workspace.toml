@@ -173,20 +173,7 @@ materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", 
 app-core = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-app-headless = [
-  "aec/**",
-  "materia-cadbridge*",
-  "materia-cam",
-  "haxeon-animation",
-  "haxeon-mcp",
-  "machines/**",
-  "manufacturing/machine/**",
-  "sim/anim",
-  "sim/human/**",
-  "materia-sim-assembly",
-  "materia-sim-blueprint",
-  "materia-sim-runtime",
-]
+app-headless = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
 # RobotKit package boundaries (replaces tools/check-robotkit-packages.py):
 # core stays free of simulation, vision, kinematics, ONNX and sibling robotkit packages;
 # SimKit enters only through materia-robot-sim; VisionKit enters only through materia-robot-autonomy
@@ -223,20 +210,7 @@ materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", 
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-headless = [
-  "aec/**",
-  "materia-cadbridge*",
-  "materia-cam",
-  "haxeon-animation",
-  "haxeon-mcp",
-  "machines/**",
-  "manufacturing/machine/**",
-  "sim/anim",
-  "sim/human/**",
-  "materia-sim-assembly",
-  "materia-sim-blueprint",
-  "materia-sim-runtime",
-]
+app-headless = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 materia-robot-core = ["materia-sim*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
 # Machine UI stays transitively free of AEC packages (cabinetry CNC bridge lives in materia-cabinetry-ui).
