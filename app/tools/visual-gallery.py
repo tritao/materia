@@ -1528,10 +1528,125 @@ applyHash();
 
 
 def write_gallery(capture_dir: Path, dark_dir: Path = None, baseline_dir: Path = None) -> Path:
+    manifest_path = capture_dir / "manifest.json"
+    if manifest_path.is_file():
+        manifest = load_json(manifest_path)
+        if manifest.get("kind") == "component-lab" or ("stories" in manifest and "journeys" not in manifest):
+            return write_lab_gallery(capture_dir, manifest)
     data = build_gallery_data(capture_dir, dark_dir, baseline_dir)
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     out = capture_dir / "index.html"
     out.write_text(HTML_TEMPLATE.replace("__GALLERY_JSON__", payload), encoding="utf-8")
+    return out
+
+
+LAB_HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materia Component Lab Golden Gallery</title>
+<style>
+:root{--bg:#0f131a;--card:#171d27;--border:#2b3444;--fg:#e8eef8;--muted:#9aa8be;--accent:#4c9be8;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;background:rgba(15,19,26,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.top h1{margin:0;font-size:16px;font-weight:600;}.meta{color:var(--muted);font-size:12px;}
+.controls{display:flex;gap:8px;}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--fg);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;}
+.btn.active{border-color:var(--accent);background:#1b3352;color:#fff;}
+main{max-width:1680px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:24px;}
+.story{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;}
+.story-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;}
+.eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:2px;}
+.story-head h2{margin:0;font-size:16px;}.story-head p{margin:4px 0 0;color:var(--muted);font-size:13px;}
+.story-head code{color:var(--muted);background:#0d1117;border:1px solid var(--border);padding:3px 8px;border-radius:5px;font-size:12px;white-space:nowrap;}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+@media(max-width:980px){.pair{grid-template-columns:1fr;}}
+figure{margin:0;background:#0b0e14;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);}
+figure img{display:block;width:100%;height:auto;cursor:zoom-in;}
+#lightbox{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.86);padding:24px;cursor:zoom-out;}
+#lightbox.open{display:flex;}#lightbox img{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 16px 48px rgba(0,0,0,.6);}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>Materia Component Lab Golden Gallery</h1>
+<div class="meta">__META__</div></div>
+<div class="controls">
+<button class="btn active" id="scale1" type="button">1&times; Scale</button>
+<button class="btn" id="scale2" type="button">2&times; HiDPI</button>
+</div></header>
+<main>
+__CARDS__
+</main>
+<div id="lightbox"><img alt="Enlarged story capture"></div>
+<script>
+const s1=document.getElementById("scale1"),s2=document.getElementById("scale2");
+function setScale(two){
+  s1.classList.toggle("active",!two);s2.classList.toggle("active",two);
+  document.querySelectorAll("img[data-1x]").forEach(img=>{
+    img.src=two?img.dataset["2x"]:img.dataset["1x"];
+    const dim=img.closest("figure").querySelector(".dim");
+    if(dim)dim.textContent=two?img.dataset["dim2x"]:img.dataset["dim1x"];
+  });
+}
+s1.onclick=()=>setScale(false);s2.onclick=()=>setScale(true);
+const lb=document.getElementById("lightbox"),lbi=lb.querySelector("img");
+document.querySelectorAll("figure img").forEach(img=>{
+  img.onclick=()=>{lbi.src=img.src;lb.classList.add("open");};
+});
+lb.onclick=()=>lb.classList.remove("open");
+window.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("open");});
+</script>
+</body>
+</html>
+"""
+
+
+def _lab_shot_figure(label: str, shot_1x, shot_2x) -> str:
+    s1 = shot_1x.get("image", "") if shot_1x else ""
+    s2 = shot_2x.get("image", s1) if shot_2x else s1
+    d1 = f"{shot_1x['width']}x{shot_1x['height']}" if shot_1x else ""
+    d2 = f"{shot_2x['width']}x{shot_2x['height']}" if shot_2x else d1
+    return (
+        f'<figure><figcaption><span>{html.escape(label)}</span>'
+        f'<span class="dim">{html.escape(d1)}</span></figcaption>'
+        f'<img src="{html.escape(s1)}" data-1x="{html.escape(s1)}" data-2x="{html.escape(s2)}" '
+        f'data-dim1x="{html.escape(d1)}" data-dim2x="{html.escape(d2)}" '
+        f'alt="{html.escape(label)} capture"></figure>'
+    )
+
+
+def write_lab_gallery(capture_dir: Path, manifest: dict = None) -> Path:
+    if manifest is None:
+        manifest_path = capture_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise FileNotFoundError(f"No manifest.json in {capture_dir}")
+        manifest = load_json(manifest_path)
+    stories = manifest.get("stories", [])
+    width = manifest.get("logicalWidth", 1280)
+    height = manifest.get("logicalHeight", 800)
+    cards = []
+    for story in stories:
+        by_variant = {shot["variant"]: shot for shot in story.get("shots", [])}
+        cards.append(
+            f'<section class="story" data-group="{html.escape(story.get("group", ""))}">'
+            f'<header class="story-head">'
+            f'<div><span class="eyebrow">{html.escape(story.get("group", ""))}</span>'
+            f'<h2>{html.escape(story.get("title", story.get("id", "")))}</h2>'
+            f'<p>{html.escape(story.get("description", ""))}</p></div>'
+            f'<code>{html.escape(story.get("id", ""))}</code>'
+            f'</header>'
+            f'<div class="pair">'
+            f'{_lab_shot_figure("Light", by_variant.get("light-1x"), by_variant.get("light-2x"))}'
+            f'{_lab_shot_figure("Dark", by_variant.get("dark-1x"), by_variant.get("dark-2x"))}'
+            f'</div></section>'
+        )
+    meta = f"{len(stories)} stories &middot; {width}&times;{height} logical px &middot; Light &amp; Dark &middot; 1&times; &amp; 2&times;"
+    page = LAB_HTML_TEMPLATE.replace("__META__", meta).replace("__CARDS__", "\n".join(cards))
+    out = capture_dir / "index.html"
+    out.write_text(page, encoding="utf-8")
     return out
 
 
@@ -1786,6 +1901,12 @@ def cmd_gallery(args) -> int:
     return 0
 
 
+def cmd_lab(args) -> int:
+    gallery = write_lab_gallery(args.capture_dir.resolve())
+    print(f"Component Lab gallery: file://{gallery}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1812,6 +1933,10 @@ def main() -> int:
     p_gal.add_argument("--dark-dir", type=Path, help="dark-theme capture directory to pair with light")
     p_gal.add_argument("--baseline", type=Path, help="baseline capture directory for pixel diffing")
     p_gal.set_defaults(func=cmd_gallery)
+
+    p_lab = sub.add_parser("lab", help="generate Component Lab golden index.html from manifest.json")
+    p_lab.add_argument("capture_dir", type=Path)
+    p_lab.set_defaults(func=cmd_lab)
 
     p_exp = sub.add_parser("export-docs", help="export curated documentation screenshots and clips from a manifest")
     p_exp.add_argument("--manifest", type=Path, required=True)

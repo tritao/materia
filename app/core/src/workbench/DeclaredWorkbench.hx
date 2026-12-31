@@ -8,6 +8,7 @@ import app.core.ui.ViewportParameters;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.Workbench.ViewportShortcutContext;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
 import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
@@ -41,6 +42,7 @@ typedef DeclaredWorkbenchContributions = {
   ?viewportHeader:(WorkbenchHost, Float) -> Null<View>,
   ?viewportFooter:(WorkbenchHost) -> Null<View>,
   ?viewportHudLayers:(WorkbenchHost, Float) -> Array<StackChild>,
+  ?viewportShortcuts:(WorkbenchHost) -> Null<ViewportShortcutContext>,
   ?inspectorView:(WorkbenchHost, BuildContext) -> Null<View>,
   ?hierarchyView:(WorkbenchHost, BuildContext, (Float) -> View) -> Null<View>,
   ?inspectorFooterSections:(WorkbenchHost) -> Array<{key:String, view:View}>,
@@ -72,6 +74,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
   final viewportHeaderFn:Null<(WorkbenchHost, Float) -> Null<View>>;
   final viewportFooterFn:Null<(WorkbenchHost) -> Null<View>>;
   final viewportHudLayersFn:Null<(WorkbenchHost, Float) -> Array<StackChild>>;
+  final viewportShortcutsFn:Null<(WorkbenchHost) -> Null<ViewportShortcutContext>>;
   final inspectorViewFn:Null<(WorkbenchHost, BuildContext) -> Null<View>>;
   final hierarchyViewFn:Null<(WorkbenchHost, BuildContext, (Float) -> View) -> Null<View>>;
   final inspectorFooterSectionsFn:Null<(WorkbenchHost) -> Array<{key:String, view:View}>>;
@@ -108,6 +111,7 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
     this.viewportHeaderFn = contributions?.viewportHeader;
     this.viewportFooterFn = contributions?.viewportFooter;
     this.viewportHudLayersFn = contributions?.viewportHudLayers;
+    this.viewportShortcutsFn = contributions?.viewportShortcuts;
     this.inspectorViewFn = contributions?.inspectorView;
     this.hierarchyViewFn = contributions?.hierarchyView;
     this.inspectorFooterSectionsFn = contributions?.inspectorFooterSections;
@@ -275,6 +279,11 @@ class DeclaredWorkbench implements Workbench implements ObjectKindContributor im
       if (more != null) layers = layers.concat(more(host, availableWidth));
     }
     return layers;
+  }
+
+  public function viewportShortcuts(host:WorkbenchHost):Null<ViewportShortcutContext> {
+    final fn = viewportShortcutsFn;
+    return fn == null ? null : fn(host);
   }
 
   public function viewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer> {

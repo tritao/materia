@@ -12,6 +12,7 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
+import haxeon.ui.Color;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.View;
@@ -151,6 +152,17 @@ interface WorkbenchHost {
   public function invalidateView():Void;
 }
 
+/** One key/gesture + action hint shown in the viewport shortcut footer strip. */
+struct ViewportShortcutHint {
+  public function new(public final key:String, public final action:String) {}
+}
+
+/** Mode badge and ordered interaction hints contributed by an active workbench to the viewport footer strip. */
+struct ViewportShortcutContext {
+  public function new(public final modeLabel:Null<String>, public final hints:Array<ViewportShortcutHint>,
+      public final modeDot:Null<Color> = null) {}
+}
+
 /** Marker interface for domain- or host-specific capabilities contributed by a `Workbench`. */
 interface WorkbenchCapability {}
 
@@ -237,6 +249,9 @@ interface Workbench {
 
   /** Optional HUD overlay layers stacked over the 3D viewport canvas. */
   public function viewportHudLayers(_host:WorkbenchHost, _availableWidth:Float):Array<StackChild> return [];
+
+  /** Optional viewport shortcut strip mode badge and hints contributed while this workbench is active. */
+  public function viewportShortcuts(_host:WorkbenchHost):Null<ViewportShortcutContext> return null;
 
   /** Optional 2D/3D-projected overlay layers drawn over `EditorPerspectiveViewport`. */
   public function viewportOverlays(_context:WorkbenchContext):Array<ViewportOverlayLayer> return [];

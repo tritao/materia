@@ -4,6 +4,8 @@ import materia.cad.ui.CadFeatureEditing.CadSceneSurfaces;
 import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench;
+import app.core.workbench.Workbench.ViewportShortcutContext;
+import app.core.workbench.Workbench.ViewportShortcutHint;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.WorkbenchContributions;
 import app.core.workbench.WorkbenchDescriptor;
@@ -72,8 +74,27 @@ class SketchWorkbench {
         }
       }
       return [];
+    },
+      viewportShortcuts: host -> {
+      final scene = CadSceneSurfaces.of(host.sceneSurface);
+      if (scene == null || !scene.hasActiveSketchEdit()) return null;
+      final tokens = host.themeTokens();
+      final dimKey = shortcutLabel(host, "sketch.tool.dimension", "D");
+      final escKey = shortcutLabel(host, "sketch.escape", "Esc");
+      return ViewportShortcutContext("Sketch", [
+        ViewportShortcutHint("Click", "Place"),
+        ViewportShortcutHint(dimKey, "Dimension"),
+        ViewportShortcutHint(escKey, "Select / Finish"),
+        ViewportShortcutHint("RMB", "Orbit"),
+        ViewportShortcutHint("Scroll", "Zoom")
+      ], tokens.isDark ? tokens.info : tokens.accent);
     }
     });
+  }
+
+  static function shortcutLabel(host:WorkbenchHost, commandId:String, fallback:String):String {
+    final shortcuts = host.commands.shortcutsFor(commandId);
+    return shortcuts.length == 0 ? fallback : shortcuts[0].label();
   }
 
   static function commandIds():Array<String> {

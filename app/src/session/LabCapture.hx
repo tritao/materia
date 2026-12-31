@@ -17,6 +17,9 @@ import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
+#if !wasm
+import std.process.Command;
+#end
 
 private typedef CaptureVariant = {
   final id:String;
@@ -46,7 +49,8 @@ private typedef CapturedStory = {
  * Headless Component Lab golden capture (`--lab-capture=<DIR>`).
  *
  * Renders every `--lab` story using `HeadlessUiHost` (zero window, zero Xvfb) across light + dark themes and 1x + 2x
- * pixel scales, writing PNGs, `manifest.json`, and a self-contained `index.html` review viewer into `<DIR>`.
+ * pixel scales, writing PNGs and `manifest.json` (`"kind": "component-lab"`), then delegates `index.html` generation
+ * to `app/tools/visual-gallery.py`.
  */
 class LabCapture {
   static inline final DEFAULT_WIDTH = 1280;
@@ -166,15 +170,16 @@ class LabCapture {
     }
 
     writeManifest(trimmed, width, height, records);
-    writeViewerHtml(trimmed, width, height, records);
+    final htmlGenerated = generateGalleryHtml(trimmed);
     println('Component Lab golden capture: ${records.length} stories x ${VARIANTS.length} variants '
-      + '($totalImages PNGs) written to $trimmed/index.html');
+      + '($totalImages PNGs) written to $trimmed' + (htmlGenerated ? "/index.html" : "/manifest.json"));
     return 0;
   }
 
   static function writeManifest(outputDir:String, width:Int, height:Int, records:Array<CapturedStory>):Void {
     final manifest = JsonValue.Object(JsonObject.of([
       JsonField("version", JsonValue.Integer(1)),
+      JsonField("kind", JsonValue.Text("component-lab")),
       JsonField("logicalWidth", JsonValue.Integer(std.Int64.ofInt(width))),
       JsonField("logicalHeight", JsonValue.Integer(std.Int64.ofInt(height))),
       JsonField("variants", JsonValue.List([
@@ -207,90 +212,32 @@ class LabCapture {
       'Failed to write $manifestPath');
   }
 
-  static function writeViewerHtml(outputDir:String, width:Int, height:Int, records:Array<CapturedStory>):Void {
-    final cards:Array<String> = [];
-    for (record in records) {
-      final light1x = findShot(record, "light-1x");
-      final dark1x = findShot(record, "dark-1x");
-      final light2x = findShot(record, "light-2x");
-      final dark2x = findShot(record, "dark-2x");
-      cards.push('<section class="story" data-group="' + escapeHtml(record.group) + '">'
-        + '<header class="story-head">'
-        + '<div><span class="eyebrow">' + escapeHtml(record.group) + '</span>'
-        + '<h2>' + escapeHtml(record.title) + '</h2>'
-        + '<p>' + escapeHtml(record.description) + '</p></div>'
-        + '<code>' + escapeHtml(record.id) + '</code>'
-        + '</header>'
-        + '<div class="pair">'
-        + shotFigure("Light", light1x, light2x)
-        + shotFigure("Dark", dark1x, dark2x)
-        + '</div></section>');
+  static function findGalleryScript():Null<String> {
+    for (candidate in ["app/tools/visual-gallery.py", "tools/visual-gallery.py", "../app/tools/visual-gallery.py"]) {
+      if (Files.metadata(candidate).isOk()) return candidate;
     }
+    return null;
+  }
 
-    final doc = '<!DOCTYPE html>\n'
-      + '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-      + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-      + '<title>Materia Component Lab Golden Gallery</title>\n'
-      + '<style>\n'
-      + ':root{--bg:#0f131a;--card:#171d27;--border:#2b3444;--fg:#e8eef8;--muted:#9aa8be;--accent:#4c9be8;}\n'
-      + '*{box-sizing:border-box;}body{margin:0;background:var(--bg);color:var(--fg);'
-      + 'font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}\n'
-      + '.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;'
-      + 'gap:16px;padding:14px 24px;background:rgba(15,19,26,.94);backdrop-filter:blur(8px);'
-      + 'border-bottom:1px solid var(--border);}\n'
-      + '.top h1{margin:0;font-size:16px;font-weight:600;}.meta{color:var(--muted);font-size:12px;}\n'
-      + '.controls{display:flex;gap:8px;}\n'
-      + '.btn{border:1px solid var(--border);background:var(--card);color:var(--fg);padding:6px 12px;'
-      + 'border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;}\n'
-      + '.btn.active{border-color:var(--accent);background:#1b3352;color:#fff;}\n'
-      + 'main{max-width:1680px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:24px;}\n'
-      + '.story{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;}\n'
-      + '.story-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;}\n'
-      + '.eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;'
-      + 'color:var(--accent);margin-bottom:2px;}\n'
-      + '.story-head h2{margin:0;font-size:16px;}.story-head p{margin:4px 0 0;color:var(--muted);font-size:13px;}\n'
-      + '.story-head code{color:var(--muted);background:#0d1117;border:1px solid var(--border);'
-      + 'padding:3px 8px;border-radius:5px;font-size:12px;white-space:nowrap;}\n'
-      + '.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}\n'
-      + '@media(max-width:980px){.pair{grid-template-columns:1fr;}}\n'
-      + 'figure{margin:0;background:#0b0e14;border:1px solid var(--border);border-radius:8px;overflow:hidden;}\n'
-      + 'figcaption{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;'
-      + 'font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);}\n'
-      + 'figure img{display:block;width:100%;height:auto;cursor:zoom-in;}\n'
-      + '#lightbox{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;'
-      + 'background:rgba(0,0,0,.86);padding:24px;cursor:zoom-out;}\n'
-      + '#lightbox.open{display:flex;}#lightbox img{max-width:100%;max-height:100%;border-radius:6px;'
-      + 'box-shadow:0 16px 48px rgba(0,0,0,.6);}\n'
-      + '</style>\n</head>\n<body>\n'
-      + '<header class="top"><div><h1>Materia Component Lab Golden Gallery</h1>'
-      + '<div class="meta">' + records.length + ' stories &middot; ' + width + '&times;' + height
-      + ' logical px &middot; Light &amp; Dark &middot; 1&times; &amp; 2&times;</div></div>'
-      + '<div class="controls">'
-      + '<button class="btn active" id="scale1" type="button">1&times; Scale</button>'
-      + '<button class="btn" id="scale2" type="button">2&times; HiDPI</button>'
-      + '</div></header>\n'
-      + '<main>\n' + cards.join("\n") + '\n</main>\n'
-      + '<div id="lightbox"><img alt="Enlarged story capture"></div>\n'
-      + '<script>\n'
-      + 'const s1=document.getElementById("scale1"),s2=document.getElementById("scale2");\n'
-      + 'function setScale(two){\n'
-      + '  s1.classList.toggle("active",!two);s2.classList.toggle("active",two);\n'
-      + '  document.querySelectorAll("img[data-1x]").forEach(img=>{\n'
-      + '    img.src=two?img.dataset["2x"]:img.dataset["1x"];\n'
-      + '    const dim=img.closest("figure").querySelector(".dim");\n'
-      + '    if(dim)dim.textContent=two?img.dataset["dim2x"]:img.dataset["dim1x"];\n'
-      + '  });\n'
-      + '}\n'
-      + 's1.onclick=()=>setScale(false);s2.onclick=()=>setScale(true);\n'
-      + 'const lb=document.getElementById("lightbox"),lbi=lb.querySelector("img");\n'
-      + 'document.querySelectorAll("figure img").forEach(img=>{\n'
-      + '  img.onclick=()=>{lbi.src=img.src;lb.classList.add("open");};\n'
-      + '});\n'
-      + 'lb.onclick=()=>lb.classList.remove("open");\n'
-      + 'window.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("open");});\n'
-      + '</script>\n</body>\n</html>\n';
-    final indexPath = outputDir + "/index.html";
-    checkIo(Files.writeText(indexPath, doc), 'Failed to write $indexPath');
+  static function generateGalleryHtml(outputDir:String):Bool {
+    #if !wasm
+    final script = findGalleryScript();
+    if (script == null) {
+      println('materia: skipped index.html (visual-gallery.py not found); run visual-gallery.py lab "$outputDir"');
+      return false;
+    }
+    return switch Command("python3").args([script, "lab", outputDir]).status() {
+      case Ok(exit) if (exit.succeeded()): true;
+      case Ok(exit):
+        println('materia: visual-gallery.py failed (${exit.describe()}); manifest written to $outputDir/manifest.json');
+        false;
+      case Err(error):
+        println('materia: failed to run visual-gallery.py ($error); run visual-gallery.py lab "$outputDir"');
+        false;
+    };
+    #else
+    return false;
+    #end
   }
 
   static function checkIo<T>(result:Result<T, FileError>, context:String):T {
@@ -298,25 +245,6 @@ class LabCapture {
       case Ok(value): value;
       case Err(error): throw Exception('$context: $error');
     };
-  }
-
-  static function shotFigure(label:String, shot1x:Null<CapturedShot>, shot2x:Null<CapturedShot>):String {
-    final s1 = shot1x?.image ?? "";
-    final s2 = shot2x?.image ?? s1;
-    final d1 = shot1x == null ? "" : '${shot1x.width}x${shot1x.height}';
-    final d2 = shot2x == null ? d1 : '${shot2x.width}x${shot2x.height}';
-    return '<figure><figcaption><span>' + escapeHtml(label) + '</span>'
-      + '<span class="dim">' + escapeHtml(d1) + '</span></figcaption>'
-      + '<img src="' + escapeHtml(s1) + '" data-1x="' + escapeHtml(s1) + '" data-2x="' + escapeHtml(s2)
-      + '" data-dim1x="' + escapeHtml(d1) + '" data-dim2x="' + escapeHtml(d2)
-      + '" alt="' + escapeHtml(label) + ' capture"></figure>';
-  }
-
-  static function findShot(record:CapturedStory, variant:String):Null<CapturedShot> {
-    for (shot in record.shots) {
-      if (shot.variant == variant) return shot;
-    }
-    return null;
   }
 
   static function slugify(id:String):String {
@@ -328,7 +256,4 @@ class LabCapture {
     final joined = chars.join("");
     return joined == "" ? "story" : joined;
   }
-
-  static function escapeHtml(text:String):String
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;");
 }

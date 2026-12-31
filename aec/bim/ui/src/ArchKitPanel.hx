@@ -717,7 +717,7 @@ class ArchKitPanel {
 
     bodyRows.push(Keyed("inspector",
       HxonSchemaInspector.render(sections: ArchitectureInspector.sections(state, scene.selectedId),
-      options: {label: "HXON properties", labelWidth: 140.0})));
+      options: {label: "HXON properties"})));
     rows.push(Keyed("body", Column(bodyRows, bodyWrap)));
     return Column(rows, growStyle());
   }

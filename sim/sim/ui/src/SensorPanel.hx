@@ -369,7 +369,7 @@ class SensorPanel {
     // ("imu 2, joint_encoder 3", "None (mount only)") full dock width without wrapping labels or clipping values.
     final inspectorStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit()};
     final inspector = PropertyInspector(properties, inspectorStyle, null, null, null, "Sensor configuration",
-      enabled: editable, labelWidth: 130.0, stackedRows: true, scrollable: false);
+      enabled: editable, stackedRows: true, scrollable: false);
     // Each sensor has its own mount, so edited controls reset when the selection changes.
     content.push(Keyed("properties:" + selected.id, inspector));
   }

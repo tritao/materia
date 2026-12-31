@@ -346,10 +346,16 @@ class EditorChrome {
   /** What Preview does at the current level, or why the open project cannot use it. */
   static function previewExplanation(app:EditorApp):String return app.playback.previewExplanation();
 
+  /** The first key label currently bound to `commandId` (following user bindings), or `fallback`. */
+  public static function shortcutLabel(app:EditorApp, commandId:String, ?fallback:String):Null<String> {
+    final shortcuts = app.commands.shortcutsFor(commandId);
+    return shortcuts.length == 0 ? fallback : shortcuts[0].label();
+  }
+
   /** " (F5)" for the first key that runs a command now, following the user's bindings; empty when it has none. */
   public static function shortcutHint(app:EditorApp, commandId:String):String {
-    final shortcuts = app.commands.shortcutsFor(commandId);
-    return shortcuts.length == 0 ? "" : " (" + shortcuts[0].label() + ")";
+    final label = shortcutLabel(app, commandId);
+    return label == null ? "" : " (" + label + ")";
   }
 
   /** A toolbar button that names itself and its shortcut on hover while it has no room for its label. */

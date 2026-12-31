@@ -6,6 +6,7 @@ import app.core.ui.SceneSurface.SceneItemView;
 import app.core.ui.ViewportParameters;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.core.workbench.Workbench.ViewportShortcutContext;
 import app.core.workbench.WorkbenchContribution.RegisteredPanelPlacement;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.BuildContext;
@@ -166,6 +167,16 @@ class WorkbenchRegistry {
   /** Collects optional HUD layers stacked over the 3D viewport canvas. */
   public function collectViewportHudLayers(host:WorkbenchHost, availableWidth:Float):Array<StackChild>
     return [for (w in workbenches) if (w.active()) for (layer in w.viewportHudLayers(host, availableWidth)) layer];
+
+  /** Returns the first viewport shortcut strip contribution from an active workbench, or null. */
+  public function findViewportShortcuts(host:WorkbenchHost):Null<ViewportShortcutContext> {
+    for (w in workbenches) {
+      if (!w.active()) continue;
+      final context = w.viewportShortcuts(host);
+      if (context != null) return context;
+    }
+    return null;
+  }
 
   /** Collects pluggable viewport overlays from every workbench matching `context.documentDomain`. */
   public function collectViewportOverlays(context:WorkbenchContext):Array<ViewportOverlayLayer>

@@ -155,6 +155,56 @@ class VisualGalleryTests(unittest.TestCase):
             with Image.open(out_webp) as im:
                 self.assertEqual(im.size, (80, 50))
 
+    def test_component_lab_gallery_generation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "lab"
+            cap.mkdir(parents=True, exist_ok=True)
+            for variant, size in [("light-1x", (160, 100)), ("dark-1x", (160, 100)),
+                                  ("light-2x", (320, 200)), ("dark-2x", (320, 200))]:
+                vdir = cap / variant
+                vdir.mkdir(exist_ok=True)
+                Image.new("RGB", size, (40, 60, 80)).save(vdir / "buttons.png")
+            manifest = {
+                "version": 1,
+                "kind": "component-lab",
+                "logicalWidth": 160,
+                "logicalHeight": 100,
+                "variants": [
+                    {"id": "light-1x", "label": "Light 1x", "theme": "light", "scale": 1.0},
+                    {"id": "dark-1x", "label": "Dark 1x", "theme": "dark", "scale": 1.0},
+                    {"id": "light-2x", "label": "Light 2x", "theme": "light", "scale": 2.0},
+                    {"id": "dark-2x", "label": "Dark 2x", "theme": "dark", "scale": 2.0},
+                ],
+                "stories": [{
+                    "id": "buttons",
+                    "title": "Buttons & Actions",
+                    "group": "Controls",
+                    "description": "Primary, secondary, and disabled <buttons>.",
+                    "shots": [
+                        {"variant": "light-1x", "image": "light-1x/buttons.png", "width": 160, "height": 100},
+                        {"variant": "dark-1x", "image": "dark-1x/buttons.png", "width": 160, "height": 100},
+                        {"variant": "light-2x", "image": "light-2x/buttons.png", "width": 320, "height": 200},
+                        {"variant": "dark-2x", "image": "dark-2x/buttons.png", "width": 320, "height": 200},
+                    ],
+                }],
+            }
+            (cap / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            out_html = vg.write_gallery(cap)
+            self.assertEqual(out_html, cap / "index.html")
+            self.assertTrue(out_html.is_file())
+            text = out_html.read_text(encoding="utf-8")
+            self.assertIn("Materia Component Lab Golden Gallery", text)
+            self.assertIn("Buttons &amp; Actions", text)
+            self.assertIn("&lt;buttons&gt;", text)
+            self.assertIn('data-1x="light-1x/buttons.png"', text)
+            self.assertIn('data-2x="dark-2x/buttons.png"', text)
+            self.assertIn("id=\"scale2\"", text)
+            self.assertIn("id=\"lightbox\"", text)
+
+            direct_html = vg.write_lab_gallery(cap)
+            self.assertEqual(direct_html.read_text(encoding="utf-8"), text)
+
 
 if __name__ == "__main__":
     unittest.main()

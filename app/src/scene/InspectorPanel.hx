@@ -17,6 +17,7 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyEditor;
 import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.properties.PropertyInspector.PropertyInspectorController;
 import haxeon.ui.widgets.Icon;
@@ -122,14 +123,13 @@ class InspectorPanel {
     }
     final propertyStyle = style;
     propertyStyle.height = LayoutAxis.fit();
-    final widthClass = if (app.viewportWidth < 760.0) 0 else if (app.viewportWidth < 1180.0) 1 else 2;
     final ownership = session.extensions.get(materia.sim.ui.ScriptOwnership.SESSION_KEY);
     final inspectorState = inspectorState(app, modelKey);
     final inspector = PropertyInspector(properties, propertyStyle, null, null, inspectorState,
       "Selected object inspector",
       enabled: ownership == null && !playback.isActive() && !playback.isPreviewOpen()
       && !(app.perspectiveViewport != null && app.perspectiveViewport.dragging()),
-      labelWidth: if (widthClass == 0) 56.0 else if (widthClass == 1) 76.0 else 130.0,
+      labelWidth: PropertyEditor.AutoLabelWidth,
       scrollable: false);
     app.sceneInspector = inspector;
     final rows:Array<Keyed> = [Keyed("heading", ObservableInspectorHeading(app, selected))];
