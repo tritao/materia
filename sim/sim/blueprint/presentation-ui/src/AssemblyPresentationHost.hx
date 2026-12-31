@@ -1,9 +1,9 @@
-package materia.sim.blueprint.ui;
+package materia.sim.blueprint.presentation.ui;
 
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.ui.ViewportPresentationHost.PresentationDocumentContext;
-import materia.sim.blueprint.ui.PresentationAuthoring.PresentationAuthoringContext;
+import materia.sim.blueprint.presentation.ui.PresentationAuthoring.PresentationAuthoringContext;
 import app.core.ui.ViewportPresentationHost;
 import app.core.ui.ViewportPresentationHost.ViewportPresentationControlActions;
 import app.core.ui.ViewportPresentationHost.ViewportPresentationControlsView;

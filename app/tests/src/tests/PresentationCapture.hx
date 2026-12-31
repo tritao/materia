@@ -93,7 +93,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
       if (!selected && editor != null && !editor.openingProject()) {
         final viewport = editor.perspectiveViewport;
         final vpHost = viewport == null
-          ? null : materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+          ? null : materia.sim.blueprint.presentation.ui.AssemblyPresentationHost.of(viewport.presentationHost);
         if (viewport != null && vpHost != null && vpHost.controller != null) {
           if (shaded) materia.cad.ui.CadRenderContributor.setEdgeMode(editor.scene, Shaded);
           final presentation = vpHost.controller;
@@ -160,7 +160,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
         final now = haxeon.platform.app.PlatformClock.now();
         final viewport = editor.perspectiveViewport;
         if (viewport == null) throw "Missing presentation viewport";
-        final vpHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+        final vpHost = materia.sim.blueprint.presentation.ui.AssemblyPresentationHost.of(viewport.presentationHost);
         final controller = vpHost?.controller;
         if (controller == null) throw "Missing presentation controller";
         final point = originalPoint;

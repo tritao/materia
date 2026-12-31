@@ -69,7 +69,7 @@ import nativekit.ffi.NativeKitTypes.ScrollSource;
       joints: []
     };
     var record = materia.project.presentation.Presentations.assembled(definition);
-    final vpHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(viewport.presentationHost);
+    final vpHost = materia.sim.blueprint.presentation.ui.AssemblyPresentationHost.of(viewport.presentationHost);
     if (vpHost == null) throw "Missing AssemblyPresentationHost";
     vpHost.setPresentation(viewport, {record: record, definition: definition, centers: null, scale: 1});
     viewport.preparePresentationFrame();

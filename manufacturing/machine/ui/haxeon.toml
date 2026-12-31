@@ -13,6 +13,7 @@ dependencies = [
   "materia-project",
   "materia-project-scene",
   "materia-scene",
+  "materia-sim-blueprint-ui",
   "materia-machine-sim-ui",
   "materia-sim-ui",
   "materia-toolpath-motion",

@@ -4,7 +4,7 @@ import app.Present;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.modeling.Part;
 import materia.machine.assembly.PosedParts;
-import materia.sim.blueprint.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.presentation.ui.AssemblyPresentationHost;
 
 /** Compare actual CAD/BOM outputs with fixed export metadata, without normalizing output bytes. */
 class PresentationExportInvariantTests {

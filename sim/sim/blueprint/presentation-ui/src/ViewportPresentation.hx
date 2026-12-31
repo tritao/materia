@@ -1,4 +1,4 @@
-package materia.sim.blueprint.ui;
+package materia.sim.blueprint.presentation.ui;
 
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.SceneSurface;
@@ -15,6 +15,7 @@ import materia.project.scene.PresentationCopies;
 import materia.project.scene.ProjectSceneId;
 import materia.scene.ScenePoseOverride;
 import materia.scene.SceneView;
+import materia.sim.blueprint.ui.BlueprintScene;
 import std.collections.ReadonlyMap;
 
 /** Where a presentation view points the camera: a scene point, the size to fit around it, and the angle. */

@@ -1,4 +1,4 @@
-package materia.sim.blueprint.ui;
+package materia.sim.blueprint.presentation.ui;
 
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.DocumentSessionSurface;
@@ -10,6 +10,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.cad.modeling.AssemblyState;
 import std.Observable;
 import materia.presentation.AssemblyPresentation;
+import materia.sim.blueprint.ui.AssemblySessionRuntime;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.AssemblyPresentation.Procedure;

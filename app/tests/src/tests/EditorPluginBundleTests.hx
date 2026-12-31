@@ -447,9 +447,9 @@ class EditorPluginBundleTests {
   static function testDefaultBundleExtensions():Void {
     final manifests = BuiltinWorkbenches.defaultBundle().extensions();
     check([for (manifest in manifests) manifest.id].join(",")
-      == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.machine.extrusion.ui,"
-      + "materia.sim.ui,materia.machine.sim.ui,materia.machine.pressbrake.ui,materia.machine.screwdriving.ui,"
-      + "materia.machine.printing.ui,materia.machine.foam.ui,"
+      == "materia.cad.ui,materia.sim.blueprint.ui,materia.sim.blueprint.presentation.ui,materia.machine.ui,"
+      + "materia.machine.extrusion.ui,materia.sim.ui,materia.machine.sim.ui,materia.machine.pressbrake.ui,"
+      + "materia.machine.screwdriving.ui,materia.machine.printing.ui,materia.machine.foam.ui,"
       + "materia.bim.ui,materia.aec,materia.framing.ui,materia.cabinetry.ui,hobber.ui,materia.human.ui,app.inspection-camera,"
       + "materia.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');

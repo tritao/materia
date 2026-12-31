@@ -282,7 +282,7 @@ class EnclosureRuntimeTests {
     final editorPresentation = editor.session.presentation;
     if (editorPresentation == null) throw "Missing editor presentation";
     final preset = editorPresentation.views[1];
-    final closeupHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(closeup.presentationHost);
+    final closeupHost = materia.sim.blueprint.presentation.ui.AssemblyPresentationHost.of(closeup.presentationHost);
     if (closeupHost == null) throw "Missing AssemblyPresentationHost";
     closeupHost.setPresentation(closeup, {
       record: editor.session.presentation,
@@ -429,7 +429,7 @@ class EnclosureRuntimeTests {
     final enclosureCount = nodeCount(enclosureParts);
     final mainCamera = app.viewport.EditorPerspectiveViewport("main-presentation-test", editor.session.scene,
       cameraHost);
-    final mainHost = materia.sim.blueprint.ui.AssemblyPresentationHost.of(mainCamera.presentationHost);
+    final mainHost = materia.sim.blueprint.presentation.ui.AssemblyPresentationHost.of(mainCamera.presentationHost);
     if (mainHost == null) throw "Missing AssemblyPresentationHost";
     mainHost.setPresentation(mainCamera, {
       record: editor.session.presentation,

@@ -100,7 +100,7 @@ layers = [
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
   ["manufacturing/machine/*", "materia-building-extension", "materia-framing-extension", "materia-extensions", "materia-extensions-runtime", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
   # L8: Session, CAD & framing UI bridges
-  ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-building-ui", "materia-framing-ui"],
+  ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-building-ui", "materia-framing-ui", "materia-sim-blueprint-presentation-ui"],
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-process-screwdriving-session", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
@@ -221,7 +221,9 @@ materia-machine-sim-ui = [
 materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session", "materia-machine-artifacts"]
 # Blueprint libraries take their domain extensions from the composition root, never from the all-domain bundle.
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
-materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
+# Assembly editing: exploded views and presentation authoring are materia-sim-blueprint-presentation-ui's, and process
+# job inspection is materia-machine-ui's, through VariantJobContributor.
+materia-sim-blueprint-ui = ["aec/**", "materia-extensions", "materia-project-presentation", "materia-sim-blueprint-presentation-ui", "materia-jobs"]
 # Core and app-core libraries must never depend on upper-layer domain packages (replaces check-core-boundaries.py).
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -264,7 +266,7 @@ materia-human-ui = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "mach
 materia-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
 materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
-materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
+materia-sim-blueprint-ui = ["aec/**", "materia-extensions", "materia-sim-blueprint-presentation-ui", "materia-jobs"]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]

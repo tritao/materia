@@ -5,8 +5,8 @@ import materia.assembly.AssemblyDefinitionCodec;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
-import materia.sim.blueprint.ui.AssemblyPresentationHost;
-import materia.sim.blueprint.ui.AssemblyPresentationStore;
+import materia.sim.blueprint.presentation.ui.AssemblyPresentationHost;
+import materia.sim.blueprint.presentation.ui.AssemblyPresentationStore;
 import materia.sim.ui.EditorSceneSimulationHost;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 

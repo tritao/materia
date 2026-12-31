@@ -1,4 +1,4 @@
-package materia.sim.blueprint.ui;
+package materia.sim.blueprint.presentation.ui;
 
 import app.core.ui.ViewportPresentationHost.ViewportPresentationTarget;
 import materia.assembly.AssemblyDefinition.AssemblyVector;

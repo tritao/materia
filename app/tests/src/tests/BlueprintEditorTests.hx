@@ -61,6 +61,7 @@ import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import materia.sim.blueprint.ui.BlueprintScene;
 import materia.sim.blueprint.ui.BlueprintViewportHandles;
 import materia.sim.blueprint.ui.ProjectSessionVariants;
+import materia.machine.ui.DeclarativeVariantJobs;
 import materia.sim.blueprint.ui.ProjectVariantModel;
 import materia.sim.blueprint.ui.ProjectVariantPanel;
 import materia.machine.sim.ui.MachineControlModel;
@@ -3605,7 +3606,7 @@ assembly "Locked Drive Cell" {
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
       final model =
         ProjectVariantModel.forSession(materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions.of(session)
-        ?? throw Exception("Missing ProjectVariantSessionSurface"));
+        ?? throw Exception("Missing ProjectVariantSessionSurface"), [DeclarativeVariantJobs()]);
       final snap = model.snapshot();
       check(snap.hasProject && snap.projectName == entry.projectName,
         'project metadata mismatch for ${entry.relPath}: ${snap.projectName}');
@@ -3791,7 +3792,7 @@ assembly "Locked Drive Cell" {
       check(session.openDesignVariant(TestPaths.of(entry.relPath)), 'open ${entry.relPath}');
       final model =
         ProjectVariantModel.forSession(materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions.of(session)
-        ?? throw Exception("Missing ProjectVariantSessionSurface"));
+        ?? throw Exception("Missing ProjectVariantSessionSurface"), [DeclarativeVariantJobs()]);
       final beforeSnap = model.snapshot();
       check(beforeSnap.canExportCam && beforeSnap.lastCamExport == null,
         'model ready to export CAM for ${entry.relPath}');
@@ -3827,7 +3828,7 @@ assembly "Locked Drive Cell" {
       check(session.openDesignVariant(TestPaths.of("machines/cnc-router/materia.project.hxon")), "open cnc-router");
       final model =
         ProjectVariantModel.forSession(materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions.of(session)
-        ?? throw Exception("Missing ProjectVariantSessionSurface"));
+        ?? throw Exception("Missing ProjectVariantSessionSurface"), [DeclarativeVariantJobs()]);
       check(model.selectVariant(null).isOk(), "switch to Bare Assembly");
       check(!model.snapshot().canExportCam, "Bare Assembly disables Export CAM");
       check(model.exportActiveJobCam(Path.of(outDir).join("bare.nc").toString()).isErr(),

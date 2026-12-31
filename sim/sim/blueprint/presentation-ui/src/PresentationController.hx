@@ -1,4 +1,4 @@
-package materia.sim.blueprint.ui;
+package materia.sim.blueprint.presentation.ui;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyVector;

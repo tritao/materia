@@ -1,0 +1,14 @@
+rootPackage = "materia.sim.blueprint.presentation.ui"
+dependencies = [
+  "app-core",
+  "haxeon-ui",
+  "materia-cad",
+  "materia-project",
+  "materia-project-presentation",
+  "materia-project-scene",
+  "materia-scene",
+  "materia-sim-blueprint-ui",
+]
+
+[package]
+name = "materia-sim-blueprint-presentation-ui"

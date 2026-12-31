@@ -5,8 +5,6 @@ import app.persistence.ProjectSessionSource;
 import app.core.project.AssemblyDocumentSurface;
 import app.core.project.AssemblySessionHost;
 import app.core.project.AssemblySessionHost.AssemblySessionHosts;
-import app.core.project.PresentationSessionHost;
-import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneInstallSurface;
 import app.core.workbench.EditorExtension;
@@ -27,6 +25,7 @@ import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
+import materia.sim.blueprint.ui.VariantJobContributor.VariantJobContributors;
 
 /** Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family. */
 class AssemblyEditorExtension implements EditorExtension {
@@ -51,18 +50,15 @@ class AssemblyEditorExtension implements EditorExtension {
       .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners(catalog()))
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
       .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
-      .withViewportInputHandler(() -> BlueprintViewportInputHandler())
-      .withViewportPresentation(() -> AssemblyPresentationHost());
+      .withViewportInputHandler(() -> BlueprintViewportInputHandler());
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
     BlueprintCatalogSlots.bind(session, catalog);
     final doc = session as? AssemblyDocumentSurface;
     if (doc == null) return;
-    // Created once per cleared slot map: these hold the document's assembly and presentation state.
+    // Created once per cleared slot map: this holds the document's assembly state.
     _ = session.extensions.getOrCreate(AssemblySessionHosts.KEY,
       () -> (AssemblySessionRuntime(doc):AssemblySessionHost));
-    _ = session.extensions.getOrCreate(PresentationSessionHosts.KEY,
-      () -> (AssemblyPresentationStore(doc):PresentationSessionHost));
     final target = session as? SceneInstallSurface;
     final source = session as? ProjectSessionSource;
     final bindings:Null<BlueprintSessionBindings> = source == null ? null : {designProject: () -> source.designProject};
@@ -81,6 +77,7 @@ class AssemblyEditorExtension implements EditorExtension {
       ?? throw Exception("Missing FamilyProjectSession"),
       () -> ProjectVariantSessions.of(host.documentSession)
       ?? throw Exception("Missing ProjectVariantSessionSurface"),
+      () -> VariantJobContributors.of(host),
       {isBlocked: () -> host.isDocumentBlocked() || playback()?.isPreviewOpen() == true,
       isSimulationActive: () -> playback()?.isActive() == true,
       isSimulationRunning: () -> playback()?.isRunning() == true,

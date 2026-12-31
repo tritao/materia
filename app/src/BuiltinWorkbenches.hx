@@ -51,6 +51,7 @@ import materia.human.ui.HumanEditorExtension;
 import materia.machine.ui.MachineEditorExtension;
 import materia.machine.extrusion.ui.ExtrusionArtifacts;
 import materia.machine.extrusion.ui.ExtrusionEditorExtension;
+import materia.sim.blueprint.presentation.ui.PresentationEditorExtension;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
 import materia.sim.ui.SimulationEditorExtension;
 
@@ -72,6 +73,7 @@ class BuiltinWorkbenches {
       .withExtensions([
         CadEditorExtension(),
         AssemblyEditorExtension(MateriaExtensions.createBuiltin),
+        PresentationEditorExtension(),
         MachineEditorExtension(),
         ExtrusionEditorExtension(extrusionArtifacts()),
         SimulationEditorExtension(),
