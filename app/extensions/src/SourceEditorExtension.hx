@@ -57,10 +57,10 @@ private class AttachedPanelBinding {
  * Runtime `.hx` plugin implementing Materia's desktop `EditorExtension` contract on top of
  * `ManagedSourcePlugin` (`haxeon-plugins`).
  *
- * Declarative metadata (`[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) may be authored directly
- * in `plugin.toml` (inspectable before compilation) or exported dynamically from `.hx` via `materia.EditorUi`.
+ * Declarative metadata (`id`, `version`, `displayName`, `dependsOn`, `[workbench]`, `[[commands]]`,
+ * `[[panels]]`, `contributeTo`) is declared strictly in `plugin.toml` (or `haxeon.toml [plugin]`).
  * Inside the plugin, `import materia.EditorHost;` provides typed, token-isolated access to the active
- * `WorkbenchHost` and `SceneSurface`.
+ * `WorkbenchHost` and `SceneSurface`, and `haxeon.ui` widgets are hydrated via `PluginUiHydrator`.
  */
 class SourceEditorExtension implements EditorExtension implements Observable implements Disposable {
   /** Parsed declarative plugin manifest (`plugin.toml`, `haxeon.toml [plugin]`, or standalone `.hx`). */
@@ -77,10 +77,8 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   @:unobservable final managed:ManagedSourcePlugin;
   @:unobservable final instanceHost:SourceEditorInstanceHost;
   @:unobservable final extensionManifest:EditorExtensionManifest;
-  @:unobservable final manifestCommands:Array<SourceEditorCommandSpec>;
-  @:unobservable final manifestPanels:Array<SourceEditorPanelSpec>;
-  @:unobservable var commandSpecs:Array<SourceEditorCommandSpec>;
-  @:unobservable var panelSpecs:Array<SourceEditorPanelSpec>;
+  @:unobservable final commandSpecs:Array<SourceEditorCommandSpec>;
+  @:unobservable final panelSpecs:Array<SourceEditorPanelSpec>;
   @:unobservable final workbenchSpec:Null<SourceEditorWorkbenchSpec>;
   @:unobservable final contributeTarget:Null<String>;
   @:unobservable final attachedCommands:Array<AttachedCommandBinding> = [];
@@ -96,40 +94,20 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
       manifest: manifest,
       dispatch: (method, payload) -> host.dispatch(method, payload),
       virtualSources: [
-        {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
-        {path: SourceEditorUiSchema.UI_DSL_PATH, content: SourceEditorUiSchema.UI_DSL_SOURCE}
+        {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()}
       ],
       stdlibPath: stdlibPath,
       livePatching: true,
       includePluginRpc: true,
       includePluginUi: true
     });
-    final staticCommands = SourceEditorUiSchema.readCommandsFromManifest(manifest);
-    final staticPanels = SourceEditorUiSchema.readPanelsFromManifest(manifest);
-    final staticTarget = SourceEditorUiSchema.readContributeTargetFromManifest(manifest);
-    var id = manifest.id;
-    var version = manifest.version;
-    var displayName = manifest.displayName;
-    var deps:Array<String> = [];
-    var resolvedCommands = staticCommands;
-    var resolvedPanels = staticPanels;
-    var resolvedWorkbench:Null<SourceEditorWorkbenchSpec> = null;
-    var normalizedTarget = staticTarget;
+    final resolvedCommands = SourceEditorUiSchema.readCommandsFromManifest(manifest);
+    final resolvedPanels = SourceEditorUiSchema.readPanelsFromManifest(manifest);
+    final normalizedTarget = SourceEditorUiSchema.readContributeTargetFromManifest(manifest);
+    final resolvedWorkbench = SourceEditorUiSchema.readWorkbenchFromManifest(manifest, manifest.id,
+      manifest.displayName);
     try {
-      id = runtime.callOptionalString("extensionId") ?? manifest.id;
-      version = runtime.callOptionalString("extensionVersion") ?? manifest.version;
-      displayName = runtime.callOptionalString("displayName") ?? manifest.displayName;
-      deps = ManagedSourcePlugin.mergeDependencies(manifest.dependsOn, runtime.callOptionalString("dependsOn"));
-      final dynamicTarget = runtime.callOptionalString("contributeTo");
-      if (dynamicTarget != null && !dynamicTarget.trim().isEmpty()) normalizedTarget = dynamicTarget.trim();
-      resolvedCommands = SourceEditorUiSchema.decodeCommandsJson(runtime.callOptionalString("commands"))
-        ?? staticCommands;
-      resolvedPanels = SourceEditorUiSchema.decodePanelsJson(runtime.callOptionalString("panels")) ?? staticPanels;
-      resolvedWorkbench = SourceEditorUiSchema.decodeWorkbenchJson(runtime.callOptionalString("workbench"), id,
-        displayName) ?? SourceEditorUiSchema.readWorkbenchFromManifest(manifest, id, displayName);
-      final declaredHandlers:Array<String> = [];
-      for (cmd in resolvedCommands) declaredHandlers.push(cmd.handler);
-      for (panel in resolvedPanels) declaredHandlers.push(panel.handler);
+      final declaredHandlers = collectDeclaredHandlers(resolvedCommands, resolvedPanels);
       if (runtime.validateHandlers(declaredHandlers) is Err(missingErr)) throw Exception(missingErr);
     } catch (error:Exception) {
       runtime.dispose();
@@ -137,9 +115,8 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     }
     instanceHost = host;
     managed = runtime;
-    extensionManifest = EditorExtensionManifest(id, version, displayName, deps);
-    manifestCommands = staticCommands;
-    manifestPanels = staticPanels;
+    extensionManifest = EditorExtensionManifest(manifest.id, manifest.version, manifest.displayName,
+      manifest.dependsOn.copy());
     commandSpecs = resolvedCommands;
     panelSpecs = resolvedPanels;
     contributeTarget = normalizedTarget;
@@ -366,23 +343,25 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     attachedPanels.push(AttachedPanelBinding(workspace, contents, host, registeredIds));
   }
 
-  /** Re-reads exported `commands()` / `panels()` after a live reload and syncs attached editor registries. */
+  /** Validates manifest-declared handlers after a live reload and refreshes attached panels. */
   function syncDescriptors():Void {
     if (disposed) return;
-    var nextCommands = commandSpecs;
-    var nextPanels = panelSpecs;
-    try {
-      nextCommands = SourceEditorUiSchema.decodeCommandsJson(managed.callOptionalString("commands"))
-        ?? manifestCommands;
-      nextPanels = SourceEditorUiSchema.decodePanelsJson(managed.callOptionalString("panels")) ?? manifestPanels;
-    } catch (error:Exception) {
-      logEntries.push('Descriptor reload skipped: ${error.message}');
-      return;
+    final declaredHandlers = collectDeclaredHandlers(commandSpecs, panelSpecs);
+    if (managed.validateHandlers(declaredHandlers) is Err(missingErr)) {
+      logEntries.push('Reload handler check failed: $missingErr');
     }
-    commandSpecs = nextCommands;
-    panelSpecs = nextPanels;
     panelRevision++;
-    if (enabled) syncAttachedRegistries();
+    if (enabled) {
+      for (binding in attachedPanels) binding.host.invalidateView();
+    }
+  }
+
+  static function collectDeclaredHandlers(commands:Array<SourceEditorCommandSpec>,
+      panels:Array<SourceEditorPanelSpec>):Array<String> {
+    final declaredHandlers:Array<String> = [];
+    for (cmd in commands) declaredHandlers.push(cmd.handler);
+    for (panel in panels) declaredHandlers.push(panel.handler);
+    return declaredHandlers;
   }
 
   function syncAttachedRegistries():Void {

@@ -93,13 +93,12 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
   public var activeHost:Null<WorkbenchHost> = null;
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
-  final capabilityPolicy:Null<PluginCapabilityPolicy>;
+  final capabilityPolicy:PluginCapabilityPolicy;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
+    capabilityPolicy = SourceEditorExtensionHost.buildCapabilityPolicy(capabilities ?? []);
     coreMethods = ServiceDispatch.of<EditorExtensionHostService>(this);
-    capabilityPolicy = capabilities != null && capabilities.length > 0
-      ? SourceEditorExtensionHost.buildCapabilityPolicy(capabilities) : null;
   }
 
   public function log(message:String):Result<Bool, String> {
@@ -203,9 +202,7 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 
   /** Dispatches `method` against `EditorExtensionHostService` for this extension instance. */
   public function dispatch(method:String, payload:String):String {
-    final policy = capabilityPolicy;
-    return policy == null ? PluginHostRouter.dispatchService(coreMethods, method, payload)
-      : PluginHostRouter.dispatchServiceChecked(coreMethods, method, payload, policy);
+    return PluginHostRouter.dispatchServiceChecked(coreMethods, method, payload, capabilityPolicy);
   }
 
   function resolveScene():Null<SceneSurface> {
@@ -225,10 +222,9 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
 }
 
 /**
- * Shared `PluginSdkGenerator` + typed UI DSL factory for desktop `.hx` `EditorExtension` plugins.
- * Injects:
- * - `materia.EditorHost`: generated directly from `@:service interface EditorExtensionHostService`.
- * - `materia.EditorUi`: typed builders for workbenches, commands, and dock panels.
+ * Shared `PluginSdkGenerator` factory for desktop `.hx` `EditorExtension` plugins.
+ * Injects `materia.EditorHost` generated directly from `@:service interface EditorExtensionHostService`
+ * (and `haxeon.ui` via `includePluginUi: true`).
  */
 class SourceEditorExtensionHost {
   /** Supported Materia desktop editor extension API version. */
@@ -236,12 +232,6 @@ class SourceEditorExtensionHost {
 
   /** Virtual module path for the generated `materia.EditorHost` RPC SDK. */
   public static final SDK_PATH = "materia/EditorHost.hx";
-
-  /** Virtual module path for the typed `materia.EditorUi` declaration helpers. */
-  public static final UI_DSL_PATH = SourceEditorUiSchema.UI_DSL_PATH;
-
-  /** Typed virtual Haxeon module eliminating hand-escaped JSON strings in desktop editor plugins. */
-  public static final UI_DSL_SOURCE = SourceEditorUiSchema.UI_DSL_SOURCE;
 
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
   public static function generateSdkSource():String {

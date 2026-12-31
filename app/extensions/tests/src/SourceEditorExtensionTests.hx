@@ -189,16 +189,12 @@ private class MockEditorHost implements WorkbenchHost {
   final benchSourcePath = benchDir.join("CustomWorkbenchExt.hx");
   final benchV1 = [
     'import materia.EditorHost;',
-    'import materia.EditorUi;',
     'import haxeon.ui.PluginUi;',
     'import haxeon.ui.widgets.Keyed;',
     'import haxeon.ui.widgets.layout.Column;',
     'import haxeon.ui.widgets.text.Text;',
     'import haxeon.ui.widgets.layout.Row;',
     'import haxeon.ui.widgets.controls.Button;',
-    'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
-    'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection")]);',
-    'function panels():String return EditorUi.panels([EditorUi.panel("custom-panel", "Custom Panel", "renderPanel", "right", 12)]);',
     'function inspectSelection():String {',
     '  final sel = EditorHost.selectedObjectId();',
     '  final extId = EditorHost.extensionId();',
@@ -226,19 +222,32 @@ private class MockEditorHost implements WorkbenchHost {
     'displayName = "Custom Workbench"',
     'source = "CustomWorkbenchExt.hx"',
     'targets = ["editor"]',
+    'capabilities = ["scene.read", "commands.execute", "clipboard.write"]',
+    '[workbench]',
+    'id = "custom-wb"',
+    'title = "Custom WB"',
+    'domain = "cad"',
+    'description = "Demo"',
+    'defaultEnabled = true',
+    '[[commands]]',
+    'id = "custom.inspect"',
+    'label = "Inspect Selection"',
+    'handler = "inspectSelection"',
+    '[[panels]]',
+    'id = "custom-panel"',
+    'title = "Custom Panel"',
+    'handler = "renderPanel"',
+    'region = "right"',
+    'menuOrder = 12',
   ].join("\n"));
 
   final contribSourcePath = contribDir.join("CadContributorExt.hx");
   _ = Files.writeText(contribSourcePath, [
     'import materia.EditorHost;',
-    'import materia.EditorUi;',
     'import haxeon.ui.PluginUi;',
     'import haxeon.ui.widgets.Keyed;',
     'import haxeon.ui.widgets.layout.Column;',
     'import haxeon.ui.widgets.text.Text;',
-    'function contributeTo():String return "host-cad";',
-    'function commands():String return EditorUi.commands([EditorUi.command("contrib.tag", "Tag Selection", "tagSelection")]);',
-    'function panels():String return EditorUi.panels([EditorUi.panel("contrib-panel", "Contrib Panel", "renderContrib", "bottom", 20)]);',
     'function tagSelection():String {',
     '  _ = EditorHost.log("contrib:" + EditorHost.extensionId() + ":" + EditorHost.selectedObjectId());',
     '  return "ok";',
@@ -254,6 +263,18 @@ private class MockEditorHost implements WorkbenchHost {
     'apiVersion = 1',
     'source = "CadContributorExt.hx"',
     'dependsOn = ["user.custom.workbench"]',
+    'capabilities = ["scene.read"]',
+    'contributeTo = "host-cad"',
+    '[[plugin.commands]]',
+    'id = "contrib.tag"',
+    'label = "Tag Selection"',
+    'handler = "tagSelection"',
+    '[[plugin.panels]]',
+    'id = "contrib-panel"',
+    'title = "Contrib Panel"',
+    'handler = "renderContrib"',
+    'region = "bottom"',
+    'menuOrder = 20',
   ].join("\n"));
 
   final loaded = switch SourceEditorExtensionLoader.loadPath(root) {
@@ -317,21 +338,16 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(host.commands.execute("custom.inspect"), true);
   Expect.equal(host.consoleLog[host.consoleLog.length - 1], "v2:user.custom.workbench:part-42");
 
-  // Structural reload adds a new command and replaces the panel descriptor live without restarting the editor.
+  // Structural reload updates state and runtime behavior in place under the TOML-declared contract.
   final benchV3 = [
     'import materia.EditorHost;',
-    'import materia.EditorUi;',
     'import haxeon.ui.PluginUi;',
     'import haxeon.ui.widgets.Keyed;',
     'import haxeon.ui.widgets.layout.Column;',
     'import haxeon.ui.widgets.text.Text;',
     'class ExtraState { public static var marker:Int = 7; }',
-    'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
-    'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection"), EditorUi.command("custom.extra", "Extra Action", "runExtra")]);',
-    'function panels():String return EditorUi.panels([EditorUi.panel("custom-extra-panel", "Extra Panel", "renderExtra", "right", 14)]);',
     'function inspectSelection():String { _ = EditorHost.log("v3:" + ExtraState.marker); return "ok"; }',
-    'function runExtra():String { _ = EditorHost.log("extra:" + ExtraState.marker); return "ok"; }',
-    'function renderExtra():String return PluginUi.render(Column([Keyed("body", Text("extra-panel-body"))]), "custom-extra-panel");',
+    'function renderPanel():String return PluginUi.render(Column([Keyed("body", Text("v3-panel-body"))]), "custom-panel");',
     'function main():Void {}',
   ].join("\n");
   _ = Files.writeText(benchSourcePath, benchV3);
@@ -340,21 +356,17 @@ private class MockEditorHost implements WorkbenchHost {
     case Ok(other): Expect.fail('expected Reloaded, got $other');
     case Err(err): Expect.fail('structural refresh failed: $err');
   }
-  Expect.equal(host.commands.get("custom.extra") != null, true);
-  Expect.equal(host.commands.execute("custom.extra"), true);
-  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "extra:7");
-  Expect.equal(host.workspace.get("custom-panel") == null, true);
-  Expect.equal(host.workspace.get("custom-extra-panel") != null, true);
-  Expect.equal(contents.any(c -> c.panelId == "custom-panel"), false);
-  Expect.equal(contents.any(c -> c.panelId == "custom-extra-panel"), true);
-  Expect.equal(loaded[0].buildPanelView("custom-extra-panel", host) is Column, true);
+  Expect.equal(host.commands.execute("custom.inspect"), true);
+  Expect.equal(host.consoleLog[host.consoleLog.length - 1], "v3:7");
+  Expect.equal(host.workspace.get("custom-panel") != null, true);
+  Expect.equal(contents.any(c -> c.panelId == "custom-panel"), true);
+  Expect.equal(loaded[0].buildPanelView("custom-panel", host) is Column, true);
 
   // Disposing cleanly unregisters all extension-owned commands and panels from the attached host.
   loaded[0].dispose();
   Expect.equal(host.commands.get("custom.inspect") == null, true);
-  Expect.equal(host.commands.get("custom.extra") == null, true);
-  Expect.equal(host.workspace.get("custom-extra-panel") == null, true);
-  Expect.equal(contents.any(c -> c.panelId == "custom-extra-panel"), false);
+  Expect.equal(host.workspace.get("custom-panel") == null, true);
+  Expect.equal(contents.any(c -> c.panelId == "custom-panel"), false);
 }
 
 @:test function starterSceneInspectorExtensionUsesTypedSceneApis():Void {
@@ -577,6 +589,87 @@ private class MockEditorHost implements WorkbenchHost {
   Expect.equal(loaded[0].executeCommand("test.ro.write", host), true);
   Expect.equal(scene.selectedId, "");
   Expect.equal((host.lastFailureMessage() ?? "").contains("scene.write"), true);
+}
+
+@:test function omittedAndEmptyCapabilitiesFailClosedByDefault():Void {
+  final root = Files.workingDirectory().join("build/tmp-cap-fail-closed");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final cases = [
+    {name: "omitted", extraToml: ""},
+    {name: "empty", extraToml: 'capabilities = []\n'}
+  ];
+  for (entry in cases) {
+    final dir = root.join(entry.name);
+    _ = Files.createDirectory(dir);
+    _ = Files.writeText(dir.join("plugin.toml"), [
+      'id = "test.failclosed.${entry.name}"',
+      'apiVersion = 1',
+      'source = "NoCaps.hx"',
+      'targets = ["editor"]',
+      entry.extraToml + '[[commands]]',
+      'id = "test.fc.benign"',
+      'label = "Benign Calls"',
+      'handler = "benign"',
+      '[[commands]]',
+      'id = "test.fc.list"',
+      'label = "List Objects"',
+      'handler = "listObjects"',
+      '[[commands]]',
+      'id = "test.fc.select"',
+      'label = "Select Object"',
+      'handler = "selectObject"'
+    ].join("\n"));
+    _ = Files.writeText(dir.join("NoCaps.hx"), [
+      'import materia.EditorHost;',
+      'function benign():String {',
+      '  final id = EditorHost.extensionId();',
+      '  final doc = EditorHost.documentLabel();',
+      '  _ = EditorHost.log("benign:" + id + ":" + doc);',
+      '  return "ok";',
+      '}',
+      'function listObjects():String {',
+      '  _ = EditorHost.listSceneObjects();',
+      '  return "ok";',
+      '}',
+      'function selectObject():String {',
+      '  _ = EditorHost.selectObject("obj-1");',
+      '  return "ok";',
+      '}',
+      'function main():Void {}'
+    ].join("\n"));
+
+    final loaded = switch SourceEditorExtensionLoader.loadPath(dir) {
+      case Ok(list): list;
+      case Err(err):
+        Expect.fail('loadPath(${entry.name}) failed: $err');
+        [];
+    };
+    defer {
+      for (ext in loaded) ext.dispose();
+    }
+    final item = MockSceneItem("obj-1", "Bolt", "cad-part");
+    final scene = MockSceneSurface([item]);
+    defer scene.extensions.dispose();
+    final host = MockEditorHost();
+    defer host.extensions.dispose();
+    host.attachedScene = scene;
+
+    // Benign calls remain allowed without capabilities.
+    Expect.equal(loaded[0].executeCommand("test.fc.benign", host), true);
+    Expect.equal(host.consoleLog[host.consoleLog.length - 1], 'benign:test.failclosed.${entry.name}:');
+    Expect.equal(host.lastFailureMessage() == null, true);
+
+    // Privileged scene read/write calls must be denied when capabilities are omitted or empty.
+    Expect.equal(loaded[0].executeCommand("test.fc.list", host), true);
+    Expect.equal((host.lastFailureMessage() ?? "").contains("scene.read"), true);
+
+    Expect.equal(loaded[0].executeCommand("test.fc.select", host), true);
+    Expect.equal(scene.selectedId, "");
+    Expect.equal((host.lastFailureMessage() ?? "").contains("scene.write"), true);
+  }
 }
 
 @:test function extensionManagerAutoDiscoversUserDirIsolatesBrokenAndDrivesCommandsAndPanel():Void {

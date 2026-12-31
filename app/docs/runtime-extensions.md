@@ -36,7 +36,7 @@ region = "right"
 menuOrder = 95
 ```
 
-You can also embed the same fields under a `[plugin]` table inside a standard `haxeon.toml`, or pass a standalone `.hx` file directly. Static desktop metadata (`[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) declared in `plugin.toml` is inspectable before compiling any `.hx` code, and may optionally be overridden dynamically by `.hx` exports.
+You can also embed the same fields under a `[plugin]` table inside a standard `haxeon.toml`, or pass a standalone `.hx` file directly. For desktop extensions, `plugin.toml` (or `haxeon.toml [plugin]`) is the single source of truth for metadata and declarations (`id`, `version`, `displayName`, `dependsOn`, `capabilities`, `[workbench]`, `[[commands]]`, `[[panels]]`, `contributeTo`) — inspectable before compiling any `.hx` code, with no runtime `.hx` override exports.
 
 ## Desktop Editor Extensions (User Folder & `--extensions=PATH`)
 
@@ -61,12 +61,13 @@ materia --extensions=app/examples/extensions
 
 Because `app/examples/extensions` contains both `scene-inspector` (`targets = ["editor"]`) and `part-summary` (`targets = ["headless"]`), the desktop loader automatically loads only editor-compatible extensions in topological `dependsOn` order.
 
-Desktop extensions receive two generated virtual SDK surfaces:
-- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost` and `SceneSurface` (gated by `manifest.capabilities` when declared: `scene.read`, `scene.write`, `commands.execute`, `clipboard.write`):
-  - `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`
-  - `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, `selectedObjectId()`
-  - `executeCommand(commandId)`, `documentLabel()`, `isDocumentBlocked()`
-  - `log(message)`, `reportFailure(message)`, `clearFailure()`, `copyToClipboard(text)`, `invalidateView()`, `extensionId()`
+Desktop extensions receive the generated `materia.EditorHost` virtual SDK surface (plus `haxeon.ui` widgets):
+- `import materia.EditorHost;` — typed, per-instance token-isolated RPCs onto the active `WorkbenchHost` and `SceneSurface`. Capabilities are **fail-closed by default** (least privilege): omitting `capabilities` or setting `capabilities = []` permits only benign logging/status RPCs (`log`, `reportFailure`, `clearFailure`, `documentLabel`, `isDocumentBlocked`, `invalidateView`, `extensionId`), while privileged RPCs require explicit entries in `manifest.capabilities`:
+  - `scene.read`: `listSceneObjects()`, `sceneObject(id)`, `sceneObjectCount()`, `selectedObjectId()`
+  - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`
+  - `commands.execute`: `executeCommand(commandId)`
+  - `clipboard.write`: `copyToClipboard(text)`
+  - Always allowed: `documentLabel()`, `isDocumentBlocked()`, `log(message)`, `reportFailure(message)`, `clearFailure()`, `invalidateView()`, `extensionId()`
 - Panels use only standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)`, decoded by `PluginUiSchema`, and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
 
 Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so missing exports fail immediately with a clear diagnostic.
@@ -75,7 +76,7 @@ Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so m
 
 Editing a loaded `.hx` desktop extension on disk automatically triggers a debounced background recompile during editor frame updates:
 - **Compatible body edits** live-patch in place without losing state.
-- **Structural edits** (new static fields, added/removed commands or dock panels) reload statefully (`stateVersion` / `saveState` / `restoreState`) and re-register commands and dock panels live in `CommandRegistry` and `DockWorkspaceModel`.
+- **Structural edits** (new static fields, helper types) reload statefully (`stateVersion` / `saveState` / `restoreState`) under the `plugin.toml`-declared commands and dock panels, validating declared handlers and refreshing open panels.
 
 See [app/examples/extensions/scene-inspector/SceneInspectorExtension.hx](../examples/extensions/scene-inspector/SceneInspectorExtension.hx) for a complete runnable desktop example.
 
