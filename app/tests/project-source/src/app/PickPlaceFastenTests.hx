@@ -1,5 +1,7 @@
 package app;
 
+import materia.process.screwdriving.session.MissionFastening;
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import app.ProjectSourceSuite.ProjectSourceCase;
 import app.project.ProjectDocumentSession;
@@ -135,9 +137,9 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
             && handling.failure == null && fastening.failure == null && clock.simulationTime() < 600) {
             if (interruption && !fasteningInterrupted && fastening.stepIndex == 1) {
               final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
-              if (tools == null || tools.screwdrivers.length != 1)
+              if (tools == null || ScrewdrivingTools.of(tools).drivers.length != 1)
                 throw "Fastening interruption lost its tool observer";
-              final measured = tools.screwdrivers[0].reading();
+              final measured = ScrewdrivingTools.of(tools).drivers[0].reading();
               if (measured.angle > 0.2 && measured.result == 0) {
                 if (!simulation.emergencyStopRobot(fastening.robotId()))
                   throw "Fastening controller rejected targeted stop";
@@ -200,7 +202,8 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
             simulation.step();
             final physicalTools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             final attached = physicalTools != null
-              && physicalTools.screwdrivers.length == 1 && physicalTools.screwdrivers[0].physicalThreadAttached();
+              && ScrewdrivingTools.of(physicalTools).drivers.length == 1
+              && ScrewdrivingTools.of(physicalTools).drivers[0].physicalThreadAttached();
             if (attached && !threadAttached) physicalThreadStarts++;
             threadAttached = attached;
             if (clock.simulationTime() >= nextProgress) {
@@ -215,7 +218,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
               }
               final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
               if (tools != null) {
-                for (driver in tools.screwdrivers)
+                for (driver in ScrewdrivingTools.of(tools).drivers)
                   printProgress('Assembly tool feedback: ${materia.project.CanonicalJson.write(driver.reading())}');
               }
               if (std.process.Environment.variable("PICK_PLACE_TRACE") == "1") {
@@ -231,7 +234,8 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
           }
           if (fixtureFailure) {
             if (!fixtureFaultInjected || handling.failure == null || handling.stepIndex != 4
-              || fastening.failure != null || fastening.completed != 0 || fastening.screwRuns.length
+              || fastening.failure != null || fastening.completed != 0
+              || MissionFastening.require(fastening).runs.length
               != 0) {
               throw 'Unready fixture must stop at measured fixture presence before part-ready: ${handling.failure}';
             }
@@ -244,7 +248,8 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
             if (handling.failure != null
               || fastening.failure == null || fastening.stepIndex != 1 || fastening.completed != 1 || handling.finished
               || fastening.finished
-              || [for (report in fastening.screwRuns) if (report.installed() != null) report].length
+              || [for (report in MissionFastening.require(fastening).runs) if (report.installed() != null) report]
+              .length
               != 0) {
               throw 'Missing screw supply must stop before accepted fastening: H=${handling.failure}, F=${fastening.failure}, step=${fastening.stepIndex}';
             }
@@ -265,7 +270,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
           if (!handling.finished || !fastening.finished || handling.failure != null || fastening.failure != null) {
             final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
             if (tools != null) {
-              for (driver in tools.screwdrivers)
+              for (driver in ScrewdrivingTools.of(tools).drivers)
                 printProgress('Assembly failure screwdriver: ${materia.project.CanonicalJson.write(driver.reading())}');
             }
             for (name in ["work/plate",
@@ -279,8 +284,9 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
             printProgress('Assembly failure contacts: ${materia.project.CanonicalJson.write(handling.simulation.robotContacts(handling.robot.runtime))}');
             throw 'Assembly cell incomplete on backend $backend at ${clock.simulationTime()}: handling step ${handling.stepIndex} ${handling.failure}; fastening step ${fastening.stepIndex} ${fastening.failure}';
           }
-          if (fastening.screwRuns.length != 4
-            || [for (report in fastening.screwRuns) if (!report.finished || report.failed || report.installed()
+          if (MissionFastening.require(fastening).runs.length != 4
+            || [for (report in MissionFastening.require(fastening).runs) if (!report.finished || report.failed
+            || report.installed()
             == null) report].length > 0) {
             throw "Assembly cell needs four accepted, identified installed screws";
           }
@@ -295,7 +301,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
             || !plate.carries(housing)) {
             throw "The completed housing must be retained on its named plate";
           }
-          for (report in fastening.screwRuns) {
+          for (report in MissionFastening.require(fastening).runs) {
             final screw = simulation.environmentObject("project:" + report.installed());
             if (screw == null || !plate.carries(screw)) throw "Every installed screw must travel with the plate";
           }

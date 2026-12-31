@@ -102,7 +102,7 @@ layers = [
   # L8: Session, CAD & framing UI bridges
   ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-building-ui", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
-  ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
+  ["materia-human-sim", "materia-process-screwdriving-session", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
   ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
@@ -111,6 +111,9 @@ layers = [
 applicationOnly = ["materia-robot"]
 
 [layering.forbid]
+# The reusable cell, mission and tool session kernel names no manufacturing process: fastening and bending
+# register their mission skills and simulated tools on the session build.
+materia-process-session = ["materia-cad-sheetmetal-ir", "materia-process-pressbrake", "materia-process-screwdriving", "materia-machine-process-pressbrake"]
 # The simulation kernel, including the session-composition SPI, is domain-free: robotics and manufacturing
 # runtime code lives in materia-process-session and materia-machine-sim-runtime.
 materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
@@ -216,6 +219,9 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+# The reusable cell, mission and tool session kernel names no manufacturing process: fastening and bending
+# register their mission skills and simulated tools on the session build.
+materia-process-session = ["materia-cad-sheetmetal-ir", "materia-process-pressbrake", "materia-process-screwdriving", "materia-machine-process-pressbrake"]
 materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session", "materia-machine-artifacts"]
 # The building core and editor reach no vertical or country through anything they depend on.
 materia-building = ["materia-codes-*", "materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui"]

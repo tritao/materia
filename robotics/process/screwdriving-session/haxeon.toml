@@ -1,0 +1,21 @@
+rootPackage = "materia.process.screwdriving.session"
+dependencies = [
+  "materia-cnc",
+  "materia-collision",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process",
+  "materia-process-screwdriving",
+  "materia-process-session",
+  "materia-project",
+  "materia-robot-autonomy",
+  "materia-robot-core",
+  "materia-robot-sim",
+  "materia-sim",
+  "materia-sim-runtime",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-process-screwdriving-session"
+friends = ["app-tests", "editor-performance", "project-source-tests"]

@@ -1,14 +1,26 @@
 package materia.machine.sim.ui;
 
 import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.process.screwdriving.session.ScrewdrivingMissionSkills;
+import materia.process.screwdriving.session.ScrewdrivingToolContributor;
+import materia.process.session.MissionProcessSkill.MissionProcessSkills;
+import materia.process.session.SimulatedToolDevice.SimulatedToolContributors;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
 import materia.robot.model.RobotModel;
 import materia.robot.runtime.RobotRuntimeBlueprint;
 import materia.machine.sim.runtime.SimulationProcessContributor.ProcessDevice;
 import materia.machine.sim.runtime.SimulationProcessContributor;
+import materia.sim.runtime.SessionBuild;
+import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
+import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 
 class ScrewdrivingContributor implements SimulationProcessContributor {
   public function new() {}
+
+  public function prepare(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void {
+    SimulatedToolContributors.register(build, ScrewdrivingToolContributor());
+    MissionProcessSkills.register(build, ScrewdrivingMissionSkills());
+  }
 
   public function sensorKind(tool:SceneArtifactRobotTool):Null<String>
     return tool.kind == "screwdriver" ? materia.robot.tool.ScrewdriverContract.SENSOR_KIND : null;

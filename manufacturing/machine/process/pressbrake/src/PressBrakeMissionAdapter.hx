@@ -16,9 +16,9 @@ import materia.process.pressbrake.BendRunner.BendRunnerSettings;
 import materia.process.pressbrake.PressBrakeChannels;
 import materia.process.pressbrake.PressBrakeDevice;
 import materia.process.session.AssemblyRobot;
-import materia.process.session.MissionBending.BendOperation;
-import materia.process.session.MissionBending.MissionBendingAdapter;
-import materia.process.session.MissionBending.MissionBendingHost;
+import materia.machine.process.pressbrake.MissionBending.BendOperation;
+import materia.machine.process.pressbrake.MissionBending.MissionBendingAdapter;
+import materia.process.session.MissionProcessSkill.MissionProcessHost;
 import materia.process.session.MissionHandling;
 import materia.process.skill.ClampRegrip;
 import materia.process.skill.Regrip;
@@ -37,7 +37,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
 
   public function new(final session:SimSession, final sheetsById:Map<String, SimulatedSheet>) {}
 
-  public function bendSkill(step:SceneArtifactMissionStep, host:MissionBendingHost):BendOperation {
+  public function bendSkill(step:SceneArtifactMissionStep, host:MissionProcessHost):BendOperation {
     final job = SheetBendingArtifact.bend(step);
     final at = step.at;
     final motion = host.project.machineMotion();
@@ -246,7 +246,7 @@ class PressBrakeMissionAdapter implements MissionBendingAdapter {
     });
   }
 
-  public function regripSkill(step:SceneArtifactMissionStep, host:MissionBendingHost):Regrip {
+  public function regripSkill(step:SceneArtifactMissionStep, host:MissionProcessHost):Regrip {
     final job = SheetBendingArtifact.regrip(step);
     final support = step.at;
     final channel = host.handling.channelFor(step);

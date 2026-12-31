@@ -1,7 +1,7 @@
 package materia.process.session;
 
+import materia.process.session.MissionProcessSkill.MissionProcessSkills;
 import materia.process.WeldingArtifact;
-import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
 import materia.process.session.MissionCellServices.MissionPower;
 import materia.process.simulation.SimulatedWelder;
@@ -53,7 +53,7 @@ private final class DeclarativeMissionJobSlot {
 }
 
 /**
- * Runs one program per robot controller, with the screw feeders, blow feeds and battery it needs, and lays the weld
+ * Runs one program per robot controller, with the process skills and battery it needs, and lays the weld
  * metal of the one program that welds.
  */
 class MissionSessionProvider implements RobotSessionProvider {
@@ -73,9 +73,6 @@ class MissionSessionProvider implements RobotSessionProvider {
   /** Rendered laser profiler host, when a CAD laser profiler is mounted on the cell. */
   public static final LASER_HOST = SessionKey<MissionLaserHost>("missions.laserHost",
     raw -> raw as? MissionLaserHost);
-  /** Press-brake bending and sheet regrip adapter, when physical sheet stocks are present. */
-  public static final BENDING = SessionKey<MissionBending.MissionBendingAdapter>("missions.bending",
-    raw -> raw as? MissionBending.MissionBendingAdapter);
   /** Custom part carriers by scene id (e.g. physical sheet stocks), overriding rigid objects. */
   public static final PART_CARRIERS =
     SessionKey<Map<String, SimulationAssemblyParts.SimulationPartCarrier>>("missions.partCarriers",
@@ -137,8 +134,10 @@ class MissionSessionProvider implements RobotSessionProvider {
     if (missions != null && controller.control != null) {
       if (missions[0].controllerId == controller.id()) robots.preferAssembly(controller);
       for (program in missions) {
-        final declared = MissionBending.processChannels(program, controller.control);
-        if (declared != null) robots.declareChannels(controller, declared);
+        for (contributor in MissionProcessSkills.of(build)) {
+          final declared = contributor.channels(program, controller.control);
+          if (declared != null) robots.declareChannels(controller, declared);
+        }
       }
     }
   }
@@ -152,9 +151,8 @@ class MissionSessionProvider implements RobotSessionProvider {
     final context = build.context;
     final tools = robots.tools;
     if (tools == null) throw "Missions need the built environment";
-    final driverByChannel = build.get(SimulatedToolsSessionProvider.DRIVERS);
     final welderByChannel = build.get(SimulatedToolsSessionProvider.WELDERS);
-    if (driverByChannel == null || welderByChannel == null) throw "Missions need the mounted tools";
+    if (welderByChannel == null) throw "Missions need the mounted tools";
     final services = build.get(SERVICES);
     final authored = context?.missions();
     final programs:Array<materia.project.SceneArtifact.SceneArtifactMission> = authored ?? [];
@@ -171,78 +169,24 @@ class MissionSessionProvider implements RobotSessionProvider {
       }
       final robotIndex:Int = programIndex;
       final ownTools = [for (tool in cellTools) if (tool.controller == work.controllerId) tool];
-      final drivers:Array<materia.process.screwdriving.simulation.SimulatedScrewdriver> = [];
       final welders:Array<SimulatedWelder> = [];
       for (tool in ownTools) {
-        final driver = driverByChannel.get(tool.channel);
         final welder = welderByChannel.get(tool.channel);
-        if (tool.kind == "screwdriver") {
-          if (driver == null) throw 'Screwdriver "${tool.channel}" has no simulated driver';
-          drivers.push(driver);
-        }
         if (tool.kind == "torch") {
           if (welder == null) throw 'Torch "${tool.channel}" has no simulated welder';
           welders.push(welder);
         }
       }
       if (context == null || services == null) throw "Mission session requires project context and services";
-      final feeders:Array<SimulatedScrewFeeder> = [];
-      final deliveries:Array<SimulatedBlowFeed> = [];
-      final screwdriving = ScrewdrivingArtifact.settings(work);
-      final screwFeeders = screwdriving.screwFeeders;
-      if (screwFeeders != null) {
-        if (drivers.length != 1) throw "Screw feeding needs the program's one mounted screwdriver";
-        final feederParts = SimulationAssemblyParts(robots.simulation,
-          robots.assemblyRobots(),
-          tools.objectsByScene(),
-          context);
-        for (definition in screwFeeders) {
-          final feeder = SimulatedScrewFeeder(definition, robots.simulation, programRobot.runtime, feederParts,
-            drivers[0]);
-          tools.screwFeeders.push(feeder);
-          feeders.push(feeder);
-          robots.simulation.addStepObserver(feeder);
-        }
-      }
-      final blowFeeds = screwdriving.blowFeeds;
-      if (blowFeeds != null) {
-        if (drivers.length != 1) throw "Blow feed needs the program's one mounted screwdriver";
-        final parts = SimulationAssemblyParts(robots.simulation, robots.assemblyRobots(), tools.objectsByScene(),
-          context);
-        for (definition in blowFeeds) {
-          final delivery = SimulatedBlowFeed(definition, programRobot.runtime, parts, drivers[0]);
-          tools.blowFeeds.push(delivery);
-          deliveries.push(delivery);
-          robots.simulation.addStepObserver(delivery);
-        }
-      }
-      final pairedScrews:Map<String, Bool> = [];
-      for (step in work.steps) {
-        if (step.kind == "screw") {
-          final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
-            work.steps);
-          if (job == null
-            || drivers.length != 1) {
-            throw "A screw mission needs its named screw and one declared screwdriver";
-          }
-          final identities = [job.screw];
-          final recovery = job.recovery;
-          if (recovery != null) identities.push(recovery.replacement.screw);
-          final holder = drivers[0].holding;
-          // Only declared bit/screw couplings exclude mutual contact; fixture contacts remain physical.
-          for (identity in identities) {
-            if (pairedScrews.exists(identity)) continue;
-            final screws = [for (object in tools.objectsByScene()) if (object.id
-              == "project:" + identity) object.object];
-            if (screws.length
-              != 1) {
-              throw 'Fastening "${job.fastening}" has no unique independent screw body "$identity"';
-            }
-            robots.simulation.excludeContactPair(holder.robotIndex, holder.linkIndex, screws[0]);
-            pairedScrews.set(identity, true);
-          }
-        }
-      }
+      final processSkills = [
+        for (contributor in MissionProcessSkills.of(build)) contributor.prepare(build, {
+          work: work,
+          robot: programRobot,
+          robotIndex: robotIndex,
+          tools: ownTools,
+          simulatedTools: tools
+        })
+      ];
       final welds = [for (step in work.steps) if (step.kind == "weld") step].length > 0;
       final mobileProfile = context.mobileBase();
       final mobileEnergy = mobileProfile?.energy;
@@ -275,11 +219,8 @@ class MissionSessionProvider implements RobotSessionProvider {
           weldAcceleration: robots.virtualWelder || robots.virtualNutrunner ? MissionPlayer.ARM_ACCELERATION
             * materia.robot.simulation.VirtualServoOptions.ACCELERATION_SCALE : MissionPlayer.ARM_ACCELERATION,
           energyPower: power?.power(),
-          screwdrivers: drivers,
-          screwFeeders: feeders,
-          blowFeeds: deliveries,
           partCarriers: build.get(PART_CARRIERS),
-          bendingAdapter: build.get(BENDING)
+          processSkills: processSkills
         });
       final laserHost = build.get(LASER_HOST);
       if (laserHost != null) player.setLaserHost(laserHost);

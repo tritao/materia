@@ -46,9 +46,9 @@ class SheetStockSessionProvider implements SessionProvider {
     }
     build.put(SimulatedToolsSessionProvider.SUCTION_PAYLOADS, payloads);
     build.put(MissionSessionProvider.PART_CARRIERS, carriers);
-    final bending:materia.process.session.MissionBending.MissionBendingAdapter =
+    final bending:MissionBending.MissionBendingAdapter =
       PressBrakeMissionAdapter(build.session, sheetsById);
-    build.put(MissionSessionProvider.BENDING, bending);
+    build.put(MissionBending.MissionBendingContributor.ADAPTER, bending);
   }
 
   public function sessionBuilt(build:SessionBuild):Void {}

@@ -1,18 +1,12 @@
 package materia.process.session;
 
+import materia.process.session.SimulatedToolDevice.SimulatedToolContributors;
 import materia.process.SuctionArtifact;
-import materia.process.screwdriving.simulation.SimulatedScrewdriver;
 import materia.process.simulation.SimulatedWelder;
 import materia.sim.runtime.SessionBuild;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
 import materia.sim.runtime.SessionProvider;
-
-private final class DriversSlot {
-  public final value:Map<String, SimulatedScrewdriver>;
-
-  public function new(value:Map<String, SimulatedScrewdriver>) this.value = value;
-}
 
 private final class WeldersSlot {
   public final value:Map<String, SimulatedWelder>;
@@ -35,9 +29,7 @@ private final class ToolRobotsSlot {
 /** Mounts the project's tools on the robots that carry them, in the environment's tool registry. */
 class SimulatedToolsSessionProvider implements SessionProvider {
   public static inline final ID = "tools";
-  /** Each mounted screwdriver and welder by its tool channel, for the programs that drive them. */
-  public static final DRIVERS = SessionKey<Map<String, SimulatedScrewdriver>>("tools.drivers",
-    raw -> (raw as? DriversSlot)?.value, value -> DriversSlot(value));
+  /** Each mounted welder by its tool channel, for the programs that drive them. */
   public static final WELDERS = SessionKey<Map<String, SimulatedWelder>>("tools.welders",
     raw -> (raw as? WeldersSlot)?.value, value -> WeldersSlot(value));
   /** Custom suction payloads by scene id (e.g. physical sheet stock), overriding rigid bodies. */
@@ -83,9 +75,9 @@ class SimulatedToolsSessionProvider implements SessionProvider {
     final context = build.context;
     final assembly = robots.assembly;
     final supplyFactory = robots.welderSupplyFactory;
-    final driverByChannel = Map<String, SimulatedScrewdriver>();
     final welderByChannel = Map<String, SimulatedWelder>();
     final toolRobots = build.get(TOOL_ROBOTS);
+    final contributors = SimulatedToolContributors.of(build);
     if (context != null && assembly != null) {
       for (tool in context.robotTools()) {
         var toolRobot = assembly;
@@ -105,24 +97,16 @@ class SimulatedToolsSessionProvider implements SessionProvider {
             }
           }
         }
-        if (tool.kind == "screwdriver") {
-          final driver = tools.screwdriverFor(robots.simulation, toolRobot, toolIndex, tool, context);
-          if (robots.virtualNutrunner) {
-            final sensor = tool.sensor;
-            if (sensor == null) throw 'Screwdriver tool "${tool.channel}" has no sensor';
-            driver.supply = materia.process.screwdriving.simulation.VirtualNutrunnerSupply(robots.simulation,
-              toolRobot.runtime,
-              {
-                robotIndex: toolIndex,
-                sensorId: sensor,
-                blueprint: toolRobot.blueprint,
-                channels: driver.channels,
-                feedJoint: driver.feedJoint,
-                spindleJoint: driver.spindleJoint
-              });
-          }
-          robots.simulation.addStepObserver(tools.addScrewdriver(driver));
-          driverByChannel.set(tool.channel, driver);
+        final contributor = contributors.find(candidate -> candidate.handles(tool));
+        if (contributor != null) {
+          contributor.mount({
+            robots: robots,
+            tools: tools,
+            robot: toolRobot,
+            robotIndex: toolIndex,
+            tool: tool,
+            project: context
+          });
           continue;
         }
         if (tool.kind == "torch") {
@@ -154,6 +138,7 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           robots.simulation.addStepObserver(materia.robot.simulation.ControllerTickObserver(controller.update));
           continue;
         }
+        if (tool.kind != "suction") throw 'No installed simulated tool provides ${tool.kind} "${tool.channel}"';
         final carrier = toolRobot.part("project:" + tool.contact.occurrence);
         final overrides = build.get(SUCTION_PAYLOADS);
         final payloads:Array<materia.robot.simulation.SimulatedSuctionPayload> = [for (entry in build.objects) {
@@ -176,7 +161,6 @@ class SimulatedToolsSessionProvider implements SessionProvider {
           })));
       }
     }
-    build.put(DRIVERS, driverByChannel);
     build.put(WELDERS, welderByChannel);
     build.add(ID, tools, ProcessSessionOrder.TOOLS);
   }

@@ -1,5 +1,6 @@
 package tests;
 
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -238,7 +239,7 @@ class ToolProcessRuntimeTests {
     final tools = SimulatedToolsSessionProvider.tools(application);
     if (physical == null || space == null || tools == null) throw "Missing tool process simulation";
     final gripper = tools.grippers[0];
-    final driver = tools.screwdrivers[0];
+    final driver = ScrewdrivingTools.of(tools).drivers[0];
     check(gripper.runtime != driver.runtime && physical.robots[0] != gripper.runtime
       && physical.robots[0] != driver.runtime, "arm, gripper and screwdriver have distinct physical runtimes");
     for (runtime in [gripper.runtime, driver.runtime]) {

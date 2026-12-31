@@ -13,14 +13,11 @@ import materia.motion.event.EventValue;
 import materia.motion.robot.JointMotionPolicy;
 import materia.motion.robot.MotionSystem;
 import materia.process.WeldingArtifact;
-import materia.process.screwdriving.FasteningRunReport;
-import materia.process.screwdriving.ScrewdrivingArtifact;
-import materia.process.screwdriving.ScrewdrivingRunner;
-import materia.process.screwdriving.ScrewdrivingRunner.TighteningResult;
-import materia.process.screwdriving.simulation.SimulatedScrewdriver;
 import materia.process.session.MissionCellServices.MissionPower;
 import materia.process.session.MissionHandling.HandlingToolKinematics;
 import materia.process.session.MissionPerception.LookSkill;
+import materia.process.session.MissionProcessSkill.MissionProcessSkillFactory;
+import materia.process.session.MissionProcessSkill.MissionProcessHost;
 import materia.process.session.MissionPerception.PerceptionFailure;
 import materia.process.session.MissionPerception.SolveCameraSkill;
 import materia.process.session.MissionRegistration.RegisteredWorkEvidence;
@@ -109,11 +106,9 @@ typedef MissionPlayerOptions = {
   ?jointMotionPolicy:JointMotionPolicy,
   ?weldAcceleration:Float,
   ?energyPower:MissionPower,
-  ?screwdrivers:Array<SimulatedScrewdriver>,
-  ?screwFeeders:Array<SimulatedScrewFeeder>,
-  ?blowFeeds:Array<SimulatedBlowFeed>,
   ?partCarriers:Map<String, SimulationAssemblyParts.SimulationPartCarrier>,
-  ?bendingAdapter:MissionBending.MissionBendingAdapter
+  /** The program's process skills, such as fastening or bending. */
+  ?processSkills:Array<MissionProcessSkillFactory>
 };
 
 /**
@@ -178,9 +173,6 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
   public private(set) var stepIndex:Int = 0;
   /** Steps finished since the session started. */
   public private(set) var completed:Int = 0;
-  /** Measured results from the named fastenings, including a failed pickup. */
-  public final screwResults:Array<TighteningResult>;
-  public final screwRuns:Array<FasteningRunReport>;
   /** Why the mission stopped, or null while it runs. */
   public private(set) var failure:Null<String> = null;
   /** Stable alarm code for the operator panel and recovery decision. */
@@ -207,33 +199,16 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
   final collision:MissionCollision;
   final jointMotions:MissionJointMotions;
   final drive:MissionNavigation;
-  final fastening:MissionFastening;
+  final processSkills:Array<MissionProcessSkill> = [];
   final registration:MissionRegistration;
-  /** The screwdriver's arm, and the runner of its current or last attempt. */
-  var screwArm:Null<Manipulator> {
-    get return fastening.screwArm;
-  }
-  var screwing:Null<ScrewdrivingRunner> {
-    get return fastening.screwing;
-  }
   /** Work frames accepted by contact at this station. */
   var registeredWork:Map<String, RegisteredWorkEvidence> {
     get return registration.work;
   }
-  /** The screw step an emergency stop interrupted, which a recovery resumes when it can. */
-  var interruptedScrewSkill:Null<materia.robot.skill.ResumableSkill> = null;
+  /** The process step an emergency stop interrupted, which a recovery resumes when it can. */
+  var interruptedProcessSkill:Null<materia.robot.skill.ResumableSkill> = null;
   /** The robot's handling tools and what they carry. */
   public final handling:MissionHandling;
-  /** The robot's press-brake bending and sheet regrip state. */
-  public final bending:MissionBending;
-  /** Latest physical bend operation, retained for measured process diagnostics. */
-  public var lastBend:Null<MissionBending.BendOperation> {
-    get return bending.lastBend;
-  }
-  /** Latest physical regrip operation, retained for release ownership checks. */
-  public var lastRegrip:Null<materia.process.skill.Regrip> {
-    get return bending.lastRegrip;
-  }
   /** What the robot's cameras have seen and how they are calibrated. */
   public final perception:MissionPerception;
   /** The welding torch's channel and where its contact sits, when the mission welds. */
@@ -287,7 +262,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     signals = MissionCellSignals(robot, options?.cellInput, options?.cellOutput, options?.cellValueOutput);
     this.obstacles = standing(obstacles);
     ownTools = [for (tool in project.robotTools()) if (tool.controller == mission.controllerId) tool];
-    final driverArm = MissionFastening.missionArm(mission, ownTools, robot);
+    final factories = options?.processSkills?.copy() ?? [];
     assemblyParts = SimulationAssemblyParts(simulation, allRobots, objects, project, options?.partCarriers);
     final physical = project.physical();
     final metres = physical?.metresPerUnit ?? 1.0;
@@ -301,8 +276,8 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     guard = drive.guard;
     wheels = drive.wheels;
     final handles = [
-      for (step in mission.steps) if (step.kind == "pick" || step.kind == "place" || step.kind == "bend"
-        || step.kind == "regrip") step
+      for (step in mission.steps) if (step.kind == "pick" || step.kind == "place"
+        || factories.any(factory -> factory.usesHandling(step))) step
     ].length > 0;
     final welds = [for (step in mission.steps) if (step.kind == "weld" || step.kind == "stow") step].length > 0;
     final registrations = [for (step in mission.steps) if (step.kind == "findWork") step].length > 0;
@@ -324,7 +299,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
       },
       tool -> toolArmOf(robot, tool),
       ARM_ACCELERATION,
-      channel -> orientedHandlingTool(channel));
+      channel -> orientedHandlingTool(channel, factories));
     collision = MissionCollision({
       mission: mission,
       robot: robot,
@@ -336,7 +311,8 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
       services: services,
       assemblyParts: assemblyParts,
       handling: handling,
-      depositedWeldHulls: () -> depositedWeldHulls()
+      depositedWeldHulls: () -> depositedWeldHulls(),
+      processPolicies: () -> collisionPolicies()
     });
     jointMotions = MissionJointMotions(robot,
       signals,
@@ -345,20 +321,6 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
       assembly,
       placement,
       metres);
-    bending = MissionBending({
-      mission: mission,
-      robot: robot,
-      robotIndex: robotIndex,
-      cellRobots: allRobots,
-      simulation: simulation,
-      timestep: timestep,
-      project: project,
-      handling: handling,
-      localization: localization,
-      signals: signals,
-      viaMove: jointMotions.viaMove,
-      configurationFor: step -> configurationFor(step)
-    }, options?.bendingAdapter);
     if (handles && suctions.length + grippers.length == 0)
       throw "A handling mission needs a suction tool or physical gripper";
     final machine = project.machineMotion();
@@ -397,26 +359,28 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         scene: collision.scene
       });
     }
-    fastening = MissionFastening(driverArm,
-      {
-        screwdrivers: options?.screwdrivers?.copy() ?? [],
-        screwFeeders: options?.screwFeeders?.copy() ?? [],
-        blowFeeds: options?.blowFeeds?.copy() ?? []
-      },
-      {
-        mission: mission,
-        robot: robot,
-        project: project,
-        ownTools: ownTools,
-        assemblyParts: assemblyParts,
-        localization: localization,
-        signals: signals,
-        collision: collision,
-        jointMotions: jointMotions,
-        registeredWork: frame -> registeredWork.get(frame)
-      });
-    screwResults = fastening.results;
-    screwRuns = fastening.runs;
+    final host:MissionProcessHost = {
+      mission: mission,
+      robot: robot,
+      robotIndex: robotIndex,
+      cellRobots: allRobots,
+      simulation: simulation,
+      timestep: timestep,
+      project: project,
+      ownTools: ownTools,
+      assemblyParts: assemblyParts,
+      handling: handling,
+      localization: localization,
+      signals: signals,
+      viaMove: jointMotions.viaMove,
+      configurationFor: step -> configurationFor(step),
+      registeredWork: frame -> registeredWork.get(frame),
+      planner: (arm, reference, forcedCarriers, policy) -> collision.planner(arm, reference,
+        collision.snapshot([], forcedCarriers), policy),
+      keepMotion: jointMotions.keep,
+      startingJointPositions: jointMotions.startingJointPositions
+    };
+    for (factory in factories) processSkills.push(factory.create(host));
     registration = MissionRegistration({
       mission: mission,
       robot: robot,
@@ -425,14 +389,14 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
       ownTools: ownTools,
       handling: handling,
       collision: collision,
-      fastening: fastening,
+      processSkills: processSkills,
       localization: localization,
       wheels: wheels,
       welding: welding,
       weldAcceleration: weldAcceleration
     });
     startup = MissionHoming(robot, simulation, robotIndex, timestep);
-    bending.initializePressMission();
+    for (process in processSkills) process.initialize();
     final energyPower = options?.energyPower;
     energy = energyPower == null ? null : MissionEnergyTransfer(energyPower,
       {
@@ -607,8 +571,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     }
     final snapshot = robot.robot.snapshot();
     final activeStep = mission.steps[stepIndex];
-    final releasing = activeStep.kind == "place"
-      ? handling.channelFor(activeStep) : bending.releasingChannel(activeStep);
+    final releasing = activeStep.kind == "place" ? handling.channelFor(activeStep) : releasingChannel(activeStep);
     final dropped = handling.dropped(snapshot, releasing);
     if (dropped != null) {
       final held = handling.heldParts.get(dropped);
@@ -686,8 +649,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     registration.clear();
     stepIndex = 0;
     completed = 0;
-    fastening.reset();
-    interruptedScrewSkill = null;
+    interruptedProcessSkill = null;
     failure = null;
     alarmCode = null;
     failedStepIndex = -1;
@@ -705,7 +667,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     sensed = drive.sensed;
     startup.configure();
     homingSeconds = 0.0;
-    bending.reset();
+    for (process in processSkills) process.reset();
     welding?.reset();
     publishStatus();
   }
@@ -760,9 +722,10 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
     // a stopped mission.
     final activeSkill = runner.activeSkill();
     runner.cancel();
-    interruptedScrewSkill = (code == RobotCellAlarm.EmergencyStop
-      && mission.steps[stepIndex].kind == "screw" && activeSkill is materia.robot.skill.ResumableSkill
-      && activeSkill.canResume()) ? activeSkill : null;
+    final process = processFor(mission.steps[stepIndex].kind);
+    interruptedProcessSkill = (code == RobotCellAlarm.EmergencyStop
+      && process != null && process.resumesAfterStop(mission.steps[stepIndex].kind)
+      && activeSkill is materia.robot.skill.ResumableSkill && activeSkill.canResume()) ? activeSkill : null;
     signals.deenergize();
     welding?.releaseLaser();
   }
@@ -854,8 +817,8 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         recoveryPending = false;
         recoveryOutputPending = false;
         runner = SkillRunner();
-        final continuation = interruptedScrewSkill;
-        interruptedScrewSkill = null;
+        final continuation = interruptedProcessSkill;
+        interruptedProcessSkill = null;
         if (continuation != null && continuation.canResume()) {
           if (!isRunning(runner.start(continuation))) settle();
         } else {
@@ -878,21 +841,13 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
   /** After a tick: a finished step hands over to the next, a failed one stops the mission. */
   function settle():Void switch runner.status() {
     case Succeeded:
-      fastening.record(mission.steps[stepIndex]);
       final completedStep = mission.steps[stepIndex];
+      var fault:Null<MissionProcessSkill.MissionStepFault> = null;
+      for (process in processSkills) fault = process.finished(completedStep, true) ?? fault;
       if (completedStep.kind == "weld" && welding != null) welding.releaseLaser();
-      final completedScrew = completedStep.kind == "screw" ? ScrewdrivingArtifact.invocation(completedStep) : null;
-      if (completedScrew != null) {
-        switch completedScrew {
-          case Required(job):
-            if (!fastening.accepted()) {
-              failMission('Required fastening "${job.fastening}" failed after its qualified recovery attempts',
-                RobotCellAlarm.FasteningFailure);
-              return;
-            }
-          case _:
-            {}
-        }
+      if (fault != null) {
+        failMission(fault.message, fault.alarm);
+        return;
       }
       if (completedStep.kind == "pick" || completedStep.kind == "place") handling.finished(completedStep);
       // Different motion runners own their last commanded coordinates. A joint
@@ -913,7 +868,7 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         signals.deenergize();
       }
     case Failed(message):
-      fastening.record(mission.steps[stepIndex]);
+      for (process in processSkills) process.finished(mission.steps[stepIndex], false);
       final code = alarmForFailure(mission.steps[stepIndex]);
       failMission('step $stepIndex (${mission.steps[stepIndex].kind}): $message', code);
     case _:
@@ -964,10 +919,6 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         return withTimeout(step, picking);
       case "place":
         return withTimeout(step, handling.place(step, configurationFor(step)));
-      case "bend":
-        return withTimeout(step, bending.bendSkill(step));
-      case "regrip":
-        return withTimeout(step, bending.regripSkill(step));
       case "weld":
         final weld = WeldingArtifact.weld(step);
         if (weld == null) throw "Weld mission step has no weld definition";
@@ -976,10 +927,6 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         return materia.process.skill.WeldPasses([
           for (pass in activeWeld.passes)() -> welder.pass(activeWeld, pass, configurationFor(step))
         ], [for (pass in activeWeld.passes) pass.interpassDwell]);
-      case "screw":
-        final job = ScrewdrivingArtifact.invocation(step);
-        if (job == null) throw "Screw mission step has no fastening definition";
-        return withTimeout(step, fastening.screwSkill(job, configurationFor(step)));
       case "findWork":
         final job = step.contactWork;
         if (job == null) throw "Contact mission step has no work definition";
@@ -989,8 +936,33 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
         activeLook = looking;
         return looking;
       default:
-        throw 'Mission step kind "${step.kind}" is not supported';
+        final process = processFor(step.kind)
+          ?? throw 'Mission step kind "${step.kind}" is not supported';
+        return withTimeout(step, process.skill(step, configurationFor(step)));
     }
+  }
+
+  /** The program's process skill with `id`, or null. */
+  public function processSkill(id:String):Null<MissionProcessSkill> return processSkills.find(process -> process.id()
+    == id);
+
+  function processFor(kind:String):Null<MissionProcessSkill> return processSkills.find(process -> process.handles(kind));
+
+  function releasingChannel(step:SceneArtifactMissionStep):Null<String> {
+    for (process in processSkills) {
+      final channel = process.releasingChannel(step);
+      if (channel != null) return channel;
+    }
+    return null;
+  }
+
+  function collisionPolicies():Array<MissionProcessSkill.MissionCollisionPolicy> {
+    final result:Array<MissionProcessSkill.MissionCollisionPolicy> = [];
+    for (process in processSkills) {
+      final policy = process.collisionPolicy();
+      if (policy != null) result.push(policy);
+    }
+    return result;
   }
 
   function withTimeout(step:SceneArtifactMissionStep, skill:Skill):Skill {
@@ -1049,10 +1021,10 @@ class MissionPlayer implements SessionMember implements SessionTraceStatus imple
   }
 
   /** Explicit tool rotations need accurate seating, including on thin stock. */
-  function orientedHandlingTool(channel:String):Bool {
+  function orientedHandlingTool(channel:String, factories:Array<MissionProcessSkillFactory>):Bool {
     for (step in mission.steps) {
-      if ((step.toolRotation != null || step.kind == "regrip") && (step.tool == null
-        || step.tool == channel)) {
+      if ((step.toolRotation != null || factories.any(factory -> factory.orientsHandlingTool(step)))
+        && (step.tool == null || step.tool == channel)) {
         return true;
       }
     }

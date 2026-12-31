@@ -1,7 +1,7 @@
 package materia.process.session;
 
 import materia.process.WeldingArtifact;
-import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.process.session.MissionProcessSkill.MissionProcessSkillContributor;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 
 /** Shared user-facing labels and scene targets for mission views. */
@@ -21,8 +21,12 @@ class MissionStepPresentation {
     return null;
   }
 
-  public static function label(step:SceneArtifactMissionStep):String {
-    final action = switch step.kind {
+  /** The label of `step`; the cell's process `contributors` may qualify it. */
+  public static function label(step:SceneArtifactMissionStep,
+      ?contributors:Array<MissionProcessSkillContributor>):String {
+    var qualified:Null<String> = null;
+    if (contributors != null) for (contributor in contributors) qualified = contributor.label(step) ?? qualified;
+    final action = qualified ?? switch step.kind {
       case "goTo":
         "Move base";
       case "pick":
@@ -54,16 +58,7 @@ class MissionStepPresentation {
       case "stow":
         "Return arm";
       case "screw":
-        ScrewdrivingArtifact.invocation(step) == null ? "Drive screw" : switch ScrewdrivingArtifact.invocation(step) {
-          case Single(_):
-            "Drive screw";
-          case Required(_):
-            "Drive screw";
-          case Snug(_, _):
-            "Snug screw";
-          case Final(_):
-            "Final tightening";
-        };
+        "Drive screw";
       default:
         step.kind;
     };

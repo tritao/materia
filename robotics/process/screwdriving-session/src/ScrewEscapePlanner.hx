@@ -1,4 +1,4 @@
-package materia.process.session;
+package materia.process.screwdriving.session;
 
 import materia.collision.CollisionWorld;
 import materia.motion.kinematics.IkTolerance;

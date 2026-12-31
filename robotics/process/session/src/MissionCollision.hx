@@ -10,11 +10,10 @@ import materia.motion.robot.CollisionPlannerSpace;
 import materia.motion.robot.ManipulatorKinematics;
 import materia.motion.robot.ManipulatorPlannerSpace;
 import materia.process.SuctionArtifact;
-import materia.process.screwdriving.ScrewdrivingArtifact;
+import materia.process.session.MissionProcessSkill.MissionCollisionPolicy;
 import materia.process.session.SimulatedTools.GripObject;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import materia.process.screwdriving.SceneScrewDefinition.SceneScrew;
 import materia.robot.collision.CollisionClearance;
 import materia.robot.collision.CollisionSceneBuilder;
 import materia.robot.collision.CollisionSceneBuilder.CollisionOwner;
@@ -36,7 +35,9 @@ internal typedef MissionCollisionContext = {
   services:MissionCellServices,
   assemblyParts:SimulationAssemblyParts,
   handling:MissionHandling,
-  depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>
+  depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>,
+  /** What the mission's processes add to every planned motion. */
+  processPolicies:Void->Array<MissionCollisionPolicy>
 };
 
 /**
@@ -55,6 +56,7 @@ internal class MissionCollision {
   final assemblyParts:SimulationAssemblyParts;
   final handling:MissionHandling;
   final depositedWeldHulls:Void->Array<{name:String, vertices:Array<Float>}>;
+  final processPolicies:Void->Array<MissionCollisionPolicy>;
 
   /** `context.depositedWeldHulls` reads the runtime weld metal, in world coordinates, each time a scene is captured. */
   public function new(context:MissionCollisionContext) {
@@ -69,6 +71,7 @@ internal class MissionCollision {
     this.assemblyParts = context.assemblyParts;
     this.handling = context.handling;
     this.depositedWeldHulls = context.depositedWeldHulls;
+    this.processPolicies = context.processPolicies;
   }
 
   /**
@@ -216,13 +219,12 @@ internal class MissionCollision {
 
   /**
    * A planner for `arm` from `reference` among the bodies of `snapshot`, and the space it checks, which the caller
-   * disposes. `contactScrew` may touch the screwdriver's bit; `escape` plans away from a screw that was lost.
+   * disposes. `policy` replaces what the mission's processes add by default.
    */
   public function planner(arm:Manipulator,
       reference:Array<Float>,
       snapshot:CellCollisionCapture,
-      ?escape:{screw:String, link:String, contacts:Array<String>},
-      ?contactScrew:String):{
+      ?policy:MissionCollisionPolicy):{
         planner:MotionPlanner,
         space:ManipulatorPlannerSpace
       } {
@@ -235,23 +237,9 @@ internal class MissionCollision {
         materia.process.WeldPathPlanner.AIR_MARGIN,
         CollisionClearance.CONTACT_MARGIN);
     }
-    final screwConnections = fasteningCollisionConnections();
-    if (screwConnections.length > 0 || contactScrew != null) {
-      var bitMember:Null<String> = null;
-      if (contactScrew != null) {
-        final driverTools = [for (tool in ownTools) if (tool.kind == "screwdriver") tool];
-        final driver = driverTools.length == 1 ? ScrewdrivingArtifact.screwdriver(driverTools[0]) : null;
-        if (driver == null) {
-          throw 'Fastening collision for "$contactScrew" needs exactly one screwdriver with CAD bit identity';
-        }
-        bitMember = driver.bitMember;
-      }
-      materia.process.screwdriving.ScrewCollisionPolicy.apply(scene,
-        screwConnections,
-        contactScrew,
-        bitMember,
-        CollisionClearance.MARGIN);
-    }
+    final chosen = policy;
+    final policies = chosen == null ? processPolicies() : [chosen];
+    for (active in policies) active.apply(scene);
     for (channel => value in handling.carrying) {
       if (value == true) {
         final held = handling.heldParts.get(channel), tool = handling.tools.get(channel);
@@ -276,117 +264,22 @@ internal class MissionCollision {
     final world = NativeCollisionWorld();
     final build = scene.build(world);
     final collisionSpace = CollisionPlannerSpace(scene.description, build, scene.bodies, scene.margins());
-    // The CAD-seated spindle envelope can start close to the active screw;
-    // refine its remaining checked contacts to prove approach and retreat.
-    if (contactScrew != null) collisionSpace.depthLimit = 16;
+    var depthLimit:Null<Int> = null;
+    for (active in policies) depthLimit = active.depthLimit() ?? depthLimit;
+    if (depthLimit != null) collisionSpace.depthLimit = depthLimit;
     final space = ManipulatorPlannerSpace(collisionSpace, arm, reference, scene.bodies.reference.q);
-    var planner:MotionPlanner = RrtConnect(space, 17);
-    if (escape != null) {
-      final modelLink = scene.bodies.model.bodyIndex(escape.link);
-      if (modelLink < 0) throw 'Lost-screw escape has no spindle link "${escape.link}"';
-      // Each physical member on the link is its own described body following it.
-      final spindleObjects = [for (i in 0...scene.description.objects.length) if (scene.description.objects[i].body >= 0
-        && scene.bodies.carrier(scene.description.objects[i].body) == modelLink) i];
-      final screwObjects = [for (name in scene.contacts([escape.screw])) scene.object(name)];
-      if (spindleObjects.length
-        == 0) {
-        throw 'Lost-screw escape has no collision geometry on spindle link "${escape.link}"';
-      }
-      if (screwObjects.length == 0) throw 'Lost-screw escape has no observed geometry for screw "${escape.screw}"';
-
-      // The transition may start with the loose screw inside the usual margin.
-      // Measure only the identified screw/spindle pairs and retain half of each
-      // positive gap, capped at the normal contact margin.
-      final pairs:Array<materia.collision.CollisionPair> = [];
-      final pairIndices:Array<{first:Int, second:Int}> = [];
-      final pairKeys = Map<String, Bool>();
-      function addPairs(objects:Array<Int>):Void {
-        for (first in spindleObjects) {
-          for (second in objects) {
-            if (first == second
-              || scene.description.objects[first].body == scene.description.objects[second].body) {
-              continue;
-            }
-            var a = first;
-            var b = second;
-            if (a > b) {
-              final swap = a;
-              a = b;
-              b = swap;
-            }
-            final key = '$a\n$b';
-            if (pairKeys.exists(key)) continue;
-            pairKeys.set(key, true);
-            pairIndices.push({first: a, second: b});
-            final firstObject = scene.description.objects[a];
-            final secondObject = scene.description.objects[b];
-            pairs.push(materia.collision.CollisionPair(build.objects[a],
-              build.objects[b],
-              build.bodies[firstObject.body],
-              build.bodies[secondObject.body]));
-          }
-        }
-      }
-      addPairs(screwObjects);
-      final screwPairCount = pairs.length;
-      final fixtureObjects = [for (name in scene.contacts(escape.contacts)) scene.object(name)];
-      if (fixtureObjects.length == 0) throw "Lost-screw escape has no observed contact fixtures";
-      addPairs(fixtureObjects);
-      if (pairs.length == 0) throw "Lost-screw escape has no identified spindle contact pairs";
-
-      // Pose the model at the measured start before querying the exact pairs.
-      final _ = space.violation(reference);
-      final distances = build.world.pairDistances(pairs);
-      if (distances.length != pairs.length) throw "Lost-screw escape could not measure every named contact pair";
-      final escapeMargins:Array<{first:Int, second:Int, margin:Float, air:Float, contact:Float}> = [];
-      for (i in 0...pairIndices.length) {
-        var pair = pairIndices[i], margin = CollisionClearance.CONTACT_MARGIN;
-        if (i < screwPairCount && distances[i].distance > 0) margin = Math.min(margin, distances[i].distance / 2);
-        escapeMargins.push({
-          first: build.objects[pair.first],
-          second: build.objects[pair.second],
-          margin: margin,
-          air: scene.description.marginBetweenObjects(pair.first, pair.second),
-          contact: scene.description.marginBetweenObjects(pair.first, pair.second, true)
-        });
-      }
-      collisionSpace.depthLimit = 20;
-      planner = ScrewEscapePlanner(space, space, ManipulatorKinematics(arm, 1e-8), world, escapeMargins);
+    var planner:Null<MotionPlanner> = null;
+    for (active in policies) {
+      planner = active.planner({
+        scene: scene,
+        build: build,
+        world: world,
+        space: space,
+        kinematics: ManipulatorKinematics(arm, 1e-8),
+        reference: reference
+      }) ?? planner;
     }
-    return {planner: planner, space: space};
+    return {planner: planner ?? RrtConnect(space, 17), space: space};
   }
 
-  /** Rebuild exact screw/clamp and screw/thread pairs carried by CAD-derived fastening jobs. */
-  function fasteningCollisionConnections():Array<{screw:String, member:String}> {
-    final result:Array<{screw:String, member:String}> = [];
-    final keys = Map<String, Bool>();
-    function add(screw:String, member:String):Void {
-      final key = '${screw.byteLength()}:$screw${member.byteLength()}:$member';
-      if (keys.exists(key)) return;
-      keys.set(key, true);
-      result.push({screw: screw, member: member});
-    }
-    final jobs:Array<SceneScrew> = [], seenJobs = Map<String, Bool>();
-    for (step in mission.steps) {
-      if (ScrewdrivingArtifact.invocation(step) != null) {
-        final job = materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
-          mission.steps);
-        if (job != null && !seenJobs.exists(job.fastening)) {
-          seenJobs.set(job.fastening, true);
-          jobs.push(job);
-        }
-      }
-    }
-    if (jobs.length == 0) return result;
-    for (job in jobs) {
-      final replacement = job.recovery?.replacement?.screw;
-      for (screw in [job.screw, replacement]) {
-        if (screw != null) {
-          add(screw, job.clamped);
-          add(screw, job.frame);
-        }
-      }
-    }
-    return result;
-  }
 }

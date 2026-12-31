@@ -1,5 +1,7 @@
 package app;
 
+import materia.process.screwdriving.session.MissionFastening;
+import materia.process.screwdriving.session.ScrewdrivingTools;
 import app.Present;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.machine.sim.ui.SensorConfiguration;
@@ -50,8 +52,9 @@ class RequiredFasteningTests {
       while (!mission.finished && mission.failure == null && clock.simulationTime() < 400) {
         simulation.step();
         final tools = materia.process.session.SimulatedToolsSessionProvider.tools(simulation);
-        if (tools == null || tools.screwdrivers.length != 1) throw "Required fastening lost its process observer";
-        final setup = @:privateAccess tools.screwdrivers[0].setups.get(first.slot);
+        if (tools == null || ScrewdrivingTools.of(tools).drivers.length != 1)
+          throw "Required fastening lost its process observer";
+        final setup = @:privateAccess ScrewdrivingTools.of(tools).drivers[0].setups.get(first.slot);
         if (setup != null) {
           final identity = if (setup.screw
             == original) first.screw else if (setup.screw == spare) recovery.replacement.screw else null;
@@ -63,11 +66,12 @@ class RequiredFasteningTests {
         }
       }
       if (injected.length != 2 || mission.failure == null || mission.alarmCode != RobotCellAlarm.FasteningFailure
-        || mission.finished || mission.completed != 0 || mission.stepIndex != 0 || mission.screwRuns.length
+        || mission.finished || mission.completed != 0 || mission.stepIndex != 0
+        || MissionFastening.require(mission).runs.length
         != 1) {
-        throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${mission.screwRuns.length}, injected ${injected.length}';
+        throw 'Required fastening must stop before downstream work: backend $backend, failure ${mission.failure}, completed ${mission.completed}, step ${mission.stepIndex}, reports ${MissionFastening.require(mission).runs.length}, injected ${injected.length}';
       }
-      final report = mission.screwRuns[0];
+      final report = MissionFastening.require(mission).runs[0];
       if (!report.finished
         || !report.failed || report.fault != null || report.installed() != null || report.attempts.length
         != 2) {

@@ -5,6 +5,7 @@ name = "project-source-tests"
 
 [dependencies]
 materia-process-screwdriving = "workspace"
+materia-process-screwdriving-session = "workspace"
 app = "workspace"
 app-shell = "workspace"
 app-core-testing = "workspace"

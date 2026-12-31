@@ -1,5 +1,6 @@
 package app;
 
+import materia.machine.process.pressbrake.MissionBending;
 import BendingCellMotion;
 import RobotKitRuntime;
 import app.Present;
@@ -133,7 +134,7 @@ class BendingCellTests {
                 + '/payload=${contact.carriedObject}/active=${contact.active}/distance=${contact.distance}';
             }
           }
-          final rawBend = mission.lastBend;
+          final rawBend = MissionBending.require(mission).lastBend;
           final bend:Null<BendMissionSkill> = rawBend == null ? null : cast(rawBend, BendMissionSkill);
           if (bend != null) {
             feedback +=
@@ -168,7 +169,7 @@ class BendingCellTests {
           println('Bending mission step $lastCompleted ${plan.steps[lastCompleted].kind}: completed at ${active.simulationTime()} s');
           lastCompleted = mission.completed;
         }
-        final rawBending = mission.lastBend;
+        final rawBending = MissionBending.require(mission).lastBend;
         final bending:Null<BendMissionSkill> = rawBending == null ? null : cast(rawBending, BendMissionSkill);
         if (bending != null) {
           maximumFollow = Math.max(maximumFollow, bending.runner.maximumDeviationMetres);
@@ -270,7 +271,7 @@ class BendingCellTests {
         println('Cell predicted $expected s, simulated $cycleSeconds s, time error ${100 * error}%');
         if (error > 0.15) throw "Bending cell time prediction differs from simulation by more than 15 percent";
       }
-      final finalRaw = mission.lastBend;
+      final finalRaw = MissionBending.require(mission).lastBend;
       final bend:Null<BendMissionSkill> = finalRaw == null ? null : cast(finalRaw, BendMissionSkill);
       if (bend == null || bend.stroke.releasedAngle == null || !bend.stroke.released())
         throw "Bending cell did not physically release its bend";

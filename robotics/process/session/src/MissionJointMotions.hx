@@ -30,7 +30,7 @@ private typedef JointMotionContext = {
 }
 
 /** A reusable motion controller and the native collision world its last plan ran in. */
-internal class CachedJointMotion {
+class CachedJointMotion {
   public var space:Null<ManipulatorPlannerSpace> = null;
 
   public function new(public final motion:ManipulatorMotion) {}

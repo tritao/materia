@@ -27,6 +27,7 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
+import materia.process.screwdriving.session.ScrewdrivingMissionSkills;
 import materia.process.session.MissionStepPresentation;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.spatial.Metres;
@@ -233,7 +234,8 @@ class MissionPanel implements Observable {
       final step = mission.steps[detailIndex];
       items.push(Keyed("detail",
         paragraph((selected
-        >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step))));
+        >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step,
+        [ScrewdrivingMissionSkills()]))));
       if (step.at != null) items.push(Keyed("connector", paragraph("Connector: " + step.at.connector)));
       final pose = step.pose;
       if (pose != null) {
@@ -296,7 +298,8 @@ private class MissionListModel implements ListViewModel implements ListViewItemM
 
   function described(index:Int):String {
     final currentMission = mission;
-    return currentMission == null ? "" : MissionStepPresentation.label(currentMission.steps[index]);
+    return currentMission == null
+      ? "" : MissionStepPresentation.label(currentMission.steps[index], [ScrewdrivingMissionSkills()]);
   }
 
   /**

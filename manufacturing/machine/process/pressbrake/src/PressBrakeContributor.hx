@@ -6,8 +6,10 @@ import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.Declarativ
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeBend;
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeJob;
 import materia.machine.process.pressbrake.DeclarativePressBrakePlayer.DeclarativePressBrakeSheet;
+import materia.machine.process.pressbrake.MissionBending.MissionBendingContributor;
 import materia.machine.sim.runtime.RuntimeSessionProviders;
 import materia.machine.sim.runtime.SimulationProcessContributor;
+import materia.process.session.MissionProcessSkill.MissionProcessSkills;
 import materia.process.session.ProcessSessionOrder;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.scene.SceneObjectData;
@@ -46,6 +48,7 @@ class PressBrakeContributor implements SimulationProcessContributor {
   }
 
   public function prepare(build:SessionBuild, scene:SimulationSceneHost, document:Null<SimulationProjectHost>):Void {
+    MissionProcessSkills.register(build, MissionBendingContributor());
     if (document == null) return;
     final pressAtt = RuntimeSessionProviders.attachment(document, cap -> cap as? PressBrakeJobAttachment);
     if (pressAtt != null) {

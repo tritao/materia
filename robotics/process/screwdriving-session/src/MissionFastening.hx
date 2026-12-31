@@ -1,4 +1,4 @@
-package materia.process.session;
+package materia.process.screwdriving.session;
 
 import materia.sim.runtime.SessionBuildContext;
 import materia.motion.kinematics.IkTolerance;
@@ -25,8 +25,20 @@ import materia.process.screwdriving.TighteningProgram;
 import materia.process.screwdriving.simulation.SimulatedScrewdriver;
 import materia.process.screwdriving.skill.DriveFastening;
 import materia.process.screwdriving.skill.FasteningExecution;
+import materia.cnc.controller.RobotCellAlarm;
+import materia.motion.program.MotionOp;
+import materia.motion.event.EventValue;
+import materia.process.session.AssemblyRobot;
+import materia.process.session.MissionCellSignals;
 import materia.process.session.MissionJointMotions.CachedJointMotion;
+import materia.process.session.MissionPlayer;
+import materia.process.session.MissionProcessSkill;
+import materia.process.session.MissionProcessSkill.MissionCollisionPolicy;
+import materia.process.session.MissionProcessSkill.MissionProbeTool;
+import materia.process.session.MissionProcessSkill.MissionProcessHost;
+import materia.process.session.MissionProcessSkill.MissionStepFault;
 import materia.process.session.MissionRegistration.RegisteredWorkEvidence;
+import materia.process.session.SimulationAssemblyParts;
 import materia.process.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
@@ -48,24 +60,10 @@ import materia.spatial.Vec3;
 import std.Int64;
 
 /** Simulated fastening devices serving a mission robot. */
-internal typedef MissionFasteningDevices = {
+typedef MissionFasteningDevices = {
   screwdrivers:Array<SimulatedScrewdriver>,
   screwFeeders:Array<SimulatedScrewFeeder>,
   blowFeeds:Array<SimulatedBlowFeed>
-};
-
-/** Mission, robot and collision-planning context for `MissionFastening`. */
-internal typedef MissionFasteningContext = {
-  mission:SceneArtifactMission,
-  robot:AssemblyRobot,
-  project:SessionBuildContext,
-  ownTools:Array<SceneArtifactRobotTool>,
-  assemblyParts:SimulationAssemblyParts,
-  localization:Localization,
-  signals:MissionCellSignals,
-  collision:MissionCollision,
-  jointMotions:MissionJointMotions,
-  registeredWork:(String) -> Null<RegisteredWorkEvidence>
 };
 
 /**
@@ -73,7 +71,8 @@ internal typedef MissionFasteningContext = {
  * it), and tightens to the joint's program, replacing a rejected screw when the job declares a recovery. Keeps the
  * measured result of every attempt.
  */
-internal class MissionFastening {
+class MissionFastening implements MissionProcessSkill {
+  public static inline final ID = "fastening";
   /** Measured results from the named fastenings, including a failed pickup. */
   public final results:Array<TighteningResult> = [];
   public final runs:Array<FasteningRunReport> = [];
@@ -91,35 +90,94 @@ internal class MissionFastening {
   final assemblyParts:SimulationAssemblyParts;
   final localization:Localization;
   final signals:MissionCellSignals;
-  final collision:MissionCollision;
-  final jointMotions:MissionJointMotions;
+  final host:MissionProcessHost;
   final registeredWork:(String) -> Null<RegisteredWorkEvidence>;
   var screwRun:Null<FasteningExecution> = null;
   var recordedScrewRun:Null<FasteningExecution> = null;
   var recordedScrew:Null<ScrewdrivingRunner> = null;
 
-  /** `screwArm` is `missionArm`'s, and `context.registeredWork` finds the accepted contact registration of a work frame. */
-  public function new(screwArm:Null<Manipulator>,
-      devices:MissionFasteningDevices,
-      context:MissionFasteningContext) {
-    this.screwArm = screwArm;
+  public function new(devices:MissionFasteningDevices, host:MissionProcessHost) {
+    this.host = host;
     this.screwdrivers = devices.screwdrivers;
     this.screwFeeders = devices.screwFeeders;
     this.blowFeeds = devices.blowFeeds;
-    this.mission = context.mission;
-    this.robot = context.robot;
-    this.project = context.project;
-    this.ownTools = context.ownTools;
-    this.assemblyParts = context.assemblyParts;
-    this.localization = context.localization;
-    this.signals = context.signals;
-    this.collision = context.collision;
-    this.jointMotions = context.jointMotions;
-    this.registeredWork = context.registeredWork;
+    this.mission = host.mission;
+    this.robot = host.robot;
+    this.project = host.project;
+    this.ownTools = host.ownTools;
+    this.assemblyParts = host.assemblyParts;
+    this.localization = host.localization;
+    this.signals = host.signals;
+    this.registeredWork = host.registeredWork;
+    this.screwArm = missionArm(mission, ownTools, robot);
+  }
+
+  /** The fastening skill of a player's program, or null without one. */
+  public static function of(player:MissionPlayer):Null<MissionFastening> return player.processSkill(ID) as? MissionFastening;
+
+  /** The fastening skill of a player's program; throws without one. */
+  public static function require(player:MissionPlayer):MissionFastening
+    return of(player) ?? throw Exception("Mission has no fastening skill");
+
+  public function id():String return ID;
+
+  public function handles(kind:String):Bool return kind == "screw";
+
+  public function skill(step:SceneArtifactMissionStep,
+      configuration:Null<materia.motion.kinematics.SixAxisConfiguration>):Skill {
+    final job = ScrewdrivingArtifact.invocation(step);
+    if (job == null) throw "Screw mission step has no fastening definition";
+    return screwSkill(job, configuration);
+  }
+
+  public function finished(step:SceneArtifactMissionStep, succeeded:Bool):Null<MissionStepFault> {
+    record(step);
+    if (!succeeded || step.kind != "screw") return null;
+    final invocation = ScrewdrivingArtifact.invocation(step);
+    if (invocation == null) return null;
+    return switch invocation {
+      case Required(job):
+        accepted() ? null : {
+          message: 'Required fastening "${job.fastening}" failed after its qualified recovery attempts',
+          alarm: RobotCellAlarm.FasteningFailure
+        };
+      case _:
+        null;
+    };
+  }
+
+  public function resumesAfterStop(kind:String):Bool return kind == "screw";
+
+  public function collisionPolicy():Null<MissionCollisionPolicy> return FasteningCollisionPolicy(mission, ownTools);
+
+  public function probeTool(tool:SceneArtifactRobotTool):Null<MissionProbeTool> {
+    if (tool.kind != "screwdriver") return null;
+    final capability = ScrewdrivingArtifact.screwdriver(tool);
+    if (capability == null) throw "Contact registration lost its screwdriver capability";
+    final contacts = [for (sensor in project.robotSensors()) if (sensor.kind == "tool_contact"
+      && sensor.mount.occurrence == tool.contact.occurrence && sensor.mount.connector == tool.contact.connector)
+      sensor];
+    if (contacts.length != 1) {
+      throw "Contact registration needs one fresh digital contact sensor at the screwdriver TCP";
+    }
+    final tcp = robot.toolFrames.get(tool.contact.occurrence);
+    if (tcp == null) throw "Contact registration lost its selected probe TCP";
+    return {
+      sensorId: contacts[0].id,
+      sensorKind: "tool_contact",
+      safeOutputs: [
+        MotionOp.SetOutput(tool.channel, EventValue.Digital(false)),
+        MotionOp.SetOutput(capability.directionChannel, EventValue.Digital(false)),
+        MotionOp.SetOutput(capability.programChannel, EventValue.Analog(0.0)),
+        MotionOp.SetOutput(capability.vacuumChannel, EventValue.Digital(false))
+      ],
+      contactMember: capability.bitMember,
+      arm: missing -> armAtSpindle(tool, capability, tcp.id, missing)
+    };
   }
 
   /** The arm that works the mission's screwdriver, or null when no step drives a screw or probes with one. */
-  public static function missionArm(mission:SceneArtifactMission,
+  static function missionArm(mission:SceneArtifactMission,
       ownTools:Array<SceneArtifactRobotTool>,
       robot:AssemblyRobot):Null<Manipulator> {
     final workSteps = [for (step in mission.steps) if (step.kind == "screw" || step.kind == "findWork") step];
@@ -560,7 +618,7 @@ internal class MissionFastening {
     final cached = CachedJointMotion(executing);
     var prepareTravel:Null<() -> Null<String>> = null;
     if (plannedTravel) {
-      jointMotions.keep("screw:" + job.screw, cached);
+      host.keepMotion("screw:" + job.screw, cached);
       prepareTravel = () -> {
         if (executing.shutdownPlanning()
           != 0) {
@@ -569,7 +627,7 @@ internal class MissionFastening {
         cached.space?.dispose();
         cached.space = null;
         executing.reset();
-        final reference = jointMotions.startingJointPositions(executing, planningArm.jointIndices());
+        final reference = host.startingJointPositions(executing, planningArm.jointIndices());
         var escape:Null<{screw:String, link:String, contacts:Array<String>}> = null;
         final current = screwing;
         if (current != null && current.tighteningResult != null
@@ -597,11 +655,10 @@ internal class MissionFastening {
           forcedCarriers = Map<String, String>();
           forcedCarriers.set(job.screw, robot.model.links[threadLink].id);
         }
-        final planned = collision.planner(planningArm,
+        final planned = host.planner(planningArm,
           reference,
-          collision.snapshot([], forcedCarriers),
-          escape,
-          job.screw);
+          forcedCarriers,
+          FasteningCollisionPolicy(mission, ownTools, job.screw, escape));
         cached.space = planned.space;
         compiler.motionPlanner = planned.planner;
         return null;

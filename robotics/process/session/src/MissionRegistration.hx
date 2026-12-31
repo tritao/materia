@@ -9,8 +9,8 @@ import materia.process.WeldingArtifact;
 import materia.process.WeldingPlanRunner;
 import materia.process.perception.ContactMeasurement;
 import materia.process.perception.ContactPoseEnvelope;
-import materia.process.screwdriving.ScrewdrivingArtifact;
 import materia.process.session.MissionCellServices.MissionContactSelection;
+import materia.process.session.MissionProcessSkill.MissionProbeTool;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
@@ -20,7 +20,6 @@ import materia.robot.localization.Localization;
 import materia.robot.localization.WheelOdometryLocalization;
 import materia.robot.manipulation.ClearanceViolation;
 import materia.robot.manipulation.Manipulator;
-import materia.robot.model.Frame;
 import materia.robot.skill.Skill;
 import materia.robot.spatial.SpatialOps;
 import materia.sim.runtime.SessionBuildContext;
@@ -30,7 +29,7 @@ import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 
 /** A work frame accepted by contact: where it is in the map and from the arm's root, and the observations behind it. */
-internal typedef RegisteredWorkEvidence = {
+typedef RegisteredWorkEvidence = {
   var world:Transform3;
   var rootWork:Transform3;
   var envelope:ContactPoseEnvelope;
@@ -46,7 +45,7 @@ internal typedef MissionRegistrationContext = {
   ownTools:Array<SceneArtifactRobotTool>,
   handling:MissionHandling,
   collision:MissionCollision,
-  fastening:MissionFastening,
+  processSkills:Array<MissionProcessSkill>,
   localization:Localization,
   wheels:Null<WheelOdometryLocalization>,
   welding:Null<MissionWelding>,
@@ -54,8 +53,8 @@ internal typedef MissionRegistrationContext = {
 };
 
 /**
- * Contact registration of a mission's work frames: `findWork` steps touch the work with the welding torch or the
- * screwdriver, and the accepted frames stay valid until the robot leaves the station.
+ * Contact registration of a mission's work frames: `findWork` steps touch the work with the welding torch or a process
+ * tool, and the accepted frames stay valid until the robot leaves the station.
  */
 internal class MissionRegistration {
   /** Accepted pose, remaining bounds and source observations retained across dock excursions. */
@@ -69,7 +68,7 @@ internal class MissionRegistration {
   final ownTools:Array<SceneArtifactRobotTool>;
   final handling:MissionHandling;
   final collision:MissionCollision;
-  final fastening:MissionFastening;
+  final processSkills:Array<MissionProcessSkill>;
   final localization:Localization;
   final wheels:Null<WheelOdometryLocalization>;
   final welding:Null<MissionWelding>;
@@ -86,7 +85,7 @@ internal class MissionRegistration {
     this.ownTools = context.ownTools;
     this.handling = context.handling;
     this.collision = context.collision;
-    this.fastening = context.fastening;
+    this.processSkills = context.processSkills;
     this.localization = context.localization;
     this.wheels = context.wheels;
     this.welding = context.welding;
@@ -117,7 +116,7 @@ internal class MissionRegistration {
     return checked.violation([for (index in joints) positions.get(index)], contact);
   }
 
-  /** Makes registration runners for the one torch or screwdriver at the connector every `findWork` step names. */
+  /** Makes registration runners for the one torch or process probe at the connector every `findWork` step names. */
   function probeRegistration(steps:Array<SceneArtifactMissionStep>):(SceneContactWork) -> materia.process.ContactRegistrationRunner {
     final first:SceneArtifactMissionStep = steps[0];
     final at = first.at;
@@ -128,13 +127,11 @@ internal class MissionRegistration {
         throw "One contact-registration mission must use one consistently mounted probe tool";
       }
     }
-    final selected = [for (tool in ownTools) if ((tool.kind == "torch" || tool.kind == "screwdriver")
-      && tool.contact.occurrence == at.occurrence && tool.contact.connector == at.connector) tool];
-    if (selected.length
-      != 1) {
-      throw "Contact registration needs one declared torch or screwdriver at its selected connector";
-    }
+    final selected = [for (tool in ownTools) if (tool.contact.occurrence == at.occurrence
+      && tool.contact.connector == at.connector && (tool.kind == "torch" || probeOf(tool) != null)) tool];
+    if (selected.length != 1) throw "Contact registration needs one declared probe tool at its selected connector";
     final tool:SceneArtifactRobotTool = selected[0];
+    final probing = tool.kind == "torch" ? null : probeOf(tool);
     var sensorId:String = "";
     var sensorKind:String = "";
     var channels:Null<materia.process.WelderProcessDevice.WelderChannels> = null;
@@ -146,32 +143,18 @@ internal class MissionRegistration {
       sensorKind = materia.process.tool.WeldSensor.KIND;
       channels = {arc: tool.channel, wireSpeed: welder.wireSpeedChannel, voltage: welder.voltageChannel};
     } else {
-      final capability = ScrewdrivingArtifact.screwdriver(tool);
-      if (capability == null) throw "Contact registration lost its screwdriver capability";
-      final contacts = [for (sensor in project.robotSensors()) if (sensor.kind == "tool_contact"
-        && sensor.mount.occurrence == at.occurrence && sensor.mount.connector == at.connector) sensor];
-      if (contacts.length
-        != 1) {
-        throw "Contact registration needs one fresh digital contact sensor at the screwdriver TCP";
-      }
-      sensorId = contacts[0].id;
-      sensorKind = "tool_contact";
-      safeOutputs = [
-        MotionOp.SetOutput(tool.channel, EventValue.Digital(false)),
-        MotionOp.SetOutput(capability.directionChannel, EventValue.Digital(false)),
-        MotionOp.SetOutput(capability.programChannel, EventValue.Analog(0.0)),
-        MotionOp.SetOutput(capability.vacuumChannel, EventValue.Digital(false))
-      ];
+      if (probing == null) throw "Contact registration lost its probe tool";
+      sensorId = probing.sensorId;
+      sensorKind = probing.sensorKind;
+      safeOutputs = probing.safeOutputs;
     }
     if (sensorId == ""
       || sensorKind == "") {
       throw "Contact registration did not select a typed probe sensor";
     }
-    var arm = MissionPlayer.toolArmOf(robot, tool);
     final carrier = robot.part("project:" + tool.contact.occurrence);
     final tip = robot.toolFrames.get(tool.contact.occurrence);
     if (tip == null) throw "Contact registration lost its selected probe TCP";
-    final probeTip:Frame = tip;
     final toolKinematicsEntry = handling.kinematics.get(tool.channel);
     if (toolKinematicsEntry == null) {
       handling.kinematics.set(tool.channel,
@@ -183,27 +166,15 @@ internal class MissionRegistration {
     }
     final selectedKinematics = handling.kinematics.get(tool.channel);
     if (selectedKinematics == null) throw "Contact registration lost the selected tool's link and TCP";
-    if (tool.kind == "screwdriver") {
-      final capability = ScrewdrivingArtifact.screwdriver(tool);
-      if (capability == null) throw "Contact registration lost its screwdriver capability";
-      arm = fastening.armAtSpindle(tool,
-        capability,
-        tip.id,
-        "Contact registration needs one mounted screwdriver observer");
-    }
+    final arm = probing == null ? MissionPlayer.toolArmOf(robot, tool)
+      : probing.arm("Contact registration needs one mounted probe observer");
     final selectedTool = tool;
     final selectedSensor = sensorId;
     final selectedKind = sensorKind;
     final selectedArm = arm;
-    final selectedScrewdriver = ScrewdrivingArtifact.screwdriver(tool);
     final selectedChannels = channels;
     final selectedSafe = safeOutputs.copy();
-    var contactMember:Null<String> = null;
-    if (selectedTool.kind == "screwdriver") {
-      if (selectedScrewdriver == null) throw "Contact registration lost its screwdriver bit occurrence";
-      contactMember = selectedScrewdriver.bitMember;
-    }
-    final selectedContactMember = contactMember;
+    final selectedContactMember = probing?.contactMember;
     return job -> {
       final observed = localization.state();
       if (observed == null) throw "Contact registration requires an initialized map pose estimate";
@@ -212,14 +183,7 @@ internal class MissionRegistration {
         .compose(Transform3.from(Vec3(nominal.x, nominal.y, nominal.z),
         Quat(nominal.qx, nominal.qy, nominal.qz, nominal.qw)));
       var planningArm = selectedArm;
-      if (selectedTool.kind == "screwdriver") {
-        final capability = selectedScrewdriver;
-        if (capability == null) throw "Contact registration lost its screwdriver capability";
-        planningArm = fastening.armAtSpindle(selectedTool,
-          capability,
-          probeTip.id,
-          "Contact registration lost its mounted screwdriver observer");
-      }
+      if (probing != null) planningArm = probing.arm("Contact registration lost its mounted probe observer");
       // Capture the post-probe-axis arm separately: haxeon has retained the
       // initial value when a reassigned local is captured by a closure.
       final probeArm:Manipulator = planningArm;
@@ -269,6 +233,14 @@ internal class MissionRegistration {
         });
       return materia.process.ContactRegistrationRunner(probe, selection.sequence(rootWork));
     };
+  }
+
+  function probeOf(tool:SceneArtifactRobotTool):Null<MissionProbeTool> {
+    for (process in processSkills) {
+      final probe = process.probeTool(tool);
+      if (probe != null) return probe;
+    }
+    return null;
   }
 
   /** Anchors a finished registration in the map and keeps its evidence, or throws when the robot's pose is not good enough. */
