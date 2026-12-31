@@ -21,6 +21,8 @@ Materia separates its core kernels (`core/`) from concrete domain kits (`aec/`, 
   - Composes the `materia.jobs` document kinds and Materia's built-in domain extensions (`SheetMetalExtension`, `FramingExtensionPlugin`, `AecDeliveryExtension`, `MechanicalBlueprintsExtension`) above the domain kits.
   - Provides typed AEC helpers (`buildingExtensions`, `framingExtension`, `loadPlan`, `loadPlanWithImports`) backed by `BuildingExtensionCapability`.
   - Delegates AEC + cabinetry blueprint registration to `materia.building.KitLockfile.registerDefaultBlueprints` so there is one source of truth.
+  - Takes the standard fastener components (`StandardFastenersExtension`) from `materia-sim-blueprint`.
+  - Only composition roots depend on it. `BuiltinWorkbenches` passes `MateriaExtensions.createBuiltin` to `AssemblyEditorExtension`; without a catalog, the blueprint UI has no domain components or document kinds.
 - **MCP & CLI hosts (`tools/mcp/`):**
   - `McpSession` auto-registers both stateless and session-bound command domains from its `ExtensionCatalog` (e.g. `aec` delivery commands from `materia.building.commands.AecCommandHandler`).
   - `MateriaCli` dispatches `check`, `inspect`, `render`, and `export` across pluggable `CliDocumentHandler`s (`CadCliHandlers`, `ProjectCliHandlers`, `AecCliHandlers`, plus custom handlers contributed through `ExtensionCatalog` via `DocumentKindContribution` or `CliHandlerCapability`).

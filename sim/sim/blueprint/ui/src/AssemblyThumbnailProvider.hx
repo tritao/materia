@@ -1,7 +1,7 @@
 package materia.sim.blueprint.ui;
 
 import materia.component.commands.BlueprintCommandHandler;
-import materia.extensions.MateriaExtensions;
+import materia.component.commands.ExtensionCatalog;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 
 /**
@@ -9,9 +9,9 @@ import materia.image.ShadedMeshRenderer.ShadedMeshItem;
  * so the editor's `DocumentThumbnails` can render headless PBR previews off the UI thread.
  */
 class AssemblyThumbnailProvider {
-  public static function meshItemsForPath(path:String):Null<Array<ShadedMeshItem>> {
+  public static function meshItemsForPath(path:String, catalog:ExtensionCatalog):Null<Array<ShadedMeshItem>> {
     if (!path.toLowerCase().endsWith(".assembly.hxon")) return null;
-    final handler = BlueprintCommandHandler(MateriaExtensions.createBuiltin());
+    final handler = BlueprintCommandHandler(catalog);
     return switch handler.shadedItemsForPath(path) {
       case Ok(items) if (items.length > 0): items;
       default: null;

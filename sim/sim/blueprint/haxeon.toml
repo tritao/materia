@@ -1,9 +1,12 @@
 rootPackage = "materia.sim.blueprint"
 dependencies = [
+  "haxeon-expression",
+  "haxeon-mcp",
   "materia-cad",
   "materia-cad-scene",
   "materia-component",
   "materia-component-commands",
+  "materia-component-extensions",
   "materia-project",
   "materia-project-authoring",
   "materia-project-scene",

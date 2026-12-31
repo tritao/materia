@@ -146,7 +146,8 @@ class ProjectSessionVariants {
   public static function attachOverlayDocument(session:DocumentSessionSurface, host:SessionContributorHost,
       filePath:String, ?kind:String, ?source:String):AttachedDocumentRecord {
     final assembly = session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly;
-    final record = BlueprintDocumentOpeners.resolveAttachment(filePath, kind, source, assembly);
+    final record = BlueprintDocumentOpeners.resolveAttachment(BlueprintCatalogSlots.of(session), filePath, kind,
+      source, assembly);
     host.setAttachedRecords([record]);
     return record;
   }
@@ -154,9 +155,10 @@ class ProjectSessionVariants {
   public static function attachOverlayDocuments(session:DocumentSessionSurface, host:SessionContributorHost,
       specs:Array<{path:String, kind:String}>):Void {
     final assembly = session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly;
+    final catalog = BlueprintCatalogSlots.of(session);
     final resolved:Array<AttachedDocumentRecord> = [];
     for (spec in specs) {
-      resolved.push(BlueprintDocumentOpeners.resolveAttachment(spec.path, spec.kind, null, assembly));
+      resolved.push(BlueprintDocumentOpeners.resolveAttachment(catalog, spec.path, spec.kind, null, assembly));
     }
     host.setAttachedRecords(resolved);
   }
@@ -164,10 +166,11 @@ class ProjectSessionVariants {
   public static function resolveAndAttachOverlays(session:DocumentSessionSurface, host:SessionContributorHost,
       specs:Array<{path:String, kind:String}>):Result<Void, String> {
     final assembly = session.extensions.get(BlueprintAssemblySession.DOC_KEY)?.assembly;
+    final catalog = BlueprintCatalogSlots.of(session);
     final resolved:Array<AttachedDocumentRecord> = [];
     try {
       for (spec in specs) {
-        resolved.push(BlueprintDocumentOpeners.resolveAttachment(spec.path, spec.kind, null, assembly));
+        resolved.push(BlueprintDocumentOpeners.resolveAttachment(catalog, spec.path, spec.kind, null, assembly));
       }
     } catch (failure:Exception) {
       return Err(failure.message);

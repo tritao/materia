@@ -11,6 +11,7 @@ import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BimEditorExtension;
 import materia.cabinetry.ui.CabinetryCncExtension;
 import materia.cad.ui.CadEditorExtension;
+import materia.extensions.MateriaExtensions;
 import materia.framing.ui.FramingEditorExtension;
 import hobber.ui.HobberEditorExtension;
 import materia.human.ui.HumanEditorExtension;
@@ -33,7 +34,7 @@ class BuiltinWorkbenches {
       .withViewportInputHandler(() -> ModalPointPickInput())
       .withExtensions([
         CadEditorExtension(),
-        AssemblyEditorExtension(),
+        AssemblyEditorExtension(MateriaExtensions.createBuiltin),
         MachineEditorExtension(),
         SimulationEditorExtension(),
         BimEditorExtension(),

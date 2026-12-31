@@ -1,8 +1,6 @@
 rootPackage = "materia.extensions"
 dependencies = [
   "haxeon-document",
-  "haxeon-expression",
-  "haxeon-mcp",
   "materia-arch",
   "materia-building",
   "materia-building-commands",
@@ -14,9 +12,7 @@ dependencies = [
   "materia-framing-authoring",
   "materia-jobs",
   "materia-machine-core",
-  "materia-project-authoring",
   "materia-sim-blueprint",
-  "materia-spatial",
 ]
 
 [package]

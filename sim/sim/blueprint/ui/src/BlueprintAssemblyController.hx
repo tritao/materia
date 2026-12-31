@@ -9,8 +9,8 @@ import materia.cad.parametric.AssetStore;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.scene.CadSceneGeometry;
 import materia.component.ComponentRegistry;
+import materia.component.commands.ExtensionCatalog;
 import materia.assembly.AssemblyFrames;
-import materia.extensions.MateriaExtensions;
 import materia.project.authoring.ComponentAssembly.AssemblyParameterState;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentProjectDiscovery;
@@ -78,10 +78,11 @@ class BlueprintAssemblyController {
 
   public static function openBlueprintAssembly(host:BlueprintOpenHost, absolute:Null<String>, source:String,
       ?projectPath:String):Void {
-    final built = switch buildBlueprintRegistry(absolute, projectPath, source) {
-      case Ok(v): v;
-      case Err(reason): throw Exception(reason);
-    };
+    final built = switch buildBlueprintRegistry(BlueprintCatalogSlots.of(host.session), absolute,
+      projectPath, source) {
+        case Ok(v): v;
+        case Err(reason): throw Exception(reason);
+      };
     // Edits go into the history of the document this opens, not of the one it replaces.
     final document = host.createBlueprintDocument();
     final bpSession = BlueprintAssemblySession(null, null, document.history, host.blueprintCache());
@@ -217,7 +218,8 @@ class BlueprintAssemblyController {
   public static function retryBlueprintRegistry(host:BlueprintOpenHost):Result<EvaluatedAssembly, String> {
     final bp = host.session.extensions.get(BlueprintAssemblySession.DOC_KEY);
     if (bp == null) return Err("No open blueprint assembly");
-    final built = try buildBlueprintRegistry(host.session.path, host.openProjectPath(), bp.source);
+    final built = try buildBlueprintRegistry(BlueprintCatalogSlots.of(host.session), host.session.path,
+      host.openProjectPath(), bp.source);
     final res = bp.retryWithRegistry(built.registry, built.assetStore);
     if (res.isOk()) setAssetStore(host.session, built.assetStore)
     else built.assetStore.close();
@@ -236,13 +238,14 @@ class BlueprintAssemblyController {
     return (bp == null || target == null) ? null : bp.inspect(target);
   }
 
-  public static function buildBlueprintRegistry(absolute:Null<String>, projectPath:Null<String>,
+  public static function buildBlueprintRegistry(catalog:ExtensionCatalog, absolute:Null<String>,
+      projectPath:Null<String>,
       ?assemblySource:String):Result<{
         registry:ComponentRegistry,
         assetStore:AssetStore
       }, String> {
     final registry = ComponentRegistry();
-    _ = try MateriaExtensions.createBuiltin().registerBlueprints(registry);
+    _ = try catalog.registerBlueprints(registry);
     final projectDir = projectPath == null ? null : Path.of(projectPath).parent()?.toString();
     final assemblyDir = absolute == null ? null : Path.of(absolute).parent()?.toString();
     final scanDir = projectDir ?? assemblyDir;

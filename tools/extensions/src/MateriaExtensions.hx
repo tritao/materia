@@ -16,11 +16,11 @@ import materia.component.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.commands.ExtensionCatalog;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
-import materia.extensions.StandardFastenerBlueprints.StandardFastenersExtension;
 import materia.framing.authoring.FramingAuthoring;
 import materia.machine.blueprints.MachineKitBlueprints;
 import materia.jobs.JobDocumentCatalog;
 import materia.sim.blueprint.BlueprintMjcfExport.SimkitMjcfExportCapability;
+import materia.sim.blueprint.StandardFastenerBlueprints.StandardFastenersExtension;
 import std.document.ImportResolver;
 
 /** Capability wrapper carrying `materia.arch.BuildingExtension`s without coupling `core/component/commands` to `materia.arch`. */

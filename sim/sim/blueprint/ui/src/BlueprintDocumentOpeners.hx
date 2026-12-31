@@ -13,7 +13,6 @@ import materia.component.extensions.DocumentKindContribution;
 import haxeon.ui.editing.EditorDocument;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
-import materia.extensions.MateriaExtensions;
 import materia.scene.GeometryData;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.scene.SceneObjectData;
@@ -62,16 +61,14 @@ class BlueprintDocumentOpeners {
   public static function assemblyOpener():HxonDocumentOpener return BlueprintAssemblyDocumentOpener();
 
   /** Build HXON opener adapters for all `DocumentKindContribution`s registered in `catalog`. */
-  public static function documentKindOpeners(?catalog:ExtensionCatalog):Array<HxonDocumentOpener> {
-    final active = catalog ?? MateriaExtensions.createBuiltin();
-    return [for (contribution in active.documentKinds()) DocumentKindOpenerAdapter(contribution)];
+  public static function documentKindOpeners(catalog:ExtensionCatalog):Array<HxonDocumentOpener> {
+    return [for (contribution in catalog.documentKinds()) DocumentKindOpenerAdapter(contribution)];
   }
 
   /** Find a registered `DocumentKindContribution` matching `rootKind` or `path` via `ExtensionCatalog`. */
-  public static function findDocumentKind(rootKind:String, ?path:String,
-      ?catalog:ExtensionCatalog):Null<DocumentKindContribution> {
-    final active = catalog ?? MateriaExtensions.createBuiltin();
-    return active.resolveDocumentKind(null, path, rootKind);
+  public static function findDocumentKind(catalog:ExtensionCatalog, rootKind:String,
+      ?path:String):Null<DocumentKindContribution> {
+    return catalog.resolveDocumentKind(null, path, rootKind);
   }
 
   /**
@@ -79,9 +76,8 @@ class BlueprintDocumentOpeners {
    * through `ExtensionCatalog.resolveDocumentKind` in one shared path used by both project
    * variants and direct overlay opens.
    */
-  public static function resolveAttachment(path:String, ?kind:String, ?source:String,
-      ?assembly:EvaluatedAssembly, ?catalog:ExtensionCatalog):AttachedDocumentRecord {
-    final active = catalog ?? MateriaExtensions.createBuiltin();
+  public static function resolveAttachment(catalog:ExtensionCatalog, path:String, ?kind:String,
+      ?source:String, ?assembly:EvaluatedAssembly):AttachedDocumentRecord {
     var text = source;
     var rootKind:Null<String> = null;
     if (kind == null) {
@@ -94,7 +90,7 @@ class BlueprintDocumentOpeners {
         }
       }
     }
-    final contribution = active.resolveDocumentKind(kind, path, rootKind);
+    final contribution = catalog.resolveDocumentKind(kind, path, rootKind);
     if (contribution == null) {
       return AttachedDocumentRecord(path, kind ?? "", null);
     }
@@ -150,8 +146,8 @@ private class DocumentKindOpenerAdapter implements HxonDocumentOpener {
         return;
       }
     }
-    final record = BlueprintDocumentOpeners.resolveAttachment(context.absolute ?? "", contribution.kind(),
-      context.source, null);
+    final record = BlueprintDocumentOpeners.resolveAttachment(BlueprintCatalogSlots.of(context.session),
+      context.absolute ?? "", contribution.kind(), context.source);
     host.installEmptyOverlay(context.absolute);
     host.setAttachedRecords(context.absolute == null && record.payload == null ? [] : [record]);
   }

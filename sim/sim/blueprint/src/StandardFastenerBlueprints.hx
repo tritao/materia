@@ -1,4 +1,4 @@
-package materia.extensions;
+package materia.sim.blueprint;
 
 import haxeon.mcp.CommandError;
 import materia.cad.standards.IsoFastenerCatalog;
@@ -18,7 +18,7 @@ import materia.component.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.commands.FastenerPopulatorCapability;
 import materia.component.extensions.ExtensionCapability;
 import materia.component.extensions.ExtensionManifest;
-import materia.extensions.BlueprintFastenerPopulator.BlueprintFastenerOptions;
+import materia.sim.blueprint.BlueprintFastenerPopulator.BlueprintFastenerOptions;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

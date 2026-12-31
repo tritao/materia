@@ -1,13 +1,13 @@
 package materia.sim.blueprint.ui;
 
+import materia.sim.blueprint.BlueprintFastenerPopulator;
+import materia.sim.blueprint.BlueprintFastenerPopulator.BlueprintFastenerPlan;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 import app.core.ui.EditorWorkspaceLayout;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.component.commands.BlueprintCommandService.BlueprintJointCoordinate;
 import materia.component.commands.BlueprintCommandService.BlueprintSweepMotionResult;
-import materia.extensions.BlueprintFastenerPopulator;
-import materia.extensions.BlueprintFastenerPopulator.BlueprintFastenerPlan;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.CommandRegistry;

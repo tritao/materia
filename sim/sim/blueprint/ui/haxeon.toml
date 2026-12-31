@@ -14,7 +14,6 @@ dependencies = [
   "materia-component-commands",
   "materia-component-extensions",
   "materia-drawing",
-  "materia-extensions",
   "materia-jobs",
   "materia-kinematics",
   "materia-material",

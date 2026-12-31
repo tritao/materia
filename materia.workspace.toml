@@ -136,7 +136,6 @@ app = [
   "materia-machine-pendant-native",
   "materia-machine-process*",
   "materia-cad-scene",
-  "materia-extensions",
   "materia-extensions-runtime",
   "materia-jobs",
   "materia-motion",
@@ -152,6 +151,9 @@ app = [
   "materia-toolpath-motion",
 ]
 materia-machine-ui = ["aec/**"]
+# Blueprint libraries take their domain extensions from the composition root, never from the all-domain bundle.
+materia-sim-blueprint = ["aec/**", "materia-extensions"]
+materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
 # Core and app-core libraries must never depend on upper-layer domain packages (replaces check-core-boundaries.py).
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -200,6 +202,8 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+materia-sim-blueprint = ["aec/**", "materia-extensions"]
+materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]

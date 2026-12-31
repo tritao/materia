@@ -1,4 +1,4 @@
-package materia.extensions;
+package materia.sim.blueprint;
 
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
@@ -6,11 +6,11 @@ import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.threads.Threads;
 import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
-import materia.extensions.StandardFastenerBlueprints.StandardFastenerSize;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentAssembly.InsertComponentOptions;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
+import materia.sim.blueprint.StandardFastenerBlueprints.StandardFastenerSize;
 import materia.spatial.Vec3;
 import std.collections.ReadonlyArray;
 import std.expression.Value;

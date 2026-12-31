@@ -15,6 +15,7 @@ dependencies = [
   "materia-cabinetry-ui",
   "materia-cad",
   "materia-cad-ui",
+  "materia-extensions",
   "materia-framing-ui",
   "materia-human-ui",
   "materia-machine-ui",

@@ -19,6 +19,7 @@ import materia.cad.ui.CadHostService;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.CadWorkbench.PartInspectorCapability;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
+import materia.component.commands.ExtensionCatalog;
 import materia.material.MaterialDef;
 import materia.sim.blueprint.ui.BlueprintDocumentOpeners.BlueprintOpenHosts;
 import materia.sim.blueprint.ui.BlueprintHostService.BlueprintHostServices;
@@ -27,7 +28,13 @@ import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 
 /** Blueprint assemblies: the `assembly` workbench, its documents, and publishing a part as a family. */
 class AssemblyEditorExtension implements EditorExtension {
-  public function new() {}
+  final catalog:() -> ExtensionCatalog;
+
+  /**
+   * `catalog` supplies the domain extensions whose blueprints and document kinds assemblies can use. Without it,
+   * only the blueprints found in the project are available.
+   */
+  public function new(?catalog:() -> ExtensionCatalog) this.catalog = catalog ?? ExtensionCatalog.empty;
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.sim.blueprint.ui", displayName: "Assembly", dependsOn: ["materia.cad.ui"]);
@@ -39,13 +46,14 @@ class AssemblyEditorExtension implements EditorExtension {
       final family = host.extensions.get(BlueprintHostServices.HOST)?.familyDraft();
       return family == null ? [] : [Keyed("family", FamilyPublishPanel.build(family, enabled, context))];
     })]))
-      .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners())
+      .withExtensionOpenersProvider(() -> BlueprintDocumentOpeners.documentKindOpeners(catalog()))
       .withDefaultHxonOpener(BlueprintDocumentOpeners.assemblyOpener())
       .withDocumentLifecycle(() -> BlueprintDocumentLifecycle())
       .withViewportInputHandler(() -> BlueprintViewportInputHandler())
       .withViewportPresentation(() -> AssemblyPresentationHost());
 
   public function onSessionInit(session:DocumentSessionSurface):Void {
+    BlueprintCatalogSlots.bind(session, catalog);
     final doc = session as? AssemblyDocumentSurface;
     if (doc == null) return;
     // Created once per cleared slot map: these hold the document's assembly and presentation state.
@@ -94,7 +102,7 @@ class AssemblyEditorExtension implements EditorExtension {
   }
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider>
-    return [AssemblyThumbnailProvider.meshItemsForPath];
+    return [path -> AssemblyThumbnailProvider.meshItemsForPath(path, catalog())];
 }
 
 /** Extends the base `CadHostService` with assembly drawing and STEP export support. */

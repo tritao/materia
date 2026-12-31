@@ -82,8 +82,8 @@ private class OpenAssemblyDocument implements OpenDocument {
 
   /** Rebuilds the assembly from `diskText`, keeping the current one when it does not build. */
   function reload(path:String, diskText:String):Bool {
-    final built = switch BlueprintAssemblyController.buildBlueprintRegistry(path, session.designProjectPath(),
-      diskText) {
+    final built = switch BlueprintAssemblyController.buildBlueprintRegistry(BlueprintCatalogSlots.of(session), path,
+      session.designProjectPath(), diskText) {
         case Ok(found): found;
         case Err(_): return false;
       };
