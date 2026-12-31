@@ -449,7 +449,7 @@ class EditorPluginBundleTests {
     check([for (manifest in manifests) manifest.id].join(",")
       == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.machine.extrusion.ui,"
       + "materia.sim.ui,materia.machine.sim.ui,"
-      + "materia.bim.ui,materia.framing.ui,materia.cabinetry.ui,materia.machine.ui.enclosure-guard,hobber.ui,materia.human.ui,app.inspection-camera,"
+      + "materia.bim.ui,materia.framing.ui,materia.cabinetry.ui,hobber.ui,materia.human.ui,app.inspection-camera,"
       + "materia.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');
     final composed:Array<String> = [];

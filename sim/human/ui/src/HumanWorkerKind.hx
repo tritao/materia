@@ -28,14 +28,6 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-/** The CAD part bounds of a scene, as a worker's job targets read them. */
-private class ScenePartBounds {
-  public function new(final scene:SceneEditSurface) {}
-
-  public function partCollisionBounds(id:String):Null<{center:Array<Float>, halfExtents:Array<Float>}>
-    return scene.partCollisionBounds(id);
-}
-
 /** Scene-scoped registry of idle worker visuals and failed asset paths, disposed with `scene.extensions`. */
 class WorkerVisualStore implements std.Disposable {
   public static final SCENE_KEY = ExtensionKey<WorkerVisualStore>("materia.human.worker-visuals",
@@ -605,7 +597,7 @@ class HumanWorkerKind implements ObjectKindProvider {
       final visual = HumanWorkerRenderContributor.visualOf(surface, id);
       if (visual != null) {
         final warnings = HumanJobSpec.check(spec,
-          WorkerSceneTargets(surface.records(), ScenePartBounds(scene)),
+          WorkerSceneTargets(surface.records(), scene),
           HumanBody(visual.character));
         if (warnings.length > 0) error = warnings.join("; ");
       }

@@ -1,4 +1,4 @@
-package materia.machine.extrusion.ui;
+package materia.machine.sim.ui;
 
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
@@ -15,9 +15,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
-import materia.machine.sim.ui.MachineControlModel;
 import materia.machine.sim.ui.MachineControlPanel.MachineGuardSection;
-import materia.machine.sim.ui.MachineSimulationSurface;
 import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 import materia.spatial.Metres;
 

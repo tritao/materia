@@ -10,7 +10,6 @@ import materia.machine.extrusion.ui.ExtrusionEditing.ExtrusionEditingSurface;
 import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
 import materia.machine.extrusion.ui.ExtrusionLibraryPanel.ExtrusionPanelHost;
 import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurfaces;
-import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import std.Observable;
 import std.bytes.Bytes;
 
@@ -36,7 +35,7 @@ class EditorExtrusionPanelHost extends ForwardingWorkbenchHost implements Extrus
   }
 
   public function isKinematicPreviewOpen():Bool
-    return host.extensions.get(SimulationHostServices.HOST)?.isGeometryPreviewOpen() == true;
+    return host.extensions.get(HostServices.PLAYBACK)?.isPreviewOpen() == true;
   public function extrusionDocumentLock():Null<String> return tabs.documentEditLock();
   public function extrusionPendingReason():Null<String> return tabs.pendingDocumentReason();
   public function requestNewSceneTab():Void tabs.requestNewSceneTab();

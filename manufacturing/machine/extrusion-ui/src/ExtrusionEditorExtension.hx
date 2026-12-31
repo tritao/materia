@@ -28,7 +28,7 @@ import materia.machine.extrusion.ui.RecipeDocuments.MachineRecipeDecoder;
 class ExtrusionEditorExtension implements EditorExtension {
   static final extrusionKind = ExtrusionObjectKind();
 
-  public function new() {}
+  public function new(final artifacts:ExtrusionArtifacts) {}
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.machine.extrusion.ui", displayName: "Extrusion frames",
@@ -56,7 +56,7 @@ class ExtrusionEditorExtension implements EditorExtension {
     final assembly = session as? AssemblyDocumentSurface;
     if (saves != null && assembly != null) {
       session.extensions.set<ExtrusionFrameSessionSurface>(ExtrusionFrameEditing.SESSION_KEY,
-        EditorExtrusionFrameSessionHost(assembly, saves));
+        EditorExtrusionFrameSessionHost(assembly, saves, artifacts));
     }
   }
 

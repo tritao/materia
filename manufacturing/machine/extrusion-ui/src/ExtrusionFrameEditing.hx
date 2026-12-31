@@ -3,9 +3,7 @@ package materia.machine.extrusion.ui;
 import app.core.editor.ProjectEditCoordinator;
 import app.core.project.DocumentSessionSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
-import materia.machine.artifacts.MachineArtifacts;
-import materia.machine.artifacts.SceneArtifactValidators;
+import app.headless.MateriaProjectRunner;
 import app.headless.ProjectMaterializer;
 import app.persistence.ProjectDeltas.ProjectSaveData;
 import app.persistence.ProjectSceneRecord;
@@ -26,6 +24,7 @@ import materia.machine.extrusion.ExtrusionFrameSettings;
 import materia.machine.extrusion.ExtrusionMember;
 import materia.machine.extrusion.ExtrusionMount;
 import materia.machine.extrusion.ExtrusionProfile;
+import materia.machine.extrusion.ui.ExtrusionArtifacts.FrameScene;
 import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionSceneSurface;
 import materia.machine.extrusion.ui.ExtrusionPlacement.ExtrusionTarget;
 import materia.material.MaterialDef;
@@ -35,7 +34,7 @@ import materia.project.scene.SceneObjectData;
 /** Snapshot of a rectangular frame project prior to resize. */
 typedef ExtrusionFrameResizeContext = {
   final saved:ProjectSaveData;
-  final before:MachineScene;
+  final before:FrameScene;
   final recipeBefore:Document;
   final runtime:AssemblyState;
   final materials:Array<MaterialDef>;
@@ -43,7 +42,7 @@ typedef ExtrusionFrameResizeContext = {
 
 /** Evaluated frame state applied to the session during resize, undo, or redo. */
 typedef ResizedFramePayload = {
-  final evaluated:MachineScene;
+  final evaluated:FrameScene;
   final data:Array<SceneObjectData>;
   final recipe:Document;
   final definition:AssemblyDefinition;
@@ -66,6 +65,9 @@ interface ExtrusionFrameSessionSurface {
     get;
   }
   public var extrusionSceneSurface:ExtrusionSceneSurface {
+    get;
+  }
+  public var artifacts:ExtrusionArtifacts {
     get;
   }
 
@@ -206,7 +208,8 @@ class ExtrusionFrameEditing {
     final before = context.before;
     final recipeBefore = context.recipeBefore;
     final runtime = context.runtime;
-    final afterPrepared = generated(proposed);
+    final artifacts = session.artifacts;
+    final afterPrepared = generated(artifacts, proposed);
     final after = afterPrepared.scene;
     final recipeAfter = RecipeDocuments.decode(after.recipeDocument);
     if (recipeAfter == null) throw "Frame regeneration has no recipe document";
@@ -243,15 +246,15 @@ class ExtrusionFrameEditing {
         instances: recordBefore.instances,
         presentation: recordBefore.presentation,
         assemblyDependentJoints: recordBefore.assemblyDependentJoints};
-    function apply(value:MachineScene, recipe:Document, record:ProjectSceneRecord):Void {
+    function apply(value:FrameScene, recipe:Document, record:ProjectSceneRecord):Void {
       final definition = value.assemblyDefinition;
       if (definition == null || value.assemblyState == null) throw "Frame assembly state is missing";
       final stateRecord = value.assemblyState;
       if (stateRecord == null) throw "Frame state is missing";
       final state = AssemblyState(definition, stateRecord);
-      final evaluated = MachineArtifacts.runner().evaluateAssemblyState(value, state.record());
+      final evaluated = MateriaProjectRunner(artifacts.contributors).evaluateAssemblyState(value, state.record());
       final diagnostics:Array<String> = [];
-      final data = ProjectMaterializer(MachineArtifacts()).materializeProject(evaluated.objects, record,
+      final data = ProjectMaterializer(artifacts.contributors).materializeProject(evaluated.objects, record,
         authored, diagnostics,
         materials);
       if (diagnostics.length > 0) throw "Could not preserve frame edits: " + diagnostics.join("; ");
@@ -354,10 +357,10 @@ class ExtrusionFrameEditing {
 
   public static function forgetAndCloseRecipe(recipe:Null<Document>):Void RecipeDocuments.forgetAndClose(recipe);
 
-  static function generated(frame:ExtrusionFrameBuilder):{scene:MachineScene, bytes:Int} {
+  static function generated(artifacts:ExtrusionArtifacts, frame:ExtrusionFrameBuilder):{scene:FrameScene, bytes:Int} {
     final bytes = SceneArtifact.encode(frame.artifact());
     return {
-      scene: MachineArtifacts.artifactLoader(SceneArtifactValidators.validation()).load(bytes),
+      scene: artifacts.load(bytes),
       bytes: bytes.length
     };
   }

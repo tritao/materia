@@ -42,7 +42,7 @@ import materia.extensions.MateriaExtensions;
 import materia.framing.ui.FramingEditorExtension;
 import materia.human.ui.HumanEditorExtension;
 import materia.machine.ui.MachineEditorExtension;
-import materia.machine.extrusion.ui.EnclosureGuardEditorExtension;
+import materia.machine.extrusion.ui.ExtrusionArtifacts;
 import materia.machine.extrusion.ui.ExtrusionEditorExtension;
 import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
@@ -67,13 +67,12 @@ class BuiltinWorkbenches {
         CadEditorExtension(),
         AssemblyEditorExtension(MateriaExtensions.createBuiltin),
         MachineEditorExtension(),
-        ExtrusionEditorExtension(),
+        ExtrusionEditorExtension(extrusionArtifacts()),
         SimulationEditorExtension(),
         MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),
         FramingEditorExtension(),
         CabinetryEditorExtension(),
-        EnclosureGuardEditorExtension(),
         HobberEditorExtension(),
         HumanEditorExtension(),
         InspectionCameraExtension(),
@@ -81,10 +80,14 @@ class BuiltinWorkbenches {
       ]);
   }
 
+  /** What the extrusion editor builds its frames with. */
+  static function extrusionArtifacts():ExtrusionArtifacts
+    return ExtrusionArtifacts(MachineArtifacts(), SceneArtifactValidators.validation());
+
   /** Loading and materializing the projects of the built-in composition. */
   public static function projects():ProjectLibrary
     return ContributedProjects(MachineArtifacts(), SceneArtifactValidators.all(),
-      RecipeDocuments.materializerReconciler());
+      RecipeDocuments.materializerReconciler(extrusionArtifacts()));
 
   /** The simulation the shell builds, steps and presents its documents with. */
   public static function shellSimulation(plugins:EditorPluginBundle, backgroundPacing:Bool):ShellSimulation {

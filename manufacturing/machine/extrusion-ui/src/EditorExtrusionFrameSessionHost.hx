@@ -8,7 +8,7 @@ import materia.assembly.AssemblyDefinition;
 import materia.cad.modeling.AssemblyState;
 import materia.cad.parametric.Document;
 import materia.cad.ui.CadAssemblyRuntime.CadAssemblyRuntimes;
-import materia.machine.artifacts.MachineArtifacts.MachineScene;
+import materia.machine.extrusion.ui.ExtrusionArtifacts.FrameScene;
 import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameRecipes;
 import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameResizeContext;
 import materia.machine.extrusion.ui.ExtrusionFrameEditing.ExtrusionFrameSessionSurface;
@@ -19,8 +19,12 @@ import std.Observable;
 
 /** The generated extrusion frame of the open recipe, backed by the session's surfaces. */
 class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface implements Observable {
-  public function new(final session:AssemblyDocumentSurface, final saves:ProjectSessionSource) {}
+  public function new(final session:AssemblyDocumentSurface, final saves:ProjectSessionSource,
+      final frameArtifacts:ExtrusionArtifacts) {}
 
+  public var artifacts:ExtrusionArtifacts {
+    get return frameArtifacts;
+  }
   public var edits:ProjectEditCoordinator {
     get return session.edits;
   }
@@ -64,7 +68,7 @@ class EditorExtrusionFrameSessionHost implements ExtrusionFrameSessionSurface im
       || runtime == null || physical == null) {
       throw "Frame project snapshot is incomplete";
     }
-    final before = MachineScene {
+    final before = FrameScene {
       objects = baseline,
       geometryBySnapshot = assemblyScene().generatedSceneGeometry(),
       assemblyDefinition = definitionBefore,

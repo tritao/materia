@@ -10,8 +10,8 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
 
 import app.project.ProjectDocumentSession;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
-import materia.machine.extrusion.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.sim.ui.ApplicationSimulation;
+import materia.machine.sim.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.sim.ui.MachineControlPanel;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -242,7 +242,7 @@ class EnclosureRuntimeTests {
     fonts.add(materia.project.scene.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     final editor = app.EditorApp(fonts,
       materia.project.scene.RepositoryFiles.resolve("build/enclosure-ui.json"), null, {demo: true});
-    final panel = materia.machine.extrusion.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
+    final panel = materia.machine.sim.ui.EnclosureGuardPanel.build(simulation, editor.ui.buildContext);
     check(panel != null, "Runtime exposes operator guard controls");
     var tree = editor.ui.submit(Present.of(panel), haxeon.ui.LayoutFrame(900, 600));
     check(has(tree, "Open door") && has(tree, "Close door") && has(tree, "Start cut") && has(tree, "Reset guard"),
@@ -495,7 +495,7 @@ class EnclosureRuntimeTests {
       "Simulation builds from open design preview");
     final previewGuard = materia.machine.process.guard.EnclosureGuardSessionProvider.player(previewSimulation);
     if (previewGuard == null) throw "Missing preview-transition guard";
-    final paused = materia.machine.extrusion.ui.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
+    final paused = materia.machine.sim.ui.EnclosureGuardPanel.build(previewSimulation, editor.ui.buildContext);
     if (paused == null) throw "Missing paused controls";
     check(has(editor.ui.submit(paused, frame), "Resume simulation"),
       "Prepared paused simulation offers Resume beside the doors");

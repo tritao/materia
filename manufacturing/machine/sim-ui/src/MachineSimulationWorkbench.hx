@@ -22,6 +22,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 import materia.machine.process.perception.LaserProfileSessionProvider;
+import materia.machine.sim.ui.EnclosureGuardPanel.EnclosureGuardSection;
 import materia.machine.sim.ui.MachineCapabilities.MachineControlCapability;
 import materia.machine.sim.ui.MachineCapabilities.MachineGuardCapability;
 import materia.machine.sim.ui.MachineControlPanel.MachineControlHosts;
@@ -90,7 +91,8 @@ class MachineSimulationWorkbench {
         SimulatedToolsSessionProvider(),
         MissionSessionProvider(),
         LaserProfileSessionProvider()
-      ], domains)
+      ], domains),
+      MachineGuardCapability(() -> EnclosureGuardSection())
     ],
       panels: [WorkbenchPanel(DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings),
       host -> DockPanelContent.observing("machine-control", context -> {

@@ -178,6 +178,9 @@ materia-machine-ui = [
   "materia-cad",
   "materia-cad-scene",
 ]
+# The extrusion editor models framing, not running machines: the enclosure guard and other simulation controls are
+# materia-machine-sim-ui's, and the program hands it the artifact composition (ExtrusionArtifacts).
+materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session", "materia-machine-artifacts"]
 # Blueprint libraries take their domain extensions from the composition root, never from the all-domain bundle.
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
@@ -206,6 +209,7 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
+materia-machine-extrusion-ui = ["robotics/**", "materia-sim-runtime", "materia-sim-ui", "materia-machine-sim-runtime", "materia-machine-sim-ui", "materia-machine-process-session"]
 materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 materia-human = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
 materia-human-facility = ["robotics/**", "cad/**", "manufacturing/**", "aec/**", "machines/**"]
