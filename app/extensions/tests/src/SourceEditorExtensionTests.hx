@@ -18,6 +18,11 @@ import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.DomainServicesHost;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayColor;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayVec3;
+import app.extensions.SourceEditorExtensionHost;
+import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
 import app.extensions.SourceEditorExtensionLoader;
 import app.extensions.SourceEditorExtensionManager;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
@@ -1334,10 +1339,19 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
 
   final overlaySrc = [
     'import materia.EditorHost;',
+    'import materia.EditorHost.SetViewportOverlaysPrimitivesInputItem;',
     'function draw():String {',
     '  _ = EditorHost.setViewportOverlays([',
-    '    {kind: "line", x: 0.0, y: 0.0, z: 0.0, x2: 1.0, y2: 0.0, z2: 0.0, label: "1.0m", red: 0.2, green: 0.8, blue: 1.0, alpha: 1.0, thickness: 2.0},',
-    '    {kind: "point", x: 1.0, y: 0.0, z: 0.0, x2: 0.0, y2: 0.0, z2: 0.0, label: "End", red: 1.0, green: 0.4, blue: 0.2, alpha: 1.0, thickness: 4.0}',
+    '    Line({x: 0.0, y: 0.0, z: 0.0}, {x: 1.0, y: 0.0, z: 0.0}, "1.0m", {red: 0.2, green: 0.8, blue: 1.0, alpha: 1.0}, 2.0),',
+    '    Box({x: 0.5, y: 0.5, z: 0.0}, {x: 1.0, y: 1.0, z: 0.5}, null, null, null),',
+    '    Point({x: 1.0, y: 0.0, z: 0.0}, 4.0, "End", {red: 1.0, green: 0.4, blue: 0.2, alpha: 1.0}),',
+    '    Label({x: 0.0, y: 1.0, z: 0.0}, "Origin", null)',
+    '  ]);',
+    '  return "ok";',
+    '}',
+    'function drawInvalid():String {',
+    '  _ = EditorHost.setViewportOverlays([',
+    '    Point({x: Math.NaN, y: 0.0, z: 0.0}, null, "Bad", null)',
     '  ]);',
     '  return "ok";',
     '}',
@@ -1366,7 +1380,11 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
     '[[commands]]',
     'id = "test.overlay.allowed.draw"',
     'label = "Draw"',
-    'handler = "draw"'
+    'handler = "draw"',
+    '[[commands]]',
+    'id = "test.overlay.allowed.invalid"',
+    'label = "Draw Invalid"',
+    'handler = "drawInvalid"'
   ].join("\n"));
   _ = Files.writeText(allowedDir.join("Overlay.hx"), overlaySrc);
 
@@ -1395,13 +1413,85 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   Expect.equal((host.lastFailureMessage() ?? "").contains("scene.overlay"), true);
   Expect.equal(deniedList[0].viewportOverlayLayer().count(), 0);
 
-  // With scene.overlay capability, primitives are stored and contributed via WorkbenchRegistry.
+  // With scene.overlay capability, typed enum primitives are stored and contributed via WorkbenchRegistry.
   host.failures.truncate(0);
   final keyBefore = allowedList[0].viewportOverlayLayer().key();
   Expect.equal(allowedList[0].executeCommand("test.overlay.allowed.draw", host), true);
   Expect.equal(host.lastFailureMessage() == null, true);
-  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 2);
+  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 4);
   Expect.equal(allowedList[0].viewportOverlayLayer().key() != keyBefore, true);
+
+  final snap = allowedList[0].viewportOverlayLayer().snapshot();
+  switch snap[0] {
+    case Line(start, end, label, color, thickness):
+      Expect.equal(start.x, 0.0);
+      Expect.equal(end.x, 1.0);
+      Expect.equal(label ?? "", "1.0m");
+      Expect.equal(color != null && color.green == 0.8, true);
+      Expect.equal(thickness ?? 0.0, 2.0);
+    default: Expect.fail("expected Line overlay primitive");
+  }
+  switch snap[1] {
+    case Box(center, size, label, color, thickness):
+      Expect.equal(center.x, 0.5);
+      Expect.equal(size.z, 0.5);
+      Expect.equal(label == null, true);
+      Expect.equal(color == null, true);
+      Expect.equal(thickness == null, true);
+    default: Expect.fail("expected Box overlay primitive");
+  }
+  switch snap[2] {
+    case Point(position, radius, label, color):
+      Expect.equal(position.x, 1.0);
+      Expect.equal(radius ?? 0.0, 4.0);
+      Expect.equal(label ?? "", "End");
+      Expect.equal(color != null && color.red == 1.0, true);
+    default: Expect.fail("expected Point overlay primitive");
+  }
+  switch snap[3] {
+    case Label(position, text, color):
+      Expect.equal(position.y, 1.0);
+      Expect.equal(text, "Origin");
+      Expect.equal(color == null, true);
+    default: Expect.fail("expected Label overlay primitive");
+  }
+
+  // Non-finite overlay coordinates are rejected cleanly on both guest JSON encoding and direct host validation.
+  Expect.equal(allowedList[0].executeCommand("test.overlay.allowed.invalid", host), true);
+  Expect.equal(host.lastFailureMessage() != null, true);
+  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 4);
+
+  final directHost = SourceEditorInstanceHost("test.direct.overlay", []);
+  defer directHost.dispose();
+  switch directHost.setViewportOverlays([
+    EditorOverlayPrimitive.Point(EditorOverlayVec3(Math.NaN, 0.0, 0.0), null, "Bad", null)
+  ]) {
+    case Err(msg): Expect.equal(msg.contains("finite"), true);
+    case Ok(_): Expect.fail("expected non-finite Point position to fail validation");
+  }
+  switch directHost.setViewportOverlays([
+    EditorOverlayPrimitive.Line(EditorOverlayVec3(0.0, 0.0, 0.0), EditorOverlayVec3(1.0, 0.0, 0.0), null,
+      EditorOverlayColor(0.2, 0.8, 1.0, Math.POSITIVE_INFINITY), 2.0)
+  ]) {
+    case Err(msg): Expect.equal(msg.contains("finite"), true);
+    case Ok(_): Expect.fail("expected non-finite color channel to fail validation");
+  }
+  switch directHost.setViewportOverlays([
+    EditorOverlayPrimitive.Box(EditorOverlayVec3(0.0, 0.0, 0.0), EditorOverlayVec3(1.0, 1.0, 1.0), null, null,
+      Math.NEGATIVE_INFINITY)
+  ]) {
+    case Err(msg): Expect.equal(msg.contains("finite"), true);
+    case Ok(_): Expect.fail("expected non-finite thickness to fail validation");
+  }
+  Expect.equal(directHost.overlayLayer.count(), 0);
+
+  // Generated guest SDK exposes SetViewportOverlaysPrimitivesInputItem as a typed enum with Line/Box/Point/Label.
+  final sdk = SourceEditorExtensionHost.generateSdkSource();
+  Expect.equal(sdk.contains("enum SetViewportOverlaysPrimitivesInputItem {"), true);
+  Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("line"))'), true);
+  Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("box"))'), true);
+  Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("point"))'), true);
+  Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("label"))'), true);
 
   final bundle = SourceEditorExtensionLoader.applyTo(EditorPluginBundle.empty(), allowedList);
   final registry = bundle.createWorkbenches();
@@ -1485,9 +1575,10 @@ private class MockBuiltinExtension implements EditorExtension {
   ].join("\n"));
   _ = Files.writeText(liveDir.join("Live.hx"), [
     'import materia.EditorHost;',
+    'import materia.EditorHost.SetViewportOverlaysPrimitivesInputItem;',
     'function draw():String {',
     '  _ = EditorHost.setViewportOverlays([',
-    '    {kind: "point", x: 1.0, y: 2.0, z: 3.0, x2: 0.0, y2: 0.0, z2: 0.0, label: "Live", red: 0.2, green: 0.9, blue: 0.4, alpha: 1.0, thickness: 3.0}',
+    '    Point({x: 1.0, y: 2.0, z: 3.0}, 3.0, "Live", {red: 0.2, green: 0.9, blue: 0.4, alpha: 1.0})',
     '  ]);',
     '  return "ok";',
     '}',

@@ -2,7 +2,9 @@ package app.extensions;
 
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayColor;
 import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
+import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayVec3;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
@@ -73,7 +75,7 @@ interface EditorExtensionHostService {
   /** Clears active viewport object highlights and requests a redraw. */
   function clearHighlights():Result<Bool, String>;
 
-  /** Replaces this extension's declarative 3D viewport overlays (`"line"`, `"box"`, `"point"`, `"label"`). */
+  /** Replaces this extension's declarative 3D viewport overlays (`Line`, `Box`, `Point`, `Label`). */
   function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String>;
 
   /** Clears this extension's declarative 3D viewport overlays and requests a redraw. */
@@ -221,19 +223,34 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
 
   public function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String> {
     for (item in primitives) {
-      final kind = item.kind.trim().toLowerCase();
-      if (kind != "line" && kind != "box" && kind != "point" && kind != "label") {
-        return Err('Unsupported overlay primitive kind "${item.kind}" (expected "line", "box", "point", or "label")');
-      }
-      if (!Math.isFinite(item.x) || !Math.isFinite(item.y) || !Math.isFinite(item.z)
-        || !Math.isFinite(item.x2) || !Math.isFinite(item.y2) || !Math.isFinite(item.z2)) {
-        return Err("Overlay primitive coordinates must be finite numbers");
+      final valid = switch item {
+        case Line(start, end, _, color, thickness):
+          isFiniteVec3(start) && isFiniteVec3(end) && isFiniteColor(color) && isFiniteOptional(thickness);
+        case Box(center, size, _, color, thickness):
+          isFiniteVec3(center) && isFiniteVec3(size) && isFiniteColor(color) && isFiniteOptional(thickness);
+        case Point(position, radius, _, color):
+          isFiniteVec3(position) && isFiniteOptional(radius) && isFiniteColor(color);
+        case Label(position, _, color):
+          isFiniteVec3(position) && isFiniteColor(color);
+      };
+      if (!valid) {
+        return Err("Overlay primitive coordinates and numeric attributes must be finite numbers");
       }
     }
     overlayLayer.setPrimitives(primitives);
     activeHost?.invalidateView();
     return Ok(true);
   }
+
+  static function isFiniteVec3(v:EditorOverlayVec3):Bool
+    return Math.isFinite(v.x) && Math.isFinite(v.y) && Math.isFinite(v.z);
+
+  static function isFiniteColor(c:Null<EditorOverlayColor>):Bool {
+    if (c == null) return true;
+    return Math.isFinite(c.red) && Math.isFinite(c.green) && Math.isFinite(c.blue) && Math.isFinite(c.alpha);
+  }
+
+  static function isFiniteOptional(v:Null<Float>):Bool return v == null || Math.isFinite(v);
 
   public function clearViewportOverlays():Result<Bool, String> {
     overlayLayer.clear();

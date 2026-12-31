@@ -12,30 +12,53 @@ import haxeon.ui.Rect;
 import std.Disposable;
 import std.collections.ReadonlyArray;
 
-/**
- * Declarative 3D viewport overlay primitive submitted by a runtime desktop `.hx` extension.
- *
- * Supported `kind` values:
- * - `"line"`: 3D segment from `(x, y, z)` to `(x2, y2, z2)` with optional midpoint `label`.
- * - `"box"`: axis-aligned wireframe 3D box centered at `(x, y, z)` with dimensions `(x2, y2, z2)` (width, height, depth)
- *   and optional top-center `label`.
- * - `"point"`: 3D marker dot at `(x, y, z)` with radius `thickness` and optional `label`.
- * - `"label"`: screen-space readout pill anchored at 3D world position `(x, y, z)`.
- */
-struct EditorOverlayPrimitive {
-  public final kind:String;
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
-  public final x2:Float = 0.0;
-  public final y2:Float = 0.0;
-  public final z2:Float = 0.0;
-  public final label:String = "";
-  public final red:Float = 0.2;
-  public final green:Float = 0.72;
-  public final blue:Float = 1.0;
+/** RGB+alpha color for declarative 3D viewport overlays. */
+struct EditorOverlayColor {
+  /** Red channel in `[0.0, 1.0]`. */
+  public final red:Float;
+
+  /** Green channel in `[0.0, 1.0]`. */
+  public final green:Float;
+
+  /** Blue channel in `[0.0, 1.0]`. */
+  public final blue:Float;
+
+  /** Opacity channel in `[0.0, 1.0]` (defaults to `1.0`). */
   public final alpha:Float = 1.0;
-  public final thickness:Float = 2.0;
+}
+
+/** 3D world-space point or dimension vector for declarative viewport overlays. */
+struct EditorOverlayVec3 {
+  /** World-space X coordinate or width. */
+  public final x:Float;
+
+  /** World-space Y coordinate or height. */
+  public final y:Float;
+
+  /** World-space Z coordinate or depth. */
+  public final z:Float;
+}
+
+/** Declarative 3D viewport overlay primitive submitted by a runtime desktop `.hx` extension. */
+@:wire(tag = "kind")
+enum EditorOverlayPrimitive {
+  /** 3D segment from `start` to `end` with optional midpoint `label`. */
+  @:name("line")
+  Line(start:EditorOverlayVec3, end:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>,
+    thickness:Null<Float>);
+
+  /** Axis-aligned 3D wireframe box centered at `center` with `size` (`width`, `height`, `depth`) and optional top `label`. */
+  @:name("box")
+  Box(center:EditorOverlayVec3, size:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>,
+    thickness:Null<Float>);
+
+  /** 3D marker dot at `position` with optional `radius` and `label`. */
+  @:name("point")
+  Point(position:EditorOverlayVec3, radius:Null<Float>, label:Null<String>, color:Null<EditorOverlayColor>);
+
+  /** Screen-space readout pill anchored at 3D world `position`. */
+  @:name("label")
+  Label(position:EditorOverlayVec3, text:String, color:Null<EditorOverlayColor>);
 }
 
 private struct OverlayPaintContext {
@@ -46,11 +69,24 @@ private struct OverlayPaintContext {
   public final height:Float;
 }
 
+private struct OverlayStyle {
+  public final color:Color;
+  public final strokeWidth:Float;
+  public final label:Null<String>;
+}
+
 /**
  * Per-extension declarative 3D `ViewportOverlayLayer` projected through `PerspectiveCamera` onto `Canvas`.
  * Automatically cleared when the owning extension is disabled or disposed.
  */
 class ExtensionViewportOverlayLayer implements ViewportOverlayLayer implements Disposable {
+  static inline final DEFAULT_RED = 0.2;
+  static inline final DEFAULT_GREEN = 0.72;
+  static inline final DEFAULT_BLUE = 1.0;
+  static inline final DEFAULT_ALPHA = 1.0;
+  static inline final DEFAULT_THICKNESS = 2.0;
+  static inline final DEFAULT_POINT_RADIUS = 4.0;
+
   final surface = DrawingSurface();
   var primitives:Array<EditorOverlayPrimitive> = [];
   var revision:Int = 0;
@@ -84,19 +120,16 @@ class ExtensionViewportOverlayLayer implements ViewportOverlayLayer implements D
     surface.beginPaint();
     final ctx = OverlayPaintContext(canvas, fonts, camera, width, height);
     for (item in primitives) {
-      final color = Color.rgba(clampUnit(item.red), clampUnit(item.green), clampUnit(item.blue),
-        clampUnit(item.alpha));
-      final strokeWidth = Math.max(0.5, Math.min(12.0, item.thickness));
-      switch item.kind.trim().toLowerCase() {
-        case "line":
-          paintLine(ctx, item, color, strokeWidth);
-        case "box":
-          paintBox(ctx, item, color, strokeWidth);
-        case "point":
-          paintPoint(ctx, item, color, strokeWidth);
-        case "label":
-          paintWorldLabel(ctx, item.x, item.y, item.z, item.label, color);
-        default:
+      switch item {
+        case Line(start, end, label, color, thickness):
+          paintLine(ctx, start, end, OverlayStyle(resolveColor(color), resolveStrokeWidth(thickness), label));
+        case Box(center, size, label, color, thickness):
+          paintBox(ctx, center, size, OverlayStyle(resolveColor(color), resolveStrokeWidth(thickness), label));
+        case Point(position, radius, label, color):
+          paintPoint(ctx, position, resolvePointRadius(radius), OverlayStyle(resolveColor(color), DEFAULT_THICKNESS,
+            label));
+        case Label(position, text, color):
+          paintWorldLabel(ctx, position, text, resolveColor(color));
       }
     }
   }
@@ -106,37 +139,41 @@ class ExtensionViewportOverlayLayer implements ViewportOverlayLayer implements D
     surface.dispose();
   }
 
-  function paintLine(ctx:OverlayPaintContext, item:EditorOverlayPrimitive, color:Color, strokeWidth:Float):Void {
+  function paintLine(ctx:OverlayPaintContext, start:EditorOverlayVec3, end:EditorOverlayVec3,
+      style:OverlayStyle):Void {
     final projected = ctx.camera.projectSegment({
-      x0: item.x,
-      y0: item.y,
-      z0: item.z,
-      x1: item.x2,
-      y1: item.y2,
-      z1: item.z2
+      x0: start.x,
+      y0: start.y,
+      z0: start.z,
+      x1: end.x,
+      y1: end.y,
+      z1: end.z
     }, ctx.width, ctx.height);
     if (projected == null) return;
     final path = PathBuilder().moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y).build();
-    ctx.canvas.strokeTransient(path, color, strokeWidth);
-    if (!item.label.trim().isEmpty()) {
-      paintWorldLabel(ctx, (item.x + item.x2) * 0.5, (item.y + item.y2) * 0.5, (item.z + item.z2) * 0.5, item.label,
-        color);
+    ctx.canvas.strokeTransient(path, style.color, style.strokeWidth);
+    final label = style.label;
+    if (label != null && !label.trim().isEmpty()) {
+      paintWorldLabel(ctx,
+        EditorOverlayVec3((start.x + end.x) * 0.5, (start.y + end.y) * 0.5, (start.z + end.z) * 0.5), label,
+        style.color);
     }
   }
 
-  function paintBox(ctx:OverlayPaintContext, item:EditorOverlayPrimitive, color:Color, strokeWidth:Float):Void {
-    final hx = Math.abs(item.x2) * 0.5;
-    final hy = Math.abs(item.y2) * 0.5;
-    final hz = Math.abs(item.z2) * 0.5;
+  function paintBox(ctx:OverlayPaintContext, center:EditorOverlayVec3, size:EditorOverlayVec3,
+      style:OverlayStyle):Void {
+    final hx = Math.abs(size.x) * 0.5;
+    final hy = Math.abs(size.y) * 0.5;
+    final hz = Math.abs(size.z) * 0.5;
     final corners:Array<Array<Float>> = [
-      [item.x - hx, item.y - hy, item.z - hz],
-      [item.x + hx, item.y - hy, item.z - hz],
-      [item.x + hx, item.y + hy, item.z - hz],
-      [item.x - hx, item.y + hy, item.z - hz],
-      [item.x - hx, item.y - hy, item.z + hz],
-      [item.x + hx, item.y - hy, item.z + hz],
-      [item.x + hx, item.y + hy, item.z + hz],
-      [item.x - hx, item.y + hy, item.z + hz]
+      [center.x - hx, center.y - hy, center.z - hz],
+      [center.x + hx, center.y - hy, center.z - hz],
+      [center.x + hx, center.y + hy, center.z - hz],
+      [center.x - hx, center.y + hy, center.z - hz],
+      [center.x - hx, center.y - hy, center.z + hz],
+      [center.x + hx, center.y - hy, center.z + hz],
+      [center.x + hx, center.y + hy, center.z + hz],
+      [center.x - hx, center.y + hy, center.z + hz]
     ];
     final edges:Array<Array<Int>> = [
       [0, 1],
@@ -169,28 +206,31 @@ class ExtensionViewportOverlayLayer implements ViewportOverlayLayer implements D
       path.moveTo(projected[0].x, projected[0].y).lineTo(projected[1].x, projected[1].y);
       anyVisible = true;
     }
-    if (anyVisible) ctx.canvas.strokeTransient(path.build(), color, strokeWidth);
-    if (!item.label.trim().isEmpty()) {
-      paintWorldLabel(ctx, item.x, item.y + hy, item.z, item.label, color);
+    if (anyVisible) ctx.canvas.strokeTransient(path.build(), style.color, style.strokeWidth);
+    final label = style.label;
+    if (label != null && !label.trim().isEmpty()) {
+      paintWorldLabel(ctx, EditorOverlayVec3(center.x, center.y + hy, center.z), label, style.color);
     }
   }
 
-  function paintPoint(ctx:OverlayPaintContext, item:EditorOverlayPrimitive, color:Color, radius:Float):Void {
-    final pt = ctx.camera.project(item.x, item.y, item.z, ctx.width, ctx.height);
+  function paintPoint(ctx:OverlayPaintContext, position:EditorOverlayVec3, radius:Float, style:OverlayStyle):Void {
+    final pt = ctx.camera.project(position.x, position.y, position.z, ctx.width, ctx.height);
     if (pt == null) return;
     final r = Math.max(2.5, radius);
     ctx.canvas.fillRoundedRect(Rect(pt.x - r - 1.5, pt.y - r - 1.5, (r + 1.5) * 2.0, (r + 1.5) * 2.0), r + 1.5,
       Color.rgba(0.05, 0.07, 0.1, 0.7));
-    ctx.canvas.fillRoundedRect(Rect(pt.x - r, pt.y - r, r * 2.0, r * 2.0), r, color);
-    if (!item.label.trim().isEmpty()) {
-      paintPill(ctx, pt.x + r + 8.0, pt.y - r - 6.0, item.label, color);
+    ctx.canvas.fillRoundedRect(Rect(pt.x - r, pt.y - r, r * 2.0, r * 2.0), r, style.color);
+    final label = style.label;
+    if (label != null && !label.trim().isEmpty()) {
+      paintPill(ctx, pt.x + r + 8.0, pt.y - r - 6.0, label, style.color);
     }
   }
 
-  function paintWorldLabel(ctx:OverlayPaintContext, x:Float, y:Float, z:Float, text:String, borderColor:Color):Void {
+  function paintWorldLabel(ctx:OverlayPaintContext, position:EditorOverlayVec3, text:String,
+      borderColor:Color):Void {
     final trimmed = text.trim();
     if (trimmed.isEmpty()) return;
-    final pt = ctx.camera.project(x, y, z, ctx.width, ctx.height);
+    final pt = ctx.camera.project(position.x, position.y, position.z, ctx.width, ctx.height);
     if (pt == null) return;
     paintPill(ctx, pt.x, pt.y - 12.0, trimmed, borderColor);
   }
@@ -206,6 +246,23 @@ class ExtensionViewportOverlayLayer implements ViewportOverlayLayer implements D
       borderColor: borderColor,
       minWidth: 44.0
     });
+  }
+
+  static function resolveColor(color:Null<EditorOverlayColor>):Color {
+    if (color == null) return Color.rgba(DEFAULT_RED, DEFAULT_GREEN, DEFAULT_BLUE, DEFAULT_ALPHA);
+    return Color.rgba(clampUnit(color.red), clampUnit(color.green), clampUnit(color.blue), clampUnit(color.alpha));
+  }
+
+  static function resolveStrokeWidth(thickness:Null<Float>):Float {
+    final raw = thickness ?? DEFAULT_THICKNESS;
+    if (!Math.isFinite(raw)) return DEFAULT_THICKNESS;
+    return Math.max(0.5, Math.min(12.0, raw));
+  }
+
+  static function resolvePointRadius(radius:Null<Float>):Float {
+    final raw = radius ?? DEFAULT_POINT_RADIUS;
+    if (!Math.isFinite(raw)) return DEFAULT_POINT_RADIUS;
+    return Math.max(2.5, Math.min(12.0, raw));
   }
 
   static function clampUnit(value:Float):Float {

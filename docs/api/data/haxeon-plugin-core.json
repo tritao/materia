@@ -307,7 +307,7 @@
      "name": "PluginSdkGenerator",
      "kind": "class",
      "file": "haxeon/packages/plugin-core/src/PluginSdkGenerator.hx",
-     "doc": "Generates a typed Haxeon virtual SDK module directly from `ServiceDispatch.of<HostService>(...)` metadata,\nsupporting primitives, `Null<T>`, `Array<T>`, and typed record `typedef`s while keeping plugin-side signatures\nin lockstep with `@:service` host interfaces.",
+     "doc": "Generates a typed Haxeon virtual SDK module directly from `ServiceDispatch.of<HostService>(...)` metadata,\nsupporting primitives, `Null<T>`, `Array<T>`, typed record `typedef`s, and `enum` declarations (string enums,\ndefault external-tag enums, and `@:wire(tag = \"...\")` internal-tag enums) while keeping plugin-side signatures\nin lockstep with `@:service` host interfaces.",
      "fields": [
       {
        "name": "generate",
@@ -389,6 +389,21 @@
        "kind": "case",
        "signature": "(value:Float)",
        "doc": "Percentage of the parent's size (`0.0` to `1.0`)."
+      }
+     ]
+    },
+    {
+     "name": "PluginUiGuestSdk",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginUiGuestSdk.hx",
+     "doc": "Virtual guest-side `haxeon.ui.*` mirror sources injected into UI-enabled `.hx` plugins.\n\nEach virtual module mirrors the public constructor surface of `haxeon.ui` widgets while serializing the\nrendered view tree into `PluginUiSchema`'s wire JSON format and keeping widget callbacks plugin-local.",
+     "fields": [
+      {
+       "name": "virtualSources",
+       "kind": "method",
+       "signature": "():Array<PluginUiVirtualFile>",
+       "static": true,
+       "doc": "Returns the zero-native virtual `haxeon.ui.*` mirror modules injected into UI-enabled plugins."
       }
      ]
     },

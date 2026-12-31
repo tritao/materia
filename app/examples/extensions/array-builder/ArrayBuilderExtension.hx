@@ -53,38 +53,12 @@ function buildPreviewOverlays():Array<SetViewportOverlaysPrimitivesInputItem> {
   final overlays:Array<SetViewportOverlaysPrimitivesInputItem> = [];
   for (i in 0...ArrayBuilderState.count) {
     final x = i * ArrayBuilderState.spacing;
-    overlays.push({
-      kind: "box",
-      x: x,
-      y: 0.0,
-      z: 0.0,
-      x2: 1.2,
-      y2: 0.8,
-      z2: 0.2,
-      label: ArrayBuilderState.prefix + " " + (i + 1),
-      red: c.r,
-      green: c.g,
-      blue: c.b,
-      alpha: 0.95,
-      thickness: 2.0
-    });
+    overlays.push(Box({x: x, y: 0.0, z: 0.0}, {x: 1.2, y: 0.8, z: 0.2}, ArrayBuilderState.prefix + " " + (i + 1),
+      {red: c.r, green: c.g, blue: c.b, alpha: 0.95}, 2.0));
   }
   final totalSpan = Math.max(0.0, (ArrayBuilderState.count - 1) * ArrayBuilderState.spacing);
-  overlays.push({
-    kind: "line",
-    x: 0.0,
-    y: -0.7,
-    z: 0.0,
-    x2: totalSpan,
-    y2: -0.7,
-    z2: 0.0,
-    label: "Span " + totalSpan.roundTo(1) + "m",
-    red: 1.0,
-    green: 0.82,
-    blue: 0.24,
-    alpha: 1.0,
-    thickness: 2.0
-  });
+  overlays.push(Line({x: 0.0, y: -0.7, z: 0.0}, {x: totalSpan, y: -0.7, z: 0.0},
+    "Span " + totalSpan.roundTo(1) + "m", {red: 1.0, green: 0.82, blue: 0.24, alpha: 1.0}, 2.0));
   return overlays;
 }
 
