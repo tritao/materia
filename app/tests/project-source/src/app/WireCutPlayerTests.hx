@@ -17,7 +17,7 @@ import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.foam.ui.WireCutJobCapability;
 import materia.motion.robot.WireAxisKinematics;
 import materia.process.foam.WireCutJob;
 import materia.process.foam.WireFoamThermalModel;

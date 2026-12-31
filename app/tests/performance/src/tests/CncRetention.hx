@@ -12,7 +12,7 @@ import materia.cad.modeling.AssemblyModel;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.ui.CncWorkbench;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.CncJobCapability;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.toolpath.motion.CncSessionProvider;

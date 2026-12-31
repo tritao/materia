@@ -1,0 +1,14 @@
+rootPackage = "materia.machine.foam.ui"
+dependencies = [
+  "app-core",
+  "materia-machine-process-foam",
+  "materia-machine-sim-runtime",
+  "materia-machine-sim-ui",
+  "materia-machine-ui",
+  "materia-process-foam",
+  "materia-sim-ui",
+]
+
+[package]
+name = "materia-machine-foam-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

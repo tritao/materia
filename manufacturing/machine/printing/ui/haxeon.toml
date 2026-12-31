@@ -1,0 +1,17 @@
+rootPackage = "materia.machine.printing.ui"
+dependencies = [
+  "app-core",
+  "haxeon-ui",
+  "materia-machine-printing",
+  "materia-machine-sim-runtime",
+  "materia-machine-sim-ui",
+  "materia-machine-ui",
+  "materia-process-moonraker",
+  "materia-project",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-printing-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

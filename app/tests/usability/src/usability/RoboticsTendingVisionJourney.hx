@@ -11,7 +11,7 @@ import materia.machine.assembly.AssemblyPreview;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.robotics.CobotArm;
 import materia.machine.robotics.CobotClass;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
+import materia.machine.ui.CncJobCapability;
 import materia.project.CabinetKind;
 import materia.project.SceneArtifact;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;

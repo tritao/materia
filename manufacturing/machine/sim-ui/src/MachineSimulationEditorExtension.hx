@@ -9,9 +9,6 @@ import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
-import materia.machine.process.foam.WireCutContributor;
-import materia.machine.process.foam.WireCutContributor.WireJobReader;
-import materia.machine.process.pressbrake.PressBrakeContributor;
 import materia.machine.sim.runtime.SimulationRuntime;
 import materia.machine.sim.ui.MachineSimulationHostService.MachineSimulationServices;
 import materia.sim.runtime.SimulationDomainContributor;
@@ -25,22 +22,19 @@ import materia.sim.ui.SimulationSessionController.BridgeSimulationSessionHost;
 
 /**
  * Running machines, robots, and missions: their panels in the `simulation` workbench, the runtime services behind
- * them, and the robot launch options.
+ * them, and the robot launch options. A process adds its own `SimulationDomainContributor` to the `simulation`
+ * workbench with a `SessionProviderCapability`.
  */
 class MachineSimulationEditorExtension implements EditorExtension {
-  final domains:Array<SimulationDomainContributor>;
-
-  public function new(?readWireJob:WireJobReader) {
-    domains = [DeclarativeJobBridge(), PressBrakeContributor(), ScrewdrivingContributor()];
-    if (readWireJob != null) domains.push(WireCutContributor(readWireJob));
-  }
+  public function new() {}
 
   public function manifest():EditorExtensionManifest
     return EditorExtensionManifest("materia.machine.sim.ui", displayName: "Machine simulation",
       dependsOn: ["materia.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
-    return bundle.withWorkbenchContribution("simulation", () -> MachineSimulationWorkbench.contribution(domains))
+    return bundle.withWorkbenchContribution("simulation",
+      () -> MachineSimulationWorkbench.contribution([DeclarativeJobBridge()]))
       .withLaunchContributor(RobotLaunchContributor())
       .withDocumentLifecycle(() -> SensorDocumentLifecycle());
 

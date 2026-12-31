@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-process-screwdriving-session", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-extrusion-ui", "materia-machine-ui", "materia-machine-sim-ui", "materia-machine-foam-ui", "materia-machine-pressbrake-ui", "materia-machine-printing-ui", "materia-screwdriving-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -185,6 +185,36 @@ materia-machine-ui = [
   "app-persistence",
   "materia-cad",
   "materia-cad-scene",
+  # Each manufacturing process is an extension of its own (materia-machine-*-ui, materia-screwdriving-ui).
+  "materia-machine-process-foam",
+  "materia-process-foam",
+  "materia-machine-process-pressbrake",
+  "materia-machine-pressbrake",
+  "materia-process-pressbrake",
+  "materia-sheet",
+  "materia-machine-printing",
+  "materia-process-moonraker",
+  "materia-process-screwdriving",
+  "materia-machine-foam-ui",
+  "materia-machine-pressbrake-ui",
+  "materia-machine-printing-ui",
+  "materia-screwdriving-ui",
+]
+# The simulation workbench names no process: each contributes its SimulationDomainContributor to it.
+materia-machine-sim-ui = [
+  "materia-machine-process-foam",
+  "materia-process-foam",
+  "materia-machine-process-pressbrake",
+  "materia-machine-pressbrake",
+  "materia-process-pressbrake",
+  "materia-sheet",
+  "materia-machine-printing",
+  "materia-process-moonraker",
+  "materia-process-screwdriving",
+  "materia-machine-foam-ui",
+  "materia-machine-pressbrake-ui",
+  "materia-machine-printing-ui",
+  "materia-screwdriving-ui",
 ]
 # The extrusion editor models framing, not running machines: the enclosure guard and other simulation controls are
 # materia-machine-sim-ui's, and the program hands it the artifact composition (ExtrusionArtifacts).

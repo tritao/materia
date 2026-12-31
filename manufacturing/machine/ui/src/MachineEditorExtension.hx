@@ -4,18 +4,11 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
-import app.core.workbench.WorkbenchContribution;
-import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
-import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
-import materia.cad.ui.CadWorkbench.CuttingPlanCapability;
 import materia.cam.commands.CamJobSceneRender;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
-import haxeon.ui.docking.DockNode.DockPanelDescriptor;
-import haxeon.ui.docking.DockWorkspace.DockPanelContent;
-import haxeon.ui.icons.IconName;
 import std.fs.Files;
 
-/** Making parts: the `cnc` workbench and cutting plans for CAD parts. */
+/** Making parts: the `cnc` workbench, its stock simulation and the machining job commands. */
 class MachineEditorExtension implements EditorExtension {
   public function new() {}
 
@@ -25,10 +18,8 @@ class MachineEditorExtension implements EditorExtension {
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle return bundle.withExtensibleWorkbench("cnc",
     contributed -> CncWorkbench.create(contributed))
-    .withWorkbenchContribution("cad", cuttingPlans)
     .withRenderContributor(() -> StockSimulationRenderContributor())
-    .withObjectValidator(StockSimulationKind.validator())
-    .withSettingsContributor(MachiningCommands.defineSettings);
+    .withObjectValidator(StockSimulationKind.validator());
 
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return [jobThumbnailItems];
 
@@ -43,17 +34,4 @@ class MachineEditorExtension implements EditorExtension {
       default: null;
     };
   }
-
-  static function cuttingPlans():WorkbenchContribution return WorkbenchContribution(capabilities: [
-    CuttingPlanCapability(SheetWorkflowPanel.createPlan)
-  ],
-    panels: [
-      WorkbenchPanel(DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid),
-        host -> DockPanelContent.observing("cutting-plan", _ -> SheetWorkflowPanel.panel(host)),
-        PanelDockPlacement(showNeighbours: ["inspector", "sensors"], menuCommandName: "cutting-plan", menuOrder: 50))
-    ],
-    inspectorFooterSections: host -> {
-      final sheetWorkflow = SheetWorkflowPanel.inspectorSection(host);
-      return sheetWorkflow == null ? [] : [{key: "sheet-workflow", view: sheetWorkflow}];
-    });
 }

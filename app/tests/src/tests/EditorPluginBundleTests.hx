@@ -40,7 +40,7 @@ import hobber.ui.HobberEditorExtension;
 import materia.human.ui.HumanLaunchContributor;
 import materia.human.ui.HumanWorkerRenderContributor;
 import materia.machine.extrusion.ui.ExtrusionRenderContributor;
-import materia.machine.ui.MachiningCommands;
+import materia.machine.printing.ui.PrinterCommands;
 import materia.machine.ui.StockSimulationRenderContributor;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
@@ -98,7 +98,7 @@ class EditorPluginBundleTests {
     check(base.objectValidators().length == 0, "base bundle must have no object validators");
     check(base.createSettingsRegistry().get("test/plugin/flag") == null,
       "base bundle must have no plugin-contributed settings");
-    check(base.createSettingsRegistry().get(MachiningCommands.PRINTER_ENDPOINT) == null,
+    check(base.createSettingsRegistry().get(PrinterCommands.PRINTER_ENDPOINT) == null,
       "empty bundle must not register printer settings");
     check(base.createSettingsRegistry().get(CadEditorExtension.COSMETIC_THREADS) == null,
       "empty bundle must not register CAD cosmetic threads setting");
@@ -365,8 +365,8 @@ class EditorPluginBundleTests {
       == "cad-plate,cad-bracket,cad-step,cad-part,cad-preview,cad-extrusion-library,stock-simulation,human-worker",
       'Unexpected default object validator kinds: ${validatedKinds.join(",")}');
     final settings = bundle.createSettingsRegistry();
-    check(settings.get(MachiningCommands.PRINTER_ENDPOINT) != null
-      && settings.get(MachiningCommands.PRINTER_CONFIG) != null,
+    check(settings.get(PrinterCommands.PRINTER_ENDPOINT) != null
+      && settings.get(PrinterCommands.PRINTER_CONFIG) != null,
       "Default bundle missing contributed printer settings");
     check(settings.get(CadEditorExtension.COSMETIC_THREADS) != null,
       "Default bundle missing contributed CAD cosmetic threads setting");
@@ -448,7 +448,8 @@ class EditorPluginBundleTests {
     final manifests = BuiltinWorkbenches.defaultBundle().extensions();
     check([for (manifest in manifests) manifest.id].join(",")
       == "materia.cad.ui,materia.sim.blueprint.ui,materia.machine.ui,materia.machine.extrusion.ui,"
-      + "materia.sim.ui,materia.machine.sim.ui,"
+      + "materia.sim.ui,materia.machine.sim.ui,materia.machine.pressbrake.ui,materia.machine.screwdriving.ui,"
+      + "materia.machine.printing.ui,materia.machine.foam.ui,"
       + "materia.bim.ui,materia.aec,materia.framing.ui,materia.cabinetry.ui,hobber.ui,materia.human.ui,app.inspection-camera,"
       + "materia.cabinetry-cnc",
       'Unexpected default extensions: ${[for (manifest in manifests) manifest.id]}');

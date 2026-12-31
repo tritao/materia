@@ -6,7 +6,7 @@ import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.sim.runtime.ProjectKinematicPreview;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
-import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
+import materia.machine.printing.ui.PrintJobCapability;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.ui.EditorSceneSimulationHost;

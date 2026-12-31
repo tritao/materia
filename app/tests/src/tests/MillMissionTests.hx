@@ -10,8 +10,8 @@ import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.sim.ui.MissionController;
 import materia.machine.sim.ui.MissionPanel;
 import materia.machine.sim.ui.SensorConfiguration;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
-import materia.machine.ui.ProcessJobDecoder;
+import materia.machine.ui.CncJobCapability;
+import materia.machine.artifacts.MachineJobs;
 import materia.project.scene.RepositoryFiles;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
@@ -30,9 +30,10 @@ class MillMissionTests {
     return false;
   }
   static function programView(panel:materia.machine.ui.CncPanel, simulation:ApplicationSimulation,
-      tokens:haxeon.ui.theme.ThemeTokens, printer:Null<String>, session:ProjectDocumentSession):haxeon.ui.core.View {
+      tokens:haxeon.ui.theme.ThemeTokens,
+      session:ProjectDocumentSession):haxeon.ui.core.View {
     panel.update(simulation, EditorMachineDocument.of(session));
-    return panel.build(simulation, tokens, printer);
+    return panel.build(simulation, tokens);
   }
   static function checkSpeedSlider(simulation:ApplicationSimulation,
       session:ProjectDocumentSession,
@@ -46,7 +47,7 @@ class MillMissionTests {
     final player = CncSessionProvider.player(simulation);
     if (player == null) throw "Missing CNC player";
     function select(scale:Float):Void {
-      final tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      final tree = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, session),
         frame);
       final slider = UiQuery.find(tree, "Speed override", AccessibilityRole.Slider);
       if (slider == null) throw "Missing speed slider";
@@ -58,7 +59,7 @@ class MillMissionTests {
       final y = bounds.y + bounds.height / 2;
       editor.ui.pointerDown(x, y, 0);
       editor.ui.pointerUp(x, y, 0);
-      final refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+      final refreshed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, session),
         frame);
       check(Math.abs(Present.of(player).speedOverride - scale) < 1e-9,
         id + " slider reaches " + scale + ", observed " + Present.of(player).speedOverride);
@@ -69,7 +70,7 @@ class MillMissionTests {
     defer editor.dispose();
     final diagnostic = "Motion program op 4: path.timing.stream.step failed with MotionKit error -6";
     @:privateAccess player.fail(diagnostic);
-    final failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final failed = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, session),
       frame);
     check(find(failed, "Could not plan the next move") && !find(failed, diagnostic),
       "failure is explained with diagnostics initially hidden");
@@ -78,11 +79,11 @@ class MillMissionTests {
     final detailBounds = Present.of(detailButton.resolved).clippedViewportBounds();
     editor.ui.pointerDown(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
     editor.ui.pointerUp(detailBounds.x + detailBounds.width / 2, detailBounds.y + detailBounds.height / 2, 0);
-    final expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final expanded = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, session),
       frame);
     check(find(expanded, diagnostic), "technical details disclose the exact diagnostic");
     check(simulation.reset(), "failed program can be reset");
-    final recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, null, session),
+    final recovered = editor.ui.submit(programView(panel, simulation, editor.appearance.theme.tokens, session),
       frame);
     check(!find(recovered, diagnostic) && !find(recovered, "Could not plan the next move"),
       "reset clears the error presentation");
@@ -131,12 +132,12 @@ class MillMissionTests {
     if (!OptionalAssets.requireVallder("MillMissionTests")) return;
     final fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
-    ProcessJobDecoder.register();
+    MachineJobs.register();
     for (id in ["small", "compact-vmc"]) {
       final scene = id == "small" ? BenchMillSceneFixture.loadSmall() : BenchMillSceneFixture.loadCompactVmc();
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();
-      final cncJob = ProcessJobDecoder.cncJob(scene);
+      final cncJob = MachineJobs.cncJob(scene);
       check(cncJob != null && cncJob.mission != null, "machining mission survives artifact loading");
       final session = ProjectDocumentSession(false);
       final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
@@ -162,7 +163,7 @@ class MillMissionTests {
       check(find(panel, "Machine bearing block") && !find(panel, "This project has no mission."),
         id + " Mission panel displays the CNC mission");
       final cncPanel = materia.machine.ui.CncPanel();
-      final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final preview = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens,
         session),
         haxeon.ui.LayoutFrame(800, 600));
       final job = CncJobCapability.of(EditorMachineDocument.of(session));
@@ -174,13 +175,13 @@ class MillMissionTests {
       final replacement = originalSource.split("\n");
       replacement[0] = "; Changed preview";
       job.source = replacement.join("\n");
-      final changed = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final changed = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens,
         session),
         haxeon.ui.LayoutFrame(800, 600));
       check(find(changed, "    1  ; Changed preview"),
         id + " same-length program replacements refresh the displayed source");
       job.source = originalSource;
-      final empty = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens, null,
+      final empty = uiEditor.ui.submit(programView(cncPanel, simulation, uiEditor.appearance.theme.tokens,
         uiEditor.session),
         haxeon.ui.LayoutFrame(800, 600));
       check(find(empty, "This project has no machining or print program.") && !find(empty, "Ready · Play to start"),

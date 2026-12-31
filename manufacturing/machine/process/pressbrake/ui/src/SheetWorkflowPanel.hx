@@ -1,4 +1,4 @@
-package materia.machine.ui;
+package materia.machine.pressbrake.ui;
 
 import app.core.editor.viewport.DrawingSurface;
 import app.core.ui.EditorStyles;

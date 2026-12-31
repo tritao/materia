@@ -12,7 +12,6 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
@@ -30,9 +29,8 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
-import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.ui.CncCapabilities.CncListedProgram;
+import materia.machine.ui.CncCapabilities.CncPrinterSection;
 import materia.machine.sim.ui.MachineSimulationSurface;
 import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 import materia.machine.sim.ui.MachineSimulationSurface.MachineProcessReport;
@@ -44,23 +42,10 @@ import materia.toolpath.motion.CncProgramPlayer;
 import materia.toolpath.motion.CncSessionProvider;
 import materia.toolpath.motion.ToolpathPlayer;
 
-/** The link to the real printer and the commands that steer it, which the panel's buttons run. */
-class PrinterControls {
-  final mirrorNoteFn:() -> Null<String>;
-
-  public function new(public final link:materia.process.moonraker.PrinterLink, public final commands:CommandRegistry,
-      escaping mirrorNote:() -> Null<String>) {
-    mirrorNoteFn = mirrorNote;
-  }
-
-  /** Whether the model follows the real printer, or why it stopped; null when nothing is to be told. */
-  public function mirrorNote():Null<String> return mirrorNoteFn();
-}
-
 /**
  * The CNC dock panel: the running program's G-code with the executing line marked and followed,
- * feed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a project with a
- * print job also has a section for the real printer.
+ * feed hold and resume, restart from a chosen line, and a speed override. Those steer the simulation; a printer
+ * extension adds a section for the real machine.
  */
 class CncPanel implements Observable {
   /** Host extension slot key storing the per-host CNC dock panel. */
@@ -95,10 +80,10 @@ class CncPanel implements Observable {
   /** Bumped when an attached process report updates. */
   var reportRevision = 0;
 
-  /** The simulation was built without the project's print job. */
-  var printSkipped = false;
-  /** The real printer's commands, once the editor has registered them. */
-  @:unobservable public var printerControls:Null<PrinterControls> = null;
+  /** Why the simulation runs without the document's program, when it does. */
+  var skipped:Null<String> = null;
+  /** The real printer's block, when an extension adds one. */
+  @:unobservable public var printerSection:Null<CncPrinterSection> = null;
 
   public function new() {}
 
@@ -116,10 +101,9 @@ class CncPanel implements Observable {
       }
     }
     final cnc = CncJobCapability.of(project);
-    final print = PrintJobCapability.of(project);
-    final wire = WireCutJobCapability.of(project);
+    final listed = listedProgram(project);
     final text:Null<String> = if (nextPlayer != null) nextPlayer.sourceText() else if (cnc != null) cnc.source
-      else if (print != null) print.source else wire?.specification?.program?.source;
+      else listed?.programSource();
     final nextGeneration = project?.generation ?? -1;
     if (source != text || generation != nextGeneration) {
       source = text;
@@ -147,7 +131,8 @@ class CncPanel implements Observable {
     model.show(text, nextPlayer?.currentLine ?? 0);
     nextPresentation.source = text;
     nextPresentation.generation = nextGeneration;
-    nextPresentation.print = print != null;
+    final printed = listed != null && listed.printed();
+    nextPresentation.print = printed;
     nextPresentation.running = simulation.isRunning();
     nextPresentation.line = nextPlayer?.currentLine ?? 0;
     nextPresentation.failure = failure;
@@ -156,7 +141,8 @@ class CncPanel implements Observable {
     nextPresentation.started = nextPlayer != null && nextPlayer.hasStarted();
     nextPresentation.restart = nextPlayer != null && nextPlayer.canRestart();
     nextPresentation.speed = nextPlayer?.speedOverride ?? 1;
-    nextPresentation.title = if (nextPlayer != null) nextPlayer.title() else if (wire != null) "WIRE PROGRAM" else null;
+    // A print keeps its heading while it runs; any other program hands it to the player.
+    nextPresentation.title = if (nextPlayer != null && !printed) nextPlayer.title() else listed?.programTitle();
     nextPresentation.detail = nextPlayer?.statusDetail();
     final mask = std.Diff.mask(presentation, nextPresentation);
     if (mask != 0) {
@@ -170,11 +156,20 @@ class CncPanel implements Observable {
     }
     final nextHeading = CncHeading(nextPlayer != null, nextPresentation.print, nextPresentation.title);
     if (headingState != nextHeading) headingState = nextHeading;
-    final skipped = print != null && nextPlayer == null && simulation.isActive();
-    if (printSkipped != skipped) printSkipped = skipped;
+    final nextSkipped = nextPlayer == null && simulation.isActive() ? listed?.skippedNotice() : null;
+    if (skipped != nextSkipped) skipped = nextSkipped;
     player = nextPlayer;
     activeReport = nextReport;
     if (nextReport != null) reportRevision++;
+  }
+
+  static function listedProgram(project:Null<MachineDocumentSurface>):Null<CncListedProgram> {
+    if (project == null) return null;
+    for (payload in project.attachedPayloads()) {
+      final program = payload as? CncListedProgram;
+      if (program != null) return program;
+    }
+    return null;
   }
 
   function showLine(line:Int):Void {
@@ -182,20 +177,12 @@ class CncPanel implements Observable {
     scroll.jumpTo(scroll.offsetX, Math.max(0.0, (line - 4) * ROW_HEIGHT));
   }
 
-  /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
-  public function build(simulation:MachineSimulationSurface,
-      tokens:ThemeTokens,
-      ?printer:String,
-      ?printerLink:materia.process.moonraker.PrinterLink,
-      ?onPrinterChanged:() -> Void):View {
-    return CncPanelView(this, simulation, tokens, printer, printerLink, onPrinterChanged);
+  /** Describe the last explicit update. */
+  public function build(simulation:MachineSimulationSurface, tokens:ThemeTokens):View {
+    return CncPanelView(this, simulation, tokens);
   }
 
-  internal function describe(simulation:MachineSimulationSurface,
-      tokens:ThemeTokens,
-      printer:Null<String>,
-      printerLink:Null<materia.process.moonraker.PrinterLink>,
-      onPrinterChanged:Null<() -> Void>):View {
+  internal function describe(simulation:MachineSimulationSurface, tokens:ThemeTokens):View {
     final style = fill();
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
@@ -208,22 +195,21 @@ class CncPanel implements Observable {
     final heading = Keyed("heading", TrackedScope("heading", () -> {
       final props = headingState;
       return EqualInputs<CncHeading>("label", props,
-        value -> sectionTitle(value.printing ? "SIMULATED PRINT" : value.title ?? "CNC PROGRAM", tokens));
+        value -> sectionTitle(value.title ?? "CNC PROGRAM", tokens));
     }));
-    final printerError = printerLink?.errorMessage();
-    // A project with a print job can always reach its printer from here; a link outlives the project it was opened for.
-    final linked = printer != null || printerError != null || headingState.printing;
-    final link = Keyed("printer", printerBlock(printer, printerError, printerLink, onPrinterChanged, tokens));
+    final printer = printerSection?.view(headingState.printing, tokens);
+    final link = printer == null ? null : Keyed("printer", printer);
     if (player == null) {
-      final items = linked ? [link, heading] : [heading];
+      final items = link == null ? [heading] : [link, heading];
       if (text == null) {
         items.push(Keyed("empty", Text("This project has no machining or print program.", null,
           tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
       else {
-        items.push(Keyed("status", printSkipped
-          ? Text(materia.toolpath.motion.PrintSessionProvider.SKIPPED, null, tokens.danger,
-          TextStyleOverride.paragraph(TextWrap.WordCharacter)) : Text("Ready · Play to start")));
+        final notice = skipped;
+        items.push(Keyed("status", notice != null
+          ? Text(notice, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))
+          : Text("Ready · Play to start")));
         items.push(Keyed("gcode", TrackedScope("preview-list", programList, fill())));
       }
       return Column(items, style);
@@ -301,7 +287,7 @@ class CncPanel implements Observable {
       ], speedStyle);
     }, wide()));
     final gcode = Keyed("gcode", TrackedScope("live-list", programList, fill()));
-    final items:Array<Keyed> = linked ? [link, heading, state] : [heading, state];
+    final items:Array<Keyed> = link == null ? [heading, state] : [link, heading, state];
     if (speedReason != null) {
       items.push(Keyed("cnc-speed-reason",
         Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
@@ -330,80 +316,13 @@ class CncPanel implements Observable {
     return Column(items, style);
   }
 
-  /** The state of the real printer and the orders it takes now; a disabled one says why on hover. */
-  function printerBlock(printer:Null<String>,
-      printerError:Null<String>,
-      printerLink:Null<materia.process.moonraker.PrinterLink>,
-      onPrinterChanged:Null<() -> Void>,
-      tokens:ThemeTokens):View {
-    final rows = [
-      Keyed("title", sectionTitle("REAL PRINTER", tokens)),
-      Keyed("summary",
-        Text("Printer: " + (printer ?? "Not connected"), null, null,
-        TextStyleOverride.paragraph(TextWrap.WordCharacter)))
-    ];
-    if (printerError != null) {
-      rows.push(Keyed("error",
-        Text(printerError, null, tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    }
-    final note = printerControls?.mirrorNote();
-    if (note != null) {
-      rows.push(Keyed("mirror",
-        Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    }
-    final actions:Array<Keyed> = [];
-    final changed:() -> Void = onPrinterChanged ?? () -> {};
-    final controls = printerControls;
-    if (controls != null) {
-      final link = controls.link;
-      final commands = controls.commands;
-      function add(label:String, id:String, help:String):Void {
-        actions.push(Keyed(id, explained(Button(label, null, () -> {
-          commands.execute(id);
-          changed();
-        }, commands.get(id)?.isEnabled() ?? false), help)));
-      }
-      if (link.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
-      if (link.active()) {
-        add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
-      }
-      else {
-        add("Connect", "printer.connect", "Connect to the address under Editor Settings > Machine > Printer");
-        add("Open printer settings", "printer.settings", "Set the printer's address and its Klipper config file");
-      }
-      if (headingState.printing) {
-        add("Upload & print…", "printer.send",
-          if (link.sendProgress() != null) "A program is still being sent." else if (link.connecting())
-          "The printer has not answered yet." else if (link.printing()) "The printer is already printing."
-          else "Send this program to the printer and start it");
-      }
-      add("Pause print", "printer.pause", link.pauseBlocked() ?? "Pause the print on the real printer");
-      add("Resume print", "printer.resume", link.resumeBlocked() ?? "Resume the print on the real printer");
-      add("Cancel print…", "printer.cancel", link.cancelBlocked() ?? "End the print on the real printer");
-    }
-    if (printerLink != null && printerLink.dismissable()) {
-      actions.push(Keyed("dismiss",
-        Button("Dismiss", null, () -> {
-          printerLink.clearError();
-          changed();
-        })));
-    }
-    if (actions.length > 0) {
-      final rowStyle = wide();
-      rowStyle.childGap = 6.0;
-      rowStyle.rowGap = 6.0;
-      rowStyle.wrapMode = LayoutWrapMode.Wrap;
-      rows.push(Keyed("actions", Row(actions, rowStyle)));
-    }
-    final blockStyle = wide();
-    blockStyle.childGap = 4.0;
-    return Column(rows, blockStyle);
-  }
-
-  static function sectionTitle(text:String, tokens:ThemeTokens):View return Text(text, null, tokens.textSecondary,
+  /** The panel's section headings. */
+  public static function sectionTitle(text:String, tokens:ThemeTokens):View return Text(text, null,
+    tokens.textSecondary,
     TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
 
-  static function explained(anchor:View, text:String):View
+  /** `anchor` with `text` shown on hover. */
+  public static function explained(anchor:View, text:String):View
     return Tooltip(anchor, Text(text), placement: TooltipPlacement.Below);
 
   /** Why the feed cannot be held now, or null when it can. */
@@ -619,11 +538,8 @@ private struct CncControls implements Equatable {
 private struct CncPanelView implements View {
   public function new(final panel:CncPanel,
       final simulation:MachineSimulationSurface,
-      final tokens:ThemeTokens,
-      final printer:Null<String>,
-      final printerLink:Null<materia.process.moonraker.PrinterLink>,
-      final onPrinterChanged:Null<() -> Void>) {}
+      final tokens:ThemeTokens) {}
   public function build(context:BuildContext):ViewRoot {
-    return panel.describe(simulation, tokens, printer, printerLink, onPrinterChanged).build(context);
+    return panel.describe(simulation, tokens).build(context);
   }
 }

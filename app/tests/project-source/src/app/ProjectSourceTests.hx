@@ -23,7 +23,7 @@ class ProjectSourceTests {
   }
 
   static function checks():Int {
-    materia.machine.ui.ProcessJobDecoder.register();
+    materia.machine.artifacts.MachineJobs.register();
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/cad/examples/modeling/materia.project.hxon").isOk()) {
       final parent = ({final _p = std.fs.Path.of(root).parent();

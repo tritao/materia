@@ -19,9 +19,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import materia.machine.printing.KlipperConfig;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
-import materia.machine.ui.PrinterMirror;
-import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
-import materia.machine.ui.ProcessJobDecoder;
+import materia.machine.printing.ui.PrinterMirror;
+import materia.machine.printing.ui.PrintJobCapability;
+import materia.machine.artifacts.MachineJobs;
 import materia.motion.trajectory.PlanDiagnostic.PlanDiagnosticKind;
 import materia.process.moonraker.MoonrakerStatus;
 import materia.process.moonraker.PrinterLink;
@@ -112,7 +112,7 @@ class PrinterProjectTests {
         frequencies.push(Math.sqrt(at.stiffness / at.mass) / (2 * Math.PI));
       }
       check(high.stiffness > low.stiffness * 1.001, "moving belt spans must change stiffness over travel");
-      final job = ProcessJobDecoder.printJob(generated);
+      final job = MachineJobs.printJob(generated);
       if (job == null || job.shaping == null) throw "The printer needs its derived fixed band tuning";
       final tune = [for (shaper in job.shaping) if (shaper.axis == axis) shaper][0];
       final fixed = materia.motion.trajectory.InputShaper.named(tune.kind, tune.frequency, tune.damping);
@@ -965,7 +965,7 @@ class PrinterProjectTests {
     ];
     for (variant in variants) {
       final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
-      final job = ProcessJobDecoder.printJob(generated);
+      final job = MachineJobs.printJob(generated);
       if (job == null || job.shaping == null) throw "the printer example states no input shapers";
       if (!variant.shaped) job.shaping = null;
       else for (shaper in job.shaping) shaper.frequency *= variant.detune;
@@ -1389,10 +1389,10 @@ class PrinterProjectTests {
     check(link.active(), "and the printer can be tried again");
     link.disconnect();
 
-    check(materia.machine.ui.MachiningCommands
+    check(materia.machine.printing.ui.PrinterCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n")
       == "hotend up to 210 C, bed up to 65.5 C",
-      materia.machine.ui.MachiningCommands
+      materia.machine.printing.ui.PrinterCommands
       .heating("M104 S0\nM140 S60\nM109 S210 ; hot\nM190 S65.5\n; M104 S999\nM1040 S500\n"));
     fake.stop();
     runtime.dispose();

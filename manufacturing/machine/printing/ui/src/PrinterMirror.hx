@@ -1,7 +1,6 @@
-package materia.machine.ui;
+package materia.machine.printing.ui;
 
 import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
-import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
 import materia.process.moonraker.MoonrakerStatus;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 

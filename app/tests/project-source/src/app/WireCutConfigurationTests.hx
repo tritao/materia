@@ -8,7 +8,7 @@ import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.foam.ui.WireCutJobCapability;
 import materia.process.foam.WireFoamThermalModel;
 import materia.robot.simulation.SimulationSpace;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;

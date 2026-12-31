@@ -1,0 +1,16 @@
+rootPackage = "materia.machine.screwdriving.ui"
+dependencies = [
+  "app-core",
+  "materia-machine-sim-runtime",
+  "materia-process-screwdriving",
+  "materia-process-screwdriving-session",
+  "materia-process-session",
+  "materia-project",
+  "materia-robot-core",
+  "materia-sim-runtime",
+  "materia-sim-ui",
+]
+
+[package]
+name = "materia-screwdriving-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

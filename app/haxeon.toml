@@ -21,6 +21,10 @@ dependencies = [
   "materia-sim-blueprint-ui",
   "materia-machine-sim-ui",
   "materia-sim-ui",
+  "materia-machine-foam-ui",
+  "materia-machine-pressbrake-ui",
+  "materia-machine-printing-ui",
+  "materia-screwdriving-ui",
 ]
 
 [package]

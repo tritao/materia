@@ -10,8 +10,14 @@ import materia.machine.sim.ui.EditorShellSimulation;
 import materia.machine.sim.ui.MachineSimulationEditorExtension;
 import materia.sim.blueprint.ui.ProjectVariantModel.ProjectVariantSessions;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
-import materia.machine.ui.ProcessJobCapabilities.CncJobCapability;
-import materia.machine.ui.ProcessJobCapabilities;
+import materia.machine.ui.CncJobCapability;
+import materia.machine.artifacts.MachineJobs;
+import materia.machine.foam.ui.FoamEditorExtension;
+import materia.machine.foam.ui.WireCutJobCapability;
+import materia.machine.pressbrake.ui.PressBrakeEditorExtension;
+import materia.machine.printing.ui.PrintingEditorExtension;
+import materia.machine.printing.ui.PrintJobCapability;
+import materia.machine.screwdriving.ui.ScrewdrivingEditorExtension;
 import materia.human.ui.HumanLaunchContributor;
 import materia.project.scene.ScriptOwnershipRecord;
 import haxeon.ui.editing.EditorDocument;
@@ -45,7 +51,6 @@ import materia.human.ui.HumanEditorExtension;
 import materia.machine.ui.MachineEditorExtension;
 import materia.machine.extrusion.ui.ExtrusionArtifacts;
 import materia.machine.extrusion.ui.ExtrusionEditorExtension;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
 import materia.sim.blueprint.ui.AssemblyEditorExtension;
 import materia.sim.ui.SimulationEditorExtension;
 
@@ -70,7 +75,12 @@ class BuiltinWorkbenches {
         MachineEditorExtension(),
         ExtrusionEditorExtension(extrusionArtifacts()),
         SimulationEditorExtension(),
-        MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
+        MachineSimulationEditorExtension(),
+        // The processes, in the order their simulation sessions and domain contributors start.
+        PressBrakeEditorExtension(),
+        ScrewdrivingEditorExtension(),
+        PrintingEditorExtension(),
+        FoamEditorExtension(),
         BimEditorExtension(),
         AecBuildingExtension(),
         FramingEditorExtension(),
@@ -106,9 +116,15 @@ class BuiltinWorkbenches {
   public static function setupScripts():Array<String> return SetupScriptRegistry.references();
 
   /** Attaches the machine jobs that a generated project carries. */
-  public static function attachGeneratedJobs(session:DocumentSessionSurface, generated:GeneratedScene):Void
-    ProcessJobCapabilities.attachGenerated((kind, capability) -> _ = SessionContributors(session).attachCapability(kind,
-      capability), generated);
+  public static function attachGeneratedJobs(session:DocumentSessionSurface, generated:GeneratedScene):Void {
+    final contributors = SessionContributors(session);
+    final cnc = MachineJobs.cncJob(generated);
+    if (cnc != null) _ = contributors.attachCapability(CncJobCapability.KIND, CncJobCapability(cnc));
+    final printing = MachineJobs.printJob(generated);
+    if (printing != null) _ = contributors.attachCapability(PrintJobCapability.KIND, PrintJobCapability(printing));
+    final wire = MachineJobs.wireJob(generated);
+    if (wire != null) _ = contributors.attachCapability(WireCutJobCapability.KIND, WireCutJobCapability(wire));
+  }
 
   public static function hasProjectVariants(session:DocumentSessionSurface):Bool {
     final variants = ProjectVariantSessions.of(session);

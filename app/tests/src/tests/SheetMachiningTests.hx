@@ -3,7 +3,7 @@ package tests;
 import app.Present;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
-import materia.machine.ui.ProcessJobDecoder;
+import materia.machine.artifacts.MachineJobs;
 import materia.project.SceneArtifact;
 import materia.project.scene.ProjectScenePreparation;
 import materia.toolpath.machining.MachiningArtifact;
@@ -75,7 +75,7 @@ class SheetMachiningTests {
     };
     final attached = MachiningArtifact.attach(artifact, job);
     var requested = "";
-    final loaded = ProcessJobDecoder.machiningJob(attached, [], 0.001, p -> {
+    final loaded = MachineJobs.machiningJob(attached, [], 0.001, p -> {
       requested = p;
       return source;
     });

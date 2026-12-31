@@ -11,7 +11,7 @@ import materia.machine.sim.ui.ApplicationSimulation;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.sim.ui.SensorConfiguration;
 import materia.machine.testing.FoamCutterJobsFixture;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.foam.ui.WireCutJobCapability;
 import materia.robot.world.RobotWorld;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
 import materia.stock.StockAxis;

@@ -11,8 +11,8 @@ import materia.machine.sim.ui.ApplicationPresentationSnapshot;
 import materia.machine.sim.ui.ApplicationSimulation;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
-import materia.machine.ui.ProcessJobCapabilities.PrintJobCapability;
-import materia.machine.ui.ProcessJobDecoder;
+import materia.machine.printing.ui.PrintJobCapability;
+import materia.machine.artifacts.MachineJobs;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.sim.SimulationFidelity;
@@ -38,7 +38,7 @@ class PrinterPreviewAcceptanceTests {
 
   public static function run(root:String):Void {
     final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CoreXyPrinterPreviewFixture.printer());
-    final job = ProcessJobDecoder.printJob(generated);
+    final job = MachineJobs.printJob(generated);
     if (job == null) throw "Printer fixture has no print job";
     // A short test program, preserving the generated machine/drive data.
     job.source =
@@ -170,7 +170,7 @@ class PrinterPreviewAcceptanceTests {
     check(enabled("Connect") && enabled("Upload & print…"), "a project with a print can connect and send it");
     check(!enabled("Pause print") && !enabled("Resume print") && !enabled("Cancel print…"),
       "nothing prints, so there is nothing to pause, resume or cancel");
-    final printer = Present.of(materia.machine.ui.CncWorkbench.printerOf(editor));
+    final printer = Present.of(materia.machine.printing.ui.PrinterHostState.of(editor));
     check(!editor.commands.execute("printer.mirror") && !printer.mirrorPrinter, "there is no printer to mirror yet");
     editor.commands.execute("printer.connect");
     shown = editor.submit(frame);
@@ -209,7 +209,7 @@ class PrinterPreviewAcceptanceTests {
       5.0,
       3.0
     ];
-    final printer = Present.of(materia.machine.ui.CncWorkbench.printerOf(editor));
+    final printer = Present.of(materia.machine.printing.ui.PrinterHostState.of(editor));
     check(design != null, "the printer's X axis has a pose");
     printer.startMirror();
     final follow = printer.link.onStatus;
@@ -229,7 +229,7 @@ class PrinterPreviewAcceptanceTests {
     }
     check(printer.mirrorPrinter && at() != design, "the model follows the machine");
     final again = haxeon.ui.core.CommandRegistry();
-    materia.machine.ui.MachiningCommands.register(again, editor);
+    materia.machine.printing.ui.PrinterCommands.register(again, editor);
     check(again.execute("printer.mirror") && !printer.mirrorPrinter && at() == design,
       "ending the mirror puts the design pose back");
   }

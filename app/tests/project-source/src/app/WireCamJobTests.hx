@@ -9,7 +9,7 @@ import materia.machine.process.foam.WireCutEnvironment;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterJobsFixture;
-import materia.machine.ui.ProcessJobCapabilities.WireCutJobCapability;
+import materia.machine.foam.ui.WireCutJobCapability;
 import materia.project.scene.ProjectVariants;
 import materia.sim.runtime.ProjectProcessSource;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;

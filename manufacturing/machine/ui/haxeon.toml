@@ -1,31 +1,22 @@
 rootPackage = "materia.machine.ui"
 dependencies = [
   "app-core",
-  "app-headless",
   "haxeon-ui",
   "materia-cad-ui",
   "materia-cam-commands",
   "materia-component-extensions",
   "materia-jobs",
-  "materia-machine-artifacts",
   "materia-machine-pendant-native",
-  "materia-machine-printing",
   "materia-machine-process-cnc",
-  "materia-machine-process-foam",
-  "materia-machine-process-pressbrake",
   "materia-machine-process-session",
   "materia-machine-sim-runtime",
-  "materia-material",
-  "materia-process-foam",
-  "materia-process-moonraker",
   "materia-project",
   "materia-project-scene",
   "materia-scene",
-  "materia-sheet",
   "materia-machine-sim-ui",
   "materia-sim-ui",
-  "materia-toolpath",
   "materia-toolpath-motion",
+  "materia-sim-runtime",
 ]
 
 [package]

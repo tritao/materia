@@ -1,0 +1,16 @@
+rootPackage = "materia.machine.pressbrake.ui"
+dependencies = [
+  "app-core",
+  "haxeon-ui",
+  "materia-cad-ui",
+  "materia-machine-process-pressbrake",
+  "materia-machine-ui",
+  "materia-material",
+  "materia-project",
+  "materia-sheet",
+  "materia-sim-ui",
+]
+
+[package]
+name = "materia-machine-pressbrake-ui"
+friends = ["app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]
