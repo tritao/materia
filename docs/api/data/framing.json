@@ -11213,7 +11213,9 @@
       "ArchitectureSceneContributor",
       "ArchitectureAuditContributor",
       "BimFieldPolicyContributor",
-      "PlanAuthoringContributor"
+      "PlanAuthoringContributor",
+      "BuildingDomainContributor",
+      "BuildingIfcContributor"
      ],
      "doc": "Light-gauge steel framing as the building editor sees it: its walls, scene, audit, fields and source rules.",
      "fields": [
@@ -11273,6 +11275,23 @@
        "name": "framingExtension",
        "kind": "method",
        "signature": "():FramingExtension"
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(domains:BuildingDomains):BuildingDomains"
+      },
+      {
+       "name": "hasFraming",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "doc": "Whether the building has framing that an IFC file can carry."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(live:LiveModel, timestamp:String, framed:Bool):String",
+       "doc": "The IFC text of the model, with the framing members when `framed`. Exports call this on a worker."
       }
      ]
     },

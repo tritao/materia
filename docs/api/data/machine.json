@@ -25869,6 +25869,11 @@
      "doc": "The generated extrusion frame of the open recipe, backed by the session's surfaces.",
      "fields": [
       {
+       "name": "artifacts",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionArtifacts"
+      },
+      {
        "name": "edits",
        "kind": "var",
        "signature": "(get, never):ProjectEditCoordinator"
@@ -25896,7 +25901,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(session:AssemblyDocumentSurface, saves:ProjectSessionSource)"
+       "signature": "(session:AssemblyDocumentSurface, saves:ProjectSessionSource, frameArtifacts:ExtrusionArtifacts)"
       },
       {
        "name": "extrusionAssemblyRuntime",
@@ -26145,79 +26150,26 @@
      ]
     },
     {
-     "name": "EnclosureGuardEditorExtension",
+     "name": "ExtrusionArtifacts",
      "kind": "class",
-     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardEditorExtension.hx",
-     "implements": [
-      "EditorExtension"
-     ],
-     "doc": "Controls for the simulated enclosure guard. Its own extension because it needs the simulation\nworkbench, which follows the CNC workbench so that machines start before missions.",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionArtifacts.hx",
+     "doc": "The project composition that builds and checks frame artifacts. The program supplies it, so that extrusion framing\ndepends on none of the process domains a full composition covers.",
      "fields": [
+      {
+       "name": "contributors",
+       "kind": "var",
+       "signature": ":ProjectContributors<CompiledAssembly>",
+       "final": true
+      },
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(contributors:ProjectContributors<CompiledAssembly>, validation:SceneArtifactValidation)"
       },
       {
-       "name": "manifest",
+       "name": "load",
        "kind": "method",
-       "signature": "():ExtensionManifest",
-       "doc": "The id, and the extensions whose workbenches or services this one builds on."
-      },
-      {
-       "name": "contribute",
-       "kind": "method",
-       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
-       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
-      }
-     ]
-    },
-    {
-     "name": "EnclosureGuardPanel",
-     "kind": "class",
-     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardPanel.hx",
-     "doc": "Commands are queued to the playback owner; feedback is a coherent published image.",
-     "fields": [
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
-       "static": true,
-       "doc": "Design previews edit the document pose; they never create a simulation or grant cut permission."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EnclosureGuardSection",
-     "kind": "class",
-     "file": "manufacturing/machine/extrusion-ui/src/EnclosureGuardPanel.hx",
-     "implements": [
-      "MachineGuardSection"
-     ],
-     "doc": "Shows `EnclosureGuardPanel` as the guard section of a `MachineControlPanel`.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
-       "doc": "Controls for the simulated guard; null when the running simulation has none."
-      },
-      {
-       "name": "preview",
-       "kind": "method",
-       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
-       "doc": "Controls that move the guard in the document's design pose through `set`; null when the machine has none."
+       "signature": "(bytes:Bytes):FrameScene"
       }
      ]
     },
@@ -26640,7 +26592,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(artifacts:ExtrusionArtifacts)"
       },
       {
        "name": "manifest",
@@ -26785,7 +26737,7 @@
       {
        "name": "before",
        "kind": "var",
-       "signature": ":MachineScene"
+       "signature": ":FrameScene"
       },
       {
        "name": "materials",
@@ -26840,6 +26792,11 @@
        "name": "extrusionSceneSurface",
        "kind": "var",
        "signature": "(get, never):ExtrusionSceneSurface"
+      },
+      {
+       "name": "artifacts",
+       "kind": "var",
+       "signature": "(get, never):ExtrusionArtifacts"
       },
       {
        "name": "extrusionAssemblyRuntime",
@@ -27421,6 +27378,13 @@
      ]
     },
     {
+     "name": "FrameScene",
+     "kind": "typedef",
+     "file": "manufacturing/machine/extrusion-ui/src/ExtrusionArtifacts.hx",
+     "alias": "GeneratedAssemblyScene<CompiledAssembly>",
+     "doc": "A generated frame project, as the program's composition materializes it."
+    },
+    {
      "name": "MachineDocumentRecipe",
      "kind": "class",
      "file": "manufacturing/machine/extrusion-ui/src/RecipeDocuments.hx",
@@ -27615,7 +27579,7 @@
       {
        "name": "materializerReconciler",
        "kind": "method",
-       "signature": "():SavedRecipeReconciler",
+       "signature": "(artifacts:ExtrusionArtifacts):SavedRecipeReconciler<CompiledAssembly>",
        "static": true,
        "doc": "Reconciler passed to `ProjectMaterializer.open` for MachineKit recipe and extrusion-frame projects."
       }
@@ -27644,7 +27608,7 @@
       {
        "name": "evaluated",
        "kind": "var",
-       "signature": ":MachineScene"
+       "signature": ":FrameScene"
       },
       {
        "name": "recipe",
@@ -68770,6 +68734,55 @@
        "kind": "method",
        "signature": "():Array<SessionProvider>",
        "doc": "The process providers active for this project."
+      }
+     ]
+    },
+    {
+     "name": "EnclosureGuardPanel",
+     "kind": "class",
+     "file": "manufacturing/machine/sim-ui/src/EnclosureGuardPanel.hx",
+     "doc": "Commands are queued to the playback owner; feedback is a coherent published image.",
+     "fields": [
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
+       "static": true,
+       "doc": "Design previews edit the document pose; they never create a simulation or grant cut permission."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnclosureGuardSection",
+     "kind": "class",
+     "file": "manufacturing/machine/sim-ui/src/EnclosureGuardPanel.hx",
+     "implements": [
+      "MachineGuardSection"
+     ],
+     "doc": "Shows `EnclosureGuardPanel` as the guard section of a `MachineControlPanel`.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(simulation:MachineSimulationSurface, context:BuildContext):Null<View>",
+       "doc": "Controls for the simulated guard; null when the running simulation has none."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>",
+       "doc": "Controls that move the guard in the document's design pose through `set`; null when the machine has none."
       }
      ]
     },

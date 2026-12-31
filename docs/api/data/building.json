@@ -187,6 +187,12 @@
        "optional": true
       },
       {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":BuildingDomains",
+       "optional": true
+      },
+      {
        "name": "excluded",
        "kind": "var",
        "signature": ":Array<String>",
@@ -253,6 +259,12 @@
        "name": "registry",
        "kind": "var",
        "signature": ":Null<ComponentRegistry>",
+       "final": true
+      },
+      {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":Null<BuildingDomains>",
        "final": true
       },
       {
@@ -843,7 +855,7 @@
       {
        "name": "millwork",
        "kind": "var",
-       "signature": ":Null<BuildingMillworkReport>",
+       "signature": ":Null<BuildingMillworkSummary>",
        "final": true,
        "doc": "Companion pure-data millwork takeoff (nested sheets, hardware BOM, edge banding, MEP audit) when cabinetry exists."
       },
@@ -923,13 +935,13 @@
       {
        "name": "supplies",
        "kind": "method",
-       "signature": "(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String>",
+       "signature": "(plan:Plan, ?prices:HousingPrices, ?domains:BuildingDomains):Result<HousingSupplies, String>",
        "doc": "Build `SupplyMeasures` for `SupplyPlan` (`--shopping`, `--comparison`, `--shipments`) from this budget."
       },
       {
        "name": "compute",
        "kind": "method",
-       "signature": "(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\"):Result<BuildingBudget, String>",
+       "signature": "(plan:Plan, ?config:BuildingBudgetConfig, ?catalog:SupplyCatalog, ?date:DateTime, revision:String = \"\", ?domains:BuildingDomains):Result<BuildingBudget, String>",
        "static": true,
        "doc": "Compute a complete materials + waste + labour budget, unified takeoff, and reconciled QuantityAccount for `plan`."
       },
@@ -944,6 +956,18 @@
        "kind": "method",
        "signature": "():String",
        "doc": "Renders a human-readable Markdown summary of materials, waste, labour, and totals."
+      },
+      {
+       "name": "measureConcrete",
+       "kind": "method",
+       "signature": "(building:Building):Array<{id:String, label:String, volumeM3:Float}>",
+       "static": true
+      },
+      {
+       "name": "exteriorWallAreaM2",
+       "kind": "method",
+       "signature": "(building:Building):Float",
+       "static": true
       }
      ]
     },
@@ -1104,7 +1128,7 @@
        "name": "Housing",
        "kind": "case",
        "signature": "",
-       "doc": "Residential building priced with the Pataias housing catalogue and HousingAccounting."
+       "doc": "Residential building priced with the Pataias housing catalogue and its steel accounting."
       },
       {
        "name": "General",
@@ -1307,27 +1331,27 @@
       {
        "name": "millworkIssues",
        "kind": "var",
-       "signature": ":Array<CabinetMepIssue>",
+       "signature": ":Array<BuildingMillworkIssue>",
        "final": true,
-       "doc": "Cabinetry-vs-MEP coordination findings from `BuildingMillwork.analyze`."
+       "doc": "Cabinetry-vs-MEP coordination findings."
       },
       {
        "name": "millwork",
        "kind": "var",
-       "signature": "(default, null):BuildingMillworkReport",
-       "doc": "Full pure-data millwork analysis snapshot for this building."
+       "signature": "(default, null):BuildingMillworkSummary",
+       "doc": "What the cabinetry comes to."
       },
       {
        "name": "steelAudit",
        "kind": "var",
-       "signature": "(default, null):Null<ConnectionAudit>",
+       "signature": "(default, null):Null<BuildingSteelReport>",
        "doc": "The steel connection audit, null before it has run."
       },
       {
        "name": "ruleResults",
        "kind": "var",
-       "signature": "(default, null):Array<RuleResult>",
-       "doc": "Every Portuguese rule the model was compared with."
+       "signature": "(default, null):Array<BuildingRuleResult>",
+       "doc": "Every building code rule the model was compared with."
       },
       {
        "name": "budget",
@@ -1338,9 +1362,9 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(plan:Plan, ?before:Plan):Result<BuildingCheck, String>",
+       "signature": "(plan:Plan, ?before:Plan, ?domains:BuildingDomains):Result<BuildingCheck, String>",
        "static": true,
-       "doc": "Costs are compared with `before` when it is given."
+       "doc": "Costs are compared with `before` when it is given. `domains` brings the framing, codes and cabinetry."
       },
       {
        "name": "brief",
@@ -1384,101 +1408,26 @@
      ]
     },
     {
-     "name": "BuildingCheckSummary",
-     "kind": "class",
-     "file": "aec/building/src/SitePackage.hx",
-     "doc": "Per-building check outcome inside a SitePackage.",
+     "name": "BuildingCodeRuleSet",
+     "kind": "interface",
+     "file": "aec/building/src/BuildingRules.hx",
+     "doc": "The rules of one country's or client's building code, which a kit of its own brings.",
      "fields": [
       {
        "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "applicable",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "problemCount",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "brief",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "report",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, applicable:Bool, problemCount:Int, brief:String, report:String)",
-       "doc": "Per-building check outcome inside a SitePackage."
-      }
-     ]
-    },
-    {
-     "name": "BuildingCli",
-     "kind": "class",
-     "file": "aec/building/src/BuildingCli.hx",
-     "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
-     "fields": [
-      {
-       "name": "defaultHouses",
-       "kind": "var",
-       "signature": ":ReadonlyArray<String>",
-       "static": true,
-       "final": true,
-       "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
+       "signature": "():String"
       },
       {
-       "name": "defaultHousePaths",
+       "name": "title",
        "kind": "method",
-       "signature": "():Array<String>",
-       "static": true,
-       "doc": "Resolves `defaultHouses` against either the current examples directory or the repository root."
+       "signature": "():String",
+       "doc": "What the rules are called in reports, such as `Portuguese rules`."
       },
       {
-       "name": "loadHouse",
+       "name": "evaluate",
        "kind": "method",
-       "signature": "(path:String):Result<Plan, String>",
-       "static": true,
-       "doc": "Every command accepts a complete house or a variant of one."
-      },
-      {
-       "name": "checkAll",
-       "kind": "method",
-       "signature": "(paths:Array<String>):Bool",
-       "static": true,
-       "doc": "Houses built from shared files break together, so one that cannot be read must not hide the rest."
-      },
-      {
-       "name": "dispatch",
-       "kind": "method",
-       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Result<Void, String>",
-       "static": true
-      },
-      {
-       "name": "run",
-       "kind": "method",
-       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Void",
-       "static": true
+       "signature": "(plan:Plan):Result<Array<BuildingRuleResult>, String>"
       }
      ]
     },
@@ -1527,9 +1476,15 @@
        "signature": ":String"
       },
       {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":BuildingDomains",
+       "doc": "The framing that the current design and a loaded baseline are measured with."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?domains:BuildingDomains)"
       },
       {
        "name": "refresh",
@@ -1578,6 +1533,51 @@
      ]
     },
     {
+     "name": "BuildingDomains",
+     "kind": "class",
+     "file": "aec/building/src/BuildingDomains.hx",
+     "doc": "The vertical and country knowledge that building checks, budgets and lockfiles are made with. The building core has\nnone of its own: every part left out is simply not checked, measured or priced.\n`materia.building.delivery.AecBuildingDefaults.domains()` has them all.",
+     "fields": [
+      {
+       "name": "framing",
+       "kind": "var",
+       "signature": ":Null<FramingExtension>",
+       "final": true,
+       "doc": "The structural framing that building sources are loaded and routed with."
+      },
+      {
+       "name": "rules",
+       "kind": "var",
+       "signature": ":Array<BuildingCodeRuleSet>",
+       "final": true
+      },
+      {
+       "name": "steel",
+       "kind": "var",
+       "signature": ":Null<BuildingSteelContributor>",
+       "final": true
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":Null<BuildingMillworkContributor>",
+       "final": true
+      },
+      {
+       "name": "rulesTitle",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the rule sets are called together, for summaries."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(framing:Null<FramingExtension> = null, rules:Array<BuildingCodeRuleSet> = [], steel:Null<BuildingSteelContributor> = null, millwork:Null<BuildingMillworkContributor> = null)",
+       "doc": "The vertical and country knowledge that building checks, budgets and lockfiles are made with. The building core has\nnone of its own: every part left out is simply not checked, measured or priced.\n`materia.building.delivery.AecBuildingDefaults.domains()` has them all."
+      }
+     ]
+    },
+    {
      "name": "BuildingFinding",
      "kind": "class",
      "file": "aec/building/src/BuildingCheck.hx",
@@ -1607,195 +1607,6 @@
        "kind": "method",
        "signature": "(section:BuildingCheckSection, blocking:Bool, message:String)",
        "doc": "One finding of a `BuildingCheck`."
-      }
-     ]
-    },
-    {
-     "name": "BuildingHandover",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "Unified, pure-data, Wasm-GC-safe handover pipeline for buildings and multi-building sites.\n\nSingle source of truth for:\n`FramingPipeline.run` -> `BuildingBudget.compute` -> `BuildingVerify.verifyPlan` ->\n`BuildingMillwork.analyze` (+ optional CNC G-code) -> `IfcExporter.exportBuilding` ->\n`DrawingSet.createDeliverySet` -> `Sheets.compose` -> `SheetDxf` / `SheetSvg` / `SheetPdf`.\n\nConsumed by disk-backed delivery packages (`BuildingPackage`, `BuildingCli`, `AecCommandHandler`)\nand in-memory browser PKZIP handover bundles (`aec/web` `AecWebExports`).",
-     "fields": [
-      {
-       "name": "ifcFileName",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "Deterministic filename of the pure-data IFC4 STEP building model."
-      },
-      {
-       "name": "assemble",
-       "kind": "method",
-       "signature": "(plan:Plan, ?options:HandoverOptions):Result<BuildingHandoverResult, String>",
-       "static": true,
-       "doc": "Assemble all requested pure-data handover artifacts in memory for a single `Plan`."
-      },
-      {
-       "name": "assembleSite",
-       "kind": "method",
-       "signature": "(doc:SiteDocument, ?options:SiteHandoverOptions):Result<SiteHandoverResult, String>",
-       "static": true,
-       "doc": "Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`."
-      },
-      {
-       "name": "writeFiles",
-       "kind": "method",
-       "signature": "(directory:String, files:ReadonlyArray<HandoverFile>):Result<Array<String>, String>",
-       "static": true,
-       "doc": "Write a list of `HandoverFile` artifacts atomically under `directory`, creating nested subdirectories."
-      },
-      {
-       "name": "ensureDirectory",
-       "kind": "method",
-       "signature": "(dir:Path):Result<Void, String>",
-       "static": true,
-       "doc": "Recursively ensure `dir` exists (works on host and Wasm virtual FS)."
-      },
-      {
-       "name": "computeRevision",
-       "kind": "method",
-       "signature": "(source:String):String",
-       "static": true,
-       "doc": "Deterministic SHA-256 revision stamp (`R-<10 hex>`) for a building source document."
-      },
-      {
-       "name": "computeSiteRevision",
-       "kind": "method",
-       "signature": "(doc:SiteDocument):String",
-       "static": true,
-       "doc": "Deterministic SHA-256 revision stamp (`S-<10 hex>`) for a multi-building `SiteDocument`."
-      },
-      {
-       "name": "sheetFileName",
-       "kind": "method",
-       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
-       "static": true,
-       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
-      },
-      {
-       "name": "uniqueSheetFileName",
-       "kind": "method",
-       "signature": "(number:String, title:String, fallbackId:String, used:Map<String, Bool>):String",
-       "static": true,
-       "doc": "Returns a deduplicated `<number>-<slug>.dxf` filename across a sheet set."
-      },
-      {
-       "name": "sheetFileStems",
-       "kind": "method",
-       "signature": "(plan:Plan, pages:ReadonlyArray<Sheet>):Array<String>",
-       "static": true,
-       "doc": "Compute deduplicated filename stems (without extension) for composed sheets."
-      }
-     ]
-    },
-    {
-     "name": "BuildingHandoverResult",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "pipeline",
-       "kind": "var",
-       "signature": ":FramingPipelineResult",
-       "final": true
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": ":BuildingBudget",
-       "final": true
-      },
-      {
-       "name": "verify",
-       "kind": "var",
-       "signature": ":Null<BuildingVerifyResult>",
-       "final": true
-      },
-      {
-       "name": "millwork",
-       "kind": "var",
-       "signature": ":BuildingMillworkReport",
-       "final": true
-      },
-      {
-       "name": "cncDialect",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "ifcText",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Sheet>",
-       "final": true
-      },
-      {
-       "name": "sheetStems",
-       "kind": "var",
-       "signature": ":ReadonlyArray<String>",
-       "final": true
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<HandoverFile>",
-       "final": true
-      },
-      {
-       "name": "sheetCount",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "Number of composed drawing sheets."
-      },
-      {
-       "name": "file",
-       "kind": "method",
-       "signature": "(path:String):Null<HandoverFile>",
-       "doc": "Look up one assembled artifact by relative path."
-      },
-      {
-       "name": "filePaths",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "Relative paths of all assembled artifacts in deterministic order."
-      },
-      {
-       "name": "toZipEntries",
-       "kind": "method",
-       "signature": "():Array<ZipEntry>",
-       "doc": "Convert all assembled artifacts into in-memory PKZIP entries."
-      },
-      {
-       "name": "renderDrawingsPdf",
-       "kind": "method",
-       "signature": "():Result<Bytes, String>",
-       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String, plan:Plan, pipeline:FramingPipelineResult, budget:BuildingBudget, verify:Null<BuildingVerifyResult>, millwork:BuildingMillworkReport, cncDialect:String, ifcText:Null<String>, sheets:ReadonlyArray<Sheet>, sheetStems:ReadonlyArray<String>, files:ReadonlyArray<HandoverFile>)",
-       "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`."
       }
      ]
     },
@@ -1833,430 +1644,244 @@
      ]
     },
     {
-     "name": "BuildingMillwork",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Pure-data building millwork bridge connecting `materia.bim.core.CabinetRun` wall runs and kitchen\ncabinetry layouts to `materia.cabinetry` (`CabinetUnits`, `CabinetHardware`, `PanelNesting`, and\n`CabinetMepAudit`) for deterministic cut lists, hardware BOMs, R12 CNC nesting DXFs, and MEP checks.",
+     "name": "BuildingMillworkContributor",
+     "kind": "interface",
+     "file": "aec/building/src/BuildingMillworkSummary.hx",
+     "doc": "Cabinetry: what a building's cabinet runs and kitchens come to. Without one a building has no millwork.",
      "fields": [
       {
-       "name": "empty",
+       "name": "summarize",
        "kind": "method",
-       "signature": "():BuildingMillworkReport",
-       "static": true,
-       "doc": "Empty millwork report used when a building has no cabinetry runs or kitchen millwork."
+       "signature": "(plan:Plan):BuildingMillworkSummary"
       },
       {
-       "name": "analyze",
+       "name": "kitchenCabinetBlueprint",
        "kind": "method",
-       "signature": "(plan:Plan, ?board:SheetBoardSpec, ?auditConfig:MepAuditConfig):BuildingMillworkReport",
-       "static": true,
-       "doc": "Analyze all wall-hosted `CabinetRun`s and kitchen cabinetry fixtures in `plan`, producing\nCNC millwork units, hardware & edge-banding BOM, 2D sheet-stock nesting, and MEP clearance audit."
-      },
-      {
-       "name": "cutListCsv",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport):String",
-       "static": true,
-       "doc": "Deterministic CNC panel cut-list CSV across every millwork unit in `report`."
-      },
-      {
-       "name": "hardwareBomCsv",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport):String",
-       "static": true,
-       "doc": "Deterministic hardware, edge-banding, and nested sheet-stock board BOM CSV.\nCovers hinges, drawer slide pairs, handles, shelf pins, plinth legs, wall brackets,\nedge-banding metres by tape thickness, and nested sheet counts by material/thickness."
-      },
-      {
-       "name": "sheetDxfs",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport):Array<MillworkSheetDxf>",
-       "static": true,
-       "doc": "Emit one AutoCAD R12 DXF cutting diagram (`millwork/sheet-01-<material>-<thickness>mm.dxf`)\nper nested sheet in `report.nesting`."
-      },
-      {
-       "name": "mepAuditCsv",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport):String",
-       "static": true,
-       "doc": "Deterministic cabinetry-vs-MEP coordination audit CSV across every finding in `report`."
-      },
-      {
-       "name": "partLabelsCsv",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport, ?nesting:NestingResult):String",
-       "static": true,
-       "doc": "Deterministic outfeed thermal-label CSV emitting one row per placed nested panel, matching the\nexported sheet indices, placed `(width, height)`, rotation flag, transposed edge-banding edges,\nand bore/dado counts 1:1 with the nested DXFs and CNC `.nc` programs."
-      },
-      {
-       "name": "validateCncDialect",
-       "kind": "method",
-       "signature": "(raw:String):Result<String, String>",
-       "static": true,
-       "doc": "Validate and normalize a CNC post dialect string (`\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`)."
-      },
-      {
-       "name": "parseCncHoldDown",
-       "kind": "method",
-       "signature": "(raw:String):Result<CncHoldDownMode, String>",
-       "static": true,
-       "doc": "Parse and normalize a CNC hold-down mode string (`\"tabs\"`, `\"onion-skin\"`, or `\"none\"`)."
-      },
-      {
-       "name": "cncBoardSpec",
-       "kind": "method",
-       "signature": "(?profile:RouterProfile, thicknessMm:Float = 18.0, grainLocked:Bool = false):SheetBoardSpec",
-       "static": true,
-       "doc": "Default CNC sheet-stock specification whose kerf and trim margin clear `profile.toolDiameterMm`."
-      },
-      {
-       "name": "analyzeForCnc",
-       "kind": "method",
-       "signature": "(plan:Plan, ?profile:RouterProfile, ?auditConfig:MepAuditConfig):BuildingMillworkReport",
-       "static": true,
-       "doc": "Analyze all cabinetry millwork in `plan` directly using CNC-safe router kerf for `profile`."
-      },
-      {
-       "name": "cncNesting",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport, ?profile:RouterProfile):Null<NestingResult>",
-       "static": true,
-       "doc": "Return a CNC-safe `NestingResult` for `report` whose kerf clears `profile.toolDiameterMm`\n(`kerfMm >= PanelCnc.recommendedKerfMm(profile)`), re-nesting with `cncBoardSpec`\nwhen `report.nesting` used a narrower panel-saw kerf."
-      },
-      {
-       "name": "sheetCncPrograms",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport, ?profile:RouterProfile):Array<SheetCncProgram>",
-       "static": true,
-       "doc": "Generate pure-data CNC router toolpath programs and G-code for every CNC-nested sheet in `report`."
-      },
-      {
-       "name": "cncSummaryCsv",
-       "kind": "method",
-       "signature": "(programs:Array<SheetCncProgram>):String",
-       "static": true,
-       "doc": "Deterministic CNC sheet program summary CSV (metrics, cutouts, dados, drills, hinge bores, pass count, time, warnings)."
-      },
-      {
-       "name": "exportFiles",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport, ?cnc:CncExportOptions):Array<MillworkExportFile>",
-       "static": true,
-       "doc": "Build the complete flat set of millwork export artifacts (`cut-list.csv`, `hardware-bom.csv`,\n`mep-audit.csv`, `part-labels.csv`, and nested CNC `sheet-*.dxf` files) ready for disk or\nclient-side download.\n\nWhen `cnc` is supplied and enabled (`cnc.dialect` non-empty or `cnc.profile != null`), uses\nCNC-safe router kerf spacing so `part-labels.csv`, DXFs, and `cnc/<filename>` G-code share\nidentical placements, and appends `cnc/cnc-summary.csv` plus per-sheet `cnc/*.nc` programs\nconfigured with `cnc.bores` and `cnc.holdDown` (`\"tabs\"`, `\"onion-skin\"`, or `\"none\"`)."
-      },
-      {
-       "name": "summaryMarkdown",
-       "kind": "method",
-       "signature": "(report:BuildingMillworkReport):String",
-       "static": true,
-       "doc": "Concise Markdown summary of units, nested sheet counts, utilization %, edge banding, hardware, and MEP status."
-      },
-      {
-       "name": "deriveWallCabinetRun",
-       "kind": "method",
-       "signature": "(storey:Storey, wall:Wall, run:CabinetRun, ?kindOverride:MillworkKind):DerivedWallCabinetRun",
-       "static": true,
-       "doc": "Derive typed `MillworkUnit`s, world-mm `PlacedMillworkUnit`s, and origins for one wall-hosted\n`CabinetRun` (single source of truth shared between `BuildingMillwork.analyze`, BIM Inspector\n`CabinetRunView`, and live `CabinetToolState` MEP clearance checks)."
-      },
-      {
-       "name": "mepServicePoints",
-       "kind": "method",
-       "signature": "(plan:Plan):Array<MepServicePoint>",
-       "static": true,
-       "doc": "Project authored BIM service points in `plan` into `CabinetMepAudit` service points."
+       "signature": "():ComponentDescriptor",
+       "doc": "The component that each modelled kitchen cabinet is pinned to in a kit lockfile."
       }
      ]
     },
     {
-     "name": "BuildingMillworkReport",
+     "name": "BuildingMillworkIssue",
      "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Complete pure-data millwork report for a building: units, hardware BOM, 2D CNC nesting, and MEP clearance audit.",
+     "file": "aec/building/src/BuildingMillworkSummary.hx",
+     "doc": "One finding of the cabinetry-vs-services coordination audit.",
      "fields": [
       {
-       "name": "units",
+       "name": "severity",
        "kind": "var",
-       "signature": ":Array<MillworkUnit>",
+       "signature": ":IssueSeverity",
        "final": true
       },
       {
-       "name": "placedUnits",
+       "name": "code",
        "kind": "var",
-       "signature": ":Array<PlacedMillworkUnit>",
+       "signature": ":String",
        "final": true
       },
       {
-       "name": "origins",
+       "name": "unitId",
        "kind": "var",
-       "signature": ":Array<MillworkUnitOrigin>",
+       "signature": ":String",
        "final": true
       },
       {
-       "name": "hardware",
+       "name": "serviceId",
        "kind": "var",
-       "signature": ":HardwareSchedule",
+       "signature": ":String",
        "final": true
       },
       {
-       "name": "nesting",
+       "name": "message",
        "kind": "var",
-       "signature": ":Null<NestingResult>",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:IssueSeverity, code:String, unitId:String, serviceId:String, message:String)",
+       "doc": "One finding of the cabinetry-vs-services coordination audit."
+      }
+     ]
+    },
+    {
+     "name": "BuildingMillworkOrigin",
+     "kind": "class",
+     "file": "aec/building/src/BuildingMillworkSummary.hx",
+     "doc": "The storey and wall or room that one millwork unit is in.",
+     "fields": [
+      {
+       "name": "unitId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "levelId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "levelLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "hostLabel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(unitId:String, label:String, levelId:String, levelLabel:String, hostId:String, hostLabel:String)",
+       "doc": "The storey and wall or room that one millwork unit is in."
+      }
+     ]
+    },
+    {
+     "name": "BuildingMillworkSummary",
+     "kind": "class",
+     "file": "aec/building/src/BuildingMillworkSummary.hx",
+     "doc": "What a building's cabinetry comes to: units, sheets, hardware and coordination findings.",
+     "fields": [
+      {
+       "name": "unitCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "panelCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Panels to cut, over every unit."
+      },
+      {
+       "name": "sheetCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "utilizationPercent",
+       "kind": "var",
+       "signature": ":Float",
        "final": true
       },
       {
        "name": "nestingError",
        "kind": "var",
        "signature": ":Null<String>",
+       "final": true,
+       "doc": "Why the panels do not nest on sheet stock, or null when they do."
+      },
+      {
+       "name": "hardwareCount",
+       "kind": "var",
+       "signature": ":Int",
        "final": true
       },
       {
-       "name": "mepIssues",
+       "name": "edgeBandingM",
        "kind": "var",
-       "signature": ":Array<CabinetMepIssue>",
+       "signature": ":Float",
        "final": true
+      },
+      {
+       "name": "hingeCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "drawerSlidePairs",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "handleCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "shelfPinCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "plinthLegCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "issues",
+       "kind": "var",
+       "signature": ":Array<BuildingMillworkIssue>",
+       "final": true
+      },
+      {
+       "name": "origins",
+       "kind": "var",
+       "signature": ":Array<BuildingMillworkOrigin>",
+       "final": true
+      },
+      {
+       "name": "markdown",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The boards, edge banding and hardware as Markdown."
+      },
+      {
+       "name": "empty",
+       "kind": "method",
+       "signature": "():BuildingMillworkSummary",
+       "static": true,
+       "doc": "The summary of a building without cabinetry."
       },
       {
        "name": "hasMillwork",
        "kind": "method",
-       "signature": "():Bool",
-       "doc": "True when the building contains at least one derived millwork unit."
-      },
-      {
-       "name": "sheetCount",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "Total nested sheet-stock board count across all material and thickness groups."
-      },
-      {
-       "name": "utilizationPercent",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Overall 2D sheet-stock nesting utilization percentage (`0..100`)."
+       "signature": "():Bool"
       },
       {
        "name": "mepErrorCount",
        "kind": "method",
-       "signature": "():Int",
-       "doc": "Count of error-severity cabinetry-vs-MEP coordination findings."
+       "signature": "():Int"
       },
       {
        "name": "mepWarningCount",
        "kind": "method",
-       "signature": "():Int",
-       "doc": "Count of warning-severity cabinetry-vs-MEP coordination findings."
-      },
-      {
-       "name": "totalBoardAreaM2",
-       "kind": "method",
-       "signature": "():Float",
-       "doc": "Total gross panel blank surface area across all units in square metres."
-      },
-      {
-       "name": "panelCount",
-       "kind": "method",
-       "signature": "():Int",
-       "doc": "Total panel piece count across all millwork units."
-      },
-      {
-       "name": "issueSummaries",
-       "kind": "method",
-       "signature": "():Array<MillworkIssueSummary>",
-       "doc": "Plain-string summaries of every cabinetry-vs-MEP finding (no `materia.cabinetry` import needed by callers)."
+       "signature": "():Int"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(units:Array<MillworkUnit>, placedUnits:Array<PlacedMillworkUnit>, origins:Array<MillworkUnitOrigin>, hardware:HardwareSchedule, nesting:Null<NestingResult>, nestingError:Null<String>, mepIssues:Array<CabinetMepIssue>)",
-       "doc": "Complete pure-data millwork report for a building: units, hardware BOM, 2D CNC nesting, and MEP clearance audit."
-      }
-     ]
-    },
-    {
-     "name": "BuildingPackage",
-     "kind": "class",
-     "file": "aec/building/src/BuildingPackage.hx",
-     "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
-     "fields": [
-      {
-       "name": "ifcFileName",
-       "kind": "var",
-       "signature": ":String",
-       "static": true,
-       "final": true,
-       "doc": "Deterministic filename of the pure-data IFC4 STEP building model inside a package folder."
-      },
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(plan:Plan, ?options:BuildingPackageOptions):Result<BuildingPackageResult, String>",
-       "static": true,
-       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,\nand millwork (plus optional CNC G-code when `options.cnc` is enabled) in memory from `plan`."
-      },
-      {
-       "name": "renderDrawingsPdf",
-       "kind": "method",
-       "signature": "(pkg:BuildingPackageResult):Result<Bytes, String>",
-       "static": true,
-       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe)."
-      },
-      {
-       "name": "savePackage",
-       "kind": "method",
-       "signature": "(pkg:BuildingPackageResult, directory:String, includePdf:Bool = true):Result<Array<String>, String>",
-       "static": true,
-       "doc": "Write a built `BuildingPackageResult` to `directory` and return the list of written file paths.\nWhen `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet\n`sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm."
-      },
-      {
-       "name": "sheetFileName",
-       "kind": "method",
-       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
-       "static": true,
-       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(house:String, directory:String, ?cnc:CncExportOptions):Result<String, String>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "BuildingPackageFile",
-     "kind": "class",
-     "file": "aec/building/src/BuildingPackage.hx",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "use",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, use:String, text:String)"
-      }
-     ]
-    },
-    {
-     "name": "BuildingPackageOptions",
-     "kind": "class",
-     "file": "aec/building/src/BuildingPackage.hx",
-     "doc": "Options for `BuildingPackage.build`.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "catalog",
-       "kind": "var",
-       "signature": ":Null<SupplyCatalog>",
-       "final": true
-      },
-      {
-       "name": "includeSvg",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "includeDxf",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "includeIfc",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true
-      },
-      {
-       "name": "cnc",
-       "kind": "var",
-       "signature": ":CncExportOptions",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true, cnc:CncExportOptions = CncExportOptions())",
-       "doc": "Options for `BuildingPackage.build`."
-      }
-     ]
-    },
-    {
-     "name": "BuildingPackageResult",
-     "kind": "class",
-     "file": "aec/building/src/BuildingPackage.hx",
-     "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
-     "fields": [
-      {
-       "name": "sheets",
-       "kind": "var",
-       "signature": ":ReadonlyArray<Sheet>",
-       "final": true
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BuildingPackageFile>",
-       "final": true
-      },
-      {
-       "name": "millwork",
-       "kind": "var",
-       "signature": ":BuildingMillworkReport",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "plan",
-       "kind": "var",
-       "signature": ":Plan",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": ":BuildingBudget",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<BuildingPackageFile>, index:String, budget:BuildingBudget, ?millwork:BuildingMillworkReport)"
-      },
-      {
-       "name": "file",
-       "kind": "method",
-       "signature": "(name:String):Null<BuildingPackageFile>"
+       "signature": "(unitCount:Int, panelCount:Int, sheetCount:Int, utilizationPercent:Float, nestingError:Null<String>, hardwareCount:Int, edgeBandingM:Float, hingeCount:Int, drawerSlidePairs:Int, handleCount:Int, shelfPinCount:Int, plinthLegCount:Int, issues:Array<BuildingMillworkIssue>, origins:Array<BuildingMillworkOrigin>, markdown:String)",
+       "doc": "What a building's cabinetry comes to: units, sheets, hardware and coordination findings."
       }
      ]
     },
@@ -2275,7 +1900,7 @@
       {
        "name": "millworkIssues",
        "kind": "method",
-       "signature": "(report:BuildingMillworkReport):Array<BuildingIssue>",
+       "signature": "(report:BuildingMillworkSummary):Array<BuildingIssue>",
        "static": true
       },
       {
@@ -2287,20 +1912,49 @@
       {
        "name": "steelIssue",
        "kind": "method",
-       "signature": "(f:AuditFinding):BuildingIssue",
+       "signature": "(f:BuildingSteelFinding):BuildingIssue",
        "static": true
       },
       {
        "name": "millworkIssue",
        "kind": "method",
-       "signature": "(issue:CabinetMepIssue):BuildingIssue",
+       "signature": "(issue:BuildingMillworkIssue):BuildingIssue",
        "static": true
       },
       {
        "name": "rule",
        "kind": "method",
-       "signature": "(r:RuleResult):BuildingRule",
+       "signature": "(r:BuildingRuleResult):BuildingRule",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingRoofPanels",
+     "kind": "interface",
+     "file": "aec/building/src/BuildingSteel.hx",
+     "doc": "The layout of the panels ordered for the roof.",
+     "fields": [
+      {
+       "name": "material",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pieceCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "orderedM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The cut list of the panels."
       }
      ]
     },
@@ -2339,6 +1993,89 @@
        "kind": "method",
        "signature": "(rule:String, subject:String, outcome:RuleOutcome, text:String)",
        "doc": "A building code rule's result, as a report lists it."
+      }
+     ]
+    },
+    {
+     "name": "BuildingRuleResult",
+     "kind": "class",
+     "file": "aec/building/src/BuildingRules.hx",
+     "doc": "One comparison of the model with a limit of a building code.",
+     "fields": [
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "found",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "required",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lawTitle",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "article",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":BuildingRuleStatus",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rule:String, subject:String, found:String, required:String, lawTitle:String, article:String, status:BuildingRuleStatus)",
+       "doc": "One comparison of the model with a limit of a building code."
+      }
+     ]
+    },
+    {
+     "name": "BuildingRuleStatus",
+     "kind": "enum",
+     "file": "aec/building/src/BuildingRules.hx",
+     "implements": [
+      "Equatable"
+     ],
+     "doc": "How a building code rule came out.",
+     "fields": [
+      {
+       "name": "Pass",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Fail",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Review",
+       "kind": "case",
+       "signature": "",
+       "doc": "The model cannot settle it. The designer decides."
       }
      ]
     },
@@ -2389,7 +2126,7 @@
       {
        "name": "steelFindings",
        "kind": "var",
-       "signature": "(default, null):Array<AuditFinding>"
+       "signature": "(default, null):Array<BuildingSteelFinding>"
       },
       {
        "name": "steelErrorCount",
@@ -2429,7 +2166,7 @@
       {
        "name": "ruleResults",
        "kind": "var",
-       "signature": "(default, null):Array<RuleResult>"
+       "signature": "(default, null):Array<BuildingRuleResult>"
       },
       {
        "name": "housingCost",
@@ -2567,9 +2304,15 @@
        "signature": "(get, never):Float"
       },
       {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":BuildingDomains",
+       "doc": "The framing, codes and cabinetry that the checks are made with. Set before refreshing."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?domains:BuildingDomains)"
       },
       {
        "name": "reset",
@@ -2648,6 +2391,153 @@
      ]
     },
     {
+     "name": "BuildingSteelContributor",
+     "kind": "interface",
+     "file": "aec/building/src/BuildingSteel.hx",
+     "doc": "Structural framing: its audit, takeoff and housing accounting. Without one a building has no steel.",
+     "fields": [
+      {
+       "name": "connected",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "doc": "Whether the building has framing that an audit can read without being asked for."
+      },
+      {
+       "name": "audit",
+       "kind": "method",
+       "signature": "(building:Building):BuildingSteelReport"
+      },
+      {
+       "name": "takeoff",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<BuildingSteelTakeoff, String>"
+      },
+      {
+       "name": "accounting",
+       "kind": "method",
+       "signature": "(plan:Plan, cost:HousingCost, option:String, revision:String):Result<QuantityAccount, String>",
+       "doc": "Reconciles every framing member and priced line of `cost` for one assembly option (`\"self\"` or `\"hired\"`)."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSteelFinding",
+     "kind": "class",
+     "file": "aec/building/src/BuildingSteel.hx",
+     "doc": "One finding of a structural steel connection audit.",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`\"error\"`, `\"warning\"`, `\"review\"` or `\"info\"`."
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "connection",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:String, code:String, host:String, member:String, connection:String, detail:String)",
+       "doc": "One finding of a structural steel connection audit."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSteelReport",
+     "kind": "class",
+     "file": "aec/building/src/BuildingSteel.hx",
+     "doc": "The result of a structural steel connection audit.",
+     "fields": [
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "summary",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<BuildingSteelFinding>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(errors:Int, summary:String, findings:Array<BuildingSteelFinding>)",
+       "doc": "The result of a structural steel connection audit."
+      }
+     ]
+    },
+    {
+     "name": "BuildingSteelTakeoff",
+     "kind": "class",
+     "file": "aec/building/src/BuildingSteel.hx",
+     "doc": "The measured structural steel of a building, and the housing measures that depend on its framing.",
+     "fields": [
+      {
+       "name": "measures",
+       "kind": "var",
+       "signature": ":HousingMeasures",
+       "final": true
+      },
+      {
+       "name": "shopKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Shop-cut steel in kilograms."
+      },
+      {
+       "name": "roofKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bought-in roof steel in kilograms."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(measures:HousingMeasures, shopKg:Float, roofKg:Float)",
+       "doc": "The measured structural steel of a building, and the housing measures that depend on its framing."
+      }
+     ]
+    },
+    {
      "name": "BuildingVerify",
      "kind": "class",
      "file": "aec/building/src/BuildingVerify.hx",
@@ -2663,7 +2553,7 @@
       {
        "name": "verifyPlan",
        "kind": "method",
-       "signature": "(plan:Plan, ?options:BuildingVerifyOptions):Result<BuildingVerifyResult, String>",
+       "signature": "(plan:Plan, ?options:BuildingVerifyOptions, ?domains:BuildingDomains):Result<BuildingVerifyResult, String>",
        "static": true,
        "doc": "Run the 5-check verification gate on a single evaluated building `plan`."
       },
@@ -2932,21 +2822,21 @@
       {
        "name": "count",
        "kind": "method",
-       "signature": "(plan:Plan, ?audit:ConnectionAudit):Int",
+       "signature": "(plan:Plan, ?domains:BuildingDomains):Int",
        "static": true,
        "doc": "Total count of warnings across all levels, drainage issues, steel framing audits, and millwork MEP checks."
       },
       {
        "name": "all",
        "kind": "method",
-       "signature": "(plan:Plan, ?audit:ConnectionAudit):Array<BuildingWarning>",
+       "signature": "(plan:Plan, ?domains:BuildingDomains):Array<BuildingWarning>",
        "static": true,
        "doc": "All warnings of every level from lowest up, followed by site drainage, steel framing, and millwork MEP checks."
       },
       {
        "name": "millworkWarnings",
        "kind": "method",
-       "signature": "(plan:Plan, ?report:BuildingMillworkReport):Array<BuildingWarning>",
+       "signature": "(report:BuildingMillworkSummary):Array<BuildingWarning>",
        "static": true,
        "doc": "Warnings from cabinetry-vs-MEP clearance audits across all wall cabinet runs and kitchen millwork."
       },
@@ -2967,9 +2857,9 @@
       {
        "name": "framingWarnings",
        "kind": "method",
-       "signature": "(building:Building, ?audit:ConnectionAudit):Array<BuildingWarning>",
+       "signature": "(building:Building, audit:Null<BuildingSteelReport>):Array<BuildingWarning>",
        "static": true,
-       "doc": "One warning for each kind of issue on a wall, floor or roof, however many of its members have it.\nWhen `audit` is omitted and the building has connected steel framing, computes a fresh `ConnectionAudit`."
+       "doc": "One warning for each kind of issue on a wall, floor or roof, however many of its members have it."
       },
       {
        "name": "warnedLabel",
@@ -2998,330 +2888,6 @@
        "signature": "(code:String):String",
        "static": true,
        "doc": "Format a framing audit code such as `LIP_NOTCH` into words: `\"Lip notch\"`."
-      }
-     ]
-    },
-    {
-     "name": "CncExportOptions",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "implements": [
-      "Equatable"
-     ],
-     "doc": "Pure-data CNC router export options shared across CLI, MCP, handover packages, and `aec/web`.",
-     "fields": [
-      {
-       "name": "dialect",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Controller post dialect: `\"\"` (no G-code), `\"grbl\"`, `\"linuxcnc\"`, or `\"fanuc\"`."
-      },
-      {
-       "name": "bores",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Enable multi-tool shop-floor boring (`T2` 5 mm System-32 shelf pins + `T3` 35 mm hinge cups) & ramped entries."
-      },
-      {
-       "name": "holdDown",
-       "kind": "var",
-       "signature": ":CncHoldDownMode",
-       "final": true,
-       "doc": "Sheet hold-down strategy (`Tabs`, `OnionSkin`, or `None`)."
-      },
-      {
-       "name": "profile",
-       "kind": "var",
-       "signature": ":Null<RouterProfile>",
-       "final": true,
-       "doc": "Optional explicit `RouterProfile` override (takes precedence when supplied)."
-      },
-      {
-       "name": "enabled",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "resolveProfile",
-       "kind": "method",
-       "signature": "():Result<Null<RouterProfile>, String>",
-       "doc": "Validate `dialect` and resolve the concrete `RouterProfile` (or `null` when disabled)."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(dialect:String = \"\", bores:Bool = false, holdDown:CncHoldDownMode = CncHoldDownMode.Tabs, profile:Null<RouterProfile> = null)",
-       "doc": "Pure-data CNC router export options shared across CLI, MCP, handover packages, and `aec/web`."
-      }
-     ]
-    },
-    {
-     "name": "CncHoldDownMode",
-     "kind": "enum",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Closed CNC hold-down mode shared across CLI, MCP, handover packages, `aec/web`, and desktop UI.",
-     "fields": [
-      {
-       "name": "Tabs",
-       "kind": "case",
-       "signature": "",
-       "doc": "Manual holding tabs on the final breakthrough pass (clamp / screw spoilboard routers)."
-      },
-      {
-       "name": "OnionSkin",
-       "kind": "case",
-       "signature": "",
-       "doc": "Vacuum-table 0.3 mm onion-skin roughing + final skim breakthrough pass."
-      },
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": "",
-       "doc": "Direct full-depth release without tabs or onion skin."
-      },
-      {
-       "name": "rawValue",
-       "kind": "var",
-       "signature": "(get, never):String",
-       "doc": "The case's code."
-      },
-      {
-       "name": "fromRaw",
-       "kind": "method",
-       "signature": "(raw:String):Null<CncHoldDownMode>",
-       "static": true,
-       "doc": "The case whose code is `raw`, or null when no case has it."
-      }
-     ]
-    },
-    {
-     "name": "DerivedWallCabinetRun",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Typed millwork units, world-mm placed coordinates, and origins derived from one wall-hosted `CabinetRun`.",
-     "fields": [
-      {
-       "name": "units",
-       "kind": "var",
-       "signature": ":Array<MillworkUnit>",
-       "final": true
-      },
-      {
-       "name": "placed",
-       "kind": "var",
-       "signature": ":Array<PlacedMillworkUnit>",
-       "final": true
-      },
-      {
-       "name": "origins",
-       "kind": "var",
-       "signature": ":Array<MillworkUnitOrigin>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(units:Array<MillworkUnit>, placed:Array<PlacedMillworkUnit>, origins:Array<MillworkUnitOrigin>)",
-       "doc": "Typed millwork units, world-mm placed coordinates, and origins derived from one wall-hosted `CabinetRun`."
-      }
-     ]
-    },
-    {
-     "name": "HandoverFile",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes).",
-     "fields": [
-      {
-       "name": "path",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "mimeType",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "use",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true
-      },
-      {
-       "name": "bytes",
-       "kind": "var",
-       "signature": ":Null<Bytes>",
-       "final": true
-      },
-      {
-       "name": "isBinary",
-       "kind": "method",
-       "signature": "():Bool",
-       "doc": "True when the artifact carries binary bytes (e.g. PDF/A-2b) rather than UTF-8 text."
-      },
-      {
-       "name": "toBytes",
-       "kind": "method",
-       "signature": "():Bytes",
-       "doc": "Raw payload bytes suitable for PKZIP archiving or atomic disk output."
-      },
-      {
-       "name": "ofText",
-       "kind": "method",
-       "signature": "(path:String, text:String, mimeType:String, use:String = \"\"):HandoverFile",
-       "static": true,
-       "doc": "Construct a UTF-8 text handover artifact."
-      },
-      {
-       "name": "ofBytes",
-       "kind": "method",
-       "signature": "(path:String, bytes:Bytes, mimeType:String, use:String = \"\"):HandoverFile",
-       "static": true,
-       "doc": "Construct a binary handover artifact."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(path:String, mimeType:String, use:String, text:Null<String> = null, bytes:Null<Bytes> = null)",
-       "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes)."
-      }
-     ]
-    },
-    {
-     "name": "HandoverOptions",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "Configuration for `BuildingHandover.assemble`.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Revision identifier; derived deterministically from document SHA-256 when empty."
-      },
-      {
-       "name": "catalog",
-       "kind": "var",
-       "signature": ":Null<SupplyCatalog>",
-       "final": true,
-       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
-      },
-      {
-       "name": "cnc",
-       "kind": "var",
-       "signature": ":CncExportOptions",
-       "final": true,
-       "doc": "Optional CNC router export configuration (`dialect`, `bores`, `holdDown`, or custom `profile`)."
-      },
-      {
-       "name": "includePdf",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include combined multi-page PDF/A-2b `drawings.pdf`."
-      },
-      {
-       "name": "includePerSheetPdf",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include individual per-sheet PDF/A-2b files under `sheets/<stem>.pdf`."
-      },
-      {
-       "name": "includeSvg",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include per-sheet vector SVG files under `sheets/<stem>.svg`."
-      },
-      {
-       "name": "includeDxf",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include per-sheet AutoCAD R12 DXF files under `sheets/<stem>.dxf` (and nested millwork DXFs)."
-      },
-      {
-       "name": "includeIfc",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include pure-data IFC4 STEP `model.ifc`."
-      },
-      {
-       "name": "includeMillwork",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include cabinetry/millwork analysis and export artifacts (`millwork/*` and optional `millwork/cnc/*`)."
-      },
-      {
-       "name": "includeBudgetCsv",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Include reconciled `budget.csv` in the assembled file list."
-      },
-      {
-       "name": "includeVerify",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Run `BuildingVerify.verifyPlan` and populate `result.verify`."
-      },
-      {
-       "name": "strictSheets",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Fail immediately on any sheet layout/DXF/PDF issue instead of skipping invalid sheets."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, cnc:CncExportOptions = CncExportOptions(), includePdf:Bool = true, includePerSheetPdf:Bool = false, includeSvg:Bool = false, includeDxf:Bool = true, includeIfc:Bool = true, includeMillwork:Bool = true, includeBudgetCsv:Bool = true, includeVerify:Bool = true, strictSheets:Bool = false)",
-       "doc": "Configuration for `BuildingHandover.assemble`."
-      }
-     ]
-    },
-    {
-     "name": "HousingAccounting",
-     "kind": "class",
-     "file": "aec/building/src/HousingAccounting.hx",
-     "doc": "Reconciles every modelled steel member, fixing, standard cabinet, cost line and supply item for one revision\nand one assembly option (`\"self\"` or `\"hired\"`).",
-     "fields": [
-      {
-       "name": "read",
-       "kind": "method",
-       "signature": "(plan:Plan, cost:HousingCost, ?bars:ProductionPlan, ?supply:SupplyPlan, option:String = \"self\", revision:String = \"\"):Result<QuantityAccount, String>",
-       "static": true,
-       "doc": "When `bars` is supplied, ordered shop bars replace net shop channel pricing, so any positive `PT04` stock-loss\nallowance fails reconciliation instead of double-counting waste."
-      }
-     ]
-    },
-    {
-     "name": "HousingBoards",
-     "kind": "class",
-     "file": "aec/building/src/HousingBoards.hx",
-     "doc": "Wall board cutting layout across all storeys. Compare cutting by wall and batching the same stock.",
-     "fields": [
-      {
-       "name": "csv",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<String, String>",
-       "static": true
       }
      ]
     },
@@ -3458,27 +3024,6 @@
      ]
     },
     {
-     "name": "HousingFloor",
-     "kind": "class",
-     "file": "aec/building/src/HousingFloor.hx",
-     "doc": "Net room outlines and skirting runs before ordering allowance.",
-     "fields": [
-      {
-       "name": "csv",
-       "kind": "method",
-       "signature": "(plan:Plan):String",
-       "static": true
-      },
-      {
-       "name": "cuts",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<String, String>",
-       "static": true,
-       "doc": "Estimate stock for one rectangular insulation product. Each part keeps its\nroom coordinates while offcuts can be shared across identical courses."
-      }
-     ]
-    },
-    {
      "name": "HousingMeasures",
      "kind": "class",
      "file": "aec/building/src/HousingMeasures.hx",
@@ -3487,7 +3032,7 @@
       {
        "name": "panels",
        "kind": "var",
-       "signature": "(default, null):Null<RoofPanelLayout>"
+       "signature": ":Null<BuildingRoofPanels>"
       },
       {
        "name": "keys",
@@ -3515,10 +3060,14 @@
        "doc": "Whether a building represents a framed residential dwelling eligible for the Pataias housing rate sheet."
       },
       {
-       "name": "read",
+       "name": "add",
        "kind": "method",
-       "signature": "(plan:Plan, ?resolved:ResolvedFraming):Result<HousingMeasures, String>",
-       "static": true
+       "signature": "(key:String, n:Float):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
       }
      ]
     },
@@ -3592,13 +3141,13 @@
       {
        "name": "fromPlan",
        "kind": "method",
-       "signature": "(plan:Plan, ?prices:HousingPrices):Result<HousingSupplies, String>",
+       "signature": "(plan:Plan, domains:BuildingDomains, ?prices:HousingPrices):Result<HousingSupplies, String>",
        "static": true
       },
       {
        "name": "read",
        "kind": "method",
-       "signature": "(plan:Plan, cost:HousingCost):Result<HousingSupplies, String>",
+       "signature": "(plan:Plan, cost:HousingCost, ?domains:BuildingDomains):Result<HousingSupplies, String>",
        "static": true
       },
       {
@@ -3863,21 +3412,21 @@
       {
        "name": "registerDefaultBlueprints",
        "kind": "method",
-       "signature": "(registry:ComponentRegistry):Result<Void, String>",
+       "signature": "(registry:ComponentRegistry, ?domains:BuildingDomains):Result<Void, String>",
        "static": true,
        "doc": "Register all standard AEC and cabinetry component descriptors into `registry` (idempotent)."
       },
       {
        "name": "defaultRegistry",
        "kind": "method",
-       "signature": "():ComponentRegistry",
+       "signature": "(?domains:BuildingDomains):ComponentRegistry",
        "static": true,
        "doc": "Fresh scoped registry populated with all standard AEC and cabinetry component descriptors."
       },
       {
        "name": "pinsFromPlan",
        "kind": "method",
-       "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<Array<KitBlueprintPin>, String>",
+       "signature": "(plan:Plan, ?registry:ComponentRegistry, ?domains:BuildingDomains):Result<Array<KitBlueprintPin>, String>",
        "static": true,
        "doc": "Evaluates every modelled AEC component in `plan` through `registry` as deterministic\n`KitBlueprintPin`s: windows, doors, electrical/ITED cabinets, HVAC indoor/outdoor units,\nsanitary fixtures, kitchen cabinets, prefabricated water service frames, and explicit\nADR-006 `plan.components` entries authored via `use`/`component` blocks."
       },
@@ -3891,7 +3440,7 @@
       {
        "name": "capturePlan",
        "kind": "method",
-       "signature": "(plan:Plan, ?registry:ComponentRegistry):Result<String, String>",
+       "signature": "(plan:Plan, ?registry:ComponentRegistry, ?domains:BuildingDomains):Result<String, String>",
        "static": true,
        "doc": "Captures a canonical `.lock.hxon` for all pinned AEC blueprint occurrences in `plan`."
       },
@@ -3912,7 +3461,7 @@
       {
        "name": "verifyPlan",
        "kind": "method",
-       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry):Result<KitLockReport, String>",
+       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry, ?domains:BuildingDomains):Result<KitLockReport, String>",
        "static": true,
        "doc": "Verifies an AEC `Plan` against an existing `.lock.hxon` lockfile."
       },
@@ -3933,7 +3482,7 @@
       {
        "name": "upgradePlan",
        "kind": "method",
-       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry):Result<KitUpgradeResult, String>",
+       "signature": "(plan:Plan, lockSource:String, ?registry:ComponentRegistry, ?domains:BuildingDomains):Result<KitUpgradeResult, String>",
        "static": true,
        "doc": "Upgrades a building's `.lock.hxon` to match the current live building and registry."
       },
@@ -4211,176 +3760,6 @@
        "kind": "method",
        "signature": "(material:String, productId:String, productName:String, offerName:String, supplierName:String, supplied:Bool, roomCount:Int, netAreaM2:Float, maxCoverHeightMm:Float, boardWidthMm:Float, boardLengthMm:Float, needsHorizontalJoint:Bool, orderedSheets:Int, orderedPacks:Int, orderedAreaM2:Float, wasteAreaM2:Float, wastePercent:Float, materialsExVat:Float, materialsVat:Float, materialsTotal:Float, installLabour:Float, tapeJointLabour:Float, paintLabour:Float, labourExVat:Float, labourVat:Float, labourTotal:Float, totalExVat:Float, totalIncVat:Float)",
        "doc": "Pooled per-material wall-lining rollup (sheets ordered once across all rooms using the same material)."
-      }
-     ]
-    },
-    {
-     "name": "MillworkExportFile",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, `part-labels.csv`, or `sheet-*.dxf`).",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "mimeType",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "content",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, mimeType:String, content:String)",
-       "doc": "One exportable millwork artifact (`cut-list.csv`, `hardware-bom.csv`, `mep-audit.csv`, `part-labels.csv`, or `sheet-*.dxf`)."
-      }
-     ]
-    },
-    {
-     "name": "MillworkIssueSummary",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Package-friendly summary of one cabinetry-vs-MEP coordination finding.",
-     "fields": [
-      {
-       "name": "severity",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "code",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "unitId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "serviceId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(severity:String, code:String, unitId:String, serviceId:String, message:String)",
-       "doc": "Package-friendly summary of one cabinetry-vs-MEP coordination finding."
-      }
-     ]
-    },
-    {
-     "name": "MillworkSheetDxf",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "One CNC nested cutting-sheet AutoCAD R12 DXF entry ready to emit into a delivery package.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "material",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "sheetIndex",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "dxf",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, material:String, thicknessMm:Float, sheetIndex:Int, dxf:String)",
-       "doc": "One CNC nested cutting-sheet AutoCAD R12 DXF entry ready to emit into a delivery package."
-      }
-     ]
-    },
-    {
-     "name": "MillworkUnitOrigin",
-     "kind": "class",
-     "file": "aec/building/src/BuildingMillwork.hx",
-     "doc": "Traceability metadata linking one derived `MillworkUnit` back to its host storey and wall or room.",
-     "fields": [
-      {
-       "name": "unitId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "levelId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "levelLabel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "hostId",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "hostLabel",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(unitId:String, label:String, levelId:String, levelLabel:String, hostId:String, hostLabel:String)",
-       "doc": "Traceability metadata linking one derived `MillworkUnit` back to its host storey and wall or room."
       }
      ]
     },
@@ -5452,6 +4831,12 @@
        "final": true
       },
       {
+       "name": "domains",
+       "kind": "var",
+       "signature": ":BuildingDomains",
+       "final": true
+      },
+      {
        "name": "schema",
        "kind": "method",
        "signature": "():Result<Schema, String>",
@@ -5460,14 +4845,14 @@
       {
        "name": "load",
        "kind": "method",
-       "signature": "(path:String):Result<SiteDocument, String>",
+       "signature": "(path:String, ?domains:BuildingDomains):Result<SiteDocument, String>",
        "static": true,
        "doc": "Load a site HXON document from disk, resolving relative building paths beside it."
       },
       {
        "name": "loadText",
        "kind": "method",
-       "signature": "(source:String, loader:(String) -> Result<String, String>, sourcePath:String = \"\"):Result<SiteDocument, String>",
+       "signature": "(source:String, loader:(String) -> Result<String, String>, sourcePath:String = \"\", ?domains:BuildingDomains):Result<SiteDocument, String>",
        "static": true,
        "doc": "Load a site HXON document from text, resolving referenced building files through `loader`."
       }
@@ -5562,116 +4947,6 @@
        "kind": "method",
        "signature": "(present:Bool, gradingCutM3:Float, foundationExcavationM3:Float, totalExcavationM3:Float, formationFillM3:Float, backfillM3:Float, totalFillM3:Float, buriedConcreteM3:Float, channelCutM3:Float, netBalanceM3:Float, excavationAreaM2:Float, outsideSurveyM2:Float, platformOutsideM2:Float)",
        "doc": "Site-wide earthworks summary measured once across all placed buildings and grading platforms."
-      }
-     ]
-    },
-    {
-     "name": "SiteHandoverOptions",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "Configuration for `BuildingHandover.assembleSite`.",
-     "fields": [
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Revision identifier; derived deterministically from site + building sources when empty."
-      },
-      {
-       "name": "option",
-       "kind": "var",
-       "signature": ":String",
-       "final": true,
-       "doc": "Housing assembly pricing mode (`\"self\"` or `\"hired\"`)."
-      },
-      {
-       "name": "catalog",
-       "kind": "var",
-       "signature": ":Null<SupplyCatalog>",
-       "final": true,
-       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
-      },
-      {
-       "name": "includeVerify",
-       "kind": "var",
-       "signature": ":Bool",
-       "final": true,
-       "doc": "Run `BuildingVerify.verifySiteDocument` and populate `result.verify`."
-      },
-      {
-       "name": "sourceText",
-       "kind": "var",
-       "signature": ":Null<String>",
-       "final": true,
-       "doc": "Optional original site HXON source text to include as `site.hxon`."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String = \"\", option:String = \"self\", catalog:Null<SupplyCatalog> = null, includeVerify:Bool = true, sourceText:Null<String> = null)",
-       "doc": "Configuration for `BuildingHandover.assembleSite`."
-      }
-     ]
-    },
-    {
-     "name": "SiteHandoverResult",
-     "kind": "class",
-     "file": "aec/building/src/BuildingHandover.hx",
-     "doc": "Pure-data, in-memory multi-building site handover bundle shared by CLI, MCP, and `aec/web`.",
-     "fields": [
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<HandoverFile>",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "siteCheck",
-       "kind": "var",
-       "signature": ":SiteCheck",
-       "final": true
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": ":SiteBudget",
-       "final": true
-      },
-      {
-       "name": "verify",
-       "kind": "var",
-       "signature": ":Null<BuildingVerifyResult>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String, siteCheck:SiteCheck, budget:SiteBudget, verify:Null<BuildingVerifyResult>, files:Array<HandoverFile>)"
-      },
-      {
-       "name": "file",
-       "kind": "method",
-       "signature": "(path:String):Null<HandoverFile>",
-       "doc": "Look up one assembled site artifact by relative path."
-      },
-      {
-       "name": "filePaths",
-       "kind": "method",
-       "signature": "():Array<String>",
-       "doc": "Relative paths of all assembled site artifacts in deterministic order."
-      },
-      {
-       "name": "toZipEntries",
-       "kind": "method",
-       "signature": "():Array<ZipEntry>",
-       "doc": "Convert all assembled site artifacts into in-memory PKZIP entries."
       }
      ]
     },
@@ -5804,113 +5079,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, point:String)"
-      }
-     ]
-    },
-    {
-     "name": "SitePackage",
-     "kind": "class",
-     "file": "aec/building/src/SitePackage.hx",
-     "doc": "Multi-building site review package: runs SiteCheck, per-building BuildingCheck where applicable, and SiteBudget.",
-     "fields": [
-      {
-       "name": "build",
-       "kind": "method",
-       "signature": "(doc:SiteDocument, option:String = \"self\", revision:String = \"\"):Result<SitePackageResult, String>",
-       "static": true,
-       "doc": "Build the package files in memory from an already loaded SiteDocument."
-      },
-      {
-       "name": "write",
-       "kind": "method",
-       "signature": "(sitePath:String, directory:String, option:String = \"self\"):Result<String, String>",
-       "static": true,
-       "doc": "Load a site HXON document from disk, build the package, and write every file to `directory`."
-      }
-     ]
-    },
-    {
-     "name": "SitePackageFile",
-     "kind": "class",
-     "file": "aec/building/src/SitePackage.hx",
-     "doc": "One file written as part of a multi-building site review package.",
-     "fields": [
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "use",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "text",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(name:String, use:String, text:String)",
-       "doc": "One file written as part of a multi-building site review package."
-      }
-     ]
-    },
-    {
-     "name": "SitePackageResult",
-     "kind": "class",
-     "file": "aec/building/src/SitePackage.hx",
-     "doc": "Resolved in-memory multi-building site package ready to inspect or write to disk.",
-     "fields": [
-      {
-       "name": "buildingChecks",
-       "kind": "var",
-       "signature": ":ReadonlyArray<BuildingCheckSummary>",
-       "final": true
-      },
-      {
-       "name": "files",
-       "kind": "var",
-       "signature": ":ReadonlyArray<SitePackageFile>",
-       "final": true
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "siteCheck",
-       "kind": "var",
-       "signature": ":SiteCheck",
-       "final": true
-      },
-      {
-       "name": "budget",
-       "kind": "var",
-       "signature": ":SiteBudget",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(revision:String, siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>, budget:SiteBudget, files:Array<SitePackageFile>)"
-      },
-      {
-       "name": "file",
-       "kind": "method",
-       "signature": "(name:String):Null<SitePackageFile>"
-      },
-      {
-       "name": "totalProblems",
-       "kind": "method",
-       "signature": "():Int"
       }
      ]
     },
@@ -9013,6 +8181,1106 @@
    ]
   },
   {
+   "name": "materia.building.delivery",
+   "types": [
+    {
+     "name": "AecBuildingDefaults",
+     "kind": "class",
+     "file": "aec/building/delivery/src/AecBuildingDefaults.hx",
+     "doc": "Steel framing, cabinetry and the Portuguese rules: what the command line, the web viewer and the editor ship with.",
+     "fields": [
+      {
+       "name": "domains",
+       "kind": "method",
+       "signature": "():BuildingDomains",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingCheckSummary",
+     "kind": "class",
+     "file": "aec/building/delivery/src/SitePackage.hx",
+     "doc": "Per-building check outcome inside a SitePackage.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "applicable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "problemCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "brief",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "report",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, applicable:Bool, problemCount:Int, brief:String, report:String)",
+       "doc": "Per-building check outcome inside a SitePackage."
+      }
+     ]
+    },
+    {
+     "name": "BuildingCli",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingCli.hx",
+     "doc": "CLI command dispatcher for house checks, takeoffs, packages, and manufacturing reports.",
+     "fields": [
+      {
+       "name": "defaultHouses",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "static": true,
+       "final": true,
+       "doc": "Default canonical houses checked by `--check-all` when no explicit paths are supplied."
+      },
+      {
+       "name": "defaultHousePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true,
+       "doc": "Resolves `defaultHouses` against either the current examples directory or the repository root."
+      },
+      {
+       "name": "loadHouse",
+       "kind": "method",
+       "signature": "(path:String):Result<Plan, String>",
+       "static": true,
+       "doc": "Every command accepts a complete house or a variant of one."
+      },
+      {
+       "name": "checkAll",
+       "kind": "method",
+       "signature": "(paths:Array<String>):Bool",
+       "static": true,
+       "doc": "Houses built from shared files break together, so one that cannot be read must not hide the rest."
+      },
+      {
+       "name": "dispatch",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Result<Void, String>",
+       "static": true
+      },
+      {
+       "name": "run",
+       "kind": "method",
+       "signature": "(rawArgs:Array<String>, defaultSource:String = \"\"):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingHandover",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "Unified, pure-data, Wasm-GC-safe handover pipeline for buildings and multi-building sites.\n\nSingle source of truth for:\n`FramingPipeline.run` -> `BuildingBudget.compute` -> `BuildingVerify.verifyPlan` ->\n`BuildingMillwork.analyze` (+ optional CNC G-code) -> `IfcExporter.exportBuilding` ->\n`DrawingSet.createDeliverySet` -> `Sheets.compose` -> `SheetDxf` / `SheetSvg` / `SheetPdf`.\n\nConsumed by disk-backed delivery packages (`BuildingPackage`, `BuildingCli`, `AecCommandHandler`)\nand in-memory browser PKZIP handover bundles (`aec/web` `AecWebExports`).",
+     "fields": [
+      {
+       "name": "ifcFileName",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Deterministic filename of the pure-data IFC4 STEP building model."
+      },
+      {
+       "name": "assemble",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:HandoverOptions):Result<BuildingHandoverResult, String>",
+       "static": true,
+       "doc": "Assemble all requested pure-data handover artifacts in memory for a single `Plan`."
+      },
+      {
+       "name": "assembleSite",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, ?options:SiteHandoverOptions):Result<SiteHandoverResult, String>",
+       "static": true,
+       "doc": "Assemble pure-data handover artifacts in memory for a multi-building `SiteDocument`, which is priced and verified\nwith the domains it was loaded with."
+      },
+      {
+       "name": "writeFiles",
+       "kind": "method",
+       "signature": "(directory:String, files:ReadonlyArray<HandoverFile>):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Write a list of `HandoverFile` artifacts atomically under `directory`, creating nested subdirectories."
+      },
+      {
+       "name": "ensureDirectory",
+       "kind": "method",
+       "signature": "(dir:Path):Result<Void, String>",
+       "static": true,
+       "doc": "Recursively ensure `dir` exists (works on host and Wasm virtual FS)."
+      },
+      {
+       "name": "computeRevision",
+       "kind": "method",
+       "signature": "(source:String):String",
+       "static": true,
+       "doc": "Deterministic SHA-256 revision stamp (`R-<10 hex>`) for a building source document."
+      },
+      {
+       "name": "computeSiteRevision",
+       "kind": "method",
+       "signature": "(doc:SiteDocument):String",
+       "static": true,
+       "doc": "Deterministic SHA-256 revision stamp (`S-<10 hex>`) for a multi-building `SiteDocument`."
+      },
+      {
+       "name": "sheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
+       "static": true,
+       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
+      },
+      {
+       "name": "uniqueSheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String, used:Map<String, Bool>):String",
+       "static": true,
+       "doc": "Returns a deduplicated `<number>-<slug>.dxf` filename across a sheet set."
+      },
+      {
+       "name": "sheetFileStems",
+       "kind": "method",
+       "signature": "(plan:Plan, pages:ReadonlyArray<Sheet>):Array<String>",
+       "static": true,
+       "doc": "Compute deduplicated filename stems (without extension) for composed sheets."
+      }
+     ]
+    },
+    {
+     "name": "BuildingHandoverResult",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "pipeline",
+       "kind": "var",
+       "signature": ":FramingPipelineResult",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":BuildingBudget",
+       "final": true
+      },
+      {
+       "name": "verify",
+       "kind": "var",
+       "signature": ":Null<BuildingVerifyResult>",
+       "final": true
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":BuildingMillworkReport",
+       "final": true
+      },
+      {
+       "name": "cncDialect",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "ifcText",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Sheet>",
+       "final": true
+      },
+      {
+       "name": "sheetStems",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HandoverFile>",
+       "final": true
+      },
+      {
+       "name": "sheetCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of composed drawing sheets."
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(path:String):Null<HandoverFile>",
+       "doc": "Look up one assembled artifact by relative path."
+      },
+      {
+       "name": "filePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Relative paths of all assembled artifacts in deterministic order."
+      },
+      {
+       "name": "toZipEntries",
+       "kind": "method",
+       "signature": "():Array<ZipEntry>",
+       "doc": "Convert all assembled artifacts into in-memory PKZIP entries."
+      },
+      {
+       "name": "renderDrawingsPdf",
+       "kind": "method",
+       "signature": "():Result<Bytes, String>",
+       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, plan:Plan, pipeline:FramingPipelineResult, budget:BuildingBudget, verify:Null<BuildingVerifyResult>, millwork:BuildingMillworkReport, cncDialect:String, ifcText:Null<String>, sheets:ReadonlyArray<Sheet>, sheetStems:ReadonlyArray<String>, files:ReadonlyArray<HandoverFile>)",
+       "doc": "Pure-data, in-memory building handover bundle shared by CLI, MCP, and `aec/web`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackage",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingPackage.hx",
+     "doc": "One review issue of a building. Every file is resolved from the same source, whose hash is the revision.",
+     "fields": [
+      {
+       "name": "ifcFileName",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Deterministic filename of the pure-data IFC4 STEP building model inside a package folder."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(plan:Plan, ?options:BuildingPackageOptions):Result<BuildingPackageResult, String>",
+       "static": true,
+       "doc": "Resolves all sheets, DXF/SVG drawings, pure-data IFC4 model, schedules, steel registers, budgets, BOM,\nand millwork (plus optional CNC G-code when `options.cnc` is enabled) in memory from `plan`."
+      },
+      {
+       "name": "renderDrawingsPdf",
+       "kind": "method",
+       "signature": "(pkg:BuildingPackageResult):Result<Bytes, String>",
+       "static": true,
+       "doc": "Render the combined multi-page PDF/A-2b document (`drawings.pdf`) in memory (host & Wasm-safe)."
+      },
+      {
+       "name": "savePackage",
+       "kind": "method",
+       "signature": "(pkg:BuildingPackageResult, directory:String, includePdf:Bool = true):Result<Array<String>, String>",
+       "static": true,
+       "doc": "Write a built `BuildingPackageResult` to `directory` and return the list of written file paths.\nWhen `includePdf` is true (default), writes both the combined `drawings.pdf` and per-sheet\n`sheets/<number>-<slug>.pdf` PDF/A-2b files cleanly on host and Wasm."
+      },
+      {
+       "name": "sheetFileName",
+       "kind": "method",
+       "signature": "(number:String, title:String, fallbackId:String = \"sheet\"):String",
+       "static": true,
+       "doc": "Returns a safe `<number>-<slug>.dxf` filename for a drawing sheet."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(house:String, directory:String, ?cnc:CncExportOptions):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackageFile",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingPackage.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, text:String)"
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackageOptions",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingPackage.hx",
+     "doc": "Options for `BuildingPackage.build`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true
+      },
+      {
+       "name": "includeSvg",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeDxf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "includeIfc",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "cnc",
+       "kind": "var",
+       "signature": ":CncExportOptions",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, includeSvg:Bool = true, includeDxf:Bool = true, includeIfc:Bool = true, cnc:CncExportOptions = CncExportOptions())",
+       "doc": "Options for `BuildingPackage.build`."
+      }
+     ]
+    },
+    {
+     "name": "BuildingPackageResult",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingPackage.hx",
+     "doc": "Resolved in-memory building delivery bundle ready to inspect or write to disk.",
+     "fields": [
+      {
+       "name": "sheets",
+       "kind": "var",
+       "signature": ":ReadonlyArray<Sheet>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingPackageFile>",
+       "final": true
+      },
+      {
+       "name": "millwork",
+       "kind": "var",
+       "signature": ":BuildingMillworkReport",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Plan",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":BuildingBudget",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, plan:Plan, sheets:Array<Sheet>, files:Array<BuildingPackageFile>, index:String, budget:BuildingBudget, ?millwork:BuildingMillworkReport)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(name:String):Null<BuildingPackageFile>"
+      }
+     ]
+    },
+    {
+     "name": "CabinetryMillwork",
+     "kind": "class",
+     "file": "aec/building/delivery/src/CabinetryMillwork.hx",
+     "implements": [
+      "BuildingMillworkContributor"
+     ],
+     "doc": "The cabinet runs and kitchens of `materia.cabinetry` as a building's millwork.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "summaryOf",
+       "kind": "method",
+       "signature": "(report:BuildingMillworkReport):BuildingMillworkSummary",
+       "static": true,
+       "doc": "A millwork report in the terms of the building checks."
+      },
+      {
+       "name": "summarize",
+       "kind": "method",
+       "signature": "(plan:Plan):BuildingMillworkSummary"
+      },
+      {
+       "name": "kitchenCabinetBlueprint",
+       "kind": "method",
+       "signature": "():ComponentDescriptor",
+       "doc": "The component that each modelled kitchen cabinet is pinned to in a kit lockfile."
+      }
+     ]
+    },
+    {
+     "name": "FramingRoofPanels",
+     "kind": "class",
+     "file": "aec/building/delivery/src/HousingTakeoff.hx",
+     "implements": [
+      "BuildingRoofPanels"
+     ],
+     "doc": "The panels of a framed roof as the layout that cuts them.",
+     "fields": [
+      {
+       "name": "layout",
+       "kind": "var",
+       "signature": ":RoofPanelLayout",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layout:RoofPanelLayout)"
+      },
+      {
+       "name": "material",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pieceCount",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "orderedM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The cut list of the panels."
+      }
+     ]
+    },
+    {
+     "name": "FramingSteel",
+     "kind": "class",
+     "file": "aec/building/delivery/src/FramingSteel.hx",
+     "implements": [
+      "BuildingSteelContributor"
+     ],
+     "doc": "Light-gauge steel framing from `materia.framing` as a building's structural steel.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(audit:ConnectionAudit):BuildingSteelReport",
+       "static": true,
+       "doc": "A connection audit in the terms of the building checks."
+      },
+      {
+       "name": "connected",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "doc": "Whether the building has framing that an audit can read without being asked for."
+      },
+      {
+       "name": "audit",
+       "kind": "method",
+       "signature": "(building:Building):BuildingSteelReport"
+      },
+      {
+       "name": "takeoff",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<BuildingSteelTakeoff, String>"
+      },
+      {
+       "name": "accounting",
+       "kind": "method",
+       "signature": "(plan:Plan, cost:HousingCost, option:String, revision:String):Result<QuantityAccount, String>",
+       "doc": "Reconciles every framing member and priced line of `cost` for one assembly option (`\"self\"` or `\"hired\"`)."
+      }
+     ]
+    },
+    {
+     "name": "HandoverFile",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes).",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mimeType",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "bytes",
+       "kind": "var",
+       "signature": ":Null<Bytes>",
+       "final": true
+      },
+      {
+       "name": "isBinary",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "True when the artifact carries binary bytes (e.g. PDF/A-2b) rather than UTF-8 text."
+      },
+      {
+       "name": "toBytes",
+       "kind": "method",
+       "signature": "():Bytes",
+       "doc": "Raw payload bytes suitable for PKZIP archiving or atomic disk output."
+      },
+      {
+       "name": "ofText",
+       "kind": "method",
+       "signature": "(path:String, text:String, mimeType:String, use:String = \"\"):HandoverFile",
+       "static": true,
+       "doc": "Construct a UTF-8 text handover artifact."
+      },
+      {
+       "name": "ofBytes",
+       "kind": "method",
+       "signature": "(path:String, bytes:Bytes, mimeType:String, use:String = \"\"):HandoverFile",
+       "static": true,
+       "doc": "Construct a binary handover artifact."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, mimeType:String, use:String, text:Null<String> = null, bytes:Null<Bytes> = null)",
+       "doc": "One pure-data artifact produced by `BuildingHandover` (UTF-8 text or binary bytes)."
+      }
+     ]
+    },
+    {
+     "name": "HandoverOptions",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "Configuration for `BuildingHandover.assemble`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Revision identifier; derived deterministically from document SHA-256 when empty."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true,
+       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
+      },
+      {
+       "name": "cnc",
+       "kind": "var",
+       "signature": ":CncExportOptions",
+       "final": true,
+       "doc": "Optional CNC router export configuration (`dialect`, `bores`, `holdDown`, or custom `profile`)."
+      },
+      {
+       "name": "includePdf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include combined multi-page PDF/A-2b `drawings.pdf`."
+      },
+      {
+       "name": "includePerSheetPdf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include individual per-sheet PDF/A-2b files under `sheets/<stem>.pdf`."
+      },
+      {
+       "name": "includeSvg",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include per-sheet vector SVG files under `sheets/<stem>.svg`."
+      },
+      {
+       "name": "includeDxf",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include per-sheet AutoCAD R12 DXF files under `sheets/<stem>.dxf` (and nested millwork DXFs)."
+      },
+      {
+       "name": "includeIfc",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include pure-data IFC4 STEP `model.ifc`."
+      },
+      {
+       "name": "includeMillwork",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include cabinetry/millwork analysis and export artifacts (`millwork/*` and optional `millwork/cnc/*`)."
+      },
+      {
+       "name": "includeBudgetCsv",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Include reconciled `budget.csv` in the assembled file list."
+      },
+      {
+       "name": "includeVerify",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Run `BuildingVerify.verifyPlan` and populate `result.verify`."
+      },
+      {
+       "name": "strictSheets",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Fail immediately on any sheet layout/DXF/PDF issue instead of skipping invalid sheets."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", catalog:Null<SupplyCatalog> = null, cnc:CncExportOptions = CncExportOptions(), includePdf:Bool = true, includePerSheetPdf:Bool = false, includeSvg:Bool = false, includeDxf:Bool = true, includeIfc:Bool = true, includeMillwork:Bool = true, includeBudgetCsv:Bool = true, includeVerify:Bool = true, strictSheets:Bool = false)",
+       "doc": "Configuration for `BuildingHandover.assemble`."
+      }
+     ]
+    },
+    {
+     "name": "HousingAccounting",
+     "kind": "class",
+     "file": "aec/building/delivery/src/HousingAccounting.hx",
+     "doc": "Reconciles every modelled steel member, fixing, standard cabinet, cost line and supply item for one revision\nand one assembly option (`\"self\"` or `\"hired\"`).",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, cost:HousingCost, ?bars:ProductionPlan, ?supply:SupplyPlan, option:String = \"self\", revision:String = \"\"):Result<QuantityAccount, String>",
+       "static": true,
+       "doc": "When `bars` is supplied, ordered shop bars replace net shop channel pricing, so any positive `PT04` stock-loss\nallowance fails reconciliation instead of double-counting waste."
+      }
+     ]
+    },
+    {
+     "name": "HousingBoards",
+     "kind": "class",
+     "file": "aec/building/delivery/src/HousingBoards.hx",
+     "doc": "Wall board cutting layout across all storeys. Compare cutting by wall and batching the same stock.",
+     "fields": [
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HousingFloor",
+     "kind": "class",
+     "file": "aec/building/delivery/src/HousingFloor.hx",
+     "doc": "Net room outlines and skirting runs before ordering allowance.",
+     "fields": [
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan):String",
+       "static": true
+      },
+      {
+       "name": "cuts",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<String, String>",
+       "static": true,
+       "doc": "Estimate stock for one rectangular insulation product. Each part keeps its\nroom coordinates while offcuts can be shared across identical courses."
+      }
+     ]
+    },
+    {
+     "name": "HousingTakeoff",
+     "kind": "class",
+     "file": "aec/building/delivery/src/HousingTakeoff.hx",
+     "doc": "The quantities of a framed building, which its housing rate sheet prices.",
+     "fields": [
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(plan:Plan, ?resolved:ResolvedFraming):Result<HousingMeasures, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PortugueseCodeRules",
+     "kind": "class",
+     "file": "aec/building/delivery/src/PortugueseCodeRules.hx",
+     "implements": [
+      "BuildingCodeRuleSet"
+     ],
+     "doc": "The Portuguese rules of `materia.codes.pt` as a building's code rule set.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "title",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What the rules are called in reports, such as `Portuguese rules`."
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<BuildingRuleResult>, String>"
+      }
+     ]
+    },
+    {
+     "name": "SiteHandoverOptions",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "Configuration for `BuildingHandover.assembleSite`.",
+     "fields": [
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Revision identifier; derived deterministically from site + building sources when empty."
+      },
+      {
+       "name": "option",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Housing assembly pricing mode (`\"self\"` or `\"hired\"`)."
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Null<SupplyCatalog>",
+       "final": true,
+       "doc": "Optional `SupplyCatalog` for catalog-backed pricing."
+      },
+      {
+       "name": "includeVerify",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Run `BuildingVerify.verifySiteDocument` and populate `result.verify`."
+      },
+      {
+       "name": "sourceText",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "Optional original site HXON source text to include as `site.hxon`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String = \"\", option:String = \"self\", catalog:Null<SupplyCatalog> = null, includeVerify:Bool = true, sourceText:Null<String> = null)",
+       "doc": "Configuration for `BuildingHandover.assembleSite`."
+      }
+     ]
+    },
+    {
+     "name": "SiteHandoverResult",
+     "kind": "class",
+     "file": "aec/building/delivery/src/BuildingHandover.hx",
+     "doc": "Pure-data, in-memory multi-building site handover bundle shared by CLI, MCP, and `aec/web`.",
+     "fields": [
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<HandoverFile>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "siteCheck",
+       "kind": "var",
+       "signature": ":SiteCheck",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":SiteBudget",
+       "final": true
+      },
+      {
+       "name": "verify",
+       "kind": "var",
+       "signature": ":Null<BuildingVerifyResult>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, siteCheck:SiteCheck, budget:SiteBudget, verify:Null<BuildingVerifyResult>, files:Array<HandoverFile>)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(path:String):Null<HandoverFile>",
+       "doc": "Look up one assembled site artifact by relative path."
+      },
+      {
+       "name": "filePaths",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "doc": "Relative paths of all assembled site artifacts in deterministic order."
+      },
+      {
+       "name": "toZipEntries",
+       "kind": "method",
+       "signature": "():Array<ZipEntry>",
+       "doc": "Convert all assembled site artifacts into in-memory PKZIP entries."
+      }
+     ]
+    },
+    {
+     "name": "SitePackage",
+     "kind": "class",
+     "file": "aec/building/delivery/src/SitePackage.hx",
+     "doc": "Multi-building site review package: runs SiteCheck, per-building BuildingCheck where applicable, and SiteBudget.",
+     "fields": [
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(doc:SiteDocument, option:String = \"self\", revision:String = \"\"):Result<SitePackageResult, String>",
+       "static": true,
+       "doc": "Build the package files in memory from an already loaded SiteDocument."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(sitePath:String, directory:String, option:String = \"self\"):Result<String, String>",
+       "static": true,
+       "doc": "Load a site HXON document from disk, build the package, and write every file to `directory`."
+      }
+     ]
+    },
+    {
+     "name": "SitePackageFile",
+     "kind": "class",
+     "file": "aec/building/delivery/src/SitePackage.hx",
+     "doc": "One file written as part of a multi-building site review package.",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "use",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, use:String, text:String)",
+       "doc": "One file written as part of a multi-building site review package."
+      }
+     ]
+    },
+    {
+     "name": "SitePackageResult",
+     "kind": "class",
+     "file": "aec/building/delivery/src/SitePackage.hx",
+     "doc": "Resolved in-memory multi-building site package ready to inspect or write to disk.",
+     "fields": [
+      {
+       "name": "buildingChecks",
+       "kind": "var",
+       "signature": ":ReadonlyArray<BuildingCheckSummary>",
+       "final": true
+      },
+      {
+       "name": "files",
+       "kind": "var",
+       "signature": ":ReadonlyArray<SitePackageFile>",
+       "final": true
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "siteCheck",
+       "kind": "var",
+       "signature": ":SiteCheck",
+       "final": true
+      },
+      {
+       "name": "budget",
+       "kind": "var",
+       "signature": ":SiteBudget",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(revision:String, siteCheck:SiteCheck, buildingChecks:Array<BuildingCheckSummary>, budget:SiteBudget, files:Array<SitePackageFile>)"
+      },
+      {
+       "name": "file",
+       "kind": "method",
+       "signature": "(name:String):Null<SitePackageFile>"
+      },
+      {
+       "name": "totalProblems",
+       "kind": "method",
+       "signature": "():Int"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.building.extension",
    "types": [
     {
@@ -9052,6 +9320,65 @@
        "kind": "method",
        "signature": "(access:ExtensionSessionAccess):Array<ExtensionCommandDomain>",
        "doc": "Optional session-bound MCP / JSON-RPC command domains contributed by this extension."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materia.building.ui",
+   "types": [
+    {
+     "name": "AecBuildingExtension",
+     "kind": "class",
+     "file": "aec/building/ui/src/AecBuildingExtension.hx",
+     "implements": [
+      "EditorExtension"
+     ],
+     "doc": "Building delivery in the editor: the `aec` commands, building thumbnails and the Portuguese rules.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "manifest",
+       "kind": "method",
+       "signature": "():ExtensionManifest",
+       "doc": "The id, and the extensions whose workbenches or services this one builds on."
+      },
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(bundle:EditorPluginBundle):EditorPluginBundle",
+       "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
+      },
+      {
+       "name": "onHostInit",
+       "kind": "method",
+       "signature": "(host:WorkbenchHost):Void",
+       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
+      },
+      {
+       "name": "thumbnailMeshProviders",
+       "kind": "method",
+       "signature": "():Array<ThumbnailMeshProvider>",
+       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
+      }
+     ]
+    },
+    {
+     "name": "AecThumbnailProvider",
+     "kind": "class",
+     "file": "aec/building/ui/src/AecThumbnailProvider.hx",
+     "doc": "Extracts pure-data `ShadedMeshItem`s for unopened architectural `.hxon` building plans and\n`.site.hxon` masterplans so the editor's `DocumentThumbnails` can render headless PBR previews.",
+     "fields": [
+      {
+       "name": "meshItemsForPath",
+       "kind": "method",
+       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
+       "static": true
       }
      ]
     }

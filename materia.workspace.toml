@@ -100,7 +100,7 @@ layers = [
   # L7: Process skills, robot umbrella, extension bundle, BIM/Blueprint UI & MachineKit assembly-backed domain subsystems
   ["manufacturing/machine/*", "materia-building-extension", "materia-framing-extension", "materia-extensions", "materia-extensions-runtime", "materia-bim-ui", "materia-sim-blueprint-ui", "materia-robot", "materia-robot-inference", "materia-process", "materia-process-foam", "materia-process-modbus", "materia-process-pressbrake", "materia-process-screwdriving", "materia-human-facility"],
   # L8: Session, CAD & framing UI bridges
-  ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-framing-ui"],
+  ["materia-process-session", "materia-cadbridge", "materia-machine-motion", "materia-building-ui", "materia-framing-ui"],
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
@@ -129,6 +129,9 @@ app = [
   "materia-bim-core",
   "materia-bim-geometry",
   "materia-bim-ifc",
+  "materia-building",
+  "materia-building-commands",
+  "materia-building-delivery",
   "materia-collision-native",
   "materia-component",
   "materia-cad-blueprint-commands",

@@ -1,6 +1,5 @@
 package materia.bim.ui.tests;
 
-import materia.building.delivery.AecBuildingDefaults;
 import app.core.testing.TestFonts;
 import app.core.testing.UiQuery;
 import haxeon.ui.LayoutFrame;
@@ -9,6 +8,7 @@ import haxeon.ui.theme.Theme;
 import materia.arch.Plan;
 import materia.bim.ui.BuildingPanel;
 import materia.building.BuildingState;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.project.scene.RepositoryFiles;
 import std.fs.Files;
 

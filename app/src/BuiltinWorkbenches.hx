@@ -35,6 +35,7 @@ import app.core.workbench.WorkbenchRegistry;
 import hobber.ui.HobberEditorExtension;
 import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BimEditorExtension;
+import materia.building.ui.AecBuildingExtension;
 import materia.cabinetry.ui.CabinetryCncExtension;
 import materia.cabinetry.ui.CabinetryEditorExtension;
 import materia.cad.ui.CadEditorExtension;

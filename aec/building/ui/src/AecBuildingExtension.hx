@@ -1,4 +1,4 @@
-package app.desktop;
+package materia.building.ui;
 
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;

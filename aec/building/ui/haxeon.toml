@@ -1,0 +1,12 @@
+rootPackage = "materia.building.ui"
+dependencies = [
+  "app-core",
+  "materia-bim-ui",
+  "materia-building",
+  "materia-building-commands",
+  "materia-building-delivery",
+  "materia-project",
+]
+
+[package]
+name = "materia-building-ui"

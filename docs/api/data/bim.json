@@ -13258,6 +13258,12 @@
        "signature": "(text:String):Void"
       },
       {
+       "name": "refreshBuildingState",
+       "kind": "method",
+       "signature": "(?path:String):Void",
+       "doc": "Checks the building again with what the workbenches know about it now."
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface, source:String, ?sourcePath:String, ?blueprintCache:CompiledBlueprintCache)"
@@ -13515,6 +13521,19 @@
        "doc": "The framing to load building sources with, or null when no kit brings one."
       },
       {
+       "name": "domains",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry):BuildingDomains",
+       "static": true,
+       "doc": "The framing, codes, steel and cabinetry that the building is checked and priced with."
+      },
+      {
+       "name": "ifcEncoder",
+       "kind": "method",
+       "signature": "(workbenches:WorkbenchRegistry):Null<BuildingIfcContributor>",
+       "static": true
+      },
+      {
        "name": "fieldPolicies",
        "kind": "method",
        "signature": "(workbenches:WorkbenchRegistry):Array<BimFieldPolicyContributor>",
@@ -13750,22 +13769,10 @@
        "doc": "`bundle` with this extension's contributions. Called once, after every extension in `dependsOn`."
       },
       {
-       "name": "onHostInit",
-       "kind": "method",
-       "signature": "(host:WorkbenchHost):Void",
-       "doc": "Optional hook called once after an editor host finishes initializing its services and workspace."
-      },
-      {
        "name": "onSessionInit",
        "kind": "method",
        "signature": "(session:DocumentSessionSurface):Void",
        "doc": "Optional hook called when a `DocumentSessionSurface` is created and again after `session.extensions` is cleared\nfor a replaced document. Implementations must be idempotent and register per-document session surfaces into\n`session.extensions`."
-      },
-      {
-       "name": "thumbnailMeshProviders",
-       "kind": "method",
-       "signature": "():Array<ThumbnailMeshProvider>",
-       "doc": "Optional thumbnail mesh providers for unopened documents owned by this kit."
       }
      ]
     },
@@ -13908,20 +13915,6 @@
      ]
     },
     {
-     "name": "BimThumbnailProvider",
-     "kind": "class",
-     "file": "aec/bim/ui/src/BimThumbnailProvider.hx",
-     "doc": "Extracts pure-data `ShadedMeshItem`s for unopened architectural `.hxon` building plans and\n`.site.hxon` masterplans so the editor's `DocumentThumbnails` can render headless PBR previews.",
-     "fields": [
-      {
-       "name": "meshItemsForPath",
-       "kind": "method",
-       "signature": "(path:String):Null<Array<ShadedMeshItem>>",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "BimWorkbench",
      "kind": "class",
      "file": "aec/bim/ui/src/BimWorkbench.hx",
@@ -14011,10 +14004,49 @@
      ]
     },
     {
+     "name": "BuildingDomainContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "Adds what a kit knows about buildings to the checks: its country's rules, its steel or its cabinetry.",
+     "fields": [
+      {
+       "name": "contribute",
+       "kind": "method",
+       "signature": "(domains:BuildingDomains):BuildingDomains"
+      }
+     ]
+    },
+    {
+     "name": "BuildingIfcContributor",
+     "kind": "interface",
+     "file": "aec/bim/ui/src/BimCapabilities.hx",
+     "extends": [
+      "WorkbenchCapability"
+     ],
+     "doc": "IFC export of a building's exact solids with its structural framing.",
+     "fields": [
+      {
+       "name": "hasFraming",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "doc": "Whether the building has framing that an IFC file can carry."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(live:LiveModel, timestamp:String, framed:Bool):String",
+       "doc": "The IFC text of the model, with the framing members when `framed`. Exports call this on a worker."
+      }
+     ]
+    },
+    {
      "name": "BuildingPanel",
      "kind": "class",
      "file": "aec/bim/ui/src/BuildingPanel.hx",
-     "doc": "Live Building verification panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,\nPortuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (`BuildingMillwork` +\n`CabinetMepAudit`), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,\nand multi-building `SiteCheck`.",
+     "doc": "Live Building verification panel rendering `BuildingState` using Materia's `haxeon.ui`\ncomponent style: overall engineering verification verdict, BuildingCheck (clashes, steel audit,\nPortuguese `codes-pt` rules, team/hired cost), Millwork & CNC summary (the cabinetry\ncoordination audit), Quantity Accounting, Wall-Linings Budget, ADR-006 `KitLockfile` pins/drift,\nand multi-building `SiteCheck`.",
      "fields": [
       {
        "name": "build",
