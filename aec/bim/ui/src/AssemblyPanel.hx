@@ -187,7 +187,8 @@ class AssemblyPanel implements Observable {
         Button("Make layers editable", null, () -> editor.create(AssemblyEdit.customize(plan, id)))));
       return;
     }
-    final custom = current.steelAssembly == materia.framing.SteelAssembly.CUSTOM;
+    final custom =
+      BimCapabilities.fieldPolicies(editor.workbenches).exists(p -> p.isCustomSteelAssembly(current.steelAssembly));
     if (eligible && (!custom || plan.levels.exists(l -> l.walls.exists(w -> w.id == target)))) {
       final label = scene.sceneObject(scene.selectedId)?.label ?? target;
       if (floor) pushText(rows, "scope", "All floor panels on this level share one assembly.");

@@ -5,7 +5,7 @@ import haxeon.ui.hxon.HxonSchemaInspector;
 import haxeon.ui.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import materia.arch.OpeningFields;
 import materia.arch.Plan;
-import materia.framing.authoring.BimEnumSchema;
+import materia.arch.BimEnumSchema;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
@@ -106,16 +106,7 @@ class ArchitectureFieldPolicy {
         if (name.startsWith("threshold") && name != "threshold" && door.threshold == "none") return false;
       }
     }
-    if (name == "steelReinforced" && !plan.building.storeys.exists(l -> l.walls.exists(w -> w.assembly
-      .wallContribution == materia.framing.SteelFraming.ID && w.openings.exists(o -> o.id == id)))) {
-      return false;
-    }
-    final fastening = materia.arch.Authoring.fasteningFields.contains(name)
-      || materia.arch.Authoring.bracingFields.contains(name);
-    if ((name == "steelBase" || fastening) && !plan.building.storeys.exists(l -> l.walls.exists(w -> w.id == id
-      && w.assembly.wallContribution == materia.framing.SteelFraming.ID))) {
-      return false;
-    }
+    if (BimCapabilities.fieldPolicies(state.workbenches).exists(p -> p.hidesField(plan, block, name, id))) return false;
     if (name == "studSpacing" || name == "steelPreset" || name == "steelTrack" || name == "steelRoofHead") return false;
     if (block.kind == "layer" && (name == "material" || name == "face")) return false;
     if (name == "steelAssembly" && block.children.length > 0) return false;
@@ -188,24 +179,18 @@ class ArchitectureFieldPolicy {
     return !(block.kind == "roof" && field == null && (name == "assembly" || name == "thickness"));
   }
 
-  public static function fieldChoices(plan:Plan, block:Block, name:String,
+  public static function fieldChoices(state:ArchitectureSession, plan:Plan, block:Block, name:String,
       choiceCtx:FieldChoiceContext):Null<Array<PropertyOption>> {
+    for (policy in BimCapabilities.fieldPolicies(state.workbenches)) {
+      final own = policy.fieldChoices(plan, block, name);
+      if (own != null) return own;
+    }
     final roof = choiceCtx.roof;
     final upstand = choiceCtx.upstand;
     final scuppers = choiceCtx.scuppers;
     final boardMaterial = choiceCtx.boardMaterial;
     final deckSurface = choiceCtx.deckSurface;
     final opts:Array<PropertyOption> = [];
-    if (name == "floorProfile") {
-      opts.push(PropertyOption("none", "No framing"));
-      for (p in materia.framing.SteelPreset.floors()) opts.push(PropertyOption(p.profile, p.profile));
-      return opts;
-    }
-    if (name == "latticePattern" || name == "cassettePattern") {
-      opts.push(PropertyOption("none", name == "cassettePattern" ? "No cassettes" : "Solid web"));
-      for (p in materia.framing.LatticeJoist.patterns()) opts.push(PropertyOption(p, p));
-      return opts;
-    }
     if (boardMaterial) {
       opts.push(PropertyOption("none", "Unlinked"));
       for (m in plan.binding.value.material)
@@ -436,7 +421,7 @@ class ArchitectureFieldPolicy {
       final shared = materia.arch.OpeningTypes.shared(b.kind, name);
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && materia.arch.Authoring.isRoofTrim(name)));
-      return fieldChoices(plan, b, name, {
+      return fieldChoices(state, plan, b, name, {
         roof: roof,
         upstand: upstand,
         scuppers: scuppers,
@@ -487,7 +472,7 @@ class ArchitectureFieldPolicy {
       final inherited = hasOpeningType && shared;
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && materia.arch.Authoring.isRoofTrim(name)));
-      final opts = fieldChoices(plan, b, name, {
+      final opts = fieldChoices(state, plan, b, name, {
         roof: roof,
         upstand: upstand,
         scuppers: scuppers,
@@ -502,7 +487,7 @@ class ArchitectureFieldPolicy {
       final field = b.field(name);
       final boardMaterial = name.endsWith("Material") && (shared || penetration || b.kind == "skylight"
         || b.kind == "dormer" || (b.kind == "roof" && materia.arch.Authoring.isRoofTrim(name)));
-      final opts = fieldChoices(plan, b, name, {
+      final opts = fieldChoices(state, plan, b, name, {
         roof: roof,
         upstand: upstand,
         scuppers: scuppers,

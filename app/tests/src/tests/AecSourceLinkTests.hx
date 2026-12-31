@@ -11,6 +11,7 @@ import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureInspector;
 import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BuildingPanel;
+import materia.building.BuildingReportView;
 import materia.cad.ui.HxonDocumentSession;
 import materia.codes.pt.Rule.RuleStatus;
 import materia.framing.ConnectionAudit.AuditFinding;
@@ -314,13 +315,13 @@ Building "Link House" #1 {
     check(BuildingPanel.resolveClashBlockId(editor, editor.buildingState.serviceClashes[0]) == "sr_clash",
       "service clash resolves to #sr_clash");
     final syntheticSteel = AuditFinding("error", "MISSING_FASTENER", "w_south", "stud/1", "f1", "Test steel error");
-    check(BuildingPanel.resolveSteelBlockId(editor, syntheticSteel) == "w_south",
+    check(BuildingPanel.resolveIssueBlockId(editor, BuildingReportView.steelIssue(syntheticSteel)) == "w_south",
       "steel finding resolves host #w_south");
     final failedNarrowDoor = editor.buildingState.ruleResults.find(r -> r.subject == "Utility"
       && r.status == RuleStatus.Fail);
     check(failedNarrowDoor != null, "fixture produces a failed PT rule on narrow door #d_narrow");
     if (failedNarrowDoor != null) {
-      check(BuildingPanel.resolveRuleBlockId(editor, failedNarrowDoor) == "d_narrow",
+      check(BuildingPanel.resolveRuleBlockId(editor, BuildingReportView.rule(failedNarrowDoor)) == "d_narrow",
         "failed PT door rule resolves to #d_narrow");
     }
     final links = BuildingPanel.sourceLinks(editor.buildingState, editor);

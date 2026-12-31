@@ -1,6 +1,10 @@
-package materia.bim.ui;
+package materia.cabinetry.ui;
 
+import app.core.workbench.ExtensionSlots.ExtensionKey;
 import materia.arch.Plan;
+import materia.bim.ui.ArchitectureSession;
+import materia.bim.ui.BimCapabilities.CabinetPlacementSettings;
+import materia.bim.ui.BimCapabilities.PlanClearance;
 import materia.bim.core.CabinetRun;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
@@ -22,20 +26,20 @@ import materia.cabinetry.PanelNesting.SheetBoardSpec;
 import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import std.Observable;
 
-enum ClearanceLevel implements Equatable {
-  Clear;
-  Tight;
-  Clash;
-}
-
 /** What the Cabinets tool places next, backed by `CabinetUnits` and `CabinetMepAudit`. Owned per session. */
-class CabinetToolState implements Observable {
+class CabinetToolState implements CabinetPlacementSettings implements Observable {
+  public static final KEY = ExtensionKey<CabinetToolState>("materia.cabinetry.tool", raw -> raw as? CabinetToolState);
+
   public var countText:String = "3";
   public var side:String = "positive";
   public var kind:MillworkKind = Base;
   public var cuttingMode:SheetCuttingMode = CncRouter;
 
   public function new() {}
+
+  /** The tool state of the building that `state` edits. */
+  public static function of(state:ArchitectureSession):CabinetToolState
+    return state.extensions.getOrCreate(KEY, () -> CabinetToolState());
 
   /** Sheet-stock board specification derived from `cuttingMode` (`CncRouter` = 8 mm, `PanelSaw` = 4 mm). */
   public function boardSpec():SheetBoardSpec return SheetBoardSpec.forMode(cuttingMode);
@@ -96,12 +100,17 @@ class CabinetToolState implements Observable {
   }
 
   /** The worst of some findings with how many there are, for a badge beside the cabinets. */
-  public static function clearance(issues:Array<CabinetMepIssue>):{label:String, level:ClearanceLevel} {
+  public static function clearance(issues:Array<CabinetMepIssue>):PlanClearance {
+    var first = issues.find(i -> i.severity == Error);
+    if (first == null && issues.length > 0) first = issues[0];
+    final message = first?.message;
     final clashes = issues.count(i -> i.severity == Error);
-    if (clashes > 0) return {label: clashes == 1 ? "MEP clash" : '$clashes MEP clashes', level: Clash};
-    if (issues.length > 0)
-      return {label: issues.length == 1 ? "Tight clearance" : '${issues.length} tight clearances', level: Tight};
-    return {label: "MEP clear", level: Clear};
+    if (clashes > 0) return PlanClearance(clashes == 1 ? "MEP clash" : '$clashes MEP clashes', Clash, message);
+    if (issues.length > 0) {
+      return PlanClearance(issues.length == 1 ? "Tight clearance" : '${issues.length} tight clearances', Tight,
+        message);
+    }
+    return PlanClearance("MEP clear", Clear);
   }
 
   /** Live `CabinetMepAudit` clearance check for placing the current run along `wall`. */

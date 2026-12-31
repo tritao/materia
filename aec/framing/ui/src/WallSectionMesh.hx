@@ -1,4 +1,4 @@
-package materia.bim.ui;
+package materia.framing.ui;
 
 import materia.bim.core.WallContribution.WallComponent;
 import materia.bim.core.WallContribution.WallSection;

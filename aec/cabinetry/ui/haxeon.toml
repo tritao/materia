@@ -4,11 +4,13 @@ dependencies = [
   "haxeon-platform-core",
   "haxeon-ui",
   "materia-arch",
+  "materia-bim-core",
   "materia-bim-ui",
   "materia-building",
   "materia-cabinetry",
   "materia-machine-process-cnc",
   "materia-machine-ui",
+  "materia-project",
 ]
 
 [package]

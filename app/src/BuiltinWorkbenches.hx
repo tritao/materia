@@ -36,6 +36,7 @@ import hobber.ui.HobberEditorExtension;
 import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.BimEditorExtension;
 import materia.cabinetry.ui.CabinetryCncExtension;
+import materia.cabinetry.ui.CabinetryEditorExtension;
 import materia.cad.ui.CadEditorExtension;
 import materia.extensions.MateriaExtensions;
 import materia.framing.ui.FramingEditorExtension;
@@ -71,6 +72,7 @@ class BuiltinWorkbenches {
         MachineSimulationEditorExtension(carrier -> (carrier as? WireCutJobCapability)?.job),
         BimEditorExtension(),
         FramingEditorExtension(),
+        CabinetryEditorExtension(),
         EnclosureGuardEditorExtension(),
         HobberEditorExtension(),
         HumanEditorExtension(),

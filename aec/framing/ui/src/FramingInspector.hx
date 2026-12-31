@@ -32,7 +32,7 @@ class FramingInspector {
   static inline final PATH_LENGTH = 22;
 
   static function resolved(state:ArchitectureSession):materia.framing.ResolvedFraming {
-    final current = state.geometry.framing;
+    final current = FramingBimCapability.resolved(state.geometry);
     return (current != null
       && current.building == state.plan.building) ? current : materia.framing.ResolvedFraming(state.plan.building);
   }

@@ -162,6 +162,8 @@ app = [
   "materia-toolpath",
   "materia-toolpath-motion",
 ]
+# The building editor takes framing, cabinetry and country codes from their own kits, through BimCapabilities.
+materia-bim-ui = ["materia-framing", "materia-framing-authoring", "materia-framing-geometry", "materia-framing-ui", "materia-framing-extension", "materia-cabinetry", "materia-cabinetry-ui", "materia-codes-pt"]
 # The generic editor shell names no vertical; `app` composes the workbenches into it (app.desktop.BuiltinWorkbenches).
 app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-machine-ui = [

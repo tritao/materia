@@ -51,7 +51,7 @@ class StudHandles implements ViewportParameters implements std.Disposable {
     final id = key();
     if (!id.contains(":derived:") || !scene.isVisible(id)) return null;
     final item = scene.sceneObject(id);
-    final frame = state.geometry.framing;
+    final frame = FramingBimCapability.resolved(state.geometry);
     if (item == null || frame == null) return null;
     final host = materia.bim.ui.ArchitectureGeometry.sourceId(id);
     final run = frame.walls.find(r -> r.wall.id == host);

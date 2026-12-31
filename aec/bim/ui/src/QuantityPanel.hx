@@ -16,12 +16,11 @@ import materia.bim.core.QuantitySchedule.QuantityOption;
 import materia.bim.core.QuantitySchedule.QuantityRow;
 import materia.bim.core.QuantitySchedule.QuantitySummary;
 import materia.building.BuildingCostState;
-import materia.cabinetry.BaseCabinets;
+import materia.bim.ui.BimCapabilities.CabinetUiContributor;
 import materia.project.FileAccess;
 import std.Exception;
 import std.fs.Path;
 
-import materia.framing.authoring.FramingPipeline;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
@@ -136,8 +135,11 @@ class QuantityPanel {
         }
         state.status = "";
         final source = editor.accepted;
-        editor.sheets.export(dialogs, "Exporting schedule…", () -> cabinets ? saveCabinets(source, path)
-          : saveSchedule(openings, rooms, materials, columns, path), result -> state.status = switch result {
+        final framing = plan.framing;
+        final cabinetry = BimCapabilities.cabinets(editor.workbenches);
+        editor.sheets.export(dialogs, "Exporting schedule…", () -> cabinets
+          ? saveCabinets(cabinetry, source, framing, path) : saveSchedule(openings, rooms, materials, columns, path),
+          result -> state.status = switch result {
             case Ok(): BackgroundExport.saved(path, editor.plan != plan);
             case Err(reason): reason;
           });
@@ -146,9 +148,11 @@ class QuantityPanel {
   }
 
   /** Runs on the worker. The cut list reads the building itself, so the worker loads its own from the source. */
-  static function saveCabinets(source:String, path:String):Result<Void, String> {
-    final plan = FramingPipeline.load(source)?;
-    return QuantityExport.save(path, BaseCabinets.cutList(plan.building));
+  static function saveCabinets(cabinetry:Null<CabinetUiContributor>, source:String,
+      framing:Null<materia.arch.FramingExtension>, path:String):Result<Void, String> {
+    if (cabinetry == null) return Err("Cabinet schedules need the cabinetry workbench");
+    final plan = ArchitectureDocumentOps.loadPlan(source, null, framing)?;
+    return QuantityExport.save(path, cabinetry.cutList(plan.building));
   }
 
   /** Runs on the worker. A schedule holds its rows and no plan, and a changed query makes a new one. */
@@ -214,6 +218,11 @@ class QuantityPanel {
   /** The runs of base cabinets, and the panels to cut for all of them. */
   static function cabinetRows(editor:ArchitectureSession, scene:SceneSurface, rows:Array<Keyed>,
       text:(String, String) -> Void):Void {
+    final cabinetry = BimCapabilities.cabinets(editor.workbenches);
+    if (cabinetry == null) {
+      text("empty", "Cabinet schedules need the cabinetry workbench.");
+      return;
+    }
     final sizes:Array<PanelCount> = [];
     final boards:Array<BoardArea> = [];
     final runs:Array<Keyed> = [];
@@ -222,7 +231,7 @@ class QuantityPanel {
     for (storey in editor.plan.building.storeys) {
       for (wall in storey.walls) {
         for (run in wall.allCabinetRuns()) {
-          final parts = BaseCabinets.partsForRun(wall, storey, run);
+          final parts = cabinetry.cutPanels(storey, wall, run);
           final slotCount = run.slotCount();
           cabinets += slotCount;
           panels += parts.length;
@@ -234,7 +243,7 @@ class QuantityPanel {
               _ = scene.select("hxon:" + wall.id);
             })));
           for (part in parts) {
-            final names = part.component.label.split(" / ");
+            final names = part.label.split(" / ");
             final label = names[names.length - 1] + "   ·   " + number(part.length) + " × " + number(part.width) + " × "
               + number(part.thickness) + " mm";
             final size = sizes.find(s -> s.label == label);
@@ -846,7 +855,7 @@ class QuantityPanel {
         }, !pending))]);
     }
     final cabinets = state.mode == CABINETS;
-    final fitted = hasCabinets(plan);
+    final fitted = hasCabinets(plan) && BimCapabilities.cabinets(editor.workbenches) != null;
     final previewCommand = cabinets ? commands?.get(PREVIEW_MILLWORK_CNC) : null;
     final previewRunning = previewCommand?.isChecked() == true;
     final previewEnabled = previewCommand != null && fitted && !pending && !previewRunning

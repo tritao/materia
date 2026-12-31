@@ -7,10 +7,14 @@ dependencies = [
   "materia-arch",
   "materia-bim-core",
   "materia-bim-ui",
+  "materia-building",
+  "materia-cad",
+  "materia-cad-scene",
   "materia-framing",
   "materia-framing-authoring",
   "materia-framing-geometry",
   "materia-project-scene",
+  "materia-scene",
 ]
 
 [package]

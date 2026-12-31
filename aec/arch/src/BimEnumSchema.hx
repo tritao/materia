@@ -1,11 +1,9 @@
-package materia.framing.authoring;
-
-import materia.arch.OpeningTypes;
+package materia.arch;
 
 /**
  * The fixed choices of every BIM property that the Inspector shows as a dropdown. The building schema lists what each
- * field accepts. This adds the choices that depend on the state of the object or that come from a catalogue. Lists drawn
- * from the project itself, such as materials and deck surfaces, are built by the Inspector.
+ * field accepts. This adds the choices that depend on the state of the object. Kits add those that come from their
+ * catalogues, and the Inspector those drawn from the project itself, such as materials and deck surfaces.
  */
 class BimEnumSchema {
   /**
@@ -19,8 +17,6 @@ class BimEnumSchema {
       ] {
         case ["roof", "gutter"] if (!parapet): listed(kind, field).filter(value -> value != "scupper");
         case ["roof", "downpipe"] if (scuppers): listed(kind, field).filter(value -> value != "none");
-        case ["ceiling", "profile"]: [for (p in materia.framing.SteelPreset.floors()) p.profile];
-        case ["assembly", "steelAssembly"]: materia.framing.SteelAssembly.names();
         // The Inspector offers these with their own names for the empty choice.
         case [_, "cassettePattern"], [_, "latticePattern"]: [];
         default: listed(kind, field);

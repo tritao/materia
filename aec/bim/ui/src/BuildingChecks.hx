@@ -2,10 +2,9 @@ package materia.bim.ui;
 
 import materia.bim.core.Building;
 import materia.bim.ui.ArchitectureWorkbenchHooks.FramingFindingInspector;
+import materia.bim.ui.BimCapabilities.ArchitectureAuditContributor;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.BuildingWarning;
-import materia.framing.ConnectionAudit;
-import materia.framing.ResolvedFraming;
 
 /**
  * Editor navigation controller for building warnings. Delegates warning aggregation and counting to
@@ -39,14 +38,10 @@ class BuildingChecks {
   function refreshAudits():Void {
     final current = state.plan.building;
     if (audited != current) {
-      if (ResolvedFraming.connected(current)) {
-        final existing = state.geometry.framing;
-        final resolved = existing != null && existing.building == current ? existing : ResolvedFraming(current);
-        framing = BuildingWarnings.framingWarnings(current, ConnectionAudit(resolved));
-      }
-      else {
-        framing = [];
-      }
+      framing = [
+        for (auditor in BimCapabilities.of(state.workbenches, cap -> cap as? ArchitectureAuditContributor))
+          for (warning in auditor.warnings(current, state.geometry)) warning
+      ];
       millwork = BuildingWarnings.millworkWarnings(state.plan);
       audited = current;
     }

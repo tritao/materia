@@ -361,7 +361,7 @@ class FloorPlanAnnotations {
     final area = materia.arch.PlanDrawing.cabinets(ghost.placed);
     if (area == null || ghost.problem != "") return;
     final frame = ctx.view.frame;
-    final text = CabinetToolState.clearance(ghost.issues).label;
+    final text = ghost.clearance.label;
     final width = 16.0 + 7 * text.codePointCount();
     final cx = frame.x((area.west + area.east) / 2).clamp(width / 2 + 2, Math.max(width / 2 + 2,
       frame.width - width / 2 - 2));
@@ -376,7 +376,7 @@ class FloorPlanAnnotations {
   /** Green when clear, amber when tight, and red on a clash or where the cabinets do not fit. */
   public function clearanceInk(ghost:CabinetGhost):Color {
     if (ghost.problem != "") return ctx.t.danger;
-    return switch CabinetToolState.clearance(ghost.issues).level {
+    return switch ghost.clearance.level {
       case Clear: ctx.t.success;
       case Tight: ctx.t.warning;
       case Clash: ctx.t.danger;

@@ -4,7 +4,7 @@ import haxeon.ui.hxon.HxonSchemaInspector;
 import haxeon.ui.hxon.HxonSchemaInspector.HxonSchemaFieldPolicy;
 import std.schema.HxonSourceLinks.HxonSourceLocation;
 import materia.arch.Plan;
-import materia.framing.authoring.BimEnumSchema;
+import materia.arch.BimEnumSchema;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -225,7 +225,7 @@ class ArchitectureInspector {
     return renameField(state, id, label, "Identity");
   }
 
-  internal static function renameField(state:ArchitectureSession, id:String, label:String,
+  public static function renameField(state:ArchitectureSession, id:String, label:String,
       ?category:String):Null<PropertyDescriptor> {
     final plan = state.plan;
     final block = plan.binding.document.byId(id);
@@ -275,7 +275,7 @@ class ArchitectureInspector {
       groups.get(category) ?? [], startsOpen(category))];
   }
 
-  internal static function reading(result:Array<PropertyDescriptor>, key:String, label:String, text:String,
+  public static function reading(result:Array<PropertyDescriptor>, key:String, label:String, text:String,
       ?category:String, ?description:String):Void
     result.push(HxonSchemaInspector.readOnlyRow("measure." + key, label, text, category ?? "Floor measurements",
       description));

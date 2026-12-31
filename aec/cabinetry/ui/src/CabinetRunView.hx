@@ -1,4 +1,4 @@
-package materia.bim.ui;
+package materia.cabinetry.ui;
 
 import materia.arch.Plan;
 import materia.assembly.AssemblyDefinition;

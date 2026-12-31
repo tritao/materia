@@ -210,8 +210,10 @@ class PlanToolbars {
       item("Window", "Window", IconName.Cube, "Place a window")
     ];
     if (!simple) {
-      elements.push(item("Cabinets", "Cabinets", IconName.Grid,
-        "Click a standalone wall to place base cabinets, or to change the ones it has"));
+      if (BimCapabilities.cabinets(state.workbenches) != null) {
+        elements.push(item("Cabinets", "Cabinets", IconName.Grid,
+          "Click a standalone wall to place base cabinets, or to change the ones it has"));
+      }
       elements.push(item("Service", "Services", IconName.Activity,
         "Click to draw pipes, ducts and cables · Enter finishes the route · Backspace removes the last point"));
     }
@@ -988,7 +990,8 @@ class PlanToolbars {
   /** The names differ from those of the Inspector, which shows the selected wall's run beside this strip. */
   static function cabinetControls(state:ArchitectureSession):Array<Keyed> {
     final controls:Array<Keyed> = [];
-    final cabinets = state.cabinetTool;
+    final cabinets = BimCapabilities.cabinets(state.workbenches)?.placementSettings(state);
+    if (cabinets == null) return [finish(state)];
     controls.push(Keyed("cabinetCountLabel", Text("Count")));
     controls.push(Keyed("cabinetCount", TextField(cabinets.countText, value -> cabinets.countText = value,
       selectStyle(46.0), "Number of cabinets to place", placeholder: "3")));
@@ -1005,7 +1008,8 @@ class PlanToolbars {
 
   /** Flips the run on the selected wall, which is the one just placed, and the side of the next one. */
   static function flipCabinets(state:ArchitectureSession):Void {
-    final cabinets = state.cabinetTool;
+    final cabinets = BimCapabilities.cabinets(state.workbenches)?.placementSettings(state);
+    if (cabinets == null) return;
     final level = state.plan.levels[state.floorIndex];
     final run = PlanHandles.cabinetHost(level, state.currentScene().selectedId)?.cabinetRun;
     if (run == null) {

@@ -862,8 +862,7 @@ class FloorPlanRenderer {
   static function cabinetCaption(ghost:Null<CabinetGhost>):String {
     if (ghost == null) return "Click a standalone wall to place cabinets";
     if (ghost.problem != "") return ghost.problem;
-    final issue = ghost.issues.find(i -> i.severity == Error) ?? ghost.issues[0];
-    return issue?.message ?? ("Starts at " + (ghost.placed.cabinetRun?.along ?? 0) + " mm  ·  Click to place");
+    return ghost.clearance.message ?? ("Starts at " + (ghost.placed.cabinetRun?.along ?? 0) + " mm  ·  Click to place");
   }
 
   static function toolCaption(tool:String, site:Null<materia.terrain.Terrain>, roof:Null<materia.bim.core.Roof>,

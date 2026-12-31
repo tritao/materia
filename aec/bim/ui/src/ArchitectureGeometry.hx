@@ -1,6 +1,7 @@
 package materia.bim.ui;
 
 import app.core.ui.SceneSurface;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchRegistry;
 import materia.arch.BuildingSceneMesh;
 import materia.arch.BuildingSceneStyle;
@@ -14,17 +15,17 @@ import materia.bim.geometry.FastPreviewModel.FastPreviewStats;
 import materia.bim.geometry.FastPreviewModel.PreviewMeshEntry;
 import materia.bim.geometry.GeometryIndex;
 import materia.bim.geometry.LiveModel;
-import materia.bim.ui.ArchitectureFramingGeometry.FramingSceneTarget;
+import materia.bim.ui.BimCapabilities.ArchitectureSceneContributor;
+import materia.bim.ui.BimCapabilities.ArchitectureSceneProjection;
+import materia.bim.ui.BimCapabilities.ArchitectureSceneTarget;
+import materia.bim.ui.BimCapabilities.WallContributionCapability;
 import materia.bim.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;
-import materia.cabinetry.BaseCabinets;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.cad.scene.CadSceneGeometry;
 import materia.cad.scene.CadSceneGeometry.CenteredSceneMesh;
-import materia.framing.SteelFraming;
 import materia.scene.GeometryData;
 import materia.project.scene.SceneObjectData;
 import std.collections.ReadonlyArray;
-import std.collections.ReadonlyMap;
 
 typedef TerrainRecordSpec = {
   final meshPrefix:String;
@@ -42,8 +43,6 @@ private typedef BuildingMeshSink = {
 }
 
 class ArchitectureGeometry {
-  static final wallContributions:ReadonlyMap<String, WallContribution> = [SteelFraming.ID => SteelFraming()];
-  static final additiveWallContributions:ReadonlyArray<WallContribution> = [BaseCabinets()];
   var cache = Map<String, CenteredSceneMesh>();
   final previewCache:FastPreviewCache;
   var previewMeshes = new Map<String, {final contentKey:String;
@@ -52,7 +51,8 @@ class ArchitectureGeometry {
   var previewRevision = 0;
   public private(set) var lastPreviewStats:Null<FastPreviewStats> = null;
   public var detailedWall:Null<String>;
-  public private(set) var framing:Null<materia.framing.ResolvedFraming>;
+  /** What the scene contributors resolved for the building shown, under keys of their own. */
+  public private(set) var extensions = ExtensionMap();
   var sectionCache = Map<String, GeometryData>();
   var previous:Null<GeometryIndex>;
   var revision = 0;
@@ -62,17 +62,10 @@ class ArchitectureGeometry {
     this.previewCache = previewCache ?? FastPreviewCache();
   }
 
-  public static function roofSteelId(steel:materia.framing.PurlinRoof,
-      part:materia.framing.PurlinRoof.RoofSteelPart):String
-    return "hxon:" + steel.roof.spec.id + ":derived:steel/" + part.id;
-
-  public static function serviceSteelId(frame:materia.framing.ServiceFrameSteel,
-      part:materia.framing.PurlinRoof.RoofSteelPart):String return "hxon:" + frame.spec.id + ":derived:steel/"
-    + part.id;
-
   public static function sourceId(sceneId:String):String return BuildingSceneStyle.sourceId(sceneId);
 
-  internal static function afterHost(id:String, host:String):String {
+  /** The part of the scene id `id` that follows its host element's id. */
+  public static function afterHost(id:String, host:String):String {
     final rest = id.removePrefix(host);
     return rest == "" ? "" : rest.slice(rest.indexAfter(rest.startIndex()));
   }
@@ -198,8 +191,15 @@ class ArchitectureGeometry {
    * Shared `Building` -> `(records, meshes)` scene projection used by both exact OCCT `prepare(...)`
    * and Manifold `prepareFastPreview(...)`.
    */
-  function projectBuilding(building:Building, sink:BuildingMeshSink, connected:Null<materia.framing.ResolvedFraming>,
-      target:FramingSceneTarget, services:Null<materia.arch.ServiceLayout.ServiceRoutes>):Void {
+  function projectBuilding(building:Building, sink:BuildingMeshSink,
+      projections:ReadonlyArray<ArchitectureSceneProjection>, target:ArchitectureSceneTarget,
+      services:Null<materia.arch.ServiceLayout.ServiceRoutes>):Void {
+    final namedContributions = Map<String, WallContribution>();
+    final additiveContributions:Array<WallContribution> = [];
+    for (capability in BimCapabilities.of(workbenches, cap -> cap as? WallContributionCapability)) {
+      for (id => provider in capability.namedWallContributions()) namedContributions.set(id, provider);
+      for (provider in capability.additiveWallContributions()) additiveContributions.push(provider);
+    }
     final records = target.records;
     final meshes = target.meshes;
     final nextSections = target.nextSections;
@@ -230,27 +230,27 @@ class ArchitectureGeometry {
           applyAppearance(records[records.length - 1], spec.appearance);
         }
       }
-      if (connected != null) ArchitectureFramingGeometry.appendRoofCassettes(r, connected, target);
+      for (projection in projections) projection.appendRoof(r);
     }
-    if (connected != null) ArchitectureFramingGeometry.appendSteelFrames(connected, target);
+    for (projection in projections) projection.appendRoofStructure();
 
     for (pad in building.pads) {
       _ = sink.add(pad.id, pad.column.label + " / pad footing", 0x969da4,
-        connected == null || !connected.dowels.exists(p -> p.target == pad.id));
+        !projections.exists(p -> p.replacesPad(pad.id)));
     }
     final raft = building.raft;
     if (raft != null) _ = sink.add(raft.id, "Raft foundation", 0x969da4, true);
     final strip = building.foundation;
     if (strip != null) _ = sink.add(strip.id, "Strip foundation", 0x969da4, true);
-    if (connected != null) ArchitectureFramingGeometry.applyDrilledFoundationSupport(connected, target);
+    for (projection in projections) projection.appendFoundation();
 
     for (b in building.beams) {
       _ = sink.add(b.spec.id, b.spec.label + " / beam", 0x55798b,
-        connected == null || !connected.bearings.exists(a -> a.beam() && a.spec.target == b.spec.id));
+        !projections.exists(p -> p.replacesBeam(b.spec.id)));
     }
     for (c in building.columns) {
       _ = sink.add(c.id, c.label + " / column", 0xb47c50,
-        connected == null || !connected.dowels.exists(p -> p.touches(c.id)));
+        !projections.exists(p -> p.replacesColumn(c.id)));
     }
 
     for (l in building.storeys) {
@@ -271,36 +271,29 @@ class ArchitectureGeometry {
         }
       }
       final names = materia.arch.RoomNames(l);
-      if (sink.detailedFraming) ArchitectureFramingGeometry.appendStoreyHardware(building, l, connected, target);
+      if (sink.detailedFraming) {
+        appendServiceBoxes(building, l, target);
+        for (projection in projections) projection.appendStorey(l);
+      }
       for (panel in l.horizontalPanels()) {
         final suffix = panel.space.parts.length > 1 ? " #" + panel.part.id : "";
-        final concrete = sink.detailedFraming && connected != null
-          && connected.anchors.exists(a -> a.supportId == panel.id && a.concrete());
+        final replaced = projections.exists(p -> p.replacesSlab(panel.id));
         if (panel.ceiling == null) {
           _ = sink.add(panel.id, l.label + " / " + names.label(panel.space) + " floor" + suffix,
-            finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "" && !concrete);
+            finish(panel.assembly, true, 0x91a7ac), panel.floorProfile == "" && !replaced);
         }
-        if (sink.detailedFraming) ArchitectureFramingGeometry.appendFloorFraming(l, panel, connected, target);
-      }
-      var sheathingNetwork:Null<materia.bim.core.WallNetwork> = null;
-      for (w in l.walls) {
-        final contribution = sink.detailedFraming ? wallContributions.get(w.assembly.wallContribution) : null;
-        _ = sink.add(w.id, l.label + " / " + w.label, finish(w.assembly, false,
-          w.neighbor == "" ? 0xeadcc5 : 0xb9cbbb), contribution == null);
         if (sink.detailedFraming) {
-          ArchitectureFramingGeometry.appendWallFraming({
-            building: building,
-            storey: l,
-            wall: w,
-            detailedWall: detailedWall,
-            contribution: contribution
-          }, connected, () -> {
-            final net = sheathingNetwork ?? l.wallNetwork();
-            sheathingNetwork = net;
-            return net;
-          }, target);
+          for (projection in projections) projection.appendFloor(l, panel);
         }
-        for (provider in additiveWallContributions) {
+      }
+      for (w in l.walls) {
+        final contribution = sink.detailedFraming ? namedContributions.get(w.assembly.wallContribution) : null;
+        _ = sink.add(w.id, l.label + " / " + w.label, finish(w.assembly, false,
+          w.neighbor == "" ? 0xeadcc5 : 0xb9cbbb), contribution == null || projections.length == 0);
+        if (sink.detailedFraming) {
+          for (projection in projections) projection.appendWall(l, w, contribution, detailedWall);
+        }
+        for (provider in additiveContributions) {
           for (item in provider.resolve(w, l)) {
             final box = BuildingSceneStyle.wallComponentPlacement(l.elevation, w, item);
             records.push(CadSceneGeometry.staticRecordMm({
@@ -329,6 +322,43 @@ class ArchitectureGeometry {
         nextSections.set(key, mesh);
         meshes.set(key, mesh);
       });
+    }
+  }
+
+  /** The boxes that services reach, which are there with or without any structural kit. */
+  static function appendServiceBoxes(building:Building, storey:materia.bim.core.Storey,
+      target:ArchitectureSceneTarget):Void {
+    for (box in building.serviceBoxes) {
+      if (box.level != storey.id) continue;
+      final key = "service-box/" + [box.width, box.depth, box.height].join("/");
+      if (!target.nextSections.exists(key)) {
+        var mesh = target.sectionCache.get(key);
+        if (mesh == null) {
+          final block = materia.cad.modeling.Part.box(box.width, box.depth, box.height, Min, Min, Min);
+          defer block.close();
+          final stock = block.refined();
+          defer stock.close();
+          final shape = stock.shape;
+          mesh = CadSceneGeometry.fromMesh(shape.tessellate(0.25, 0.5), shape, [0.0, 0.0, 0.0]);
+        }
+        target.nextSections.set(key, mesh);
+        target.meshes.set(key, mesh);
+      }
+      target.records.push(CadSceneGeometry.staticRecordMm({
+        id: "hxon:" + box.id,
+        label: box.label,
+        type: "cad-preview",
+        xMm: box.x,
+        yMm: box.y,
+        zMm: box.z,
+        widthMm: box.width,
+        heightMm: box.depth,
+        depthMm: box.height,
+        red: 0.54,
+        green: 0.62,
+        blue: 0.67,
+        meshSnapshot: key
+      }));
     }
   }
 
@@ -375,30 +405,33 @@ class ArchitectureGeometry {
       return true;
     }
 
-    final connected = materia.framing.ResolvedFraming.connected(building)
-      ? materia.framing.ResolvedFraming(building) : null;
+    final target:ArchitectureSceneTarget = {
+      records: records,
+      meshes: meshes,
+      sectionCache: sectionCache,
+      nextSections: nextSections
+    };
+    final projections = [for (contributor in BimCapabilities.of(workbenches,
+      cap -> cap as? ArchitectureSceneContributor)) contributor.project(building, target)];
     projectBuilding(building, {
       meshPrefix: 'archkit:$revision',
       add: (id, label, color, visible) -> add(id, label, color, visible),
       addOpeningPart: (opening, spec) -> add(spec.id, spec.label, spec.color, true, opening, spec.casingCount),
       detailedFraming: true
-    }, connected, {
-      records: records,
-      meshes: meshes,
-      sectionCache: sectionCache,
-      nextSections: nextSections
-    }, services);
+    }, projections, target, services);
 
     // Publish the cache only after the scene transaction has succeeded.
-    final priorFrame = framing;
-    framing = connected;
+    final resolved = ExtensionMap();
+    for (projection in projections) projection.publish(resolved);
+    final priorExtensions = extensions;
+    extensions = resolved;
     try {
       for (bench in workbenches.all()) {
         if (bench is ArchitectureProjector) bench.projectArchitecture(this, records);
       }
       scene?.replaceGeneratedGeometry(records, meshes);
     } catch (error:Exception) {
-      framing = priorFrame;
+      extensions = priorExtensions;
       throw error;
     }
     previous = keys;
@@ -462,7 +495,7 @@ class ArchitectureGeometry {
           : model.openingPart(opening.id, spec.bucket);
         return pushEntry(spec.id, spec.label, spec.color, entry, true);
       },
-        detailedFraming: false}, null, {
+        detailedFraming: false}, [], {
           records: records,
           meshes: meshes,
           sectionCache: sectionCache,

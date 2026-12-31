@@ -4,6 +4,9 @@ import app.core.ui.DraftInput;
 import materia.arch.Authoring;
 import materia.arch.Plan;
 import materia.arch.PlanDrawing;
+import materia.bim.ui.BimCapabilities.CabinetPlacementSettings;
+import materia.bim.ui.BimCapabilities.CabinetUiContributor;
+import materia.bim.ui.BimCapabilities.PlanClearance;
 import materia.bim.ui.FloorPlanEdit.PlanFrame;
 import haxeon.ui.Rect;
 import materia.project.drawing.DrawingSnap;
@@ -15,13 +18,14 @@ class CabinetGhost {
   /** The wall with the run where it will be. */
   public final placed:materia.bim.core.Wall;
   public final problem:String;
-  public final issues:Array<materia.cabinetry.CabinetMepAudit.CabinetMepIssue>;
+  public final clearance:PlanClearance;
   final count:Int;
   final side:String;
 
   /** `asked` is where the pointer wants the run to start. */
-  function new(public final plan:Plan, level:materia.bim.core.Storey, public final wall:materia.bim.core.Wall,
-      public final asked:Int, tool:CabinetToolState) {
+  function new(state:ArchitectureSession, cabinetry:CabinetUiContributor, tool:CabinetPlacementSettings,
+      public final plan:Plan, level:materia.bim.core.Storey, public final wall:materia.bim.core.Wall,
+      public final asked:Int) {
     count = tool.count();
     side = tool.side;
     final spot:Result<Int, String> = if (count < 1) Err("Enter one cabinet or more")
@@ -36,7 +40,7 @@ class CabinetGhost {
     };
     placed = wall.with(cabinetRun: materia.bim.core.CabinetRun("preview", "Cabinets", along, count.max(1),
       side == "positive"));
-    issues = problem == "" ? tool.auditWall(plan, level, wall, along) : [];
+    clearance = problem == "" ? cabinetry.clearance(state, level, wall, along) : PlanClearance("MEP clear", Clear);
   }
 
   /** The wall under the pointer and the place along it, on the grid when it is on. */
@@ -60,12 +64,14 @@ class CabinetGhost {
       last:Null<CabinetGhost>):Null<CabinetGhost> {
     final spot = spot(editor, frame, px, py);
     if (spot == null) return null;
-    final tool = editor.cabinetTool;
+    final cabinetry = BimCapabilities.cabinets(editor.workbenches);
+    if (cabinetry == null) return null;
+    final tool = cabinetry.placementSettings(editor);
     if (last != null && last.plan == editor.plan && last.wall.id == spot.wall.id && last.asked == spot.along
       && last.count == tool.count() && last.side == tool.side) {
       return last;
     }
-    return CabinetGhost(editor.plan, frame.level, spot.wall, spot.along, tool);
+    return CabinetGhost(editor, cabinetry, tool, editor.plan, frame.level, spot.wall, spot.along);
   }
 }
 
@@ -358,7 +364,8 @@ class PlanCreation implements Observable {
     if (editor.tool == "Cabinets") {
       final spot = CabinetGhost.spot(editor, frame, px, py);
       if (spot == null) return Err("Click a standalone wall to place cabinets");
-      final next = editor.cabinetTool;
+      final next = BimCapabilities.cabinets(editor.workbenches)?.placementSettings(editor);
+      if (next == null) return Err("Cabinet placement needs the cabinetry workbench");
       return materia.arch.CabinetEdit.placeAt(editor.plan, spot.wall.id, spot.along, next.count(), next.side);
     }
     if (editor.tool == "Column") {

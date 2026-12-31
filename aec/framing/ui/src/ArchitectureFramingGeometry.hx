@@ -1,10 +1,12 @@
-package materia.bim.ui;
+package materia.framing.ui;
 
 import materia.arch.BuildingSceneStyle;
 import materia.bim.core.Building;
 import materia.bim.core.Storey;
 import materia.bim.core.Wall;
 import materia.bim.core.WallContribution;
+import materia.bim.ui.ArchitectureGeometry;
+import materia.bim.ui.BimCapabilities.ArchitectureSceneTarget;
 import materia.cad.modeling.Plane;
 import materia.cad.scene.CadSceneGeometry;
 import materia.framing.FramingMachining.MemberSchedule;
@@ -15,16 +17,6 @@ import materia.framing.geometry.CassetteGeometry;
 import materia.framing.geometry.JointGeometry;
 import materia.framing.geometry.MachinedProfile;
 import materia.framing.geometry.PurlinGeometry;
-import materia.project.scene.SceneObjectData;
-import materia.scene.GeometryData;
-
-/** Shared mutable buffers passed into framing/hardware projection helpers during `ArchitectureGeometry.prepare`. */
-internal typedef FramingSceneTarget = {
-  final records:Array<SceneObjectData>;
-  final meshes:Map<String, GeometryData>;
-  final sectionCache:Map<String, GeometryData>;
-  final nextSections:Map<String, GeometryData>;
-}
 
 /** The wall being framed, its owning storey and building, and how much of it to detail. */
 internal typedef WallFramingRequest = {
@@ -47,7 +39,7 @@ private struct MeshBox {
 
 /**
  * OCCT framing, steel cassette, purlin, hardware anchor/dowel/bearing, floor joist, and wall sheathing
- * projection helpers extracted from `ArchitectureGeometry.prepare`.
+ * projection helpers of the framing scene contributor.
  */
 internal class ArchitectureFramingGeometry {
   public static function sectionKey(item:materia.bim.core.WallContribution.WallComponent, detail:Null<MemberSchedule>,
@@ -73,7 +65,7 @@ internal class ArchitectureFramingGeometry {
   }
 
   public static function appendRoofCassettes(r:materia.bim.core.Roof, connected:materia.framing.ResolvedFraming,
-      target:FramingSceneTarget):Void {
+      target:ArchitectureSceneTarget):Void {
     for (unit in connected.cassettes) {
       if (unit.roof.spec.id != r.spec.id) continue;
       final prefix = "cassette/" + unit.index + "/";
@@ -135,7 +127,16 @@ internal class ArchitectureFramingGeometry {
     }
   }
 
-  public static function appendSteelFrames(connected:materia.framing.ResolvedFraming, target:FramingSceneTarget):Void {
+  public static function roofSteelId(steel:materia.framing.PurlinRoof,
+      part:materia.framing.PurlinRoof.RoofSteelPart):String
+    return "hxon:" + steel.roof.spec.id + ":derived:steel/" + part.id;
+
+  public static function serviceSteelId(frame:materia.framing.ServiceFrameSteel,
+      part:materia.framing.PurlinRoof.RoofSteelPart):String return "hxon:" + frame.spec.id + ":derived:steel/"
+    + part.id;
+
+  public static function appendSteelFrames(connected:materia.framing.ResolvedFraming,
+      target:ArchitectureSceneTarget):Void {
     function showSteel(id:String, owner:String, p:materia.framing.PurlinRoof.RoofSteelPart):Void {
       final o = p.origin;
       final along = p.along;
@@ -162,16 +163,16 @@ internal class ArchitectureFramingGeometry {
     }
     for (steel in connected.purlins) {
       for (p in steel.parts)
-        showSteel(ArchitectureGeometry.roofSteelId(steel, p), steel.roof.spec.label, p);
+        showSteel(roofSteelId(steel, p), steel.roof.spec.label, p);
     }
     for (frame in connected.serviceFrames) {
       for (p in frame.parts)
-        showSteel(ArchitectureGeometry.serviceSteelId(frame, p), frame.spec.label, p);
+        showSteel(serviceSteelId(frame, p), frame.spec.label, p);
     }
   }
 
   public static function applyDrilledFoundationSupport(connected:materia.framing.ResolvedFraming,
-      target:FramingSceneTarget):Void {
+      target:ArchitectureSceneTarget):Void {
     final direct = connected.foundationSupport;
     if (direct == null) return;
     final supportId = direct.id;
@@ -192,7 +193,7 @@ internal class ArchitectureFramingGeometry {
     host.meshSnapshot = key;
   }
 
-  static function appendBaseMesh(target:FramingSceneTarget, id:String, label:String, key:String,
+  static function appendBaseMesh(target:ArchitectureSceneTarget, id:String, label:String, key:String,
       part:() -> materia.cad.modeling.Part, box:MeshBox):Void {
     if (!target.nextSections.exists(key)) {
       var mesh = target.sectionCache.get(key);
@@ -224,14 +225,7 @@ internal class ArchitectureFramingGeometry {
 
   public static function appendStoreyHardware(building:Building, l:Storey,
       connected:Null<materia.framing.ResolvedFraming>,
-      target:FramingSceneTarget):Void {
-    for (b in building.serviceBoxes) {
-      if (b.level == l.id) {
-        appendBaseMesh(target, "hxon:" + b.id, b.label, "service-box/" + [b.width, b.depth, b.height].join("/"),
-          () -> JointGeometry.drilled(materia.bim.core.PadFooting.ConcreteBox(0, 0, 0, b.width, b.depth, b.height), []),
-          MeshBox(b.x, b.y, b.z, b.width, b.depth, b.height));
-      }
-    }
+      target:ArchitectureSceneTarget):Void {
     if (connected == null) return;
     for (a in connected.anchors) {
       if (a.run.storey.id == l.id) {
@@ -288,7 +282,7 @@ internal class ArchitectureFramingGeometry {
   }
 
   public static function appendFloorFraming(l:Storey, panel:materia.bim.core.Slab,
-      connected:Null<materia.framing.ResolvedFraming>, target:FramingSceneTarget):Void {
+      connected:Null<materia.framing.ResolvedFraming>, target:ArchitectureSceneTarget):Void {
     final anchors = connected == null ? [] : connected.anchors.filter(a -> a.supportId == panel.id);
     final concrete = anchors.length > 0 && anchors[0].concrete();
     final p = panel.part;
@@ -389,7 +383,7 @@ internal class ArchitectureFramingGeometry {
   }
 
   public static function appendWallFraming(request:WallFramingRequest, connected:Null<materia.framing.ResolvedFraming>,
-      network:() -> materia.bim.core.WallNetwork, target:FramingSceneTarget):Void {
+      network:() -> materia.bim.core.WallNetwork, target:ArchitectureSceneTarget):Void {
     final building = request.building;
     final l = request.storey;
     final w = request.wall;

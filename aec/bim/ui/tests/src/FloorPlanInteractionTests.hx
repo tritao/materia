@@ -15,6 +15,9 @@ import haxeon.ui.core.RenderNode.CursorShape;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyDescriptor;
+import materia.bim.ui.BimEditorExtension;
+import materia.cabinetry.ui.CabinetryEditorExtension;
+import materia.cabinetry.ui.CabinetToolState;
 import materia.arch.Authoring;
 import materia.arch.DraftVector;
 import materia.arch.OpeningTag;
@@ -189,8 +192,8 @@ class FloorPlanInteractionTests {
       Files.readText(RepositoryFiles.resolve("aec/cabinetry/examples/kitchen.hxon")).unwrap());
     defer editor.dispose();
     editor.setTool("Cabinets");
-    editor.cabinetTool.countText = "2";
-    editor.cabinetTool.side = "negative";
+    CabinetToolState.of(editor).countText = "2";
+    CabinetToolState.of(editor).side = "negative";
 
     final ui = UiContext(null, TestFonts.host());
     final view = FloorPlanView(editor, scene);
@@ -391,7 +394,8 @@ class FloorPlanInteractionTests {
 private class PlanSession implements DocumentSessionSurface {
   public final extensions = ExtensionMap();
   public final resources:ExtensionMap = ExtensionMap();
-  public final plugins = EditorPluginBundle.empty();
+  public final plugins = EditorPluginBundle.empty()
+    .withExtensions([BimEditorExtension(), CabinetryEditorExtension()]);
   public final objectKinds:ObjectKindRegistry = ObjectKindRegistry();
   public var sceneSurface:SceneSurface {
     get return scene;

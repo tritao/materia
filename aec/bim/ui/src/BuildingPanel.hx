@@ -3,14 +3,14 @@ package materia.bim.ui;
 import haxeon.ui.widgets.layout.Box;
 import materia.arch.ServiceReview.ServiceClash;
 import materia.building.BuildingMillwork.BuildingMillworkReport;
+import materia.building.BuildingReportView;
+import materia.building.BuildingReportView.BuildingIssue;
+import materia.building.BuildingReportView.BuildingRule;
+import materia.building.BuildingReportView.IssueSeverity;
+import materia.building.BuildingReportView.RuleOutcome;
 import materia.building.BuildingState;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
-import materia.cabinetry.CabinetMepAudit.CabinetMepIssue;
-import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
-import materia.codes.pt.Rule.RuleResult;
-import materia.codes.pt.Rule.RuleStatus;
-import materia.framing.ConnectionAudit.AuditFinding;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -284,17 +284,17 @@ class BuildingPanel {
   public static function resolveClashBlockId(editor:ArchitectureSession, clash:ServiceClash):Null<String>
     return editor.resolveBlockId(clash.run) ?? editor.resolveBlockId(clash.other);
 
-  /** Resolve the offending HXON `#id` for a steel connection audit finding. */
-  public static function resolveSteelBlockId(editor:ArchitectureSession, finding:AuditFinding):Null<String>
-    return editor.resolveBlockId(finding.host) ?? editor.resolveBlockId(finding.member)
-      ?? editor.resolveBlockId(finding.connection);
-
-  /** Resolve the offending HXON `#id` for a millwork-vs-MEP coordination issue. */
-  public static function resolveMillworkBlockId(editor:ArchitectureSession, issue:CabinetMepIssue):Null<String>
-    return editor.resolveBlockId(issue.serviceId) ?? editor.resolveBlockId(issue.unitId);
+  /** Resolve the offending HXON `#id` for a steel connection or millwork-vs-MEP finding. */
+  public static function resolveIssueBlockId(editor:ArchitectureSession, issue:BuildingIssue):Null<String> {
+    for (subject in issue.subjects) {
+      final id = editor.resolveBlockId(subject);
+      if (id != null) return id;
+    }
+    return null;
+  }
 
   /** Resolve the associated HXON `#id` for a Portuguese building code rule result, when block-scoped. */
-  public static function resolveRuleBlockId(editor:ArchitectureSession, result:RuleResult):Null<String> {
+  public static function resolveRuleBlockId(editor:ArchitectureSession, result:BuildingRule):Null<String> {
     final subject = result.subject.trim();
     if (subject == "") return null;
     final plan = editor.plan;
@@ -374,19 +374,19 @@ class BuildingPanel {
     }
     final mw = millworkReport(state);
     if (mw != null) {
-      for (issue in mw.mepIssues) {
-        final id = resolveMillworkBlockId(editor, issue);
-        if (id != null) links.push(BuildingSourceLink("millwork-mep", id, millworkIssueText(issue)));
+      for (issue in BuildingReportView.millworkIssues(mw)) {
+        final id = resolveIssueBlockId(editor, issue);
+        if (id != null) links.push(BuildingSourceLink("millwork-mep", id, issue.text));
       }
     }
-    for (f in state.steelFindings) {
-      final id = resolveSteelBlockId(editor, f);
-      if (id != null) links.push(BuildingSourceLink("steel", id, steelFindingText(f)));
+    for (finding in BuildingReportView.steelFindings(state)) {
+      final id = resolveIssueBlockId(editor, finding);
+      if (id != null) links.push(BuildingSourceLink("steel", id, finding.text));
     }
-    for (r in state.ruleResults) {
-      if (r.status == RuleStatus.Pass) continue;
+    for (r in BuildingReportView.rules(state)) {
+      if (r.outcome == RuleOutcome.Passed) continue;
       final id = resolveRuleBlockId(editor, r);
-      if (id != null) links.push(BuildingSourceLink("rule", id, ruleText(r)));
+      if (id != null) links.push(BuildingSourceLink("rule", id, r.text));
     }
     final report = state.kitLockReport;
     if (report != null && !report.clean) {
@@ -410,19 +410,6 @@ class BuildingPanel {
   static function clashText(c:ServiceClash):String
     return c.segment == 0 ? 'Box ${c.run} reaches ${c.overlap} mm into ${c.other}'
       : 'Run ${c.run}, segment ${c.segment}, reaches ${c.overlap} mm into ${c.other}';
-
-  static function steelFindingText(f:AuditFinding):String
-    return '${f.code} on ${f.host}${f.member == "" ? "" : "/" + f.member}: ${f.detail}';
-
-  static function millworkIssueText(issue:CabinetMepIssue):String {
-    final tag = issue.severity == MepIssueSeverity.Error ? "Error" : "Warn";
-    return '[$tag] ${issue.code}: ${issue.message}';
-  }
-
-  static function ruleText(r:RuleResult):String {
-    final tag = r.status == RuleStatus.Fail ? "Fail" : "Review";
-    return '[$tag] ${r.rule}, ${r.subject}: ${r.found} (req. ${r.required})';
-  }
 
   static function diagnosticRow(key:String, text:String, color:Color, blockId:Null<String>,
       editor:Null<ArchitectureSession>, wrap:TextStyleOverride):Keyed {
@@ -491,24 +478,26 @@ class BuildingPanel {
       }
     }
     if (state.steelFindings.length > 0) {
-      final errors = state.steelFindings.filter(f -> f.severity == "error");
-      final reviews = state.steelFindings.filter(f -> f.severity != "error");
+      final findings = BuildingReportView.steelFindings(state);
+      final errors = findings.filter(f -> f.severity == IssueSeverity.Error);
+      final reviews = findings.filter(f -> f.severity != IssueSeverity.Error);
       final ordered = errors.concat(reviews);
       if (errors.length > 0) renderedStructured = true;
       final shown = ordered.length > 8 ? 8 : ordered.length;
       for (i in 0...shown) {
         final f = ordered[i];
-        final target = editor == null ? null : resolveSteelBlockId(editor, f);
-        rows.push(diagnosticRow('hc-steel-$i', steelFindingText(f),
-          f.severity == "error" ? tokens.danger : tokens.warning, target, editor, wrap));
+        final target = editor == null ? null : resolveIssueBlockId(editor, f);
+        rows.push(diagnosticRow('hc-steel-$i', f.text,
+          f.severity == IssueSeverity.Error ? tokens.danger : tokens.warning, target, editor, wrap));
       }
       if (ordered.length > shown) {
         rows.push(Keyed("hc-steel-more",
           Text('... and ${ordered.length - shown} more steel finding(s)', null, tokens.textSecondary, caption)));
       }
     }
-    final failedRules = state.ruleResults.filter(r -> r.status == RuleStatus.Fail);
-    final reviewRules = state.ruleResults.filter(r -> r.status == RuleStatus.Review);
+    final rules = BuildingReportView.rules(state);
+    final failedRules = rules.filter(r -> r.outcome == RuleOutcome.Failed);
+    final reviewRules = rules.filter(r -> r.outcome == RuleOutcome.Review);
     final flaggedRules = failedRules.concat(reviewRules);
     if (flaggedRules.length > 0) {
       if (failedRules.length > 0) renderedStructured = true;
@@ -516,8 +505,8 @@ class BuildingPanel {
       for (i in 0...shown) {
         final r = flaggedRules[i];
         final target = editor == null ? null : resolveRuleBlockId(editor, r);
-        rows.push(diagnosticRow('hc-rule-$i', ruleText(r),
-          r.status == RuleStatus.Fail ? tokens.danger : tokens.warning, target, editor, wrap));
+        rows.push(diagnosticRow('hc-rule-$i', r.text,
+          r.outcome == RuleOutcome.Failed ? tokens.danger : tokens.warning, target, editor, wrap));
       }
       if (flaggedRules.length > shown) {
         rows.push(Keyed("hc-rule-more",
@@ -586,16 +575,17 @@ class BuildingPanel {
       rows.push(Keyed("mw-nest-err",
         Text('Nesting unavailable: ${report.nestingError ?? ""}', null, tokens.warning, wrap)));
     }
-    if (report.mepIssues.length > 0) {
-      final errors = report.mepIssues.filter(i -> i.severity == MepIssueSeverity.Error);
-      final warnings = report.mepIssues.filter(i -> i.severity != MepIssueSeverity.Error);
+    final issues = BuildingReportView.millworkIssues(report);
+    if (issues.length > 0) {
+      final errors = issues.filter(i -> i.severity == IssueSeverity.Error);
+      final warnings = issues.filter(i -> i.severity != IssueSeverity.Error);
       final ordered = errors.concat(warnings);
       final shown = ordered.length > 8 ? 8 : ordered.length;
       for (i in 0...shown) {
         final issue = ordered[i];
-        final target = editor == null ? null : resolveMillworkBlockId(editor, issue);
-        rows.push(diagnosticRow('mw-mep-$i', millworkIssueText(issue),
-          issue.severity == MepIssueSeverity.Error ? tokens.danger : tokens.warning, target, editor, wrap));
+        final target = editor == null ? null : resolveIssueBlockId(editor, issue);
+        rows.push(diagnosticRow('mw-mep-$i', issue.text,
+          issue.severity == IssueSeverity.Error ? tokens.danger : tokens.warning, target, editor, wrap));
       }
       if (ordered.length > shown) {
         rows.push(Keyed("mw-mep-more",

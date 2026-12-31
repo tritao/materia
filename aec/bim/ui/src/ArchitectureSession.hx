@@ -7,6 +7,7 @@ import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
+import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
@@ -289,7 +290,8 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   public var fitScene:Bool = false;
   public final guides = ConstructionGuides();
   public final wallTools = WallTools();
-  public final cabinetTool = CabinetToolState();
+  /** Tool state that kits keep for this building, under keys of their own. */
+  public final extensions = ExtensionMap();
   public final serviceTool = ServiceToolState();
   public final wallLengthInput = SizeInput("");
   public var wallLength:String {
@@ -699,7 +701,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     final cache = blueprintCache ?? CompiledBlueprintCache();
     geometry = ArchitectureGeometry(workbenches);
     plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath,
-      materia.framing.authoring.FramingAuthoring.extension()) {
+      BimCapabilities.framing(workbenches)) {
         case Ok(loaded): loaded;
         case Err(reason):
           if (owns) cache.dispose();
@@ -747,6 +749,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   }
 
   public function dispose():Void {
+    extensions.dispose();
     geometry.clearFastPreviewCache();
     live.close();
     if (ownsBlueprintCache) blueprintCache.dispose();

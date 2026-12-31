@@ -116,7 +116,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
   final overlays = OverlayCache();
 
   public function overlay(state:ArchitectureSession):Null<ConnectionOverlay> {
-    final frame = state.geometry.framing;
+    final frame = FramingBimCapability.resolved(state.geometry);
     if (!enabled || automatic || state.draft != state.accepted || frame == null
       || frame.building != state.plan.building) {
       return null;
@@ -379,7 +379,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
 
   public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void {
     if (!enabled) return;
-    final frame = geometry.framing;
+    final frame = FramingBimCapability.resolved(geometry);
     final steel:Map<String, Bool> = [];
     final hosts:Map<String, Bool> = [];
     final skins:Map<String, Bool> = [];
@@ -409,11 +409,11 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
       }
       for (roof in frame.purlins) {
         hosts.set("hxon:" + roof.roof.spec.id, true);
-        for (p in roof.parts) steel.set(ArchitectureGeometry.roofSteelId(roof, p), true);
+        for (p in roof.parts) steel.set(ArchitectureFramingGeometry.roofSteelId(roof, p), true);
       }
       for (unit in frame.serviceFrames) {
         for (p in unit.parts)
-          steel.set(ArchitectureGeometry.serviceSteelId(unit, p), true);
+          steel.set(ArchitectureFramingGeometry.serviceSteelId(unit, p), true);
       }
       for (a in frame.anchors) steel.set(part(a.id), true);
       for (a in frame.bearings) steel.set(part(a.id), true);
@@ -497,7 +497,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
   /** Follow the actual bore IDs, including through-bolts shared with other panels. */
   public function mates(state:ArchitectureSession, selected:String):Array<String> {
     final result:Array<String> = [];
-    final frame = state.geometry.framing;
+    final frame = FramingBimCapability.resolved(state.geometry);
     if (frame == null || !selected.contains(":derived:")) return result;
     final key = selected.removePrefix("hxon:").replace(":derived:", "/");
     for (r in frame.walls) {
@@ -1037,7 +1037,7 @@ class LgsWorkbench implements Workbench implements ArchitectureProjector impleme
         })]);
       }
     }
-    final frame = state.geometry.framing;
+    final frame = FramingBimCapability.resolved(state.geometry);
     final run = frame?.walls?.find(r -> r.wall.id == ArchitectureGeometry.sourceId(selected));
     if (run != null) {
       final host = run.wall.id;

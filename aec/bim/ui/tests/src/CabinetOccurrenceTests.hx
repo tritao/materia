@@ -1,9 +1,9 @@
 package materia.bim.ui.tests;
 
-import materia.bim.ui.CabinetRunView;
-import materia.bim.ui.CabinetRunView.CabinetPanel;
-import materia.bim.ui.CabinetRunView.CabinetRunOptions;
-import materia.bim.ui.CabinetToolState;
+import materia.cabinetry.ui.CabinetRunView;
+import materia.cabinetry.ui.CabinetRunView.CabinetPanel;
+import materia.cabinetry.ui.CabinetRunView.CabinetRunOptions;
+import materia.cabinetry.ui.CabinetToolState;
 import materia.cabinetry.PanelNesting.SheetCuttingMode;
 import materia.arch.Authoring;
 import materia.arch.Plan;
