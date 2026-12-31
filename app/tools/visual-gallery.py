@@ -2083,6 +2083,62 @@ def synthesize_mock_wav(text: str, out_wav: Path, silent: bool = False, sample_r
     _write_pcm_wav(out_wav, samples, sample_rate=sample_rate)
 
 
+_KOKORO_CACHE = {}
+DEFAULT_TTS_VENV = Path.home() / ".local/share/materia/tts-venv/bin/python"
+DEFAULT_TTS_MODEL_DIRS = [
+    Path.home() / ".local/share/materia/tts-models",
+    ROOT / "app/build/tts-models",
+    Path.cwd(),
+]
+
+
+def _resolve_kokoro_paths() -> tuple:
+    model_env = os.environ.get("KOKORO_MODEL_PATH")
+    voices_env = os.environ.get("KOKORO_VOICES_PATH")
+    model_path = Path(model_env) if model_env else None
+    voices_path = Path(voices_env) if voices_env else None
+    if model_path is None:
+        for d in DEFAULT_TTS_MODEL_DIRS:
+            cand = d / "kokoro-v1.0.onnx"
+            if cand.is_file():
+                model_path = cand
+                break
+    if voices_path is None:
+        for d in DEFAULT_TTS_MODEL_DIRS:
+            cand = d / "voices-v1.0.bin"
+            if cand.is_file():
+                voices_path = cand
+                break
+    return str(model_path or "kokoro-v1.0.onnx"), str(voices_path or "voices-v1.0.bin")
+
+
+def _get_kokoro(model_path: str, voices_path: str):
+    key = (model_path, voices_path)
+    inst = _KOKORO_CACHE.get(key)
+    if inst is None:
+        from kokoro_onnx import Kokoro
+        inst = Kokoro(model_path, voices_path)
+        _KOKORO_CACHE[key] = inst
+    return inst
+
+
+def _maybe_reexec_tts_venv(engine: str) -> None:
+    """If the requested TTS engine isn't in this Python, transparently re-exec into the local TTS venv."""
+    if engine not in ("kokoro", "edge") or os.environ.get("MATERIA_TTS_REEXEC"):
+        return
+    mod = "kokoro_onnx" if engine == "kokoro" else "edge_tts"
+    try:
+        __import__(mod)
+        return
+    except ImportError:
+        pass
+    venv_py = Path(os.environ.get("MATERIA_TTS_PYTHON", str(DEFAULT_TTS_VENV)))
+    if venv_py.is_file() and os.access(venv_py, os.X_OK):
+        env = dict(os.environ)
+        env["MATERIA_TTS_REEXEC"] = "1"
+        os.execve(str(venv_py), [str(venv_py), *sys.argv], env)
+
+
 def synthesize_tts_clip(engine: str, voice: str, text: str, cache_dir: Path) -> tuple:
     """Synthesizes (or reuses from SHA-256 cache) a WAV narration clip. Returns (wav_path, cache_hit)."""
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -2097,15 +2153,13 @@ def synthesize_tts_clip(engine: str, voice: str, text: str, cache_dir: Path) -> 
         synthesize_mock_wav(text, wav_path, silent=True)
     elif engine == "kokoro":
         try:
-            from kokoro_onnx import Kokoro
             import soundfile as sf
+            model_path, voices_path = _resolve_kokoro_paths()
+            kokoro = _get_kokoro(model_path, voices_path)
         except ImportError as exc:
             raise RuntimeError(
                 "TTS engine 'kokoro' requires 'kokoro-onnx' and 'soundfile' packages installed."
             ) from exc
-        model_path = os.environ.get("KOKORO_MODEL_PATH", "kokoro-v1.0.onnx")
-        voices_path = os.environ.get("KOKORO_VOICES_PATH", "voices-v1.0.bin")
-        kokoro = Kokoro(model_path, voices_path)
         samples, sample_rate = kokoro.create(text, voice=voice, speed=1.0, lang="en-us")
         sf.write(str(wav_path), samples, sample_rate, subtype="PCM_16")
     elif engine == "edge":
@@ -2306,7 +2360,7 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
 
 
 def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
-                        cache_dir: Path = DEFAULT_TTS_CACHE) -> dict:
+                        cache_dir: Path = DEFAULT_TTS_CACHE, only: set = None) -> dict:
     if engine == "none":
         return {"narrated": 0, "skipped": 0}
     chosen_voice = voice or default_tts_voice(engine)
@@ -2318,6 +2372,8 @@ def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
     narrated = 0
     skipped = 0
     for j in manifest.get("journeys", []):
+        if only and j["name"] not in only:
+            continue
         if not j.get("video"):
             skipped += 1
             continue
@@ -2349,12 +2405,15 @@ def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
 
 
 def cmd_narrate(args) -> int:
+    _maybe_reexec_tts_venv(args.tts_engine)
+    only = {name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()} or None
     capture_dir = args.capture_dir.resolve()
     narrate_capture_dir(
         capture_dir,
         engine=args.tts_engine,
         voice=args.tts_voice,
         cache_dir=args.cache_dir.resolve(),
+        only=only,
     )
     dark_dir = args.dark_dir.resolve() if args.dark_dir else None
     if dark_dir and (dark_dir / "manifest.json").is_file():
@@ -2363,6 +2422,7 @@ def cmd_narrate(args) -> int:
             engine=args.tts_engine,
             voice=args.tts_voice,
             cache_dir=args.cache_dir.resolve(),
+            only=only,
         )
     if not args.no_gallery:
         gallery = write_gallery(capture_dir, dark_dir=dark_dir)
@@ -2371,6 +2431,8 @@ def cmd_narrate(args) -> int:
 
 
 def cmd_run(args) -> int:
+    if args.narrate and args.video and args.tts_engine != "none":
+        _maybe_reexec_tts_venv(args.tts_engine)
     journeys = [name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()]
     out_dir = args.out.resolve()
     dark_dir = out_dir.with_name(out_dir.name + "-dark") if args.both_themes else None
@@ -2465,6 +2527,7 @@ def main() -> int:
     p_nar.add_argument("--tts-engine", choices=["kokoro", "edge", "mock", "silent", "none"], default="kokoro")
     p_nar.add_argument("--tts-voice", default=None)
     p_nar.add_argument("--cache-dir", type=Path, default=DEFAULT_TTS_CACHE)
+    p_nar.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to narrate (repeatable)")
     p_nar.add_argument("--no-gallery", action="store_true", help="skip regenerating index.html")
     p_nar.set_defaults(func=cmd_narrate)
 
