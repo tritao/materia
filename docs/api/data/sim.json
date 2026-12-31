@@ -16064,13 +16064,6 @@
      ]
     },
     {
-     "name": "ProjectWireCutSource",
-     "kind": "typedef",
-     "file": "sim/sim/runtime/src/ProjectWireCutSource.hx",
-     "alias": "ProjectProcessSource",
-     "doc": "Compatibility name for existing preflight clients."
-    },
-    {
      "name": "RobotDiagnostic",
      "kind": "typedef",
      "file": "sim/sim/runtime/src/SimulationRuntime.hx",
