@@ -618,7 +618,7 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(host:WorkbenchHost, simulation:SimulationControlSurface, session:MachineDocumentSurface, availableWidth:Float = 0):Null<View>",
+       "signature": "(host:WorkbenchHost, simulation:MachineSimulationSurface, session:MachineDocumentSurface, availableWidth:Float = 0):Null<View>",
        "static": true
       }
      ]
@@ -815,7 +815,7 @@
       {
        "name": "select",
        "kind": "method",
-       "signature": "(simulation:SimulationControlSurface, project:MachineDocumentSurface, session:DocumentSessionSurface, id:String):Void",
+       "signature": "(simulation:MachineSimulationSurface, project:MachineDocumentSurface, session:DocumentSessionSurface, id:String):Void",
        "static": true
       }
      ]

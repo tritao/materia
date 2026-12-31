@@ -4,6 +4,7 @@ import app.EditorApp;
 import app.Present;
 import app.core.project.PresentationSessionHost.PresentationSessionHosts;
 import app.core.testing.UiQuery;
+import app.core.ui.EditorWorkspaceLayout;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import haxeon.ui.FontCollection;

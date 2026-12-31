@@ -2208,6 +2208,81 @@
    ]
   },
   {
+   "name": "materia.cad.authoring",
+   "types": [
+    {
+     "name": "CadPartFormatProvider",
+     "kind": "class",
+     "file": "cad/authoring/src/CadPartFormatProvider.hx",
+     "implements": [
+      "PartFormatProvider"
+     ],
+     "doc": "`.part.hxon` CAD parts, read through `materia-cad-ir` without a CAD kernel.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String, ?sourcePath:String):Result<ComponentDescriptor, String>",
+       "doc": "The component a part document declares. `sourcePath` is the file it was read from."
+      },
+      {
+       "name": "resolveReference",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, reference:String, ?version:String):Result<ComponentDescriptor, String>",
+       "doc": "The component that a `\"<component>#<body>\"` reference into `registry` names."
+      },
+      {
+       "name": "partBoundsMm",
+       "kind": "method",
+       "signature": "(part:Blueprint):Null<PartBoundsMm>",
+       "doc": "Bounds of a single part estimated from its geometry, or null when they cannot be."
+      }
+     ]
+    },
+    {
+     "name": "PurePartComponent",
+     "kind": "class",
+     "file": "cad/authoring/src/PurePartComponent.hx",
+     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String = \"1.0.0\", ?sourcePath:String):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. `sourcePath` is the\nfile it was read from."
+      },
+      {
+       "name": "resolveReference",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, reference:String, ?version:String):Result<ComponentDescriptor, String>",
+       "static": true,
+       "doc": "Resolve a component reference against `registry`. `\"<component>#<body>\"` is one body of a multi-body part, with\nthe inputs of the whole part; the component may be given as its file, `\"enclosure.part.hxon#lid\"`. The result has\n`reference` as its ID. A reference without a body resolves as `ComponentRegistry.resolve` does."
+      },
+      {
+       "name": "bodyDescriptor",
+       "kind": "method",
+       "signature": "(master:ComponentDescriptor, bodyName:String, ?id:String):ComponentDescriptor",
+       "static": true,
+       "doc": "The component that is body `bodyName` of the multi-body part `master`."
+      },
+      {
+       "name": "bodyBlueprint",
+       "kind": "method",
+       "signature": "(master:Blueprint, bodyName:String):Result<Blueprint, String>",
+       "static": true,
+       "doc": "The blueprint of body `bodyName` of a multi-body part: its solid, material and ports. A port belongs to the body\nit names, or else to every body its feature is part of; one without either is on every body. So is a port that\nnames just a feature when only the B-Rep compiler can follow the part, as with sketch arcs or sheet metal."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "materia.cad.blueprint.commands",
    "types": [
     {
@@ -13970,13 +14045,6 @@
        "name": "new",
        "kind": "method",
        "signature": "()"
-      },
-      {
-       "name": "parseName",
-       "kind": "method",
-       "signature": "(raw:String):Result<String, String>",
-       "static": true,
-       "doc": "A trimmed body name, or why it cannot be one."
       },
       {
        "name": "declared",
@@ -33829,7 +33897,7 @@
      "name": "PartComponent",
      "kind": "class",
      "file": "cad/src/parametric/PartComponent.hx",
-     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nDelegates pure-data `.part.hxon` blueprint description to `materia.project.authoring.PurePartComponent`\nand provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter\napplication (`applyParams`) for `BlueprintCompiler`.",
+     "doc": "Self-describing `.part.hxon` component loader implementing ADR-006.\n\nDelegates pure-data `.part.hxon` blueprint description to `materia.cad.authoring.PurePartComponent`\nand provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter\napplication (`applyParams`) for `BlueprintCompiler`.",
      "fields": [
       {
        "name": "readInterface",
@@ -33936,18 +34004,6 @@
        "doc": "Optional material identifier for `doc` (used by title blocks/drawings), or null if unspecified."
       }
      ]
-    },
-    {
-     "name": "PartInterface",
-     "kind": "typedef",
-     "file": "cad/src/parametric/PartComponent.hx",
-     "alias": "PurePartInterface"
-    },
-    {
-     "name": "PartInterfaceParam",
-     "kind": "typedef",
-     "file": "cad/src/parametric/PartComponent.hx",
-     "alias": "PurePartInterfaceParam"
     },
     {
      "name": "PersistentId",

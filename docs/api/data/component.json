@@ -142,6 +142,13 @@
        "doc": "Construct a `BlueprintBody.Part` backed by a `.part.hxon` document source and parameter map, or by\nthe one body `bodyName` of a multi-body document."
       },
       {
+       "name": "parseBodyName",
+       "kind": "method",
+       "signature": "(raw:String):Result<String, String>",
+       "static": true,
+       "doc": "A trimmed body name of a multi-body part, or why it cannot be one."
+      },
+      {
        "name": "isPart",
        "kind": "method",
        "signature": "():Bool",
@@ -1133,9 +1140,16 @@
      "doc": "Host-selected, scoped registry of neutral ComponentDescriptors.\nNever global; each project/session owns or forks its own instance.",
      "fields": [
       {
+       "name": "partFormat",
+       "kind": "var",
+       "signature": ":Null<PartFormatProvider>",
+       "final": true,
+       "doc": "Reads this registry's part documents; a registry without one holds only the components registered in it."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(?partFormat:PartFormatProvider)"
       },
       {
        "name": "register",
@@ -1147,6 +1161,18 @@
        "kind": "method",
        "signature": "(id:String, ?version:String):Result<ComponentDescriptor, String>",
        "doc": "Resolve a component by exact ID and optional exact version pin."
+      },
+      {
+       "name": "resolveReference",
+       "kind": "method",
+       "signature": "(reference:String, ?version:String):Result<ComponentDescriptor, String>",
+       "doc": "Resolve a component reference. `\"<component>#<body>\"` is one body of a multi-body part, which `partFormat` reads;\nany other reference resolves as `resolve` does."
+      },
+      {
+       "name": "describePart",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String = \"1.0.0\", ?sourcePath:String):Result<ComponentDescriptor, String>",
+       "doc": "The component a part document declares, without registering it."
       },
       {
        "name": "has",
@@ -1745,6 +1771,50 @@
        "name": "HxonSource",
        "kind": "case",
        "signature": "(documentId:String, source:String, params:Map<String, Value>, ?bodyName:String)"
+      }
+     ]
+    },
+    {
+     "name": "PartBoundsMm",
+     "kind": "typedef",
+     "file": "core/component/src/PartFormatProvider.hx",
+     "fields": [
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vec3"
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vec3"
+      }
+     ],
+     "doc": "Axis-aligned bounds of a part, in millimetres."
+    },
+    {
+     "name": "PartFormatProvider",
+     "kind": "interface",
+     "file": "core/component/src/PartFormatProvider.hx",
+     "doc": "What the component model needs from the format its part documents are written in. The composition root gives one to\n`ComponentRegistry`, so that the packages working with a registry need not know the format or its geometry model.",
+     "fields": [
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(documentId:String, source:String, version:String, ?sourcePath:String):Result<ComponentDescriptor, String>",
+       "doc": "The component a part document declares. `sourcePath` is the file it was read from."
+      },
+      {
+       "name": "resolveReference",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry, reference:String, ?version:String):Result<ComponentDescriptor, String>",
+       "doc": "The component that a `\"<component>#<body>\"` reference into `registry` names."
+      },
+      {
+       "name": "partBoundsMm",
+       "kind": "method",
+       "signature": "(part:Blueprint):Null<PartBoundsMm>",
+       "doc": "Bounds of a single part estimated from its geometry, or null when they cannot be."
       }
      ]
     },

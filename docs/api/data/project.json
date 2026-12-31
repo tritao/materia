@@ -10078,9 +10078,9 @@
       {
        "name": "partBoundsMm",
        "kind": "method",
-       "signature": "(bp:Blueprint, inputs:Map<String, Value>):Null<FeatureGraphBounds>",
+       "signature": "(bp:Blueprint, inputs:Map<String, Value>, registry:Null<ComponentRegistry>):Null<PartBoundsMm>",
        "static": true,
-       "doc": "Bounds of a single part in millimetres, from its features or else its dimension parameters."
+       "doc": "Bounds of a single part in millimetres: from its geometry, where the registry's part format can read it, or else\nfrom its dimension parameters."
       },
       {
        "name": "authoredMaterial",
@@ -11808,7 +11808,7 @@
       {
        "name": "createRegistry",
        "kind": "method",
-       "signature": "(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String, ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>",
+       "signature": "(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String, ?partSources:Map<String, String>, ?idPrefix:String, ?partFormat:PartFormatProvider):Result<ComponentRegistry, String>",
        "static": true,
        "doc": "Build a scoped `ComponentRegistry` populated with explicit `descriptors`, `.part.hxon` and\n`.assembly.hxon` files beneath `partsDirectory`, and any inline `partSources` (`id => source`)."
       },
@@ -13074,6 +13074,197 @@
      "doc": "Optional inputs of a mass evaluation."
     },
     {
+     "name": "PartInterface",
+     "kind": "typedef",
+     "file": "core/project/authoring/src/PartInterfaceReader.hx",
+     "fields": [
+      {
+       "name": "exportedParamIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "exportedParams",
+       "kind": "var",
+       "signature": ":Array<PartInterfaceParam>"
+      },
+      {
+       "name": "hasBasePort",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "ports",
+       "kind": "var",
+       "signature": ":Array<BlueprintPort>"
+      }
+     ]
+    },
+    {
+     "name": "PartInterfaceParam",
+     "kind": "typedef",
+     "file": "core/project/authoring/src/PartInterfaceReader.hx",
+     "fields": [
+      {
+       "name": "blockKey",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "PartInterfaceReader",
+     "kind": "class",
+     "file": "core/project/authoring/src/PartInterfaceReader.hx",
+     "doc": "Reads the parameters and ports a `.part.hxon` document publishes, without reading its geometry.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Schema",
+       "static": true,
+       "final": true,
+       "doc": "The schema of `.part.hxon` documents."
+      },
+      {
+       "name": "read",
+       "kind": "method",
+       "signature": "(source:String):Result<PartInterface, String>",
+       "static": true,
+       "doc": "Read the self-describing component interface of a `.part.hxon` source string without a CAD kernel.\n\nReturns exported parameter descriptors/IDs, whether a `\"base\"` datum port exists, and all declared ports."
+      }
+     ]
+    },
+    {
+     "name": "PartPortInput",
+     "kind": "class",
+     "file": "core/project/authoring/src/PartPorts.hx",
+     "doc": "One `port` block of a `.part.hxon` document.",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "anchor",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "x_axis",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "final": true
+      },
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "selector",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, kind:String, anchor:String, x:Quantity, y:Quantity, z:Quantity, axis:Null<Array<Float>>, x_axis:Null<Array<Float>>, body:Null<String>, feature:Null<String>, selector:Null<String>)",
+       "doc": "One `port` block of a `.part.hxon` document."
+      }
+     ]
+    },
+    {
+     "name": "PartPorts",
+     "kind": "class",
+     "file": "core/project/authoring/src/PartPorts.hx",
+     "doc": "The ports a `.part.hxon` document declares, as blueprint ports.",
+     "fields": [
+      {
+       "name": "BODY",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Port metadata key naming the body a port is on, for a port that says so."
+      },
+      {
+       "name": "extract",
+       "kind": "method",
+       "signature": "(ports:Array<PartPortInput>):Result<Array<BlueprintPort>, String>",
+       "static": true
+      },
+      {
+       "name": "datumPose",
+       "kind": "method",
+       "signature": "(portName:String, ox:Float, oy:Float, oz:Float, axisList:Null<Array<Float>>, xAxisList:Null<Array<Float>>):Result<BlueprintPose, String>",
+       "static": true
+      },
+      {
+       "name": "headerLabel",
+       "kind": "method",
+       "signature": "(header:BlockHeader):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "PreparedBulkUpgrade",
      "kind": "typedef",
      "file": "core/project/authoring/src/BlueprintLockfileController.hx",
@@ -13850,110 +14041,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, label:String, entrypoint:Null<String>, root:Null<String>, documents:Null<Array<String>>, kind:String = \"configuration\", summary:String)"
-      }
-     ]
-    },
-    {
-     "name": "PurePartComponent",
-     "kind": "class",
-     "file": "core/project/authoring/src/PurePartComponent.hx",
-     "doc": "Canonical pure-data (zero-OCCT, Wasm-GC safe) self-describing `.part.hxon` component loader\nimplementing ADR-006.\n\nReads a `.part.hxon` document directly against `parametric.schema.hxon`, extracts exported\n`param` blocks as `InputSpec`s, `port` blocks as `DatumFrame` or `TopologyAnchor`\n`BlueprintPort`s, `facet` blocks as `BlueprintFacet`s, and active `import` blocks as\n`PinnedAssetRef`s, and constructs a kernel-free `ComponentDescriptor` producing pure-data\n`Blueprint`s (`BlueprintBody.Part(HxonSource(...))`).",
-     "fields": [
-      {
-       "name": "readInterface",
-       "kind": "method",
-       "signature": "(source:String):Result<PurePartInterface, String>",
-       "static": true,
-       "doc": "Read the self-describing component interface of a `.part.hxon` source string without running OCCT.\n\nReturns exported parameter descriptors/IDs, whether a `\"base\"` datum port exists, and all declared ports."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "(documentId:String, source:String, version:String = \"1.0.0\", ?sourcePath:String):Result<ComponentDescriptor, String>",
-       "static": true,
-       "doc": "Parse a `.part.hxon` source string into a neutral `ComponentDescriptor` without running OCCT. `sourcePath` is the\nfile it was read from."
-      },
-      {
-       "name": "resolveReference",
-       "kind": "method",
-       "signature": "(registry:ComponentRegistry, reference:String, ?version:String):Result<ComponentDescriptor, String>",
-       "static": true,
-       "doc": "Resolve a component reference against `registry`. `\"<component>#<body>\"` is one body of a multi-body part, with\nthe inputs of the whole part; the component may be given as its file, `\"enclosure.part.hxon#lid\"`. The result has\n`reference` as its ID. A reference without a body resolves as `ComponentRegistry.resolve` does."
-      },
-      {
-       "name": "bodyDescriptor",
-       "kind": "method",
-       "signature": "(master:ComponentDescriptor, bodyName:String, ?id:String):ComponentDescriptor",
-       "static": true,
-       "doc": "The component that is body `bodyName` of the multi-body part `master`."
-      },
-      {
-       "name": "bodyBlueprint",
-       "kind": "method",
-       "signature": "(master:Blueprint, bodyName:String):Result<Blueprint, String>",
-       "static": true,
-       "doc": "The blueprint of body `bodyName` of a multi-body part: its solid, material and ports. A port belongs to the body\nit names, or else to every body its feature is part of; one without either is on every body. So is a port that\nnames just a feature when only the B-Rep compiler can follow the part, as with sketch arcs or sheet metal."
-      },
-      {
-       "name": "extractPorts",
-       "kind": "method",
-       "signature": "(root:Block, model:Evaluator):Result<Array<BlueprintPort>, String>",
-       "static": true,
-       "doc": "Extract and validate all `port` blocks on a validated `part` root block."
-      }
-     ]
-    },
-    {
-     "name": "PurePartInterface",
-     "kind": "typedef",
-     "file": "core/project/authoring/src/PurePartComponent.hx",
-     "fields": [
-      {
-       "name": "exportedParamIds",
-       "kind": "var",
-       "signature": ":Array<String>"
-      },
-      {
-       "name": "exportedParams",
-       "kind": "var",
-       "signature": ":Array<PurePartInterfaceParam>"
-      },
-      {
-       "name": "hasBasePort",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "ports",
-       "kind": "var",
-       "signature": ":Array<BlueprintPort>"
-      }
-     ]
-    },
-    {
-     "name": "PurePartInterfaceParam",
-     "kind": "typedef",
-     "file": "core/project/authoring/src/PurePartComponent.hx",
-     "fields": [
-      {
-       "name": "blockKey",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "label",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "name",
-       "kind": "var",
-       "signature": ":String"
       }
      ]
     },

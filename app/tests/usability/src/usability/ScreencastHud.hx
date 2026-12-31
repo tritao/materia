@@ -2,6 +2,27 @@ package usability;
 
 import std.bytes.Bytes;
 
+private struct RasterTarget {
+  public final canvas:Bytes;
+  public final width:Int;
+  public final height:Int;
+}
+
+private struct RoundedRect {
+  public final x:Int;
+  public final y:Int;
+  public final w:Int;
+  public final h:Int;
+  public final r:Int;
+}
+
+private struct RgbaColor {
+  public final r:Int;
+  public final g:Int;
+  public final b:Int;
+  public final alpha:Float;
+}
+
 /**
  * Software RGBA rasterizer for a sleek, readable Screencast Keys HUD pill drawn directly onto video frames
  * during keyboard shortcuts and text typing. Uses a self-contained 5x7 ASCII bitmap font so rendering is
@@ -38,36 +59,36 @@ class ScreencastHud {
     final y0 = height - bottomMargin - pillH;
     if (y0 < 4 || x0 < 4 || x0 + pillW >= width - 4) return;
 
+    final target = RasterTarget(canvas, width, height);
+    final pill = RoundedRect(x0, y0, pillW, pillH, radius);
+    final shadow = RoundedRect(x0, y0 + Math.round(2.0 * pixelScale), pillW, pillH, radius);
+
     // Subtle drop shadow + dark translucent pill fill + crisp hairline border.
-    fillRoundedRect(canvas, width, height, x0, y0 + Math.round(2.0 * pixelScale), pillW, pillH, radius,
-      0, 0, 0, 0.32);
-    fillRoundedRect(canvas, width, height, x0, y0, pillW, pillH, radius,
-      16, 20, 28, 0.90);
-    strokeRoundedRect(canvas, width, height, x0, y0, pillW, pillH, radius,
-      kind == "type" ? 52 : 96,
+    fillRoundedRect(target, shadow, RgbaColor(0, 0, 0, 0.32));
+    fillRoundedRect(target, pill, RgbaColor(16, 20, 28, 0.90));
+    strokeRoundedRect(target, pill, RgbaColor(kind == "type" ? 52 : 96,
       kind == "type" ? 211 : 165,
       kind == "type" ? 153 : 250,
-      0.72,
-      Math.max(1.0, pixelScale));
+      0.72), Math.max(1.0, pixelScale));
 
     // Accent dot inside left edge (green for typing, blue for shortcuts).
     final dotCx = x0 + padX + dotRadius;
     final dotCy = y0 + (pillH >> 1);
-    final dotR = kind == "type" ? 34 : 59;
-    final dotG = kind == "type" ? 197 : 130;
-    final dotB = kind == "type" ? 94 : 246;
-    fillCircle(canvas, width, height, dotCx, dotCy, dotRadius, dotR, dotG, dotB, 0.98);
+    final dotColor = RgbaColor(kind == "type" ? 34 : 59,
+      kind == "type" ? 197 : 130,
+      kind == "type" ? 94 : 246,
+      0.98);
+    fillCircle(target, dotCx, dotCy, dotRadius, dotColor);
 
     // Draw muted prefix ("TYPE ") + crisp white text.
     final textX = dotCx + dotRadius + dotGap;
     final textY = y0 + padY;
     final badgeByteLen = badgeText.byteLength();
+    final prefixColor = RgbaColor(148, 163, 184, 1.0);
+    final bodyColor = RgbaColor(248, 250, 252, 1.0);
     for (i in 0...fullBytes.length) {
-      final isPrefix = i < badgeByteLen;
-      final cr = isPrefix ? 148 : 248;
-      final cg = isPrefix ? 163 : 250;
-      final cb = isPrefix ? 184 : 252;
-      drawGlyph(canvas, width, height, fullBytes.get(i), textX + i * charStep, textY, scale, cr, cg, cb);
+      final color = i < badgeByteLen ? prefixColor : bodyColor;
+      drawGlyph(target, fullBytes.get(i), textX + i * charStep, textY, scale, color);
     }
   }
 
@@ -94,38 +115,37 @@ class ScreencastHud {
     return bytes.sub(0, maxLen - 3).toString() + "...";
   }
 
-  static function fillRoundedRect(canvas:Bytes, width:Int, height:Int,
-      x0:Int, y0:Int, w:Int, h:Int, r:Int, red:Int, green:Int, blue:Int, alpha:Float):Void {
-    final x1 = x0 + w;
-    final y1 = y0 + h;
-    final rr = Math.min(r, Math.min(w, h) * 0.5);
-    for (y in y0...y1) {
-      if (y < 0 || y >= height) continue;
-      for (x in x0...x1) {
-        if (x < 0 || x >= width) continue;
-        final d = roundedRectSdf(x + 0.5 - x0, y + 0.5 - y0, w, h, rr);
+  static function fillRoundedRect(target:RasterTarget, rect:RoundedRect, color:RgbaColor):Void {
+    final x1 = rect.x + rect.w;
+    final y1 = rect.y + rect.h;
+    final rr = Math.min(rect.r, Math.min(rect.w, rect.h) * 0.5);
+    for (y in rect.y...y1) {
+      if (y < 0 || y >= target.height) continue;
+      for (x in rect.x...x1) {
+        if (x < 0 || x >= target.width) continue;
+        final d = roundedRectSdf(x + 0.5 - rect.x, y + 0.5 - rect.y, rect.w, rect.h, rr);
         if (d <= 0.5) {
           final cov = d <= -0.5 ? 1.0 : (0.5 - d);
-          blendPixel(canvas, width, x, y, red, green, blue, alpha * cov);
+          blendPixel(target, x, y, color, color.alpha * cov);
         }
       }
     }
   }
 
-  static function strokeRoundedRect(canvas:Bytes, width:Int, height:Int,
-      x0:Int, y0:Int, w:Int, h:Int, r:Int, red:Int, green:Int, blue:Int, alpha:Float,
+  static function strokeRoundedRect(target:RasterTarget, rect:RoundedRect, color:RgbaColor,
       thickness:Float):Void {
-    final x1 = x0 + w;
-    final y1 = y0 + h;
-    final rr = Math.min(r, Math.min(w, h) * 0.5);
-    for (y in y0...y1) {
-      if (y < 0 || y >= height) continue;
-      for (x in x0...x1) {
-        if (x < 0 || x >= width) continue;
-        final d = Math.abs(roundedRectSdf(x + 0.5 - x0, y + 0.5 - y0, w, h, rr) + thickness * 0.5);
+    final x1 = rect.x + rect.w;
+    final y1 = rect.y + rect.h;
+    final rr = Math.min(rect.r, Math.min(rect.w, rect.h) * 0.5);
+    for (y in rect.y...y1) {
+      if (y < 0 || y >= target.height) continue;
+      for (x in rect.x...x1) {
+        if (x < 0 || x >= target.width) continue;
+        final d = Math.abs(roundedRectSdf(x + 0.5 - rect.x, y + 0.5 - rect.y, rect.w, rect.h, rr)
+          + thickness * 0.5);
         if (d <= thickness) {
           final cov = 1.0 - d / thickness;
-          blendPixel(canvas, width, x, y, red, green, blue, alpha * cov);
+          blendPixel(target, x, y, color, color.alpha * cov);
         }
       }
     }
@@ -142,35 +162,34 @@ class ScreencastHud {
     return Math.sqrt(ox * ox + oy * oy) + inside - r;
   }
 
-  static function fillCircle(canvas:Bytes, width:Int, height:Int,
-      cx:Int, cy:Int, r:Int, red:Int, green:Int, blue:Int, alpha:Float):Void {
+  static function fillCircle(target:RasterTarget, cx:Int, cy:Int, r:Int, color:RgbaColor):Void {
     for (y in (cy - r - 1)...(cy + r + 2)) {
-      if (y < 0 || y >= height) continue;
+      if (y < 0 || y >= target.height) continue;
       final dy = y - cy;
       for (x in (cx - r - 1)...(cx + r + 2)) {
-        if (x < 0 || x >= width) continue;
+        if (x < 0 || x >= target.width) continue;
         final dx = x - cx;
         final dist = Math.sqrt(dx * dx + dy * dy);
         if (dist <= r + 0.5) {
           final cov = dist <= r - 0.5 ? 1.0 : (r + 0.5 - dist);
-          blendPixel(canvas, width, x, y, red, green, blue, alpha * cov);
+          blendPixel(target, x, y, color, color.alpha * cov);
         }
       }
     }
   }
 
-  static inline function blendPixel(canvas:Bytes, width:Int, x:Int, y:Int,
-      r:Int, g:Int, b:Int, alpha:Float):Void {
-    final o = (y * width + x) * 4;
+  static inline function blendPixel(target:RasterTarget, x:Int, y:Int, color:RgbaColor,
+      alpha:Float):Void {
+    final o = (y * target.width + x) * 4;
     final inv = 1.0 - alpha;
-    canvas.set(o, Math.round(canvas.get(o) * inv + r * alpha));
-    canvas.set(o + 1, Math.round(canvas.get(o + 1) * inv + g * alpha));
-    canvas.set(o + 2, Math.round(canvas.get(o + 2) * inv + b * alpha));
-    canvas.set(o + 3, 255);
+    target.canvas.set(o, Math.round(target.canvas.get(o) * inv + color.r * alpha));
+    target.canvas.set(o + 1, Math.round(target.canvas.get(o + 1) * inv + color.g * alpha));
+    target.canvas.set(o + 2, Math.round(target.canvas.get(o + 2) * inv + color.b * alpha));
+    target.canvas.set(o + 3, 255);
   }
 
-  static function drawGlyph(canvas:Bytes, width:Int, height:Int, code:Int,
-      gx:Int, gy:Int, scale:Int, r:Int, g:Int, b:Int):Void {
+  static function drawGlyph(target:RasterTarget, code:Int, gx:Int, gy:Int, scale:Int,
+      color:RgbaColor):Void {
     final rows = glyphRows(code);
     if (rows == null) return;
     for (row in 0...GLYPH_H) {
@@ -182,15 +201,15 @@ class ScreencastHud {
         final py0 = gy + row * scale;
         for (dy in 0...scale) {
           final y = py0 + dy;
-          if (y < 0 || y >= height) continue;
+          if (y < 0 || y >= target.height) continue;
           for (dx in 0...scale) {
             final x = px0 + dx;
-            if (x < 0 || x >= width) continue;
-            final o = (y * width + x) * 4;
-            canvas.set(o, r);
-            canvas.set(o + 1, g);
-            canvas.set(o + 2, b);
-            canvas.set(o + 3, 255);
+            if (x < 0 || x >= target.width) continue;
+            final o = (y * target.width + x) * 4;
+            target.canvas.set(o, color.r);
+            target.canvas.set(o + 1, color.g);
+            target.canvas.set(o + 2, color.b);
+            target.canvas.set(o + 3, 255);
           }
         }
       }

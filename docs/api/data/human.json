@@ -5058,6 +5058,28 @@
      ]
     },
     {
+     "name": "WorkerTelemetrySection",
+     "kind": "class",
+     "file": "sim/human/ui/src/WorkerTelemetrySection.hx",
+     "implements": [
+      "TelemetrySection"
+     ],
+     "doc": "Each worker's step, problems, zones and separation from the robots, in the Telemetry panel.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(simulation:SimulationControlSurface, frame:() -> Null<SimulationFrameSummary>):View",
+       "doc": "`frame` reads the frame shown now; views that change with it must read it inside their own scope."
+      }
+     ]
+    },
+    {
      "name": "WorkerVisualStore",
      "kind": "class",
      "file": "sim/human/ui/src/HumanWorkerKind.hx",

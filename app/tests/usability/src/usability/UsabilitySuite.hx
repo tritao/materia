@@ -526,7 +526,9 @@ class UsabilitySuite {
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
       if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title,
-        entry.tier)) failures++;
+        entry.tier)) {
+        failures++;
+      }
     }
     return failures;
   }
