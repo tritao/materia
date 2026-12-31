@@ -1,4 +1,4 @@
-package materia.toolpath.motion;
+package materia.machine.process.foam;
 
 import materia.cnc.CncController;
 import materia.cnc.hotwire.HotWireSettings;
@@ -13,6 +13,11 @@ import materia.robot.tool.HeaterChannels;
 import materia.spatial.Vec3;
 import materia.toolpath.foam.HotWireMaterial;
 import materia.toolpath.foam.SceneWireCutting;
+import materia.toolpath.motion.HeaterBinding;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.WireBinding;
+import materia.toolpath.motion.WireProcessSettings;
 import materia.toolpath.setup.WireFrame;
 
 /**

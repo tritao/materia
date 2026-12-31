@@ -34,7 +34,6 @@ import materia.machine.sim.runtime.SimulationProcessContributor.ProcessHeater;
 import materia.machine.sim.runtime.SimulationProcessContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
-import materia.toolpath.motion.PrintProgramPlayer;
 import std.collections.ReadonlyArray;
 
 /**
@@ -556,8 +555,8 @@ class AssemblyRobotBuilder {
       virtualBinding = binding;
       device = materia.robot.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
-      device.baud = PrintProgramPlayer.LINK_BAUD;
-      extruder = PrintProgramPlayer.extruderOnDevice(binding, printJob.extruder);
+      device.baud = PrintDevice.LINK_BAUD;
+      extruder = PrintDevice.extruderOnDevice(binding, printJob.extruder);
     } else if (heater != null || (machine != null && machine.virtualDevice == true)) {
       final binding = materia.robot.device.DeviceBinding.bind(robotModel,
         materia.robot.device.DeviceLayout.withSwitchInputs(robotModel),
@@ -648,7 +647,7 @@ class AssemblyRobotBuilder {
     var heaterSetups:Array<materia.robot.simulation.VirtualHeaters.HeaterSetup> = [];
     if (printJob != null && device != null) {
       if (extruder == null) throw "Print job extruder is missing";
-      heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
+      heaterSetups = PrintDevice.heaterSetups(printJob, extruder);
       for (item in printJob.heaters) blueprint.addTool(materia.robot.tool.HeaterChannels(item.target, item.fan));
       materia.robot.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }

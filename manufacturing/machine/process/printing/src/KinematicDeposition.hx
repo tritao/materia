@@ -1,4 +1,4 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.motion.kinematics.KinematicsSolver;
 import materia.motion.robot.KinematicReplaySample;

@@ -1,5 +1,6 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
+import materia.machine.process.printing.DeclarativePrintPlayer.DeclarativePrintJob;
 import materia.process.session.AssemblyRobot;
 import materia.process.session.ProcessClaims;
 import materia.process.session.ProcessSessionOrder;
@@ -10,7 +11,6 @@ import materia.sim.runtime.SessionClaim.SessionClaims;
 import materia.sim.runtime.SessionController;
 import materia.sim.runtime.SessionKey;
 import materia.sim.runtime.SessionMembers;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 private final class PrintJobSlot {

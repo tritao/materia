@@ -41,8 +41,17 @@ class EditorPlaybackRuntime implements PlaybackRuntime implements std.Disposable
   public function clear():Void simulation.clear();
   public function pump():Void simulation.pump();
   public function captureFrame():PlaybackFrame return simulation.capturePresentationSnapshot();
-  public function openGeometryPreview(project:SimulationProjectHost, scene:SimulationSceneHost):GeometryPreview
-    return KinematicGeometryPreview.open(project, scene, simulation.timestep);
+  public function openGeometryPreview(project:SimulationProjectHost, scene:SimulationSceneHost):GeometryPreview {
+    for (workbench in host.documentSession.workbenches().all()) {
+      if (workbench.descriptor().id != "simulation") continue;
+      for (capability in workbench.capabilities()) {
+        final preview = capability as? GeometryPreviewCapability;
+        if (preview != null) return preview.open(project, scene, simulation.timestep);
+      }
+    }
+    throw Exception("No process in this editor previews program geometry");
+  }
+
   public function syncReadOnlyState():Void sensors().setReadOnlyRobots(simulation.readOnlyRobotIds());
   public function setSensorRendererFactory(escaping factory:() -> SceneRenderer):Void
     simulation.laserRendererFactory = factory;

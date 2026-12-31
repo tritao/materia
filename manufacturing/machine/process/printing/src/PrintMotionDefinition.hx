@@ -1,10 +1,12 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.cnc.CncCompiler;
 import materia.cnc.CncController;
 import materia.cnc.CncDiagnostic.CncSeverity;
 import materia.motion.program.MotionProgram;
 import materia.spatial.Vec3;
+import materia.toolpath.motion.ToolpathMotion;
+import materia.toolpath.motion.ToolpathSourceMap;
 import materia.toolpath.path.ToolpathProgram;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 

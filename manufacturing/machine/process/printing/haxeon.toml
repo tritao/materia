@@ -1,0 +1,26 @@
+rootPackage = "materia.machine.process.printing"
+dependencies = [
+  "materia-cad",
+  "materia-cnc",
+  "materia-collision-native",
+  "materia-jobs",
+  "materia-machine-process-session",
+  "materia-machine-sim-runtime",
+  "materia-motion",
+  "materia-motion-robot",
+  "materia-process-session",
+  "materia-project",
+  "materia-robot-core",
+  "materia-robot-serial",
+  "materia-robot-sim",
+  "materia-scene",
+  "materia-sim",
+  "materia-sim-runtime",
+  "materia-spatial",
+  "materia-stock",
+  "materia-toolpath",
+  "materia-toolpath-motion",
+]
+
+[package]
+name = "materia-machine-process-printing"

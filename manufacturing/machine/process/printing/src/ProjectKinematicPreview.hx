@@ -1,8 +1,9 @@
-package materia.machine.sim.runtime;
+package materia.machine.process.printing;
 
 import materia.assembly.AssemblyFrames;
 import materia.cad.modeling.AssemblyState;
 import materia.machine.process.preview.KinematicPreview;
+import materia.machine.sim.runtime.AssemblyRobotBuilder;
 import materia.machine.sim.runtime.ProcessJobs;
 import materia.process.session.AssemblyRobot;
 import materia.robot.device.DeviceBinding;
@@ -12,11 +13,6 @@ import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.sim.runtime.SimulationPoseVisual;
 import materia.spatial.Vec3;
-import materia.toolpath.motion.KinematicDeposition;
-import materia.toolpath.motion.PrintMotionDefinition;
-import materia.toolpath.motion.PrintProgramGeometry;
-import materia.toolpath.motion.PrintingMotionBinding;
-import materia.toolpath.motion.PrintingStock;
 import materia.toolpath.motion.ToolpathChannels;
 import std.Int64;
 import std.Observable;

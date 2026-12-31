@@ -18,7 +18,6 @@ import materia.machine.sim.runtime.SimulationProcessContributor;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;
 import materia.machine.sim.runtime.ProcessJobs.WireCutJobCarrier;
-import materia.toolpath.motion.WireCutConfiguration;
 
 typedef WireJobReader = (WireCutJobCarrier) -> Null<WireCutJob>;
 

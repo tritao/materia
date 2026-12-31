@@ -20,7 +20,6 @@ import materia.stock.StockLattice;
 import materia.stock.StockSnapshot;
 import materia.stock.WireSweep;
 import materia.toolpath.motion.StockMeshes;
-import materia.toolpath.motion.WireCutConfiguration;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;

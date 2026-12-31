@@ -6,6 +6,7 @@ import materia.cnc.CncCompiler;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.foam.ui.WireCutJobCapability;
+import materia.machine.process.foam.WireCutConfiguration;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.FoamCutterFixture;
 import materia.machine.testing.FoamCutterHeatingFixture;
@@ -14,7 +15,6 @@ import materia.robot.simulation.SimulationSpace;
 import materia.toolpath.foam.SceneWireCutting.SceneWireCuttingCodec;
 import materia.toolpath.foam.WireCuttingArtifact;
 import materia.toolpath.geometry.GeometryTools;
-import materia.toolpath.motion.WireCutConfiguration;
 
 /** Portable configuration checked against CAD seats and the machine's own electrical plant. */
 class WireCutConfigurationTests {

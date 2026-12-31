@@ -2,6 +2,7 @@ package app;
 
 import app.Present;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
+import materia.machine.sim.runtime.PrintDevice;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.sim.ui.SensorConfiguration;
@@ -41,9 +42,9 @@ import materia.robot.world.RobotWorld;
 import materia.sim.runtime.SimulationPoseVisual;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 import std.Int64;
-import materia.toolpath.motion.PrintProgramPlayer;
-import materia.toolpath.motion.PrintSessionProvider;
-import materia.toolpath.motion.PrintingStock;
+import materia.machine.process.printing.PrintProgramPlayer;
+import materia.machine.process.printing.PrintSessionProvider;
+import materia.machine.process.printing.PrintingStock;
 
 /** One printed part, measured: its material, how far the nozzle was from where it was commanded, and what the run cost. */
 typedef PartRun = {
@@ -151,7 +152,7 @@ class PrinterProjectTests {
     // steps that way, so a cold push faults and a retraction does not.
     final deviceModel = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     deviceModel.switches.truncate(0);
-    final extruder = PrintProgramPlayer.extruderOnDevice(DeviceBinding.bind(deviceModel,
+    final extruder = PrintDevice.extruderOnDevice(DeviceBinding.bind(deviceModel,
       DeviceLayout.forActuators(deviceModel), 40000),
       "e");
     check(extruder.feed == -1, 'the extruder motor steps down as it pushes filament: feed ${extruder.feed}');

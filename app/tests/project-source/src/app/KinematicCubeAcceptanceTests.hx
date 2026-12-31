@@ -4,7 +4,7 @@ import app.Present;
 import app.project.ProjectDocumentSession;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.printing.ui.PrintJobCapability;
-import materia.machine.sim.runtime.ProjectKinematicPreview;
+import materia.machine.process.printing.ProjectKinematicPreview;
 import materia.machine.sim.ui.EditorMachineDocument;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.project.CanonicalJson;
@@ -16,7 +16,7 @@ import std.Int64;
 /** Full-size geometry through the same editor adapter and the unchanged physical
  * cube oracle. Input assumptions have zero elapsed time and are reported. */
 @:access(app.scene.EditorScene)
-@:access(materia.toolpath.motion.PrintingStock)
+@:access(materia.machine.process.printing.PrintingStock)
 @:access(materia.toolpath.motion.StockMeshes)
 class KinematicCubeAcceptanceTests {
   public static function run(_root:String):Void {

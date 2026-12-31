@@ -31,16 +31,16 @@ import materia.robot.simulation.KinematicGeometry;
 import materia.spatial.Transform3;
 import materia.spatial.Vec3;
 import std.Int64;
-import materia.toolpath.motion.KinematicDeposition;
+import materia.machine.process.printing.KinematicDeposition;
 import materia.toolpath.motion.MachiningStock;
-import materia.toolpath.motion.PrintingStock;
+import materia.machine.process.printing.PrintingStock;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
 
 /** Commanded-plan geometry exercises real stock and collision consumers without
  * creating a Simulation, device, heater or native physics world. */
-@:access(materia.toolpath.motion.PrintingStock)
+@:access(materia.machine.process.printing.PrintingStock)
 class KinematicReplayGeometryTests {
   static var assertions = 0;
 

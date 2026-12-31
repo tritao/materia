@@ -8,7 +8,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.machine.artifacts.MachineArtifacts;
 import materia.machine.artifacts.MachineJobs;
 import materia.machine.printing.ui.PrintJobCapability;
-import materia.machine.sim.runtime.ProjectKinematicPreview;
+import materia.machine.process.printing.ProjectKinematicPreview;
 import materia.machine.sim.ui.ApplicationPresentationSnapshot;
 import materia.machine.sim.ui.ApplicationSimulation;
 import materia.machine.sim.ui.EditorMachineDocument;
@@ -53,7 +53,7 @@ class PrinterPreviewAcceptanceTests {
     editor.documentChanged();
     materia.sim.ui.SimulationHostState.of(editor).chosenPreviewFidelity = SimulationFidelity.Kinematic;
     check(editor.commands.execute("sim.preview"), "the editor exposes the preview command");
-    final preview = (materia.sim.ui.SimulationHostState.of(editor).kinematicPreview as? materia.machine.sim
+    final preview = (materia.sim.ui.SimulationHostState.of(editor).kinematicPreview as? materia.machine.printing
       .ui.KinematicGeometryPreview)?.project;
     if (preview == null) throw 'Preview did not open: ${editor.logLines.join(" | ")}';
     check(!ApplicationSimulation.of(editor).isActive()

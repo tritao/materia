@@ -2,7 +2,6 @@ package materia.machine.sim.ui;
 
 import materia.jobs.MachiningJobExtension.MachiningJobAttachment;
 import materia.jobs.MissionJobExtension.MissionJobAttachment;
-import materia.jobs.PrintJobExtension.PrintJobAttachment;
 import materia.machine.sim.runtime.ProcessJobs;
 import materia.machine.sim.runtime.RuntimeSessionProviders;
 import materia.process.session.DeclarativeMissionPlayer.DeclarativeMissionJob;
@@ -21,14 +20,6 @@ import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncJob;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncOperation;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncStock;
 import materia.toolpath.motion.DeclarativeCncPlayer.DeclarativeCncTool;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintAxis;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintBed;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintExtruder;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintFilament;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintJob;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintMove;
-import materia.toolpath.motion.DeclarativePrintPlayer.DeclarativePrintRegion;
-import materia.toolpath.motion.PrintSessionProvider;
 
 class DeclarativeJobBridge implements SimulationDomainContributor {
   public function new() {}
@@ -50,16 +41,6 @@ class DeclarativeJobBridge implements SimulationDomainContributor {
       }
     }
 
-    final printJob = ProcessJobs.printJob(document);
-    if (printJob != null) {
-      build.put(PrintSessionProvider.JOB, printJob);
-    } else {
-      final printAtt = RuntimeSessionProviders.attachment(document, cap -> cap as? PrintJobAttachment);
-      if (printAtt != null) {
-        build.put(PrintSessionProvider.DECLARATIVE_JOB, toPrintJob(printAtt));
-      }
-    }
-
     final missionAtt = RuntimeSessionProviders.attachment(document, cap -> cap as? MissionJobAttachment);
     if (missionAtt != null) {
       build.put(MissionSessionProvider.DECLARATIVE_JOB, toMissionJob(missionAtt));
@@ -77,24 +58,6 @@ class DeclarativeJobBridge implements SimulationDomainContributor {
         for (op in explicit.operations) DeclarativeCncOperation(op.id, op.label, op.kind, op.toolId,
           op.feedrate, op.depth, op.stepdown, op.boundsX, op.boundsY)
       ]));
-  }
-
-  public static function toPrintJob(attachment:PrintJobAttachment):DeclarativePrintJob {
-    return DeclarativePrintJob(attachment.label, [
-      for (a in attachment.axes) DeclarativePrintAxis(a.name, a.joint, a.stage)
-    ], DeclarativePrintFilament(attachment.filament.label, attachment.filament.material,
-      attachment.filament.diameter, attachment.filament.nozzleTemp, attachment.filament.bedTemp),
-      DeclarativePrintExtruder(attachment.extruder.label, attachment.extruder.nozzleDiameter,
-      attachment.extruder.layerHeight, attachment.extruder.lineWidth, attachment.extruder.printSpeed,
-      attachment.extruder.travelSpeed),
-      DeclarativePrintBed(attachment.bed.label, attachment.bed.x, attachment.bed.y, attachment.bed.z,
-      attachment.bed.origin.copy()), [
-        for (r in attachment.regions) DeclarativePrintRegion(r.id, r.label, r.kind, r.x, r.y, r.height,
-          r.walls, r.infill, r.origin.copy())
-      ], [
-        for (m in attachment.moves) DeclarativePrintMove(m.id, m.from.copy(), m.to.copy(), m.extrude,
-          m.layer, m.feature)
-      ]);
   }
 
   public static function toMissionJob(attachment:MissionJobAttachment):DeclarativeMissionJob {

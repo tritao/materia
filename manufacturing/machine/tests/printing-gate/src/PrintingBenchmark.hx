@@ -56,7 +56,7 @@ class PrinterAxes {
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     final planning = DeviceBinding.planningModel(model, job.controller.stepTickHz);
     final runtime = materia.robot.runtime.RobotRuntimeCompiler.compile(planning, materia.robot.profile.RobotProfile());
-    final configured = materia.toolpath.motion.PrintingMotionBinding(job,
+    final configured = materia.machine.process.printing.PrintingMotionBinding(job,
       {
         definition: definition,
         initialPositions: [for (id in job.axes) placement.joint(id)],

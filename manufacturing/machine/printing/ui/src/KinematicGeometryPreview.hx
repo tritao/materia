@@ -1,7 +1,8 @@
-package materia.machine.sim.ui;
+package materia.machine.printing.ui;
 
 import materia.machine.process.preview.KinematicPreview;
-import materia.machine.sim.runtime.ProjectKinematicPreview;
+import materia.machine.process.printing.ProjectKinematicPreview;
+import materia.machine.sim.ui.ApplicationPresentationSnapshot;
 import materia.sim.SimulationFidelity;
 import materia.sim.runtime.SimulationHostSurface.SimulationProjectHost;
 import materia.sim.runtime.SimulationHostSurface.SimulationSceneHost;

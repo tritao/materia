@@ -1,9 +1,9 @@
 package materia.machine.printing.ui;
 
+import materia.machine.process.printing.PrintSessionProvider;
 import materia.machine.sim.runtime.ProcessJobs.PrintJobCarrier;
 import materia.machine.sim.ui.MachineSimulationSurface.MachineDocumentSurface;
 import materia.machine.ui.CncCapabilities.CncListedProgram;
-import materia.toolpath.motion.PrintSessionProvider;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** Typed runtime capability carrying a generated or programmatic `SceneArtifactPrinting` print job. */

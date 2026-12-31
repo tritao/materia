@@ -72,7 +72,7 @@ import std.fs.Path;
 import std.fs.TempDir;
 import std.json.Json;
 import materia.toolpath.motion.CncSessionProvider;
-import materia.toolpath.motion.PrintSessionProvider;
+import materia.machine.process.printing.PrintSessionProvider;
 
 /**
  * End-to-end headless editor tests for ADR-006 Track M3 (`BlueprintAssemblySession` + `BlueprintInspectorPanel`).

@@ -34,7 +34,6 @@ import materia.toolpath.motion.ToolpathMotionBinding;
 import materia.toolpath.motion.ToolpathPlayer;
 import materia.toolpath.motion.ToolpathSourceMap;
 import materia.toolpath.motion.WireCompiledClearance;
-import materia.toolpath.motion.WireCutConfiguration;
 import materia.toolpath.motion.WireProcessChecks;
 import materia.toolpath.motion.WireTrajectoryChecks;
 import materia.toolpath.path.MoveKind;

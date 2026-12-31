@@ -1,13 +1,13 @@
 import materia.cad.modeling.AssemblyState;
 import materia.cadbridge.AssemblyPhysicalPartView;
 import materia.cadbridge.AssemblySimulationBridge;
+import materia.machine.process.printing.PrintingMotionBinding;
+import materia.machine.process.printing.PrintingMotionContext;
 import materia.machine.testing.CoreXyPrinterPreviewFixture;
 import materia.project.SceneArtifact;
 import materia.robot.device.DeviceBinding;
 import materia.robot.model.SteadyLoads;
 import materia.robot.runtime.RobotRuntimeCompiler;
-import materia.toolpath.motion.PrintingMotionBinding;
-import materia.toolpath.motion.PrintingMotionContext;
 import materia.toolpath.motion.ToolpathChannels;
 import materia.toolpath.printing.PrintingArtifact;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;

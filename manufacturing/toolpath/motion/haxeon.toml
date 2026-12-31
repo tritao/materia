@@ -4,7 +4,6 @@ dependencies = [
   "materia-motion",
   "materia-motion-robot",
   "materia-process",
-  "materia-process-foam",
   "materia-process-session",
   "materia-project",
   "materia-robot-core",

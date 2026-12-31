@@ -3,13 +3,17 @@ dependencies = [
   "app-core",
   "haxeon-ui",
   "materia-machine-printing",
+  "materia-machine-process-printing",
+  "materia-machine-process-session",
   "materia-machine-sim-runtime",
   "materia-machine-sim-ui",
   "materia-machine-ui",
   "materia-process-moonraker",
   "materia-project",
+  "materia-sim",
+  "materia-sim-runtime",
+  "materia-sim-ui",
   "materia-toolpath",
-  "materia-toolpath-motion",
 ]
 
 [package]

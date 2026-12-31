@@ -16,7 +16,7 @@ import materia.spatial.Vec3;
 import std.Int64;
 import materia.stock.CutMove;
 import materia.stock.WireSweep;
-import materia.toolpath.motion.WireCutConfiguration;
+import materia.machine.process.foam.WireCutConfiguration;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.tool.Tool;
 

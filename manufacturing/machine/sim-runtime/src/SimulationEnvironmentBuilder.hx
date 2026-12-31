@@ -229,7 +229,7 @@ internal class SimulationEnvironmentBuilder {
       return backend == SimulationRuntime.MUJOCO ? null
         : "it needs the MuJoCo backend; the Test backend is only diagnostic";
     }
-    // The conditions `ProjectKinematicPreview` refuses, cheapest first because the interface asks on every build.
+    // The conditions the print geometry preview refuses, cheapest first because the interface asks on every build.
     final definition = session.projectAssemblyDefinition;
     if (definition == null || session.projectPhysical == null || ProcessJobs.printJob(session) == null)
       return "it needs a project with a generated print job";

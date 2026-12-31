@@ -1,4 +1,4 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.spatial.Vec3;
 import materia.toolpath.geometry.GeometryTools;

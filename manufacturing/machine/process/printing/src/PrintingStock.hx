@@ -1,4 +1,4 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.scene.GeometryData;
 import materia.spatial.Vec3;
@@ -8,6 +8,7 @@ import materia.stock.Stock;
 import materia.stock.StockColoring;
 import materia.stock.StockLattice;
 import materia.toolpath.geometry.PathGeometry;
+import materia.toolpath.motion.StockMeshes;
 import materia.toolpath.path.MoveKind;
 import materia.toolpath.path.PrintFeature;
 import materia.toolpath.path.Provenance;

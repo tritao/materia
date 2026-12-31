@@ -105,10 +105,10 @@ class CncSessionProvider implements RobotSessionProvider {
   public static function toolpath(members:SessionMembers):Null<ToolpathPlayer> {
     final cnc = player(members);
     if (cnc != null) return cnc;
-    final print = PrintSessionProvider.player(members);
-    if (print != null) return print;
-    for (member in members.membersOf("wire-cutting")) {
-      if (member is ToolpathPlayer) return member;
+    for (owner in ["print", "wire-cutting"]) {
+      for (member in members.membersOf(owner)) {
+        if (member is ToolpathPlayer) return member;
+      }
     }
     return null;
   }

@@ -42,6 +42,7 @@ dependencies = [
   "materia-machine-printing",
   "materia-machine-process-cnc",
   "materia-machine-process-pressbrake",
+  "materia-machine-process-printing",
   "materia-machine-process-session",
   "materia-machine-robotics",
   "materia-machine-screwdriving",

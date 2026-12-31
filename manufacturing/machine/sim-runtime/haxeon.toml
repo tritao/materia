@@ -1,6 +1,5 @@
 rootPackage = "materia.machine.sim.runtime"
 dependencies = [
-  "materia-cad",
   "materia-cadbridge",
   "materia-collision",
   "materia-collision-native",

@@ -1,4 +1,4 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.motion.event.EventValue;
 import materia.motion.robot.ManipulatorMotion;
@@ -11,13 +11,16 @@ import materia.robot.device.DeviceBinding;
 import materia.robot.runtime.EncoderMonitor;
 import materia.robot.simulation.Simulation;
 import materia.robot.simulation.VirtualHeaters;
-import materia.robot.simulation.VirtualHeaters.HeaterSetup;
 import materia.robot.tool.HeaterSensor;
 import materia.robot.tool.HeaterSensor.HeaterReading;
 import materia.sim.SimSession;
 import materia.spatial.Vec3;
 import materia.toolpath.path.Provenance;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
+import materia.toolpath.motion.PhysicalJoints;
+import materia.toolpath.motion.ToolpathChannels;
+import materia.toolpath.motion.ToolpathMotionBinding;
+import materia.toolpath.motion.ToolpathPlayer;
 
 /**
  * Prints a project's job on its simulated printer (see SceneArtifactPrinting): the G-code is compiled against the
@@ -38,74 +41,10 @@ class PrintProgramPlayer extends ToolpathPlayer {
   static inline final SYNC_DELAY = 0.15;
   /** The printed material goes to the scene at most this often, in simulated seconds. */
   static inline final STOCK_REFRESH = 0.1;
-  /**
-   * The printer's link to its controller: the board's native USB (full speed, 12 Mbit/s), not a plain UART. A sliced
-   * curve plans to thousands of segments a second (see AM5b) and each carries a polynomial per motor, which the
-   * endpoint's link qualification refuses to refill in time at the welding device's 3 Mbaud or a UART's 921600.
-   */
-  public static inline final LINK_BAUD = 12000000;
   /** Ray spacing of the printed material, in metres: a fifth of a bead's height; coarser only for a bed full of it. */
   static inline final STOCK_SPACING = PrintProgramGeometry.STOCK_SPACING;
   /** How far an axis may stand from where a plan ends, metres, before the plan is not complete: about four microsteps. */
   static inline final POSITION_TOLERANCE = 5e-5;
-
-  /**
-    The device actuator that drives the extruder joint `joint`, and which way its steps count as it pushes filament: the
-    motor may turn either way (the printer's turns backwards, through one gear mesh).
-   **/
-  public static function extruderOnDevice(binding:DeviceBinding,
-      joint:String):materia.robot.simulation.VirtualHeaters.HeaterExtruder {
-    for (channel in binding.channels) {
-      if (binding.model.joints[channel.jointIndex].id
-        == joint) {
-        return materia.robot.simulation.VirtualHeaters.HeaterExtruder.onChannel(channel.channel,
-          channel.ratio);
-      }
-    }
-    throw 'The printer\'s extruder joint "$joint" has no motor on the device';
-  }
-
-  /** The virtual heaters a job asks for, with the extruder's motor on the device as `extruder` says. */
-  public static function heaterSetups(job:SceneArtifactPrinting,
-      extruder:materia.robot.simulation.VirtualHeaters.HeaterExtruder):Array<HeaterSetup> {
-    final result:Array<HeaterSetup> = [];
-    for (heater in job.heaters) {
-      final setup = HeaterSetup(heater.name,
-        heater.sensor,
-        heater.slot,
-        heater.target,
-        {
-          r0Ohm: heater.r0Ohm,
-          t0Celsius: heater.t0Celsius,
-          beta: heater.beta,
-          pullupOhm: heater.pullupOhm,
-          vRef: heater.vRef,
-          kp: heater.kp,
-          ki: heater.ki,
-          kd: heater.kd,
-          maxDuty: heater.maxDuty,
-          maxTemperature: heater.maxTemperature,
-          bandCelsius: heater.bandCelsius,
-          pidRangeCelsius: heater.pidRangeCelsius,
-          gainWindowSeconds: heater.gainWindowSeconds,
-          gainMinCelsius: heater.gainMinCelsius,
-          hysteresisCelsius: heater.hysteresisCelsius,
-          hysteresisWindowSeconds: heater.hysteresisWindowSeconds,
-          heatCapacity: heater.heatCapacity,
-          power: heater.power,
-          loss: heater.loss,
-          fanLoss: heater.fanLoss,
-          ambient: heater.ambient
-        });
-      setup.fanChannel = heater.fan;
-      if (heater.feedsExtruder) {
-        setup.extruder = extruder;
-        setup.minExtrusionTemperature = job.minExtrusionTemperature;
-      }
-      result.push(setup);
-    }
-    return result;
-  }
 
   final heaters:VirtualHeaters;
   /** The printer's controller channels: a printer is a machine of its own, in the scene's unscoped namespace. */
@@ -179,7 +118,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
     final steady = resolvedCheck.steady;
     // The controller's step tick caps the stepper axes; the planner holds each joint to its own limits.
     final machineModel = DeviceBinding.planningModel(robot.model, job.controller.stepTickHz);
-    final configured = materia.toolpath.motion.PrintingMotionBinding(job,
+    final configured = materia.machine.process.printing.PrintingMotionBinding(job,
       {
         definition: definition,
         initialPositions: [for (id in job.axes) placement.joint(id)],

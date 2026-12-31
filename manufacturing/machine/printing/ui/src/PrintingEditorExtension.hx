@@ -4,9 +4,12 @@ import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.WorkbenchContribution;
+import materia.machine.process.printing.PrintJobContributor;
+import materia.machine.process.printing.PrintSessionProvider;
+import materia.machine.sim.ui.GeometryPreviewCapability;
 import materia.machine.ui.CncCapabilities.CncProcessCapability;
 import materia.machine.ui.CncCapabilities.PrinterControlsCapability;
-import materia.toolpath.motion.PrintSessionProvider;
+import materia.sim.ui.SessionProviderCapability;
 
 /** 3D printing in the `cnc` workbench: the simulated print, and the real Klipper printer it can be sent to. */
 class PrintingEditorExtension implements EditorExtension {
@@ -17,7 +20,14 @@ class PrintingEditorExtension implements EditorExtension {
       dependsOn: ["materia.machine.ui", "materia.machine.sim.ui"]);
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
-    return bundle.withWorkbenchContribution("cnc", printing).withSettingsContributor(PrinterCommands.defineSettings);
+    return bundle.withWorkbenchContribution("cnc", printing)
+      .withWorkbenchContribution("simulation", simulation)
+      .withSettingsContributor(PrinterCommands.defineSettings);
+
+  static function simulation():WorkbenchContribution return WorkbenchContribution(capabilities: [
+    SessionProviderCapability([], [PrintJobContributor()]),
+    GeometryPreviewCapability(KinematicGeometryPreview.open)
+  ]);
 
   static function printing():WorkbenchContribution return WorkbenchContribution(commandIds: PrinterCommands.IDS,
     registerCommands: PrinterCommands.register,

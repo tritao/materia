@@ -1,8 +1,11 @@
-package materia.toolpath.motion;
+package materia.machine.process.printing;
 
 import materia.motion.axis.MotionAxisBlueprint;
 import materia.motion.robot.MotionSystemBlueprint;
 import materia.motion.trajectory.InputShaper;
+import materia.toolpath.motion.MachineBinding;
+import materia.toolpath.motion.PrinterBinding;
+import materia.toolpath.motion.ToolpathMotionBinding;
 import materia.toolpath.printing.ScenePrinting.SceneArtifactPrinting;
 
 /** One scene-job adapter for application execution and planning benchmarks.
