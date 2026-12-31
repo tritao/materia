@@ -2,6 +2,7 @@ package materia.project.authoring;
 
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
+import materia.component.PartFormatProvider;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.fs.EntryKind;
@@ -91,8 +92,9 @@ class ComponentProjectDiscovery {
    * `.assembly.hxon` files beneath `partsDirectory`, and any inline `partSources` (`id => source`).
    */
   public static function createRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
-      ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String> {
-    final scoped = ComponentRegistry();
+      ?partSources:Map<String, String>, ?idPrefix:String,
+      ?partFormat:PartFormatProvider):Result<ComponentRegistry, String> {
+    final scoped = ComponentRegistry(partFormat);
     if (descriptors != null) {
       for (descriptor in descriptors) {
         _ = try scoped.register(descriptor);
@@ -107,7 +109,7 @@ class ComponentProjectDiscovery {
       for (id in keys) {
         final text = partSources.get(id);
         if (text == null) continue;
-        final described = try PurePartComponent.describe(id, text);
+        final described = try scoped.describePart(id, text);
         _ = try scoped.register(described);
       }
     }
@@ -130,7 +132,7 @@ class ComponentProjectDiscovery {
         case Ok(content): content;
         case Err(error): return Err('Could not read part "${entry.filePath}": ${error.describe()}');
       };
-      final descriptor = try PurePartComponent.describe(entry.id, text, sourcePath: entry.filePath);
+      final descriptor = try registry.describePart(entry.id, text, sourcePath: entry.filePath);
       _ = try registry.register(descriptor);
       registered.push(entry.id);
     }
@@ -345,7 +347,7 @@ class ComponentProjectDiscovery {
       };
       for (cid in candidateIds) {
         if (registry.has(cid, version)) continue;
-        final descriptor = try PurePartComponent.describe(cid, text, version, entry.filePath);
+        final descriptor = try registry.describePart(cid, text, version, entry.filePath);
         _ = try registry.register(descriptor);
         registered.push(cid);
       }

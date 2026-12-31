@@ -20,7 +20,7 @@ import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentAssembly.AssemblyPatternOptions;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportSummary;
 import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import std.document.Block;
@@ -513,7 +513,7 @@ class BlueprintSessionEdits {
   /** Build a fresh scoped `ComponentRegistry` replacing the descriptor matching `(replacement.id, replacement.version)`. */
   public static function replaceComponentInRegistry(registry:ComponentRegistry,
       replacement:ComponentDescriptor):Result<ComponentRegistry, String> {
-    final next = ComponentRegistry();
+    final next = ComponentRegistry(registry.partFormat);
     var replaced = false;
     for (desc in registry.list()) {
       if (desc.id == replacement.id && desc.version == replacement.version) {

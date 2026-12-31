@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFacet;
 import materia.component.Blueprint.BlueprintFeature;
@@ -64,7 +65,7 @@ class AssemblyPatternTests {
   }
 
   static function declarativePatternsInSession():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBox("w3.post", "Post", 20.0, 20.0, 40.0, "POST-20x40")).unwrap();
 
     final src =
@@ -108,7 +109,7 @@ class AssemblyPatternTests {
   }
 
   static function flexibleSubAssembliesAndMjcf():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBox("w3.body", "Actuator Body", 40.0, 30.0, 20.0)).unwrap();
     reg.register(makeBox("w3.slide", "Actuator Carriage", 20.0, 30.0, 15.0)).unwrap();
 

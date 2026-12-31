@@ -4,6 +4,7 @@ dependencies = [
   "haxeon-expression",
   "haxeon-mcp",
   "materia-cad",
+  "materia-cad-authoring",
   "materia-cad-commands",
   "materia-component",
   "materia-component-extensions",

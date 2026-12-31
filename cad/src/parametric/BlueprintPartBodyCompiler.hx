@@ -15,7 +15,7 @@ import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFeature;
 import materia.component.Blueprint.BlueprintPort;
 import materia.component.Blueprint.PartBodySource;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import materia.spatial.LengthUnit;
 import std.collections.ReadonlyArray;
 import std.expression.Units;

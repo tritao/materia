@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cabinetry.BaseCabinets;
 import materia.cabinetry.CabinetModel;
 import materia.cabinetry.KitchenCabinetBlueprint;
@@ -48,7 +49,7 @@ function expectAllPosesValid(bp:Blueprint):Void {
   final contract = desc.contract().unwrap();
   Expect.equal(contract.parameters.length, desc.inputs.length);
 
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   registry.register(desc).unwrap();
   Expect.that(registry.has(KitchenCabinetBlueprint.ID));
 }

@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentDiagnostic;
 import materia.component.ComponentRegistry;
@@ -504,7 +505,7 @@ function assertNoFeatureOverlap(bp:Blueprint):Void {
 }
 
 @:test function machineKitBlueprintsRegistersAllAndWorksInAssembly():Void {
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   Expect.that(MachineKitBlueprints.registerAll(registry).isOk());
 
   final expectedIds = [

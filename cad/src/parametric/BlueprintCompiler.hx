@@ -17,7 +17,7 @@ import materia.assembly.AssemblyCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.collections.ReadonlyArray;
 import std.expression.Value;
 

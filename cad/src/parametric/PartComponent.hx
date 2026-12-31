@@ -2,9 +2,9 @@ package materia.cad.parametric;
 
 import materia.component.ComponentDescriptor;
 import materia.component.TypeFamily;
-import materia.project.authoring.PurePartComponent;
-import materia.project.authoring.PurePartComponent.PurePartInterface;
-import materia.project.authoring.PurePartComponent.PurePartInterfaceParam;
+import materia.cad.authoring.PurePartComponent;
+import materia.project.authoring.PartInterfaceReader;
+import materia.project.authoring.PartInterfaceReader.PartInterface;
 import std.document.Block;
 import std.document.StructureEdit;
 import std.expression.Units;
@@ -12,14 +12,10 @@ import std.expression.Value;
 import std.schema.BlockHeader;
 import std.schema.HxonPath;
 
-typedef PartInterfaceParam = PurePartInterfaceParam;
-
-typedef PartInterface = PurePartInterface;
-
 /**
  * Self-describing `.part.hxon` component loader implementing ADR-006.
  *
- * Delegates pure-data `.part.hxon` blueprint description to `materia.project.authoring.PurePartComponent`
+ * Delegates pure-data `.part.hxon` blueprint description to `materia.cad.authoring.PurePartComponent`
  * and provides lossless interface reading/editing (`readInterface`, `setInterface`) and parameter
  * application (`applyParams`) for `BlueprintCompiler`.
  */
@@ -30,7 +26,7 @@ class PartComponent {
    * Returns exported parameter descriptors/IDs, whether a `"base"` datum port exists, and all declared ports.
    */
   public static function readInterface(source:String):Result<PartInterface, String> {
-    return PurePartComponent.readInterface(source);
+    return PartInterfaceReader.read(source);
   }
 
   /**

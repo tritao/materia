@@ -1,5 +1,6 @@
 package materia.machine.assembly;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentRegistry;
 import materia.machine.assembly.BomDocument.BomAssemblyNode;
 import materia.machine.assembly.BomDocument.BomUseKind;
@@ -25,7 +26,7 @@ class BlueprintBom {
       case Ok(text): text;
       case Err(error): throw 'Failed to read blueprint assembly "$resolved": $error';
     };
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     if (MachineKitBlueprints.registerAll(registry) is Err(error)) {
       throw 'Failed to register MachineKit blueprints: $error';
     }

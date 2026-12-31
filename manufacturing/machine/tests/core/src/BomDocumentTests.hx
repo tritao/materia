@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.machine.assembly.MachineAssembly;
 import materia.machine.component.IncludedInPurchase;
 import materia.machine.component.MachineComponent;
@@ -411,7 +412,7 @@ class BomDocumentTests {
     // Byte-for-byte parity between L6 `BlueprintBom.fromEvaluated` and L1 `BlueprintBomDocument.toJsonDocument`.
     final xyzPath = materia.machine.catalog.RepositoryRoot.path("machines/xyz-stage/xyz-stage.assembly.hxon");
     final xyzSource = std.fs.Files.readText(xyzPath).unwrap();
-    final xyzReg = materia.component.ComponentRegistry();
+    final xyzReg = materia.component.ComponentRegistry(CadPartFormatProvider());
     materia.machine.blueprints.MachineKitBlueprints.registerAll(xyzReg).unwrap();
     materia.project.authoring.ComponentProjectDiscovery.registerProjectContext(xyzReg,
       std.fs.Path.of(xyzPath).parent()?.toString() ?? ".", xyzSource, xyzPath).unwrap();

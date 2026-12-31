@@ -1,7 +1,7 @@
 package app.persistence;
 
+import materia.project.authoring.PartInterfaceReader;
 import materia.project.authoring.ProjectModel.ProjectFamily;
-import materia.project.authoring.PurePartComponent;
 
 /**
  * Discovers published project part interfaces from their self-describing `.part.hxon` declarations
@@ -15,7 +15,7 @@ class ProjectFamilies {
    */
   public static function resolveFamily(source:String,
       ?legacy:ProjectFamily):Result<Null<ProjectFamily>, String> {
-    final iface = try PurePartComponent.readInterface(source);
+    final iface = try PartInterfaceReader.read(source);
     if (iface.exportedParams.length > 0 || iface.ports.length > 0) {
       final inputs:Map<String, String> = [];
       for (param in iface.exportedParams) {

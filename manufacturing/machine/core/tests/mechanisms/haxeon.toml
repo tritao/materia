@@ -1,5 +1,5 @@
 entry = "MechanismBlueprintsTests"
-dependencies = ["materia-component", "materia-machine-core"]
+dependencies = ["materia-cad-authoring", "materia-component", "materia-machine-core"]
 
 [package]
 name = "materia-machine-mechanisms-tests"

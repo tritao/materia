@@ -1,9 +1,10 @@
+import materia.cad.authoring.CadPartFormatProvider;
+import materia.cad.authoring.PurePartComponent;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
 import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
-import materia.project.authoring.PurePartComponent;
 import materia.sim.MotionType;
 import materia.sim.assembly.AssemblyArticulationCompiler;
 import materia.sim.assembly.AssemblyMjcf;
@@ -233,7 +234,7 @@ assembly "Plate Override Mass" #plate_asm {
   }
 
   static function buildSyntheticRegistry():ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     registry.register(makeBoxComponent("test.base", 200.0, 200.0, 100.0, 10.0, [
       BlueprintPort.datum("top", "mount", BlueprintPose.translate(0.0, 0.0, 100.0))
     ])).unwrap();
@@ -784,7 +785,7 @@ assembly "Redundant Fixed Mate Loop" #loop_asm {
   }
 
   static function buildMachinesRegistry():ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     MachineKitBlueprints.registerAll(registry).unwrap();
     registry.register(PurePartComponent.describe("machines.robot-arm.robot-pedestal", ROBOT_ARM_PEDESTAL,
       "1.0.0").unwrap()).unwrap();

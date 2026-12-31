@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import CadKit;
 import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
@@ -87,7 +88,7 @@ class PrototypeGateTests {
 }';
 
     // 4. Register ALL FOUR real descriptors in ONE scoped ComponentRegistry
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     final lugDesc = PartComponent.describe("project.lug", lugSource, "1.0.0").unwrap();
     final bearingDesc = PartComponent.describe("supplier.bearing6204", bearingSource, "1.0.0").unwrap();
     final servoDesc = ServoBlueprint.descriptor("1.0.0");
@@ -218,7 +219,7 @@ class PrototypeGateTests {
     Expect.equal(undoneEval.occurrence("c3")?.hash ?? "", beforeServoHash);
 
     // 10. Missing-package resilience: open with empty registry -> preserves authored inputs, recovers when supplied
-    final missingEval = ComponentAssembly.open(reopenedSource, ComponentRegistry()).unwrap();
+    final missingEval = ComponentAssembly.open(reopenedSource, ComponentRegistry(CadPartFormatProvider())).unwrap();
     Expect.equal(missingEval.resolved.length, 0);
     Expect.equal(missingEval.unresolved.length, 5);
     final editedWhileMissing = ComponentAssembly.setInput(reopenedSource, "c1", "width", Number(44.0, "length"))
@@ -230,7 +231,7 @@ class PrototypeGateTests {
     Expect.that(recoveredW != null && recoveredW.match(Number(44.0, "length")));
 
     // 11. Automatic generator drift detection via Blueprint.hash() with UNCHANGED version "1.0.0"
-    final driftedRegistry = ComponentRegistry();
+    final driftedRegistry = ComponentRegistry(CadPartFormatProvider());
     driftedRegistry.register(lugDesc).unwrap();
     driftedRegistry.register(bearingDesc).unwrap();
     driftedRegistry.register(ServoBlueprint.descriptor("1.0.0", 5.0)).unwrap(); // same version, +5 mm body
@@ -254,7 +255,7 @@ class PrototypeGateTests {
     final beforeCounts = CadKit.resourceCountsGetChecked();
 
     // 1. Real XyzStageBlueprint (3 posed ServoBlueprint drives) compiled via BlueprintCompiler.compileWithRegistry
-    final stageRegistry = ComponentRegistry();
+    final stageRegistry = ComponentRegistry(CadPartFormatProvider());
     stageRegistry.register(ServoBlueprint.descriptor("1.0.0")).unwrap();
     stageRegistry.register(XyzStageBlueprint.descriptor("1.0.0")).unwrap();
 
@@ -348,7 +349,7 @@ class PrototypeGateTests {
     }
 
     // 2. Real GantryWelderBlueprint compiled via BlueprintCompiler.compileWithRegistry
-    final welderRegistry = ComponentRegistry();
+    final welderRegistry = ComponentRegistry(CadPartFormatProvider());
     welderRegistry.register(GantryWelderBlueprint.descriptor("1.0.0")).unwrap();
     welderRegistry.register(ComponentDescriptor({
       id: "machinekit.gantry.frame",

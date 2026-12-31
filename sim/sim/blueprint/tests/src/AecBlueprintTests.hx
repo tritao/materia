@@ -5,6 +5,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import materia.arch.AecComponentRegistry;
 import materia.cabinetry.KitchenCabinetBlueprint;
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentRegistry;
 import materia.extensions.MateriaExtensions;
 import materia.machine.blueprints.ServoBlueprint;
@@ -20,7 +21,7 @@ class AecBlueprintTests {
   }
 
   static function testAllSevenAecBlueprints():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     final ids = BlueprintAssemblySession.registerBuiltinBlueprints(registry, MateriaExtensions.createBuiltin())
       .unwrap();
     final allAecDescriptors = AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()]);

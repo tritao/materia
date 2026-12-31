@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import app.core.editor.viewport.ActiveViewportTool;
 import haxeon.ui.hxon.HxonCodeState;
 import std.schema.HxonSourceLinks.HxonSourceLocation;
@@ -223,7 +224,7 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   public function new(?registry:ComponentRegistry, ?assetStore:AssetStore,
       ?history:EditHistory, ?blueprintCache:CompiledBlueprintCache,
       ?externalFeature:ExternalFeatureProvider) {
-    this.registry = registry == null ? ComponentRegistry() : registry.fork();
+    this.registry = registry == null ? ComponentRegistry(CadPartFormatProvider()) : registry.fork();
     this.assetStore = assetStore;
     this.compilation = BlueprintCompilationStore(blueprintCache, externalFeature);
     this.parts = BlueprintSessionParts(this, history ?? EditHistory());
@@ -279,7 +280,8 @@ class BlueprintAssemblySession implements BlueprintSceneSource implements Drawin
   /** Build a fresh scoped `ComponentRegistry` combining explicit descriptors with auto-discovered `.part.hxon` files. */
   public static function discoverRegistry(?descriptors:Array<ComponentDescriptor>, ?partsDirectory:String,
       ?partSources:Map<String, String>, ?idPrefix:String):Result<ComponentRegistry, String>
-    return ComponentProjectDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix);
+    return ComponentProjectDiscovery.createRegistry(descriptors, partsDirectory, partSources, idPrefix,
+      CadPartFormatProvider());
 
   /** Recursively discover `.part.hxon` files beneath `partsDirectory` and register them into `registry`. */
   public static function registerProjectParts(registry:ComponentRegistry, partsDirectory:String,

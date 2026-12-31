@@ -534,7 +534,7 @@ class ComponentLockfile {
     if (targetVersion.trim() == "") return Err("Target version must not be empty");
 
     final previousLock = try parse(lockSource);
-    _ = try PurePartComponent.resolveReference(registry, componentId, targetVersion);
+    _ = try registry.resolveReference(componentId, targetVersion);
 
     final updated = try rewriteComponentVersion(assemblySource, componentId, _ -> Ok(targetVersion),
       alias -> previousLock.packageForUse(alias, componentId)?.version);

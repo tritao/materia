@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import CadKit;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -192,7 +193,7 @@ class Mk2OverlayIntegrityTests {
   port "top_face" #pt2 { kind = "cadkit.mount" anchor = "face" feature = "b1" selector = "top" }
 }';
 
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     registry.register(PartComponent.describe("project.mount-lug", lugSource, "1.0.0").unwrap()).unwrap();
     registry.register(ServoBlueprint.descriptor("1.0.0")).unwrap();
     registry.register(XyzStageBlueprint.descriptor("1.0.0")).unwrap();
@@ -462,7 +463,7 @@ class Mk2OverlayIntegrityTests {
 
   static function testKinematicSweepClearance():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     // Rail spans x=[-20, 220], y=[-20, 20], z=[0, 20] (centered at ox=100, width=240).
     reg.register(boxDescriptor("sweep.rail", 240.0, 40.0, 20.0, 100.0)).unwrap();
     // Carriage spans x=[-20, 20], y=[-20, 20], z=[0, 20] (placed at z=20 so bottom touches rail top).
@@ -579,7 +580,7 @@ class Mk2OverlayIntegrityTests {
    */
   static function testRigidMateParametricIntegrity():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
 
     final pedestalDesc = ComponentDescriptor({
       id: "rigid.occt.pedestal",

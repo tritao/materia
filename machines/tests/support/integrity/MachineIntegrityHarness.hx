@@ -1,5 +1,6 @@
 package machines.testing.integrity;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import CadKit;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -68,7 +69,7 @@ class MachineIntegrityHarness {
 
   public static function buildRegistry(baseDir:Path, ?parts:Array<RepoFileSpec>,
       ?subAssemblies:Array<RepoFileSpec>):ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     MachineKitBlueprints.registerAll(registry).unwrap();
     if (parts != null) {
       for (part in parts) {

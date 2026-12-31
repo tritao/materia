@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.Shape;
 import materia.cad.commands.CadExportHelpers;
 import materia.cad.parametric.BlueprintCompiler;
@@ -270,7 +271,7 @@ class DrawingAnnotationTests {
       final platePath = findRepoFile("machines/cnc-router/parts/nema-mount-plate.part.hxon");
       final plateSource = Files.readText(platePath).unwrap();
       final desc = PartComponent.describe("local/nema-mount-plate", plateSource).unwrap();
-      final registry = ComponentRegistry();
+      final registry = ComponentRegistry(CadPartFormatProvider());
       registry.register(desc).unwrap();
 
       final asmSrc =

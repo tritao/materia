@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.parametric.CompiledBlueprintCache;
 import materia.component.ComponentRegistry;
 import materia.machine.document.RecipeBlueprintAdapter;
@@ -14,7 +15,7 @@ class WrappedRecipeTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw Exception(message);
 
   static function wrappedRecipesAreSolids():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     for (descriptor in RecipeBlueprintAdapter.wrapAll([FlatWasher.recipeType(), HexBolt.recipeType()]))
       registry.register(descriptor).unwrap();
     var source = 'assembly "Bolt And Washer" {\n  length_unit = "mm"\n}\n';

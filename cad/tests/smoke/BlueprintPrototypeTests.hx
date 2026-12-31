@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.Shape;
 import materia.cad.parametric.AssetStore;
 import materia.cad.parametric.BlueprintCompiler;
@@ -546,7 +547,7 @@ part "Spacer" #sp1 {
   static function subAssemblyCompilation():Void {
     final beforeCounts = CadKit.resourceCountsGetChecked();
 
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
 
     // Leaf part: 20x10x30mm block centered in X/Y, z in [0, 30], with datum base and topology top port.
     final blockDesc = ComponentDescriptor({id: "test/block", label: "Block", version: "1.0.0", sourceKind: Code}, [
@@ -972,7 +973,7 @@ part "Spacer" #sp1 {
   }
 }';
 
-      final reg = ComponentRegistry();
+      final reg = ComponentRegistry(CadPartFormatProvider());
       reg.register(PartComponent.describe("parts/bearing-housing", housingSource).unwrap()).unwrap();
       reg.register(PartComponent.describe("parts/bearing-608", bearingSource).unwrap()).unwrap();
 

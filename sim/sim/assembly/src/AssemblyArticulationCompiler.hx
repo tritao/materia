@@ -301,7 +301,7 @@ class AssemblyArticulationCompiler {
         final proxy:Null<AssemblyProxyBox> = isContainer
           ? null
           : (sanitizeProxyBox(compiledBoundsByOccId?.get(childId))
-          ?? deriveProxyBox(childBp, child.inputs, defaultHalf));
+          ?? deriveProxyBox(childBp, child.inputs, registry, defaultHalf));
         final weighed = childBodies.get(childId);
         final stated = weighed?.source == ExplicitFacet ? weighed?.massKg : null;
         final inertial = if (isContainer) containerInertial(minMass)
@@ -379,7 +379,7 @@ class AssemblyArticulationCompiler {
       final proxy:Null<AssemblyProxyBox> = isContainer
         ? null
         : (sanitizeProxyBox(compiledBoundsByOccId?.get(bodyId))
-        ?? deriveProxyBox(occ.blueprint, occ.resolvedInputs, defaultHalf));
+        ?? deriveProxyBox(occ.blueprint, occ.resolvedInputs, registry, defaultHalf));
       // A measured part, or a sub-assembly kept as one rigid body.
       final measured = (motion != MotionType.Static && !isContainer
         && (exactSolids?.exists(bodyId) == true || extractSubAssemblyChildren(occ.blueprint) != null))
@@ -663,10 +663,10 @@ class AssemblyArticulationCompiler {
     };
   }
 
-  static function deriveProxyBox(bp:Null<Blueprint>, inputs:Map<String, Value>,
+  static function deriveProxyBox(bp:Null<Blueprint>, inputs:Map<String, Value>, registry:Null<ComponentRegistry>,
       defaultHalfM:Float):AssemblyProxyBox {
-    final part = bp == null ? null : AssemblyMassEvaluator.partBoundsMm(bp, inputs);
-    if (part != null) return boxFromMm(Vec3(part.minX, part.minY, part.minZ), Vec3(part.maxX, part.maxY, part.maxZ));
+    final part = bp == null ? null : AssemblyMassEvaluator.partBoundsMm(bp, inputs, registry);
+    if (part != null) return boxFromMm(part.low, part.high);
     if (bp == null || bp.ports.length == 0)
       return AssemblyProxyBox(0.0, 0.0, 0.0, defaultHalfM, defaultHalfM, defaultHalfM);
 

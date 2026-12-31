@@ -272,6 +272,14 @@ struct Blueprint {
       ?bodyName:String):BlueprintBody
     return Part(HxonSource(documentId, source, params, bodyName));
 
+  /** A trimmed body name of a multi-body part, or why it cannot be one. */
+  public static function parseBodyName(raw:String):Result<String, String> {
+    final name = raw.trim();
+    if (name == "") return Err("A body name must not be empty");
+    if (name.contains("#")) return Err('A body name must not contain "#": "$name"');
+    return Ok(name);
+  }
+
   /** True when this blueprint represents a single solid part (rather than a `SubAssembly`). */
   public function isPart():Bool return body.match(Part(_));
 

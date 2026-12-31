@@ -5,7 +5,7 @@ import materia.component.Blueprint.BlueprintFeature;
 import machines.web.ConfiguratorWasm;
 import machines.web.FeatureGraphProgramEncoder;
 import machines.web.MachineConfigurator;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.expression.Value;
 import std.json.Json;
 import std.json.JsonObject;

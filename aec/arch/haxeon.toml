@@ -4,6 +4,7 @@ dependencies = [
   "haxeon-expression",
   "haxeon-schema",
   "materia-bim-core",
+  "materia-cad-authoring",
   "materia-component",
   "materia-drawing",
   "materia-material",

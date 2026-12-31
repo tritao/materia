@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import app.EditorApp;
 import materia.cad.ui.SceneCadAdapter;
 import app.scene.EditorScene;
@@ -449,7 +450,7 @@ $extra}
       ]), [], [], [])));
 
   static function patternTrack():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = ok(registry.register(box()), "register the post");
     final session = BlueprintAssemblySession();
     defer session.dispose();

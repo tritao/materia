@@ -88,7 +88,7 @@ layers = [
   # L1: Core shared data, 2D drawing/DXF, scene & pure domain leaves
   ["materia-terrain", "materia-cad-ir", "materia-drawing", "materia-project", "materia-project-authoring", "materia-gear", "materia-toolpath", "materia-trajectory", "materia-scene", "materia-scene-gizmo", "materia-sensor-laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
-  ["manufacturing/*", "materia-sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "materia-collision", "materia-component-extensions", "materia-cad-sheetmetal-ir", "materia-kinematics-native", "materia-sensor-render", "materia-project-drawing", "materia-project-presentation", "materia-project-scene", "materia-process-moonraker"],
+  ["manufacturing/*", "materia-sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "materia-collision", "materia-component-extensions", "materia-cad-authoring", "materia-cad-sheetmetal-ir", "materia-kinematics-native", "materia-sensor-render", "materia-project-drawing", "materia-project-presentation", "materia-project-scene", "materia-process-moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages
   ["aec/*", "app-core", "materia-collision-native", "materia-cad", "materia-fabrication", "materia-jobs", "materia-robot-core", "materia-human", "materia-sim-assembly", "materia-project-commands", "materia-cnc-commands", "materia-stock-commands", "materia-sim-commands"],
   # L4: CAD-backed & runtime-backed domain extensions
@@ -167,23 +167,8 @@ materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad-*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-# Core libraries stay free of the CAD kernel and everything built on it; only the materia-cad-ir data model may be used.
-# "core/*" covers the libraries directly in core/; a nested one needs a key of its own, as core/**/tests may use CAD.
-"core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-# The component model and core project packages (other than authoring) need no CAD package at all.
-materia-component = ["cad/**"]
-"materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-component-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "cad/**"]
-"materia-kinematics-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-# Project authoring lowers `.part.hxon` bodies and bounds through materia-cad-ir, the one CAD package it may use.
-materia-project-authoring = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-project = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-commands = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-drawing = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-presentation = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-scene = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-"materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+# Nothing under core/, library or test, depends on a CAD package or any upper-layer domain.
+"core/**" = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-core = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
@@ -203,41 +188,24 @@ materia-robot-inference = ["materia-sim*"]
 materia-robot-policy = ["materia-sim*", "materia-vision*"]
 
 [layering.forbid-transitive]
-# cad-ir stays allowed through core project packages.
-materia-sim-ui = ["aec/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+materia-sim-ui = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 # Workers still reach robotics and process types through materia-human-sim and materia-human-facility, so only the
 # machine stack and the CAD kernel can be ratcheted transitively.
 materia-human-ui = ["materia-machine-sim-runtime", "materia-machine-sim-ui", "manufacturing/machine/**", "aec/**", "machines/**", "materia-cad", "materia-cad-ui", "materia-cad-commands", "materia-cad-blueprint-commands", "materia-cad-scene", "materia-cad-sheetmetal"]
-# cad/sheetmetal and cad/examples are named one by one: materia-cad-ir stays allowed through core project packages.
-materia-sim-runtime = ["aec/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+materia-sim-runtime = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "machines/**", "materia-sim-blueprint*", "materia-human*", "materia-jobs"]
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
 materia-sim-blueprint-ui = ["aec/**", "materia-extensions"]
 # Core, app-core & app-persistence must never transitively pull upper-layer domains.
 "cad/**" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 "materia-cad-*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-# Core libraries stay free of the CAD kernel and everything built on it; only the materia-cad-ir data model may be used.
-# "core/*" covers the libraries directly in core/; a nested one needs a key of its own, as core/**/tests may use CAD.
-"core/*" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-# The component model and core project packages (other than authoring/scene) need no CAD package at all.
-materia-component = ["cad/**"]
-"materia-collision-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-drawing-ui = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-component-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-"materia-kinematics-native" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-# Project authoring lowers `.part.hxon` bodies and bounds through materia-cad-ir, the one CAD package it may use.
-materia-project-authoring = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-materia-project = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-commands = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-drawing = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-presentation = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
-materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-"materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-shell = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
-app-headless = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
+# Nothing under core/, library or test, depends on a CAD package or any upper-layer domain.
+"core/**" = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-core = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-extensions = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-persistence = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
+app-headless = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]
 # RobotKit core stays transitively free of sim, vision, and ONNX stacks.
 materia-robot-core = ["materia-sim*", "materia-vision*", "materia-robot-inference", "materia-robot-policy"]
 # Machine UI stays transitively free of AEC packages (cabinetry CNC bridge lives in materia-cabinetry-ui).
@@ -339,6 +307,10 @@ tags = ["cadkit"]
 [[projects]]
 path = "aec/cabinetry/tests/haxeon.toml"
 name = "materia-cabinetry"
+
+[[projects]]
+path = "cad/authoring/tests/haxeon.toml"
+name = "materia-cad-authoring"
 
 [[projects]]
 path = "cad/ir/tests/haxeon.toml"
@@ -668,7 +640,7 @@ name = "materia-scene-gizmo"
 
 # Renders in a window, so it needs a display and a GPU.
 [[projects]]
-path = "core/scene/scene_render/tests/depth/haxeon.toml"
+path = "robotics/sensor/render/tests/depth/haxeon.toml"
 name = "materia-scene-depth"
 tags = ["native", "display"]
 
@@ -699,7 +671,7 @@ path = "manufacturing/machine/tests/actuator/haxeon.toml"
 name = "materia-machine-actuator"
 
 [[projects]]
-path = "core/component/tests/gate/haxeon.toml"
+path = "tools/component-gate/tests/haxeon.toml"
 name = "materia-component-prototype-gate"
 tags = ["cadkit"]
 

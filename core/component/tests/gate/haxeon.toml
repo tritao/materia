@@ -1,5 +1,0 @@
-entry = "PrototypeGateTests"
-dependencies = ["materia-arch", "materia-cad", "materia-component", "materia-machine-core", "materia-project-authoring"]
-
-[package]
-name = "materia-component-prototype-gate"

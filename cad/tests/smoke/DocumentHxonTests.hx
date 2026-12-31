@@ -1,3 +1,4 @@
+import materia.cad.authoring.PurePartComponent;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.BlueprintCompiler;
@@ -16,7 +17,6 @@ import materia.cad.parametric.features.HoleFeature;
 import materia.cad.parametric.features.SketchFeature;
 import materia.cad.sheetmetal.SheetHxon;
 import materia.cad.threads.Threads;
-import materia.project.authoring.PurePartComponent;
 import std.document.DocumentVariant;
 import std.document.StructureEdit;
 import std.expression.Units;

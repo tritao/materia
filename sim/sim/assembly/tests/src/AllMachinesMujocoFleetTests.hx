@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentRegistry;
 import materia.machine.blueprints.MachineKitBlueprints;
 import materia.sim.assembly.AssemblyArticulationCompiler;
@@ -10,7 +11,7 @@ import materia.sim.assembly.AssemblySimModel.AssemblyJointKind;
 import materia.sim.MotionType;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentLockfile;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.test.Expect;
 
 private struct FleetPartBundle {
@@ -173,7 +174,7 @@ class AllMachinesMujocoFleetTests {
   }
 
   static function buildFullRegistry(machines:Array<FleetMachineBundle>):ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     MachineKitBlueprints.registerAll(registry).unwrap();
 
     final seenParts = Map<String, Bool>();

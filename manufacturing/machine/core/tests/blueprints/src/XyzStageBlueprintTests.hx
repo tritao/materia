@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentContract.ParameterHints;
 import materia.component.ComponentDescriptor;
@@ -232,7 +233,7 @@ function facetText(blueprint:Blueprint, facetKind:String, field:String):Null<Str
 }
 
 @:test function placedInFixedGrammarAssemblyWithFixtureMateAndZeroOverlay():Void {
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   registry.register(ServoBlueprint.descriptor()).unwrap();
   registry.register(XyzStageBlueprint.descriptor()).unwrap();
   registry.register(fixturePartDescriptor()).unwrap();

@@ -8,6 +8,7 @@ dependencies = [
   "haxeon-ui",
   "haxeon-ui-hxon",
   "materia-cad",
+  "materia-cad-authoring",
   "materia-cad-scene",
   "materia-cad-ui",
   "materia-component",

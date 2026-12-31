@@ -1,5 +1,6 @@
 package materia.cad.parametric;
 
+import materia.component.Blueprint;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.features.BlockFeature;
 import materia.cad.parametric.features.BooleanFeature;
@@ -20,7 +21,6 @@ import materia.cad.parametric.features.RibFeature;
 import materia.cad.parametric.features.SplitFeature;
 import materia.cad.parametric.features.ThreadFeature;
 import materia.cad.parametric.PartHxonExtension.PartHxonBuildResult;
-import materia.cad.ir.PartBodyTable;
 import materia.cad.ir.PartFeatureSemantics;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartBlock;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartCylinder;
@@ -453,7 +453,7 @@ class DocumentHxonFeatureEval {
         final targetKey = context.takenKey;
         if (keepsBoth && data.active && targetKey != null) {
           final secondary = data.secondary_body == null
-            ? null : context.valid(PartBodyTable.parseName(data.secondary_body), 'split "$splitLabel": ');
+            ? null : context.valid(Blueprint.parseBodyName(data.secondary_body), 'split "$splitLabel": ');
           final names = context.valid(context.bodyTable.splitNames(context.scope, targetKey, secondary),
             'split "$splitLabel": ');
           final negative = cadDoc.add(SplitFeature(target, Vector(resolved.ox, resolved.oy, resolved.oz),

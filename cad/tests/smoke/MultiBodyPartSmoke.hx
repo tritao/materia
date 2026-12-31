@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import CadKit;
 import materia.cad.Shape;
 import materia.cad.ir.FeatureGraphLowerer.LoweredFeatureGraph;
@@ -10,7 +11,7 @@ import materia.cad.parametric.FeatureGraph;
 import materia.cad.parametric.FeatureGraphLowerer;
 import materia.component.ComponentRegistry;
 import materia.project.authoring.ComponentAssembly;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 
 /**
  * Multi-body `.part.hxon` parts and master modeling (ROADMAP C-2):
@@ -172,7 +173,7 @@ assembly "Case" {
 ';
 
   static function halvesOfOneMasterMate(source:String, label:String):Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(PurePartComponent.describe("parts/enclosure", source).unwrap()).unwrap();
     final cache = CompiledBlueprintCache();
     defer cache.close();
@@ -234,7 +235,7 @@ assembly "Case" {
   static function namedPortsFollowTheirBody():Void {
     // A stored element name of the lid still finds the same face after the part grows.
     final named = ENCLOSURE.replace('body = "lid" selector = "max:-z"', 'body = "lid" selector = "NAME"');
-    final name = {final reg = ComponentRegistry();
+    final name = {final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(PurePartComponent.describe("parts/enclosure", ENCLOSURE).unwrap()).unwrap();
     final bp = PurePartComponent.resolveReference(reg, "parts/enclosure#lid").unwrap().build(Map()).unwrap();
     final lid = BlueprintCompiler.compile(bp).unwrap();
@@ -251,7 +252,7 @@ assembly "Case" {
     check(found != "", "the parting face of the lid has a name");
     found;
     };
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     final grown = named.replace("NAME", name).replace("x = 80mm", "x = 95mm");
     reg.register(PurePartComponent.describe("parts/enclosure", grown).unwrap()).unwrap();
     final bp = PurePartComponent.resolveReference(reg, "parts/enclosure#lid").unwrap().build(Map()).unwrap();

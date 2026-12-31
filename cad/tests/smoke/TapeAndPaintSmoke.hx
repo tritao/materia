@@ -19,7 +19,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.authoring.AssemblyMassEvaluator;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import materia.spatial.SpatialInference3D.SnapFeature;
 import materia.spatial.Vec3;
 

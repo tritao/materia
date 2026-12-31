@@ -4,6 +4,7 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
 import materia.arch.WindowBlueprint;
 import materia.cad.Shape;
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintIntegrity;
 import materia.cad.parametric.CompiledBlueprintCache;
@@ -456,7 +457,7 @@ class BlueprintSessionTests {
   }
 
   static function makeUniqueFormulasAndUndoRedo():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     registry.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -549,7 +550,7 @@ assembly "Dual Drive" {
     Files.createDirectory(partsDir).unwrap();
     Files.writeText(Path.of(partsDir).join("pivot-lug.part.hxon").toString(), lugPartSource()).unwrap();
 
-    final partialRegistry = ComponentRegistry();
+    final partialRegistry = ComponentRegistry(CadPartFormatProvider());
     partialRegistry.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -844,7 +845,7 @@ assembly "Recoverable Cell" {
   }
 
   static function rigidSnapMatePoseToggleAndParametricFollow():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     BlueprintAssemblySession.registerBuiltinBlueprints(registry,
       materia.extensions.MateriaExtensions.createBuiltin()).unwrap();
 
@@ -934,7 +935,7 @@ assembly "Recoverable Cell" {
 
   static function incrementalCompileCacheByHash():Void {
     final baseline = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(ServoBlueprint.descriptor()).unwrap();
 
     final source =
@@ -1002,7 +1003,7 @@ assembly "Recoverable Cell" {
       check(session.activeBlueprintHashes().length == 1, "undo pruned stale hash from activeBlueprintHashes");
 
       // 7. External reload with a fresh registry still reuses self-contained unchanged occurrences.
-      final freshReg = ComponentRegistry();
+      final freshReg = ComponentRegistry(CadPartFormatProvider());
       freshReg.register(ServoBlueprint.descriptor()).unwrap();
       session.reloadExternal(session.source, freshReg).unwrap();
       check(session.compileCount == 2,
@@ -1042,7 +1043,7 @@ assembly "Recoverable Cell" {
   }
 
   static function portSnap3dRayPickingMatingAndUndoRedo():Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     registry.register(makeBoxComponent("test.base_block", "Base Block", 100.0, 100.0, 80.0, false)).unwrap();
     // Cap block has outward -Z normal on its bottom port so zDot(base.top, cap.bottom) = -1.0 < -0.5!
     registry.register(makeBoxComponent("test.cap_block", "Cap Block", 80.0, 80.0, 40.0, true)).unwrap();
@@ -1165,7 +1166,7 @@ assembly "Recoverable Cell" {
 
   static function sharedCompiledBlueprintCacheAndZeroRecompileIntegrity():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
     reg.register(ServoBlueprint.descriptor()).unwrap();
 
@@ -1270,7 +1271,7 @@ assembly "Recoverable Cell" {
 
   static function subAssemblyManifoldFastPreviewDrag():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(ServoBlueprint.descriptor()).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
 

@@ -1,5 +1,6 @@
 package materia.cad.blueprint.commands;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.parametric.BlueprintIntegrity;
@@ -662,7 +663,7 @@ class BlueprintCommandHandler implements BlueprintCommandService {
   }
 
   function buildRegistry(resolvedPath:Null<String>, source:String):Result<ComponentRegistry, String> {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = try catalog.registerBlueprints(registry);
     if (resolvedPath != null && resolvedPath.trim() != "") {
       final parent = Path.of(resolvedPath).parent();

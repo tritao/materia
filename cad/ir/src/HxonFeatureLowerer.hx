@@ -1,5 +1,6 @@
 package materia.cad.ir;
 
+import materia.component.Blueprint;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphLowerer.LoweredHoleFace;
 import materia.cad.ir.FeatureGraphLowerer.LoweredPlane3D;
@@ -1214,7 +1215,7 @@ class HxonFeatureLowerer {
     if (keepsBoth) {
       final secondary = node.field("secondary_body") == null ? null
         : HxonLowererValues.resolveText(eval, '$prefix.secondary_body', "");
-      final secondaryName = switch PartBodyTable.parseName(secondary ?? "_") {
+      final secondaryName = switch Blueprint.parseBodyName(secondary ?? "_") {
         case Ok(name): secondary == null ? null : name;
         case Err(_): return false;
       };

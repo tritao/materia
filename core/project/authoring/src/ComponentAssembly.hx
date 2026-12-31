@@ -1398,7 +1398,7 @@ class ComponentAssembly {
         if (reference == null || !reference.contains("#")) continue;
         final pin = literalText(block, "version");
         if (registry.has(reference, pin)) continue;
-        if (PurePartComponent.resolveReference(registry, reference, pin) is Ok(descriptor))
+        if (registry.resolveReference(reference, pin) is Ok(descriptor))
           _ = registry.register(descriptor);
       }
     }

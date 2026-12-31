@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentDiagnostic;
 import materia.component.ComponentRegistry;
@@ -159,7 +160,7 @@ function portPose(bp:Blueprint, name:String):BlueprintPose {
 }
 
 @:test function registerAllAndDeterministicHashes():Void {
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   Expect.that(MechanismBlueprints.registerAll(registry).isOk());
   Expect.equal(registry.list().length, 9);
   // Duplicate registration is rejected cleanly

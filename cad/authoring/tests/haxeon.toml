@@ -1,0 +1,11 @@
+rootPackage = "materia.cad.authoring.tests"
+dependencies = [
+  "haxeon-expression",
+  "materia-cad-authoring",
+  "materia-component",
+  "materia-project-authoring",
+  "materia-spatial",
+]
+
+[package]
+name = "materia-cad-authoring-tests"

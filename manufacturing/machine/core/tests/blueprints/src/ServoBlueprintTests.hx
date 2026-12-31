@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentContract;
 import materia.component.ComponentDescriptor;
@@ -349,7 +350,7 @@ function servoUnits():Context {
   Expect.equal(bpOriginal.hash(), bpRepeat.hash());
 
   // Works cleanly inside a scoped ComponentRegistry
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   Expect.that(registry.register(v1Original).isOk());
   final resolved = registry.resolve(ServoBlueprint.ID, "1.0.0").unwrap();
   Expect.equal(resolved.build(Map()).unwrap().hash(), bpOriginal.hash());

@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.arch.AecComponentRegistry;
 import materia.arch.DoorBlueprint;
 import materia.arch.ElectricalCabinetBlueprint;
@@ -852,7 +853,7 @@ function requireItem(account:QuantityAccount, path:String):AccountedItem
   Expect.equal(paramDrift.cleanEntries().length, 14);
 
   // Supplying a custom registry rebuilds plan.components so silent generator drift is detected cleanly.
-  final customReg = ComponentRegistry();
+  final customReg = ComponentRegistry(CadPartFormatProvider());
   final origHvac = HvacUnitBlueprint.descriptor();
   for (d in AecComponentRegistry.descriptors().concat([KitchenCabinetBlueprint.descriptor()])) {
     if (d.id == HvacUnitBlueprint.ID) {

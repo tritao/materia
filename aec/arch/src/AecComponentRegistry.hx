@@ -1,5 +1,6 @@
 package materia.arch;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
@@ -28,7 +29,7 @@ class AecComponentRegistry {
 
   /** Create a fresh scoped ComponentRegistry populated with all built-in AEC blueprints. */
   public static function create():ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     for (descriptor in descriptors()) {
       if (registry.register(descriptor) is Err(error)) {
         throw Exception('Failed to register AEC component "${descriptor.id}": $error');

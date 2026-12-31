@@ -1,9 +1,10 @@
 import materia.component.Blueprint.PortAnchor;
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentDescriptor.ComponentSourceKind;
 import materia.component.ComponentRegistry;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ComponentLockfile;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.expression.Units;
 import std.expression.Value;
 import std.test.Expect;
@@ -222,13 +223,13 @@ part "Mount Plate" #p0 {
   component "Mount" #c1 { of = "plate" }
 }';
 
-  final regOriginal = ComponentRegistry();
+  final regOriginal = ComponentRegistry(CadPartFormatProvider());
   regOriginal.register(PurePartComponent.describe("parts/plate", partOriginal, "1.0.0").unwrap()).unwrap();
   final evalOriginal = ComponentAssembly.open(assemblySource, regOriginal).unwrap();
   final lockfile = ComponentLockfile.capture(evalOriginal).unwrap();
 
   // Reformatting / whitespace / blank-line / comment changes preserve the exact blueprintSha256!
-  final regReformatted = ComponentRegistry();
+  final regReformatted = ComponentRegistry(CadPartFormatProvider());
   regReformatted.register(PurePartComponent.describe("parts/plate", partReformatted, "1.0.0").unwrap()).unwrap();
   final evalReformatted = ComponentAssembly.open(assemblySource, regReformatted).unwrap();
   Expect.equal(evalReformatted.hash("c1") ?? "", evalOriginal.hash("c1") ?? "");
@@ -243,7 +244,7 @@ part "Mount Plate" #p0 {
     partOriginal.replace("PLT-12", "PLT-15")
   ];
   for (variant in semanticVariants) {
-    final regDrifted = ComponentRegistry();
+    final regDrifted = ComponentRegistry(CadPartFormatProvider());
     regDrifted.register(PurePartComponent.describe("parts/plate", variant, "1.0.0").unwrap()).unwrap();
     final evalDrifted = ComponentAssembly.open(assemblySource, regDrifted).unwrap();
     Expect.that((evalDrifted.hash("c1") ?? "") != (evalOriginal.hash("c1") ?? ""));

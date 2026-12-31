@@ -1,6 +1,7 @@
 rootPackage = "materia.machine.assembly"
 dependencies = [
   "materia-cad",
+  "materia-cad-authoring",
   "materia-component",
   "materia-machine-catalog",
   "materia-machine-component",

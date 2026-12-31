@@ -1,5 +1,6 @@
 package machines.testing.configurator;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentRegistry;
 import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
@@ -7,7 +8,7 @@ import materia.project.authoring.ComponentAssembly.BomLine;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentLockfile;
 import materia.project.authoring.ProjectReader;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.expression.Value;
 import std.test.Expect;
 
@@ -95,7 +96,7 @@ class MachineConfiguratorHarness {
 
   public static function buildRegistry(?parts:Array<EmbeddedSource>,
       ?subAssemblies:Array<EmbeddedSource>):ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     MachineKitBlueprints.registerAll(registry).unwrap();
     if (parts != null) {
       for (part in parts) {

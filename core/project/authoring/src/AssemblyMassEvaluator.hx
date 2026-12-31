@@ -1,12 +1,10 @@
 package materia.project.authoring;
 
-import materia.cad.ir.FeatureGraphLowerer;
-import materia.cad.ir.FeatureGraphProgram;
-import materia.cad.ir.FeatureGraphProgram.FeatureGraphBounds;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintChild;
 import materia.component.Blueprint.BlueprintPose;
 import materia.component.ComponentRegistry;
+import materia.component.PartFormatProvider.PartBoundsMm;
 import materia.component.MassBudget;
 import materia.component.MassBudget.AssemblyMassSummary;
 import materia.component.MassBudget.BodyMassProps;
@@ -102,21 +100,22 @@ class AssemblyMassEvaluator {
     return firstPositive(inputs, massKeys);
   }
 
-  /** Bounds of a single part in millimetres, from its features or else its dimension parameters. */
-  public static function partBoundsMm(bp:Blueprint, inputs:Map<String, Value>):Null<FeatureGraphBounds> {
-    final source = bp.partSource();
-    if (source == null) return null;
-    if (FeatureGraphLowerer.lowerPartProgram(source) is Ok(program)) {
-      final bounds = program == null ? null : FeatureGraphProgram.estimateBounds(program);
-      if (bounds != null && isFiniteBounds(bounds)) return bounds;
-    }
+  /**
+   * Bounds of a single part in millimetres: from its geometry, where the registry's part format can read it, or else
+   * from its dimension parameters.
+   */
+  public static function partBoundsMm(bp:Blueprint, inputs:Map<String, Value>,
+      registry:Null<ComponentRegistry>):Null<PartBoundsMm> {
+    if (bp.partSource() == null) return null;
+    final measured = registry?.partFormat?.partBoundsMm(bp);
+    if (measured != null) return measured;
     final params = bp.hxonSource()?.params;
     if (params == null) return null;
     final sx = firstPositive(params, widthKeys) ?? firstPositive(inputs, widthKeys);
     final sy = firstPositive(params, depthKeys) ?? firstPositive(inputs, depthKeys);
     final sz = firstPositive(params, heightKeys) ?? firstPositive(inputs, heightKeys);
     if (sx == null || sy == null || sz == null) return null;
-    return FeatureGraphBounds(-sx * 0.5, -sy * 0.5, 0.0, sx * 0.5, sy * 0.5, sz);
+    return {low: Vec3(-sx * 0.5, -sy * 0.5, 0.0), high: Vec3(sx * 0.5, sy * 0.5, sz)};
   }
 
   static final widthKeys:ReadonlyArray<String> = [
@@ -192,7 +191,7 @@ class AssemblyMassEvaluator {
         ];
       }
     }
-    return [{body: partBody(at, bp, options), pose: pose, partNumber: partNumber(bp)}];
+    return [{body: partBody(at, bp, registry, options), pose: pose, partNumber: partNumber(bp)}];
   }
 
   static function childrenOf(bp:Null<Blueprint>):ReadonlyArray<BlueprintChild> {
@@ -212,12 +211,12 @@ class AssemblyMassEvaluator {
   }
 
   static function partBody(at:{path:String, name:String, inputs:Map<String, Value>}, bp:Null<Blueprint>,
-      options:Null<MassEvaluationOptions>):BodyMassProps {
+      registry:Null<ComponentRegistry>, options:Null<MassEvaluationOptions>):BodyMassProps {
     final authored = authoredMaterial(bp, at.inputs);
     final materialId = authored == null ? "" : MaterialLibrary.resolve(authored)?.id ?? authored;
     final density = densityKgM3(bp, at.inputs, options?.defaultDensityKgM3 ?? DEFAULT_DENSITY_KG_M3);
     final solid = options?.exact?.get(at.path);
-    final shape = solid ?? boxOf(bp == null ? null : partBoundsMm(bp, at.inputs));
+    final shape = solid ?? boxOf(bp == null ? null : partBoundsMm(bp, at.inputs, registry));
     final body = BodyMassProps(at.path, at.name, materialId, density, shape.volumeMm3,
       shape.volumeMm3 * MassBudget.M3_PER_MM3 * density, shape.localCogMm,
       shape.localInertiaKgM2.scaled(shape.densityKgM3 > 0.0 ? density / shape.densityKgM3 : 0.0), shape.source);
@@ -231,15 +230,14 @@ class AssemblyMassEvaluator {
       body.localCogMm, body.localInertiaKgM2.scaled(body.massKg > 0.0 ? massKg / body.massKg : 0.0), ExplicitFacet);
 
   /** A solid box filling `bounds`, at the density of water; a massless point without bounds. */
-  static function boxOf(bounds:Null<FeatureGraphBounds>):BodyMassProps {
+  static function boxOf(bounds:Null<PartBoundsMm>):BodyMassProps {
     final density = 1000.0;
     if (bounds == null)
       return BodyMassProps("", "", "", density, 0.0, 0.0, Vec3.zero(), InertiaTensor6(), AnalyticEstimate);
-    final size = Vec3(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, bounds.maxZ - bounds.minZ);
+    final size = bounds.high.sub(bounds.low);
     final volume = size.x * size.y * size.z;
     final mass = volume * MassBudget.M3_PER_MM3 * density;
-    final centre = Vec3((bounds.minX + bounds.maxX) * 0.5, (bounds.minY + bounds.maxY) * 0.5,
-      (bounds.minZ + bounds.maxZ) * 0.5);
+    final centre = bounds.low.add(bounds.high).scale(0.5);
     return BodyMassProps("", "", "", density, volume, mass, centre, InertiaTensor6.solidBox(mass, size),
       AnalyticEstimate);
   }
@@ -304,8 +302,4 @@ class AssemblyMassEvaluator {
     }
     return null;
   }
-
-  static function isFiniteBounds(b:FeatureGraphBounds):Bool
-    return Math.isFinite(b.minX) && Math.isFinite(b.minY) && Math.isFinite(b.minZ)
-      && Math.isFinite(b.maxX) && Math.isFinite(b.maxY) && Math.isFinite(b.maxZ);
 }

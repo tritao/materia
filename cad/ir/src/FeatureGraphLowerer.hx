@@ -1,5 +1,6 @@
 package materia.cad.ir;
 
+import materia.component.Blueprint;
 import materia.cad.ir.FeatureGraphCurveOps.Vec3;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphBounds;
 import materia.cad.ir.FeatureGraphProgram.FeatureGraphImportedMesh;
@@ -653,7 +654,7 @@ class FeatureGraphLowerer {
     final declaredBodies = PartBodyTable.declared(root, block -> prefixOf.get(block) ?? HxonPath.blockPath(block),
       eval);
     for (name => properties in declaredBodies) {
-      if (PartBodyTable.parseName(name).isErr()) return null;
+      if (Blueprint.parseBodyName(name).isErr()) return null;
       bodies.describe(name, properties);
     }
     var lastSolidId:Null<String> = null;
@@ -725,7 +726,7 @@ class FeatureGraphLowerer {
       final featId = rec.node.id ?? rec.blockPath;
       final named = rec.node.field("body") == null ? null
         : HxonLowererValues.resolveText(eval, '${rec.prefix}.body', "");
-      if (named != null && PartBodyTable.parseName(named).isErr()) {
+      if (named != null && Blueprint.parseBodyName(named).isErr()) {
         failed = true;
         return null;
       }

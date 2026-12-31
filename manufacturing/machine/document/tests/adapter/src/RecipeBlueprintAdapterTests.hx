@@ -1,5 +1,6 @@
 package materia.machine.document;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
@@ -235,7 +236,7 @@ function requireBlueprint(eval:EvaluatedAssembly, id:String):Blueprint {
 }
 
 @:test function wrappedLegacyRecipesWorkInsideFixedGrammarComponentAssembly():Void {
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   registry.register(XyzStageBlueprint.descriptor()).unwrap();
   for (desc in RecipeBlueprintAdapter.wrapAll([MotorPlate.recipeType(), FlatWasher.recipeType(),
     HexBolt.recipeType()])) {

@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene;
 import materia.component.Blueprint;
@@ -80,7 +81,7 @@ class BlueprintDirectAssemblyTests {
   }
 
   static function liveConstrainedDragInViewportHandles():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBoxComponent("test.rail", "Rail", 300.0, 60.0, 20.0)).unwrap();
     reg.register(makeBoxComponent("test.car", "Carriage", 50.0, 50.0, 30.0)).unwrap();
 

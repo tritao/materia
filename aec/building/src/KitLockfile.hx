@@ -1,5 +1,6 @@
 package materia.building;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.arch.AecComponentRegistry;
 import materia.arch.BuildingMepInput.CircuitInput;
 import materia.arch.BuildingMepInput.ServiceBoxInput;
@@ -140,7 +141,7 @@ class KitLockfile {
 
   /** Fresh scoped registry populated with all standard AEC and cabinetry component descriptors. */
   public static function defaultRegistry():ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     if (registerDefaultBlueprints(registry) is Err(error)) {
       throw Exception('Failed to register default AEC blueprints: $error');
     }

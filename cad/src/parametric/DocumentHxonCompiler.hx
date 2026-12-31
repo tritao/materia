@@ -1,5 +1,6 @@
 package materia.cad.parametric;
 
+import materia.component.Blueprint;
 import materia.cad.modeling.Plane;
 import materia.cad.modeling.Vector;
 import materia.cad.parametric.DocumentHxonCompileContext.FeatureNode;
@@ -163,7 +164,7 @@ class DocumentHxonCompiler {
     final rootBlock = binding.document.roots[0];
     final declaredBodies = PartBodyTable.declared(rootBlock, context.keyOf, binding.model);
     for (name => properties in declaredBodies) {
-      _ = try PartBodyTable.parseName(name);
+      _ = try Blueprint.parseBodyName(name);
       bodyTable.describe(name, properties);
     }
     for (child in rootBlock.children) {
@@ -214,7 +215,7 @@ class DocumentHxonCompiler {
           splitHalf: context.splitHalf
         };
         final namedBody = node.field("body") == null ? null
-          : context.valid(PartBodyTable.parseName(HxonLowererValues.resolveText(binding.model, nodeKey + ".body", "")),
+          : context.valid(Blueprint.parseBodyName(HxonLowererValues.resolveText(binding.model, nodeKey + ".body", "")),
           '$path: ');
         context.scope = PartBodyScope(namedBody, bodyName);
         context.takenKey = null;

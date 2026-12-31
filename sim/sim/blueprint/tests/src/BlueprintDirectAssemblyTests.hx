@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFeature;
 import materia.component.Blueprint.BlueprintPort;
@@ -14,7 +15,7 @@ import materia.sim.blueprint.ui.BlueprintMateTool.MatePreviewStatus;
 import materia.sim.blueprint.ui.BlueprintMateTool.MateSurfaceKind;
 import materia.sim.blueprint.ui.BlueprintMateTool.PortSnapAlignMode;
 import materia.project.authoring.ComponentAssembly;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.expression.Value;
 
 /**
@@ -122,7 +123,7 @@ class BlueprintDirectAssemblyTests {
   }
 
   static function geometryAwareDefaultsAndPillSwitcher():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     final plateDesc = PurePartComponent.describe("local.plate_bore",
       partWithBoreSource("Bore Plate", 60.0, 20.0, true)).unwrap();
     final flangeDesc = PurePartComponent.describe("local.flange_bore",
@@ -218,7 +219,7 @@ class BlueprintDirectAssemblyTests {
   }
 
   static function topologyAnchorSynthesisAndReuse():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     final plateDesc = PurePartComponent.describe("local.plate_bore",
       partWithBoreSource("Bore Plate", 60.0, 20.0, true)).unwrap();
     final flangeDesc = PurePartComponent.describe("local.flange_bore",
@@ -289,7 +290,7 @@ class BlueprintDirectAssemblyTests {
   }
 
   static function livePreCommitSolvePreviewAndDiagnostics():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBoxComponent("test.base", "Base", 80.0, 80.0, 20.0)).unwrap();
     reg.register(makeBoxComponent("test.slider", "Slider", 40.0, 40.0, 20.0)).unwrap();
 
@@ -374,7 +375,7 @@ class BlueprintDirectAssemblyTests {
   }
 
   static function inferredJointsInGizmoAndOverlayVisuals():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBoxComponent("test.base", "Base", 120.0, 120.0, 20.0)).unwrap();
     reg.register(makeBoxComponent("test.part", "Part", 40.0, 40.0, 20.0)).unwrap();
 

@@ -8,7 +8,7 @@ import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintFeature;
 import materia.component.Blueprint.PartBodySource;
 import materia.component.ComponentRegistry;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import std.collections.ReadonlyArray;
 import std.expression.Units;
 

@@ -1,5 +1,6 @@
 rootPackage = "materia.building"
 dependencies = [
+  "materia-cad-authoring",
   "materia-codes-pt",
   "haxeon-document",
   "haxeon-expression",

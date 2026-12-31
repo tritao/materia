@@ -1,10 +1,11 @@
 package machines.web;
 
+import materia.cad.authoring.CadPartFormatProvider;
+import materia.cad.authoring.PurePartComponent;
 import materia.component.ComponentRegistry;
 import materia.machine.blueprints.MachineKitBlueprints;
 import materia.project.authoring.ComponentAssembly;
 import materia.project.authoring.ProjectReader;
-import materia.project.authoring.PurePartComponent;
 
 /** One embedded `.part.hxon` component entry belonging to a machine. */
 struct EmbeddedPartEntry {
@@ -277,7 +278,7 @@ class MachineCatalog {
 
   /** Build one unified pure-data `ComponentRegistry` containing all 17 MachineKit blueprints, all embedded `.part.hxon` components, and all embedded sub-assemblies. */
   public static function buildRegistry():Result<ComponentRegistry, String> {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = try MachineKitBlueprints.registerAll(registry);
 
     final registeredParts = Map<String, Bool>();

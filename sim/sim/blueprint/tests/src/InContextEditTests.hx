@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import app.core.editor.viewport.ActiveViewportTool;
 import app.core.ui.PerspectiveCamera;
 import app.core.ui.PerspectiveCamera.PerspectiveScreenPoint;
@@ -10,7 +11,7 @@ import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.editing.EditorDocument;
 import materia.project.authoring.ComponentProjectDiscovery;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import materia.sim.blueprint.ui.BlueprintAssemblySession;
 import materia.sim.blueprint.ui.BlueprintContextBar;
 import materia.sim.blueprint.ui.BlueprintInContextEdit;
@@ -76,7 +77,7 @@ class InContextEditTests {
   };
 
   public static function open():BlueprintAssemblySession {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     for (id => source in [BLOCK => blockSource, "t.tower" => towerSource])
       _ = value(registry.register(value(PurePartComponent.describe(id, source), id)).mapErr(e -> '$e'), id);
     _ = value(registry.register(MoveCopyGestureTests.box("t.post", 40.0)).mapErr(e -> '$e'), "post");
@@ -141,7 +142,7 @@ class InContextEditTests {
 ';
 
   static function readRegistry(root:String):ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = value(ComponentProjectDiscovery.registerProjectContext(registry, root), "discovery");
     return registry;
   }
@@ -373,7 +374,7 @@ class InContextEditTests {
 
   /** Clicks with the bucket paint one component; `Alt` picks a material up. */
   static function paintingPanels(check:(Bool, String) -> Void):Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = value(registry.register(value(PurePartComponent.describe("t.panel", paintedSource), "panel")).mapErr(e -> '$e'),
       "register");
     final session = BlueprintAssemblySession();

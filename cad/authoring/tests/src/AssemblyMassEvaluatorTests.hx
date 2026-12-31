@@ -1,4 +1,5 @@
 import materia.component.Blueprint;
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
 import materia.component.MassBudget.BodyMassProps;
@@ -28,7 +29,7 @@ function purchasing(partNumber:String):BlueprintFacet
   return BlueprintFacet("machinekit.purchasing", ["partNumber" => Text(partNumber), "quantity" => Number(1.0, "")]);
 
 function massRegistry():ComponentRegistry {
-  final reg = ComponentRegistry();
+  final reg = ComponentRegistry(CadPartFormatProvider());
   final size = Vec3(100, 50, 20); // 1e5 mm3
   reg.register(massBox("t2.steel", size, [materialFacet("steel-1018"), purchasing("PLATE-1")])).unwrap();
   reg.register(massBox("t2.alu", size, [materialFacet("aluminum-6061-t6")])).unwrap();

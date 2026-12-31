@@ -1,5 +1,6 @@
 package materia.cad.blueprint.commands;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.cad.Shape;
 import materia.cad.parametric.BlueprintCompiler;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
@@ -375,7 +376,7 @@ class ProjectVerificationGate implements ProjectVerifyCommandService {
       return Err(CommandError("not_blueprint_assembly",
         'Assembly "$rootPath" is not an ADR-006 ComponentAssembly (.assembly.hxon)'));
     }
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = try catalog.registerBlueprints(registry).mapErr(msg -> CommandError("registry_failed", msg));
     final parent = Path.of(rootPath).parent();
     if (parent != null) {

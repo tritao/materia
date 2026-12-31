@@ -1,6 +1,6 @@
 sourceRoots = ["."]
 rootPackage = "machines.testing.configurator"
-dependencies = ["materia-component", "materia-machine-core", "materia-project-authoring"]
+dependencies = ["materia-cad-authoring", "materia-component", "materia-machine-core", "materia-project-authoring"]
 
 [package]
 name = "machines-tests-configurator"

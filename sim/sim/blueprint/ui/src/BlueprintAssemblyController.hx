@@ -1,5 +1,6 @@
 package materia.sim.blueprint.ui;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.project.scene.SceneObjectData;
 import app.core.ui.SceneEditSurface;
 import app.core.project.DocumentSessionSurface;
@@ -245,7 +246,7 @@ class BlueprintAssemblyController {
         registry:ComponentRegistry,
         assetStore:AssetStore
       }, String> {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     _ = try catalog.registerBlueprints(registry);
     final projectDir = projectPath == null ? null : Path.of(projectPath).parent()?.toString();
     final assemblyDir = absolute == null ? null : Path.of(absolute).parent()?.toString();

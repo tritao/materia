@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import DirectModelingMcpTests.ok;
 import McpServerTests.call;
 import McpServerTests.jsonText;
@@ -91,7 +92,7 @@ function populated(base:String, top:String, ?options:BlueprintFastenerOptions,
   ok(Files.writeText('${directory.path}/base.part.hxon', base));
   ok(Files.writeText('${directory.path}/top.part.hxon', top));
   final source = stacked();
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   ok(ComponentProjectDiscovery.registerProjectContext(registry, directory.path.toString(), source,
     '${directory.path}/stack.assembly.hxon'));
   final before = CadKit.resourceCountsGetChecked();
@@ -174,11 +175,11 @@ function populated(base:String, top:String, ?options:BlueprintFastenerOptions,
   ];
   final builtin = MateriaExtensions.createBuiltin();
   Expect.that(builtin.has("materia.standard-fasteners"));
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   ok(builtin.registerBlueprints(registry));
   for (id in ids) Expect.that(registry.has(id, "1"));
   // The catalog itself adds none: they come from the extension.
-  final bare = ComponentRegistry();
+  final bare = ComponentRegistry(CadPartFormatProvider());
   ok(ExtensionCatalog.empty().registerBlueprints(bare));
   for (id in ids) Expect.that(!bare.has(id, "1"));
 }
@@ -211,7 +212,7 @@ function planThreaded(drill:Float, threaded:Bool):BlueprintFastenerPlan {
   ok(Files.writeText('${directory.path}/base.part.hxon', plate("Base", "base0", 20, drill, 16)));
   ok(Files.writeText('${directory.path}/top.part.hxon', plate("Top", "top0", 6, 9, 6)));
   final source = stacked().replace("z = 12mm", "z = 20mm");
-  final registry = ComponentRegistry();
+  final registry = ComponentRegistry(CadPartFormatProvider());
   ok(ComponentProjectDiscovery.registerProjectContext(registry, directory.path.toString(), source,
     '${directory.path}/stack.assembly.hxon'));
   ok(BlueprintFastenerPopulator.register(registry));
@@ -283,7 +284,7 @@ function planThreaded(drill:Float, threaded:Bool):BlueprintFastenerPlan {
   final source = stacked();
   final path = '${directory.path}/stack.assembly.hxon';
   function project(text:String):ComponentRegistry {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     ok(ComponentProjectDiscovery.registerProjectContext(registry, directory.path.toString(), text, path));
     ok(BlueprintFastenerPopulator.register(registry));
     return registry;

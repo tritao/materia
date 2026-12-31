@@ -9,7 +9,7 @@ import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentLockfile;
 import materia.project.authoring.ComponentLockfile.LockTransition;
 import materia.project.authoring.ComponentLockfile.LockVerification;
-import materia.project.authoring.PurePartComponent;
+import materia.cad.authoring.PurePartComponent;
 import materia.sim.blueprint.ui.BlueprintSessionEdits.AssemblyMateEditSpec;
 import std.Observable;
 import std.fs.Files;

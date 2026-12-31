@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import app.EditorApp;
 import app.core.ui.PerspectiveCamera;
 import app.scene.EditorScene;
@@ -80,7 +81,7 @@ class AssemblyWave2Tests {
   }
 
   static function liveDragInterferenceFeedback():Void {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBox("w3.rail", "Wall", 40.0, 40.0, 40.0)).unwrap();
     reg.register(makeBox("w3.slider", "Slider", 40.0, 40.0, 40.0)).unwrap();
 
@@ -135,7 +136,7 @@ class AssemblyWave2Tests {
     final editor = EditorApp(TestPaths.hostFonts(), directory + "/workspace.json");
     defer editor.dispose();
 
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(makeBox("w3.b", "Block", 40.0, 40.0, 20.0)).unwrap();
     final src =
       'assembly "Mate Commands" #w3_mates {

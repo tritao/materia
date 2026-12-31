@@ -6,7 +6,11 @@ class ComponentRegistry {
   final byKey:Map<String, ComponentDescriptor>;
   final latestById:Map<String, ComponentDescriptor>;
 
-  public function new() {
+  /** Reads this registry's part documents; a registry without one holds only the components registered in it. */
+  public final partFormat:Null<PartFormatProvider>;
+
+  public function new(?partFormat:PartFormatProvider) {
+    this.partFormat = partFormat;
     byKey = Map();
     latestById = Map();
   }
@@ -31,6 +35,25 @@ class ComponentRegistry {
     return latest != null ? Ok(latest) : Err('Missing component "$id"');
   }
 
+  /**
+   * Resolve a component reference. `"<component>#<body>"` is one body of a multi-body part, which `partFormat` reads;
+   * any other reference resolves as `resolve` does.
+   */
+  public function resolveReference(reference:String, ?version:String):Result<ComponentDescriptor, String> {
+    if (!reference.contains("#") || has(reference, version)) return resolve(reference, version);
+    final format = partFormat;
+    if (format == null) return Err('Component "$reference": this registry has no part format provider');
+    return format.resolveReference(this, reference, version);
+  }
+
+  /** The component a part document declares, without registering it. */
+  public function describePart(documentId:String, source:String, version:String = "1.0.0",
+      ?sourcePath:String):Result<ComponentDescriptor, String> {
+    final format = partFormat;
+    if (format == null) return Err('Part "$documentId": this registry has no part format provider');
+    return format.describe(documentId, source, version, sourcePath);
+  }
+
   public function has(id:String, ?version:String):Bool return resolve(id, version).isOk();
 
   public function list():Array<ComponentDescriptor> {
@@ -44,7 +67,7 @@ class ComponentRegistry {
 
   /** Create an isolated copy so one project's registrations never leak into another. */
   public function fork():ComponentRegistry {
-    final copy = ComponentRegistry();
+    final copy = ComponentRegistry(partFormat);
     for (key => d in byKey) copy.byKey.set(key, d);
     for (id => d in latestById) copy.latestById.set(id, d);
     return copy;

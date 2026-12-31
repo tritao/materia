@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import app.core.editor.viewport.ViewportHandleGizmo;
 import app.core.ui.DraftInput;
 import app.core.ui.PerspectiveCamera;
@@ -44,7 +45,7 @@ class MoveCopyGestureTests {
   }
 
   static function assembly(check:(Bool, String) -> Void):Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     if (registry.register(box("t.post", 40.0)).isErr()) throw "register";
     final session = BlueprintAssemblySession();
     defer session.dispose();
@@ -154,7 +155,7 @@ class MoveCopyGestureTests {
 
   /** A jointed component moves on a plain drag, and Ctrl turns that live move into a copy. */
   static function slidingComponent(check:(Bool, String) -> Void):Void {
-    final registry = ComponentRegistry();
+    final registry = ComponentRegistry(CadPartFormatProvider());
     if (registry.register(box("t.post", 40.0)).isErr() || registry.register(box("t.tall", 200.0)).isErr()) {
       throw "register";
     }

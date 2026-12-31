@@ -1,8 +1,9 @@
+import materia.cad.authoring.CadPartFormatProvider;
+import materia.cad.authoring.PurePartComponent;
 import materia.component.BlueprintHash;
 import materia.component.ComponentRegistry;
 import materia.project.authoring.AssemblyMassEvaluator;
 import materia.project.authoring.ComponentAssembly;
-import materia.project.authoring.PurePartComponent;
 import std.test.Expect;
 
 final ENCLOSURE =
@@ -26,7 +27,7 @@ part "Enclosure" #enc {
 ';
 
 function registry():ComponentRegistry {
-  final reg = ComponentRegistry();
+  final reg = ComponentRegistry(CadPartFormatProvider());
   reg.register(PurePartComponent.describe("parts/enclosure", ENCLOSURE).unwrap()).unwrap();
   return reg;
 }

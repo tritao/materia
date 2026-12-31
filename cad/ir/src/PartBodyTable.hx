@@ -56,14 +56,6 @@ class PartBodyTable {
 
   public function new() {}
 
-  /** A trimmed body name, or why it cannot be one. */
-  public static function parseName(raw:String):Result<String, String> {
-    final name = raw.trim();
-    if (name == "") return Err("A body name must not be empty");
-    if (name.contains("#")) return Err('A body name must not contain "#": "$name"');
-    return Ok(name);
-  }
-
   /** The bodies declared by `body` blocks, with the material and export flag each one sets. */
   public static function declared(root:Block, keyOf:(Block) -> String,
       eval:Evaluator):Map<String, PartBodyMetadata> {

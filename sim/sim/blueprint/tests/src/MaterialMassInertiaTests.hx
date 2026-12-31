@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintChild;
 import materia.component.Blueprint.BlueprintFacet;
@@ -79,7 +80,7 @@ class MaterialMassInertiaTests {
     ]);
 
   static function registry():ComponentRegistry {
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(part("t2.base", "steel-1018", [box("body", Vec3(200.0, 100.0, 20.0))], 20.0)).unwrap();
     reg.register(part("t2.cart", "aluminum-6061", [box("body", Vec3(60.0, 40.0, 30.0))], 30.0)).unwrap();
     reg.register(part("t2.disc", "brass-c360", [cylinder("body", 40.0, 25.0)], 25.0)).unwrap();

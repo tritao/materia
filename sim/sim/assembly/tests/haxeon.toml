@@ -1,5 +1,6 @@
 entry = "AssemblySimBridgeTests"
 dependencies = [
+  "materia-cad-authoring",
   "materia-component",
   "materia-machine-core",
   "materia-project-authoring",

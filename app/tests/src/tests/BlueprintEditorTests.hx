@@ -1,5 +1,6 @@
 package tests;
 
+import materia.cad.authoring.CadPartFormatProvider;
 import app.Present;
 import materia.sim.blueprint.ui.ProjectSessionVariants.SessionContributors;
 import materia.sim.ui.SimulationHostService.SimulationHostServices;
@@ -565,7 +566,7 @@ assembly "Structural Live Cell" {
     final assemblyPath = Path.of(dir).join("locked-cell.assembly.hxon").toString();
     final lockPath = Path.of(dir).join("materia.lock.hxon").toString();
 
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(ServoBlueprint.descriptor("1.0.0", 0.0)).unwrap();
     reg.register(ServoBlueprint.descriptor("2.0.0", 12.0)).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();
@@ -1388,7 +1389,7 @@ assembly "Locked Drive Cell" {
     check(pickBp.isDirty && pickBp.source.contains("value = 180mm"), "committed 180mm persisted to HXON");
 
     // Part B: Revolute joint 3D gizmo drag around +Z axis (min = -90deg, max = 90deg).
-    final revRegistry = ComponentRegistry();
+    final revRegistry = ComponentRegistry(CadPartFormatProvider());
     revRegistry.register(makeBoxComponent("test.rev_base", "Rev Base", 100.0, 100.0, 50.0, false)).unwrap();
     revRegistry.register(makeBoxComponent("test.rev_arm", "Rev Arm", 160.0, 40.0, 20.0, false)).unwrap();
     final revSource = 'assembly "Revolute Gizmo Test" #rev_test {\n'
@@ -2366,7 +2367,7 @@ assembly "Locked Drive Cell" {
 
   static function subAssemblyOcctChildDedupAndDocumentSwitchCache():Void {
     final preCounts = CadKit.resourceCountsGetChecked();
-    final reg = ComponentRegistry();
+    final reg = ComponentRegistry(CadPartFormatProvider());
     reg.register(ExtrusionFrameBlueprint.descriptor()).unwrap();
     reg.register(ServoBlueprint.descriptor()).unwrap();
     reg.register(XyzStageBlueprint.descriptor()).unwrap();

@@ -3,6 +3,7 @@ dependencies = [
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
+  "materia-cad-authoring",
   "materia-cad-ir",
   "materia-component",
   "materia-kinematics",

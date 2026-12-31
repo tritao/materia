@@ -1,3 +1,4 @@
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentContract.ParameterHints;
 import materia.component.ComponentDescriptor;
@@ -249,7 +250,7 @@ function findBomLine(bom:Array<BomLine>, partNumber:String):Null<BomLine> {
 }
 
 @:test function gantryWelderSplitInFixedGrammarAssembly():Void {
-  final reg = ComponentRegistry();
+  final reg = ComponentRegistry(CadPartFormatProvider());
   reg.register(GantryWelderBlueprint.descriptor()).unwrap();
   reg.register(weldingTableDescriptor()).unwrap();
   reg.register(fixtureClampDescriptor()).unwrap();
