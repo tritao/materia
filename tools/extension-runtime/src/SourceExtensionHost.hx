@@ -1,9 +1,9 @@
 package materia.extensions.runtime;
 
 import haxeon.plugins.PluginHostRouter;
+import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
 import materia.component.commands.ExtensionCatalog.ExtensionSessionAccess;
-import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
@@ -11,7 +11,8 @@ import std.rpc.ServiceDispatch.ServiceMethodInfo;
 /** Typed host RPC contract exposed to runtime `.hx` Materia extensions via `ServiceDispatch` and `PluginHostRouter`. */
 @:service
 interface MateriaExtensionHostService {
-  /** Appends a diagnostic message to this extension's log buffer. */
+  /** Appends a diagnostic message to this extension's log buffer without modifying the session. */
+  @:readOnly
   function log(message:String):Result<Bool, String>;
 
   /** Returns the compact JSON arguments passed to the currently executing extension command. */
@@ -40,7 +41,12 @@ class SourceExtensionInstanceHost implements MateriaExtensionHostService {
 
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
 
-  public function new(final extensionIdValue:String, final logsSink:Array<String>) {
+  final capabilityPolicy:Null<PluginCapabilityPolicy>;
+
+  public function new(final extensionIdValue:String, final logsSink:Array<String>,
+      ?capabilities:ReadonlyArray<String>) {
+    capabilityPolicy = capabilities != null && capabilities.length > 0
+      ? SourceExtensionHost.buildCapabilityPolicy(capabilities) : null;
     coreMethods = ServiceDispatch.of<MateriaExtensionHostService>(this);
   }
 
@@ -60,15 +66,10 @@ class SourceExtensionInstanceHost implements MateriaExtensionHostService {
 
   /** Dispatches `method` against `MateriaExtensionHostService` first, then any attached `hostServices` (`McpSession`). */
   public function dispatch(method:String, payload:String):String {
-    for (candidate in coreMethods) {
-      if (candidate.name == method) return PluginHostRouter.dispatchService(coreMethods, method, payload);
-    }
-    if (hostServices.length > 0) {
-      for (candidate in hostServices) {
-        if (candidate.name == method) return PluginHostRouter.dispatchService(hostServices, method, payload);
-      }
-    }
-    throw Exception('unknown Materia host method "$method"');
+    final methods = coreMethods.any(candidate -> candidate.name == method) ? coreMethods : hostServices;
+    final policy = capabilityPolicy;
+    return policy == null ? PluginHostRouter.dispatchService(methods, method, payload)
+      : PluginHostRouter.dispatchServiceChecked(methods, method, payload, policy);
   }
 }
 
@@ -93,5 +94,16 @@ class SourceExtensionHost {
       apiVersion: API_VERSION,
       includeGenericCall: true
     }, methods);
+  }
+
+  /** Restricts session access when the extension declares capabilities. */
+  public static function buildCapabilityPolicy(granted:ReadonlyArray<String>):PluginCapabilityPolicy {
+    final methods = Map<String, String>();
+    methods.set("currentPartSource", "part.read");
+    final prefixes = Map<String, String>();
+    for (domain in ["cad", "aec", "project", "document", "part", "scene", "robotics"]) {
+      prefixes.set('$domain.', '$domain.service');
+    }
+    return PluginCapabilityPolicy(granted, methods, true, prefixes);
   }
 }

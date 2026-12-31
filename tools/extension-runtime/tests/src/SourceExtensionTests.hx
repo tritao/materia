@@ -1,7 +1,9 @@
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import materia.component.commands.ExtensionCatalog;
+import materia.extensions.runtime.SourceExtensionHost.SourceExtensionInstanceHost;
 import materia.extensions.runtime.SourceExtensionLoader;
 import materia.extensions.runtime.SourceMateriaExtension;
+import std.Exception;
 import std.fs.Files;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -14,10 +16,20 @@ interface MockSessionCommands {
   /** Simulates a built-in Materia MCP command callable by extensions via `ExtensionHost.callService`. */
   @:readOnly
   function hostPing(label:String):Result<String, String>;
+
+  @:mutating @:name("cad.create_box")
+  function createBox():Result<Bool, String>;
+
+  @:mutating
+  function reset():Result<Bool, String>;
 }
 
 private class MockSessionCommandsImpl implements MockSessionCommands {
   public function new() {}
+
+  public function createBox():Result<Bool, String> return Ok(true);
+
+  public function reset():Result<Bool, String> return Ok(true);
 
   public function hostPing(label:String):Result<String, String> return Ok('pong:$label');
 }
@@ -172,6 +184,69 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   }
 }
 
+@:test function capabilitiesApplyToCoreAndAttachedServices():Void {
+  final services = ServiceDispatch.of<MockSessionCommands>(MockSessionCommandsImpl());
+  final reader = SourceExtensionInstanceHost("reader", [], ["part.read"]);
+  final cad = SourceExtensionInstanceHost("cad", [], ["cad.service"]);
+  reader.hostServices = services;
+  cad.hostServices = services;
+  Expect.equal(reader.dispatch("currentPartSource", "{}"), '""');
+  Expect.equal(reader.dispatch("log", '{"message":"ok"}'), "true");
+  Expect.equal(cad.dispatch("cad.create_box", "{}"), "true");
+  function expectDenied(host:SourceExtensionInstanceHost, method:String, capability:String):Void {
+    var message = "";
+    try {
+      _ = host.dispatch(method, "{}");
+    } catch (error:Exception) {
+      message = error.message;
+    }
+    Expect.equal(message.contains(capability) && message.contains(method), true);
+  }
+  expectDenied(cad, "currentPartSource", "part.read");
+  expectDenied(reader, "cad.create_box", "cad.service");
+  expectDenied(reader, "reset", "write");
+  final legacy = SourceExtensionInstanceHost("legacy", [], []);
+  legacy.hostServices = services;
+  Expect.equal(legacy.dispatch("reset", "{}"), "true");
+}
+
+@:test function tomlCommandsTakePrecedenceAndValidateHandlers():Void {
+  final dir = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-command-manifest");
+  _ = Files.removeTree(dir);
+  _ = Files.createDirectory(dir);
+  defer _ = Files.removeTree(dir);
+  _ = Files.writeText(dir.join("plugin.toml"), [
+    'id = "test.commands"',
+    'apiVersion = 1',
+    'source = "Commands.hx"',
+    'commandDomain = "test"',
+    '[[commands]]',
+    'name = "ping"'
+  ].join("\n"));
+  final source = dir.join("Commands.hx");
+  _ = Files.writeText(source, "function main():Void {}\n");
+  switch SourceExtensionLoader.loadPath(dir) {
+    case Err(message): Expect.equal(message.contains("ping") && message.contains("missing"), true);
+    case Ok(list):
+      for (ext in list) ext.dispose();
+      Expect.fail("Missing handler was accepted");
+  }
+  _ = Files.writeText(source, [
+    'function commandDomain():String return "ignored";',
+    'function commands():String return "invalid";',
+    'function ping():String return "ok";',
+    'function main():Void {}'
+  ].join("\n"));
+  final loaded = SourceExtensionLoader.loadPath(dir).unwrap();
+  defer loaded[0].dispose();
+  final domain = loaded[0].commandDomains()[0];
+  Expect.equal(domain.name, "test");
+  final method = domain.build()[0];
+  Expect.equal(method.name, "ping");
+  Expect.equal(method.doc, "");
+  Expect.equal(method.readOnly, false);
+}
+
 @:test function starterPartSummaryExtensionRunsHeadless():Void {
   final cwd = Files.workingDirectory();
   final candidates = [cwd.join("app/examples/extensions"), cwd.join("../../../app/examples/extensions")];
@@ -194,6 +269,9 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   // Only headless part-summary loads; editor-targeted scene-inspector is skipped.
   Expect.equal(loaded.length, 1);
   Expect.equal(loaded[0].id(), "example.part-summary");
+  final domain = loaded[0].commandDomains()[0];
+  Expect.equal(domain.name, "example");
+  Expect.equal(domain.build()[0].readOnly, true);
   final emptyInput = JsonValue.Object(JsonObject.of([]));
   switch loaded[0].invokeCommand("example.part_summary", emptyInput) {
     case Ok(val):
@@ -261,13 +339,24 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
   ].join("\n"));
   _ = Files.writeText(dependentDir.join("Dependent.hx"), "function main():Void {}\n");
 
+  final orphan = userDir.join("orphan");
+  _ = Files.createDirectory(orphan);
+  _ = Files.writeText(orphan.join("plugin.toml"), [
+    'id = "user.orphan"',
+    'apiVersion = 1',
+    'source = "Orphan.hx"',
+    'dependsOn = ["user.absent"]'
+  ].join("\n"));
+  _ = Files.writeText(orphan.join("Orphan.hx"), "function main():Void {}\n");
+
   final result = SourceExtensionLoader.loadUserDirectory(userDir);
   defer {
     for (ext in result.extensions) ext.dispose();
   }
   Expect.equal(result.extensions.length, 1);
   Expect.equal(result.extensions[0].id(), "user.headless.good");
-  Expect.equal(result.diagnostics.length, 2);
+  Expect.equal(result.diagnostics.length, 3);
+  Expect.equal(result.diagnostics.any(d -> d.contains("user.orphan") && d.contains("user.absent")), true);
   Expect.equal(result.diagnostics.any(d -> d.contains("user.broken.base")), true);
   Expect.equal(result.diagnostics.any(d -> d.contains("user.broken.dependent") && d.contains("user.broken.base")),
     true);

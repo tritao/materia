@@ -269,11 +269,56 @@
      "doc": "Options for creating a `ManagedSourcePlugin` with an isolated token-bound host route and live reloader."
     },
     {
+     "name": "PluginBatchLoadResult",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/plugins/src/PluginBatchLoader.hx",
+     "doc": "Outcome of loading plugins independently from one directory.",
+     "fields": [
+      {
+       "name": "loaded",
+       "kind": "var",
+       "signature": ":Array<T>",
+       "final": true,
+       "doc": "Successfully loaded items in dependency order."
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Discovery, compatibility, dependency and loading errors."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(loaded:Array<T>, diagnostics:Array<String>)",
+       "doc": "Outcome of loading plugins independently from one directory."
+      }
+     ]
+    },
+    {
      "name": "PluginBatchLoader",
      "kind": "class",
      "file": "haxeon/packages/plugins/src/PluginBatchLoader.hx",
      "doc": "Shared discovery, target-filtering, API-version checking, pre-compile topological ordering,\nand rollback-safe batch loading for `.hx` source plugins.",
      "fields": [
+      {
+       "name": "userPluginsDirectory",
+       "kind": "method",
+       "signature": "(appName:String, ?envVar:String, subdir:String = \"extensions\"):Null<String>",
+       "static": true,
+       "doc": "Returns the environment override or the application's per-user plugin directory, if available."
+      },
+      {
+       "name": "loadDirectoryFaultIsolated",
+       "kind": "method",
+       "signature": "<T>(directory:Null<String>, supportedApiVersion:Int, isLoaded:(String) -> Bool, loadOne:(PluginManifest) -> Result<T, String>, ?target:String):PluginBatchLoadResult<T>",
+       "static": true,
+       "doc": "Loads compatible plugins from an optional directory, retaining successes and skipping dependents of failures."
+      },
       {
        "name": "loadPath",
        "kind": "method",

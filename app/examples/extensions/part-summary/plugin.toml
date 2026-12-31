@@ -4,3 +4,11 @@ apiVersion = 1
 displayName = "Part Summary (Example)"
 source = "PartSummaryExtension.hx"
 targets = ["headless"]
+capabilities = ["part.read"]
+commandDomain = "example"
+
+[[commands]]
+name = "example.part_summary"
+doc = "Summarizes the active .part.hxon source text"
+readOnly = true
+handler = "summarizePart"

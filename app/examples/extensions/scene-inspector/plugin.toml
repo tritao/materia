@@ -10,7 +10,7 @@ capabilities = ["scene.read", "scene.write", "commands.execute"]
 id = "example-scene-inspector"
 title = "Scene Inspector"
 domain = "all"
-description = "Starter desktop extension demonstrating typed EditorHost scene RPCs and EditorUi panels."
+description = "Starter desktop extension demonstrating typed EditorHost scene RPCs and haxeon.ui panels."
 defaultEnabled = true
 
 [[commands]]

@@ -5,12 +5,6 @@ import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
-function commandDomain():String return "example";
-
-function commands():String {
-  return '[{"name":"example.part_summary","doc":"Summarizes the active .part.hxon source text","readOnly":true,"handler":"summarizePart"}]';
-}
-
 function summarizePart():String {
   final source = ExtensionHost.currentPartSource();
   final lineCount = source.isEmpty() ? 0 : source.split("\n").length;

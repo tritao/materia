@@ -190,6 +190,12 @@ private class MockEditorHost implements WorkbenchHost {
   final benchV1 = [
     'import materia.EditorHost;',
     'import materia.EditorUi;',
+    'import haxeon.ui.PluginUi;',
+    'import haxeon.ui.widgets.Keyed;',
+    'import haxeon.ui.widgets.layout.Column;',
+    'import haxeon.ui.widgets.text.Text;',
+    'import haxeon.ui.widgets.layout.Row;',
+    'import haxeon.ui.widgets.controls.Button;',
     'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
     'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection")]);',
     'function panels():String return EditorUi.panels([EditorUi.panel("custom-panel", "Custom Panel", "renderPanel", "right", 12)]);',
@@ -204,7 +210,11 @@ private class MockEditorHost implements WorkbenchHost {
     '}',
     'function renderPanel():String {',
     '  final sel = EditorHost.selectedObjectId();',
-    '  return EditorUi.panelBuilder().text("v1-panel").row("Selected", sel).button("Run", "custom.inspect").build();',
+    '  return PluginUi.render(Column([',
+    '    Keyed("title", Text("v1-panel")),',
+    '    Keyed("selection", Row([Keyed("label", Text("Selected")), Keyed("value", Text(sel))])),',
+    '    Keyed("run", Button("Run", command: "custom.inspect"))',
+    '  ]), "custom-panel");',
     '}',
     'function main():Void {}',
   ].join("\n");
@@ -222,6 +232,10 @@ private class MockEditorHost implements WorkbenchHost {
   _ = Files.writeText(contribSourcePath, [
     'import materia.EditorHost;',
     'import materia.EditorUi;',
+    'import haxeon.ui.PluginUi;',
+    'import haxeon.ui.widgets.Keyed;',
+    'import haxeon.ui.widgets.layout.Column;',
+    'import haxeon.ui.widgets.text.Text;',
     'function contributeTo():String return "host-cad";',
     'function commands():String return EditorUi.commands([EditorUi.command("contrib.tag", "Tag Selection", "tagSelection")]);',
     'function panels():String return EditorUi.panels([EditorUi.panel("contrib-panel", "Contrib Panel", "renderContrib", "bottom", 20)]);',
@@ -229,7 +243,7 @@ private class MockEditorHost implements WorkbenchHost {
     '  _ = EditorHost.log("contrib:" + EditorHost.extensionId() + ":" + EditorHost.selectedObjectId());',
     '  return "ok";',
     '}',
-    'function renderContrib():String return EditorUi.panelBuilder().text("contrib-ok").build();',
+    'function renderContrib():String return PluginUi.render(Column([Keyed("body", Text("contrib-ok"))]), "contrib-panel");',
     'function main():Void {}',
   ].join("\n"));
   _ = Files.writeText(contribDir.join("haxeon.toml"), [
@@ -307,13 +321,17 @@ private class MockEditorHost implements WorkbenchHost {
   final benchV3 = [
     'import materia.EditorHost;',
     'import materia.EditorUi;',
+    'import haxeon.ui.PluginUi;',
+    'import haxeon.ui.widgets.Keyed;',
+    'import haxeon.ui.widgets.layout.Column;',
+    'import haxeon.ui.widgets.text.Text;',
     'class ExtraState { public static var marker:Int = 7; }',
     'function workbench():String return EditorUi.workbench("custom-wb", "Custom WB", "cad", "Demo", true);',
     'function commands():String return EditorUi.commands([EditorUi.command("custom.inspect", "Inspect Selection", "inspectSelection"), EditorUi.command("custom.extra", "Extra Action", "runExtra")]);',
     'function panels():String return EditorUi.panels([EditorUi.panel("custom-extra-panel", "Extra Panel", "renderExtra", "right", 14)]);',
     'function inspectSelection():String { _ = EditorHost.log("v3:" + ExtraState.marker); return "ok"; }',
     'function runExtra():String { _ = EditorHost.log("extra:" + ExtraState.marker); return "ok"; }',
-    'function renderExtra():String return EditorUi.panelBuilder().text("extra-panel-body").build();',
+    'function renderExtra():String return PluginUi.render(Column([Keyed("body", Text("extra-panel-body"))]), "custom-extra-panel");',
     'function main():Void {}',
   ].join("\n");
   _ = Files.writeText(benchSourcePath, benchV3);
@@ -611,13 +629,24 @@ private class MockEditorHost implements WorkbenchHost {
   ].join("\n"));
   _ = Files.writeText(headlessDir.join("Headless.hx"), "function main():Void {}\n");
 
-  // Auto-discovery loads the valid extension, skips headless-only, and isolates the broken one into diagnostics.
+  final orphan = userDir.join("orphan");
+  _ = Files.createDirectory(orphan);
+  _ = Files.writeText(orphan.join("plugin.toml"), [
+    'id = "user.orphan"',
+    'apiVersion = 1',
+    'source = "Orphan.hx"',
+    'dependsOn = ["user.absent"]'
+  ].join("\n"));
+  _ = Files.writeText(orphan.join("Orphan.hx"), "function main():Void {}\n");
+
+  // Auto-discovery isolates dependency and compile failures while skipping headless-only extensions.
   final manager = SourceEditorExtensionManager.open([], null, true, userDir);
   defer manager.dispose();
   Expect.equal(manager.extensions.length, 1);
   Expect.equal(manager.extensions[0].manifest().id, "user.good");
-  Expect.equal(manager.diagnostics().length, 1);
-  Expect.equal(manager.diagnostics()[0].contains("user.broken"), true);
+  Expect.equal(manager.diagnostics().length, 2);
+  Expect.equal(manager.diagnostics().any(d -> d.contains("user.broken")), true);
+  Expect.equal(manager.diagnostics().any(d -> d.contains("user.orphan") && d.contains("user.absent")), true);
 
   final bundle = manager.applyTo(EditorPluginBundle.empty());
   final registry = bundle.createWorkbenches();

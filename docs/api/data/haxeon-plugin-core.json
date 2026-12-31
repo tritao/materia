@@ -218,6 +218,20 @@
        "doc": "Orders `manifests` in dependency order before compiling any source files."
       },
       {
+       "name": "resolvePartial",
+       "kind": "method",
+       "signature": "<T>(items:ReadonlyArray<T>, idOf:(T) -> String, dependsOnOf:(T) -> ReadonlyArray<String>, isLoaded:(String) -> Bool):PluginOrderPartialResult<T>",
+       "static": true,
+       "doc": "Orders independent plugins as in `resolve`, collecting errors without aborting unrelated entries."
+      },
+      {
+       "name": "resolveManifestsPartial",
+       "kind": "method",
+       "signature": "(manifests:ReadonlyArray<PluginManifest>, isLoaded:(String) -> Bool):PluginOrderPartialResult<PluginManifest>",
+       "static": true,
+       "doc": "Orders usable manifests and reports missing, cyclic and blocked dependencies."
+      },
+      {
        "name": "checkApiVersion",
        "kind": "method",
        "signature": "(manifest:PluginManifest, supportedApiVersion:Int):Result<Void, String>",
@@ -255,6 +269,37 @@
        "kind": "method",
        "signature": "():String",
        "doc": "Human-readable diagnostic for this ordering error."
+      }
+     ]
+    },
+    {
+     "name": "PluginOrderPartialResult",
+     "kind": "class",
+     "params": [
+      "T"
+     ],
+     "file": "haxeon/packages/plugin-core/src/PluginOrder.hx",
+     "doc": "Dependency order for the usable subset of a batch.",
+     "fields": [
+      {
+       "name": "ordered",
+       "kind": "var",
+       "signature": ":Array<T>",
+       "final": true,
+       "doc": "Entries whose prerequisites are available, dependencies first."
+      },
+      {
+       "name": "diagnostics",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Reasons entries were excluded, including dependency cycles and blocked dependents."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ordered:Array<T>, diagnostics:Array<String>)",
+       "doc": "Dependency order for the usable subset of a batch."
       }
      ]
     },

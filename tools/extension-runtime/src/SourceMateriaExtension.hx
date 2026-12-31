@@ -48,7 +48,7 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
   /** Compiles and initializes a runtime `.hx` Materia extension described by `manifest`. */
   public function new(manifest:PluginManifest, ?stdlibPath:String) {
     pluginManifest = manifest;
-    final host = SourceExtensionInstanceHost(manifest.id, logEntries);
+    final host = SourceExtensionInstanceHost(manifest.id, logEntries, manifest.capabilities);
     final runtime = ManagedSourcePlugin({
       manifest: manifest,
       dispatch: (method, payload) -> host.dispatch(method, payload),
@@ -70,8 +70,25 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
       version = runtime.callOptionalString("extensionVersion") ?? manifest.version;
       displayName = runtime.callOptionalString("displayName") ?? manifest.displayName;
       deps = ManagedSourcePlugin.mergeDependencies(manifest.dependsOn, runtime.callOptionalString("dependsOn"));
-      domain = runtime.callOptionalString("commandDomain") ?? id;
-      parsedCommands = parseCommands(runtime.callOptionalString("commands"));
+      domain = manifest.hostString("commandDomain") ?? runtime.callOptionalString("commandDomain") ?? id;
+      final commands = manifest.hostArray("commands");
+      if (commands != null && commands.length > 0) {
+        for (entry in commands) {
+          if (entry is Table(tbl)) {
+            final name = (tbl.string("name") ?? "").trim();
+            if (name.isEmpty()) throw Exception("Headless [[commands]] requires a non-empty name");
+            final handler = (tbl.string("handler") ?? name).trim();
+            if (handler.isEmpty()) throw Exception('Empty handler for command "$name"');
+            parsedCommands.push(SourceExtensionCommandSpec(name, tbl.string("doc") ?? "", tbl.bool("readOnly") ?? false,
+              handler));
+          } else {
+            throw Exception("Headless commands must be an array of tables");
+          }
+        }
+      } else {
+        parsedCommands = parseCommands(runtime.callOptionalString("commands"));
+      }
+      if (runtime.validateHandlers([for (command in parsedCommands) command.handler]) is Err(err)) throw Exception(err);
     } catch (error:Exception) {
       runtime.dispose();
       throw error;
@@ -202,7 +219,8 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
       if (name == null || name.trim().isEmpty()) continue;
       final doc = obj.string("doc") ?? "";
       final readOnly = obj.bool("readOnly") ?? false;
-      final handler = obj.string("handler") ?? name;
+      final handler = (obj.string("handler") ?? name).trim();
+      if (handler.isEmpty()) throw Exception('Empty handler for command "$name"');
       specs.push(SourceExtensionCommandSpec(name, doc, readOnly, handler));
     }
     return specs;

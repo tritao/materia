@@ -66,7 +66,20 @@
        "kind": "var",
        "signature": ":Bool",
        "final": true,
-       "doc": "When `true`, non-`@:readOnly` methods without an explicit entry in `methodCapabilities` require `\"write\"` (or `\"*\"`)."
+       "doc": "When `true`, non-`@:readOnly` methods without a mapped capability require `\"write\"` (or `\"*\"`)."
+      },
+      {
+       "name": "prefixCapabilities",
+       "kind": "var",
+       "signature": ":Null<Map<String, String>>",
+       "final": true,
+       "doc": "Optional method prefixes (e.g. \"cad.\") mapped to capabilities. The longest matching prefix wins."
+      },
+      {
+       "name": "requiredCapability",
+       "kind": "method",
+       "signature": "(method:String):Null<String>",
+       "doc": "Looks up an exact method requirement first, then any prefix requirement."
       },
       {
        "name": "check",
@@ -83,7 +96,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(granted:ReadonlyArray<String>, methodCapabilities:Map<String, String>, enforceReadOnly:Bool = false)",
+       "signature": "(granted:ReadonlyArray<String>, methodCapabilities:Map<String, String>, enforceReadOnly:Bool = false, prefixCapabilities:Null<Map<String, String>> = null)",
        "doc": "Capability policy enforced by `PluginHostRouter.dispatchServiceChecked` for one plugin instance.\nCombines declarative `PluginManifest.capabilities` with per-method capability requirements and\noptional `@:readOnly` enforcement at the single host RPC boundary."
       }
      ]

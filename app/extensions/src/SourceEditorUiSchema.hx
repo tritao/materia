@@ -34,19 +34,9 @@ struct SourceEditorWorkbenchSpec {
   public final defaultEnabled:Bool;
 }
 
-/** Typed UI node returned by a runtime desktop extension's panel render function. */
-enum EditorPanelItem {
-  Text(text:String);
-  Row(label:String, value:String);
-  Button(label:String, command:Null<String>, handler:Null<String>);
-}
-
-/**
- * Single source of truth for desktop editor extension declarations (`plugin.toml` sections or optional
- * `.hx` exports) and typed `EditorPanelItem` panel view schemas.
- */
+/** Desktop editor declarations from TOML or dynamic extension exports. */
 class SourceEditorUiSchema {
-  /** Virtual module path for the typed `materia.EditorUi` declaration and panel builder DSL. */
+  /** Virtual module path for the typed `materia.EditorUi` declaration helpers. */
   public static final UI_DSL_PATH = "materia/EditorUi.hx";
 
   /**
@@ -60,28 +50,7 @@ class SourceEditorUiSchema {
     "import std.json.JsonField;",
     "import std.json.JsonObject;",
     "import std.json.JsonValue;",
-    "class PanelBuilder {",
-    "  final items:Array<JsonValue> = [];",
-    "  public function new() {}",
-    "  public function text(value:String):PanelBuilder {",
-    "    items.push(JsonValue.Object(JsonObject.of([JsonField(\"type\", JsonValue.Text(\"text\")), JsonField(\"text\", JsonValue.Text(value))])));",
-    "    return this;",
-    "  }",
-    "  public function row(label:String, value:String):PanelBuilder {",
-    "    items.push(JsonValue.Object(JsonObject.of([JsonField(\"type\", JsonValue.Text(\"row\")), JsonField(\"label\", JsonValue.Text(label)), JsonField(\"value\", JsonValue.Text(value))])));",
-    "    return this;",
-    "  }",
-    "  public function button(label:String, ?command:String, ?handler:String):PanelBuilder {",
-    "    final fields:Array<JsonField> = [JsonField(\"type\", JsonValue.Text(\"button\")), JsonField(\"label\", JsonValue.Text(label))];",
-    "    if (command != null) fields.push(JsonField(\"command\", JsonValue.Text(command)));",
-    "    if (handler != null) fields.push(JsonField(\"handler\", JsonValue.Text(handler)));",
-    "    items.push(JsonValue.Object(JsonObject.of(fields)));",
-    "    return this;",
-    "  }",
-    "  public function build():String return Json.print(JsonValue.List(items));",
-    "}",
     "class EditorUi {",
-    "  public static function panelBuilder():PanelBuilder return PanelBuilder();",
     "  public static function workbench(id:String, title:String, domain:String = \"all\", description:String = \"\", defaultEnabled:Bool = true):String {",
     "    return Json.print(JsonValue.Object(JsonObject.of([",
     "      JsonField(\"id\", JsonValue.Text(id)),",
@@ -160,40 +129,6 @@ class SourceEditorUiSchema {
     final tbl = manifest.hostTable("workbench");
     if (tbl == null) return null;
     return workbenchFromTable(tbl, fallbackId, fallbackDisplayName);
-  }
-
-  /** Decodes a plugin's panel render JSON payload (or plain text) into typed `EditorPanelItem` nodes. */
-  public static function decodePanelItems(raw:String):Array<EditorPanelItem> {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty()) return [];
-    final parsed = switch Json.parse(trimmed) {
-      case Ok(value): value;
-      case Err(_): return [EditorPanelItem.Text(raw)];
-    };
-    final items:Array<JsonValue> = switch parsed {
-      case List(values): values;
-      case Object(obj): obj.array("items") ?? [parsed];
-      default: return [EditorPanelItem.Text(raw)];
-    };
-    final out:Array<EditorPanelItem> = [];
-    for (item in items) {
-      final obj = item.asObject();
-      if (obj == null) {
-        final txt = item.asText();
-        if (txt != null) out.push(EditorPanelItem.Text(txt));
-        continue;
-      }
-      final kind = (obj.string("type") ?? "text").trim().toLowerCase();
-      switch kind {
-        case "row":
-          out.push(EditorPanelItem.Row(obj.string("label") ?? "", obj.string("value") ?? ""));
-        case "button":
-          out.push(EditorPanelItem.Button(obj.string("label") ?? "Run", obj.string("command"), obj.string("handler")));
-        default:
-          out.push(EditorPanelItem.Text(obj.string("text") ?? ""));
-      }
-    }
-    return out;
   }
 
   /** Decodes optional dynamic `commands()` JSON exported by a `.hx` plugin. */

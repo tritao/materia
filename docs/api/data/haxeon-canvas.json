@@ -1826,6 +1826,19 @@
        "doc": "An image of `pixels`, uploaded to the renderer. Throws when the pixels do not match the size and format."
       },
       {
+       "name": "webSource",
+       "kind": "method",
+       "signature": "(width:Int, height:Int, source:Int):Image",
+       "static": true,
+       "doc": "An RGBA8 image whose pixels the embedding web page holds in `Module.nkImageSources[source]`, uploaded without a copy\nthrough the program; see `refresh`. Web only: throws elsewhere."
+      },
+      {
+       "name": "refresh",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Uploads a `webSource` image's source again when it is next drawn."
+      },
+      {
        "name": "loadFile",
        "kind": "method",
        "signature": "(path:String, filter:ImageFilter = ImageFilter.Linear):Image",

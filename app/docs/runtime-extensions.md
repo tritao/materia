@@ -67,7 +67,7 @@ Desktop extensions receive two generated virtual SDK surfaces:
   - `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, `selectedObjectId()`
   - `executeCommand(commandId)`, `documentLabel()`, `isDocumentBlocked()`
   - `log(message)`, `reportFailure(message)`, `clearFailure()`, `copyToClipboard(text)`, `invalidateView()`, `extensionId()`
-- Standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)` and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
+- Panels use only standard `haxeon.ui.*` widgets (`Column`, `Row`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)`, decoded by `PluginUiSchema`, and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload).
 
 Declared `[[commands]]` and `[[panels]]` handlers are verified at load time so missing exports fail immediately with a clear diagnostic.
 
@@ -91,8 +91,36 @@ You can also pass one or more comma-separated files or directories explicitly (e
 materia-mcp --extensions=app/examples/extensions
 ```
 
-Headless extensions import `materia.ExtensionHost`, which exposes:
-- `extensionId()`, `commandInputJson()`, `currentPartSource()`, `log(message)`
-- `callService(method, argsJson)` to invoke built-in `McpSession` domain services (`cad`, `project`, `arch`, `blueprint`, `cam`, `cnc`, `stock`, `simulation`).
+The [Part Summary manifest](../examples/extensions/part-summary/plugin.toml) declares the command and its access to the active part.
 
-See [app/examples/extensions/part-summary/PartSummaryExtension.hx](../examples/extensions/part-summary/PartSummaryExtension.hx) for a complete runnable headless example.
+```toml
+id = "example.part-summary"
+version = "0.1.0"
+apiVersion = 1
+displayName = "Part Summary (Example)"
+source = "PartSummaryExtension.hx"
+targets = ["headless"]
+capabilities = ["part.read"]
+commandDomain = "example"
+
+[[commands]]
+name = "example.part_summary"
+doc = "Summarizes the active .part.hxon source text"
+readOnly = true
+handler = "summarizePart"
+```
+
+Each `[[commands]]` table needs a `name`. The `handler` defaults to that name, `doc` to an empty string, and `readOnly` to `false`. A non-empty TOML command list takes precedence over the optional `.hx` export `commands()`. The domain comes from `commandDomain`, then `commandDomain()`, then the extension ID. The loader checks every handler before registration and reports missing exports by name.
+
+[PartSummaryExtension.hx](../examples/extensions/part-summary/PartSummaryExtension.hx) imports `materia.ExtensionHost` and implements `summarizePart()`. It reads the active source, logs the counts, and returns JSON with the extension ID, lines, and bytes.
+
+### Headless host capabilities
+
+A non-empty `capabilities` list activates checks for both typed host calls and `ExtensionHost.callService(method, argsJson)`. As on desktop, omitting the list or leaving it empty keeps unrestricted access for existing extensions.
+
+- `extensionId()`, `commandInputJson()`, and `log(message)` are always available.
+- `currentPartSource()` requires `part.read`.
+- Attached MCP methods with a `cad.`, `aec.`, `project.`, `document.`, `part.`, `scene.`, or `robotics.` prefix require the corresponding domain capability. For example, `cad.inspect` requires `cad.service` even for a read-only call.
+- Other attached methods require `write` unless marked `@:readOnly`. The wildcard `*` grants all capabilities.
+
+Both user-directory loaders skip extensions with missing dependencies and report the affected IDs. Unrelated extensions still load.

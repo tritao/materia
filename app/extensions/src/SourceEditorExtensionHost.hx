@@ -228,7 +228,7 @@ class SourceEditorInstanceHost implements EditorExtensionHostService {
  * Shared `PluginSdkGenerator` + typed UI DSL factory for desktop `.hx` `EditorExtension` plugins.
  * Injects:
  * - `materia.EditorHost`: generated directly from `@:service interface EditorExtensionHostService`.
- * - `materia.EditorUi`: typed builders for workbenches, commands, dock panels, and panel widgets.
+ * - `materia.EditorUi`: typed builders for workbenches, commands, and dock panels.
  */
 class SourceEditorExtensionHost {
   /** Supported Materia desktop editor extension API version. */
@@ -237,7 +237,7 @@ class SourceEditorExtensionHost {
   /** Virtual module path for the generated `materia.EditorHost` RPC SDK. */
   public static final SDK_PATH = "materia/EditorHost.hx";
 
-  /** Virtual module path for the typed `materia.EditorUi` declaration and panel builder DSL. */
+  /** Virtual module path for the typed `materia.EditorUi` declaration helpers. */
   public static final UI_DSL_PATH = SourceEditorUiSchema.UI_DSL_PATH;
 
   /** Typed virtual Haxeon module eliminating hand-escaped JSON strings in desktop editor plugins. */

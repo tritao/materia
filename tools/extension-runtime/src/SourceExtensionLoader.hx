@@ -6,9 +6,7 @@ import haxeon.plugins.PluginOrder;
 import materia.component.commands.ExtensionCatalog;
 import std.Exception;
 import std.collections.ReadonlyArray;
-import std.fs.Files;
 import std.fs.Path;
-import std.process.Environment;
 
 /** Result of fault-isolated discovery and loading of the user's headless extensions directory. */
 struct HeadlessUserExtensionsResult {
@@ -82,10 +80,8 @@ class SourceExtensionLoader {
    * `<configurationDirectory>/Materia/extensions` (shared with the desktop editor).
    */
   public static function defaultUserDirectory():Null<Path> {
-    final overridePath = Environment.variable("MATERIA_EXTENSIONS_DIR");
-    if (overridePath != null && !overridePath.trim().isEmpty()) return Path.of(overridePath.trim());
-    final configDir = Environment.configurationDirectory();
-    return configDir?.join("Materia/extensions");
+    final directory = PluginBatchLoader.userPluginsDirectory("Materia", "MATERIA_EXTENSIONS_DIR", "extensions");
+    return directory == null ? null : Path.of(directory);
   }
 
   /**
@@ -95,58 +91,9 @@ class SourceExtensionLoader {
   public static function loadUserDirectory(?directory:Path, ?stdlibPath:String, ?existingCatalog:ExtensionCatalog,
       ?alreadyLoadedIds:ReadonlyArray<String>):HeadlessUserExtensionsResult {
     final targetDir = directory ?? defaultUserDirectory();
-    if (targetDir == null) return HeadlessUserExtensionsResult([], []);
-    final isDir = switch Files.metadata(targetDir) {
-      case Ok(meta): meta.isDirectory();
-      case Err(_): false;
-    };
-    if (!isDir) return HeadlessUserExtensionsResult([], []);
-
-    final discovered = switch PluginManifest.discoverPathForTarget(targetDir.toString(), TARGET,
-      SourceExtensionHost.API_VERSION) {
-        case Ok(list): list;
-        case Err(err): return HeadlessUserExtensionsResult([], ['User extensions directory "$targetDir": $err']);
-      };
-    final diagnostics:Array<String> = [];
-    final eligible:Array<PluginManifest> = [];
-    for (manifest in discovered) {
-      if (isKnownId(manifest.id, existingCatalog, alreadyLoadedIds)) continue;
-      switch PluginOrder.checkApiVersion(manifest, SourceExtensionHost.API_VERSION) {
-        case Ok(_): eligible.push(manifest);
-        case Err(err): diagnostics.push(err);
-      }
-    }
-    final ordered = switch PluginOrder.resolveManifests(eligible,
-      id -> isKnownId(id, existingCatalog, alreadyLoadedIds)) {
-        case Ok(list): list;
-        case Err(err):
-          diagnostics.push('User extensions dependency error: ${err.describe()}');
-          return HeadlessUserExtensionsResult([], diagnostics);
-      };
-    final loaded:Array<SourceMateriaExtension> = [];
-    final failedIds:Array<String> = [];
-    for (manifest in ordered) {
-      var missingDep:Null<String> = null;
-      for (dep in manifest.dependsOn) {
-        if (failedIds.contains(dep)) {
-          missingDep = dep;
-          break;
-        }
-      }
-      if (missingDep != null) {
-        failedIds.push(manifest.id);
-        diagnostics.push('Skipped "${manifest.id}": dependency "$missingDep" failed to load');
-        continue;
-      }
-      switch loadManifest(manifest, stdlibPath) {
-        case Ok(ext):
-          loaded.push(ext);
-        case Err(err):
-          failedIds.push(manifest.id);
-          diagnostics.push(err);
-      }
-    }
-    return HeadlessUserExtensionsResult(loaded, diagnostics);
+    final result = PluginBatchLoader.loadDirectoryFaultIsolated(targetDir?.toString(), SourceExtensionHost.API_VERSION,
+      id -> isKnownId(id, existingCatalog, alreadyLoadedIds), manifest -> loadManifest(manifest, stdlibPath), TARGET);
+    return HeadlessUserExtensionsResult(result.loaded, result.diagnostics);
   }
 
   static function isKnownId(id:String, existingCatalog:Null<ExtensionCatalog>,

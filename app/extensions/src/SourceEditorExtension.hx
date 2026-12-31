@@ -12,7 +12,6 @@ import app.core.workbench.WorkbenchContribution.WorkbenchPanel;
 import app.core.workbench.WorkbenchDescriptor;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
-import app.extensions.SourceEditorUiSchema.EditorPanelItem;
 import app.extensions.SourceEditorUiSchema.SourceEditorCommandSpec;
 import app.extensions.SourceEditorUiSchema.SourceEditorPanelSpec;
 import app.extensions.SourceEditorUiSchema.SourceEditorWorkbenchSpec;
@@ -20,9 +19,6 @@ import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.PluginUiSchema;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
-import haxeon.ui.Insets;
-import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.PluginUiHydrator;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -30,10 +26,6 @@ import haxeon.ui.core.View;
 import haxeon.ui.docking.DockNode.DockPanelDescriptor;
 import haxeon.ui.docking.DockWorkspace.DockPanelContent;
 import haxeon.ui.docking.DockWorkspaceModel;
-import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
@@ -502,15 +494,17 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   function renderPanelSpec(spec:SourceEditorPanelSpec, host:WorkbenchHost):View {
     if (disposed) return Text("Extension disposed");
     var raw = "";
+    var failure:Null<String> = null;
     withBoundHost(host, () -> {
       try {
         if (managed.plugin.findFunctionId(spec.handler) != null) {
           raw = managed.plugin.callString(spec.handler) ?? "";
         }
       } catch (error:Exception) {
-        raw = 'Error: ${error.message}';
+        failure = error.message;
       }
     });
+    if (failure != null) return Text('Panel "${spec.id}" failed: $failure');
     return switch PluginUiSchema.decode(raw) {
       case Ok(node):
         PluginUiHydrator.hydrate(node, (actionId, valueJson) -> {
@@ -518,38 +512,8 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
         }, commandId -> {
           _ = host.commands.execute(commandId);
         });
-      case Err(_):
-        buildViewFromItems(spec.id, SourceEditorUiSchema.decodePanelItems(raw), host);
+      case Err(error): Text('Invalid panel "${spec.id}": $error');
     };
-  }
-
-  function buildViewFromItems(panelId:String, items:Array<EditorPanelItem>, host:WorkbenchHost):View {
-    if (items.length == 0) return Text("");
-    final children:Array<Keyed> = [];
-    for (index => item in items) {
-      switch item {
-        case Text(text):
-          children.push(Keyed('$panelId-text-$index', Text(text)));
-        case Row(label, value):
-          children.push(Keyed('$panelId-row-$index', Row([
-            Keyed("label", Text('$label: ')),
-            Keyed("value", Text(value))
-          ], LayoutStyle {childGap = 6.0})));
-        case Button(label, commandId, handler):
-          children.push(Keyed('$panelId-btn-$index', Button(label, onClick: () -> {
-            if (commandId != null && !commandId.isEmpty()) {
-              _ = host.commands.execute(commandId);
-            } else if (handler != null && !handler.isEmpty()) {
-              invokeHandler(handler, host);
-            }
-          })));
-      }
-    }
-    return Column(children, LayoutStyle {
-      width = LayoutAxis.grow(),
-      childGap = 6.0,
-      padding = Insets(8.0, 8.0, 8.0, 8.0)
-    });
   }
 
   function withBoundHost(host:WorkbenchHost, action:() -> Void):Void {
