@@ -41,35 +41,46 @@ DOMAIN_ORDER = [
     "Robotics & Vision",
 ]
 
+SUBCATEGORY_ORDER = {
+    "Workspace & Shell": ["Onboarding & Editing", "Layout & Chrome", "Settings & Input"],
+    "CAD & Mechanical": ["Parametric Modeling", "Sketching", "Sheet Metal & Assemblies"],
+    "Architecture & BIM": ["Core Workflow & Plan", "Structure, Terrain & Interiors", "Phasing & Deliverables"],
+    "Manufacturing & CNC": ["Printing, CNC & Control", "Code, Materials & Cutting"],
+    "Robotics & Vision": ["Sensors & Automation"],
+}
+
 JOURNEY_CATALOG = {
     # Workspace & Shell
     "startPageDiscovery": ("Workspace & Shell", "Onboarding & Editing", "Start Page & Templates"),
     "basicSceneEditing": ("Workspace & Shell", "Onboarding & Editing", "Basic Scene Editing"),
     "hierarchySearchAndVisibility": ("Workspace & Shell", "Onboarding & Editing", "Hierarchy, Search & Visibility"),
     "designSimulateLoop": ("Workspace & Shell", "Onboarding & Editing", "Design & Simulate Loop"),
+    "tabUnification": ("Workspace & Shell", "Layout & Chrome", "Tab Unification"),
+    "reopenClosedPanels": ("Workspace & Shell", "Layout & Chrome", "Reopen Closed Panels"),
     "responsiveShellWidths": ("Workspace & Shell", "Layout & Chrome", "Responsive Shell Widths"),
     "minimalWidth600": ("Workspace & Shell", "Layout & Chrome", "Minimal Width (600px)"),
-    "reopenClosedPanels": ("Workspace & Shell", "Layout & Chrome", "Reopen Closed Panels"),
-    "tabUnification": ("Workspace & Shell", "Layout & Chrome", "Tab Unification"),
     "editorSettingsAndShortcuts": ("Workspace & Shell", "Settings & Input", "Settings & Shortcuts"),
+    "extensionsManagerJourney": ("Workspace & Shell", "Settings & Input", "Extensions Manager"),
     "keyboardAndEscape": ("Workspace & Shell", "Settings & Input", "Keyboard & Escape"),
     "errorStatusBar": ("Workspace & Shell", "Settings & Input", "Error Status Bar"),
     # CAD & Mechanical
+    "cadFirstPartFromScratch": ("CAD & Mechanical", "Parametric Modeling", "First Part from Scratch"),
+    "cadNewPartAndDeleteFeature": ("CAD & Mechanical", "Parametric Modeling", "New Part & Delete Feature"),
     "cadPartInspectAndEdit": ("CAD & Mechanical", "Parametric Modeling", "Part Inspect & Edit"),
     "cadPartHistoryAndRecovery": ("CAD & Mechanical", "Parametric Modeling", "Part History & Recovery"),
     "cadPartBrokenReference": ("CAD & Mechanical", "Parametric Modeling", "Broken Reference Recovery"),
-    "cadNewPartAndDeleteFeature": ("CAD & Mechanical", "Parametric Modeling", "New Part & Delete Feature"),
     "sketchPreservation": ("CAD & Mechanical", "Sketching", "Sketch Preservation"),
     "cadSketchAndFeatureKeyboard": ("CAD & Mechanical", "Sketching", "Sketch & Feature Keyboard"),
     "hobberAndSketchJourney": ("CAD & Mechanical", "Sketching", "Hobber & Sketch"),
+    "cadMultiPartAssemblyAuthoring": ("CAD & Mechanical", "Sheet Metal & Assemblies", "Multi-Part Assembly Authoring"),
     "sheetMetalAndAssemblyJourney": ("CAD & Mechanical", "Sheet Metal & Assemblies", "Sheet Metal & Assembly"),
     # Architecture & BIM
-    "bimAndTelemetryBasics": ("Architecture & BIM", "Core Workflow & Plan", "BIM & Telemetry Basics"),
     "bimBeginnerWorkflow": ("Architecture & BIM", "Core Workflow & Plan", "Beginner Floor Plan"),
     "bimOpeningsJourney": ("Architecture & BIM", "Core Workflow & Plan", "Doors, Windows & Openings"),
+    "bimAndTelemetryBasics": ("Architecture & BIM", "Core Workflow & Plan", "BIM & Telemetry Basics"),
+    "bimTerrainJourney": ("Architecture & BIM", "Structure, Terrain & Interiors", "Site & Terrain"),
     "bimStructureWorkflow": ("Architecture & BIM", "Structure, Terrain & Interiors", "Structural Framing"),
     "bimLgsJourney": ("Architecture & BIM", "Structure, Terrain & Interiors", "Light-Gauge Steel (LGS)"),
-    "bimTerrainJourney": ("Architecture & BIM", "Structure, Terrain & Interiors", "Site & Terrain"),
     "bimCabinetryJourney": ("Architecture & BIM", "Structure, Terrain & Interiors", "Cabinetry & Interiors"),
     "bimRenovationJourney": ("Architecture & BIM", "Phasing & Deliverables", "Renovation Phasing"),
     "bimDeliverablesJourney": ("Architecture & BIM", "Phasing & Deliverables", "Sheets & Deliverables"),
@@ -77,13 +88,15 @@ JOURNEY_CATALOG = {
     "printingCncExtrusionJourney": ("Manufacturing & CNC", "Printing, CNC & Control", "Printing, CNC & Extrusion"),
     "machineControlAndCnc": ("Manufacturing & CNC", "Printing, CNC & Control", "Machine Control & CNC"),
     "previewAvailabilityAndTelemetry": ("Manufacturing & CNC", "Printing, CNC & Control", "Preview & Telemetry"),
-    "codeTabsAndMaterials": ("Manufacturing & CNC", "Code, Materials & Cutting", "Code Tabs & Materials"),
     "extrusionsAndCuttingPlan": ("Manufacturing & CNC", "Code, Materials & Cutting", "Extrusions & Cutting Plan"),
+    "codeTabsAndMaterials": ("Manufacturing & CNC", "Code, Materials & Cutting", "Code Tabs & Materials"),
     # Robotics & Vision
     "sensorsAndInspectionCamera": ("Robotics & Vision", "Sensors & Automation", "Sensors & Inspection Camera"),
     "roboticsTendingVisionJourney": ("Robotics & Vision", "Sensors & Automation", "Robotics Tending & Vision"),
     "roboticsMissionJourney": ("Robotics & Vision", "Sensors & Automation", "Robotics Mission Planning"),
 }
+
+JOURNEY_ORDER = {name: idx for idx, name in enumerate(JOURNEY_CATALOG.keys())}
 
 
 def humanize_journey_name(journey_name: str) -> str:
@@ -260,6 +273,18 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     for j in enriched_journeys:
         if j["domain"] not in ordered_domains:
             ordered_domains.append(j["domain"])
+
+    domain_rank = {d: idx for idx, d in enumerate(ordered_domains)}
+
+    def journey_sort_key(item):
+        idx, j = item
+        dom = j["domain"]
+        sub_list = SUBCATEGORY_ORDER.get(dom, [])
+        sub_rank = sub_list.index(j["subcategory"]) if j["subcategory"] in sub_list else len(sub_list)
+        j_rank = JOURNEY_ORDER.get(j["name"], len(JOURNEY_ORDER))
+        return (domain_rank.get(dom, len(ordered_domains)), sub_rank, j_rank, idx)
+
+    enriched_journeys = [j for _, j in sorted(enumerate(enriched_journeys), key=journey_sort_key)]
 
     return {
         "theme": manifest.get("theme", "light"),

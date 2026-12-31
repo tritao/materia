@@ -125,6 +125,39 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertEqual((j["domain"], j["subcategory"], j["title"]),
                              ("Custom Domain", "Custom Group", "Custom Title"))
 
+    def test_gallery_orders_subcategories_and_journeys_by_progression(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            base_j = manifest["journeys"][0]
+            # Put journeys in deliberately scrambled test-execution order
+            scrambled = [
+                ("sketchPreservation", "CAD & Mechanical", "Sketching", "Sketch Preservation"),
+                ("cadPartBrokenReference", "CAD & Mechanical", "Parametric Modeling", "Broken Reference Recovery"),
+                ("cadFirstPartFromScratch", "CAD & Mechanical", "Parametric Modeling", "First Part from Scratch"),
+                ("errorStatusBar", "Workspace & Shell", "Settings & Input", "Error Status Bar"),
+                ("editorSettingsAndShortcuts", "Workspace & Shell", "Settings & Input", "Settings & Shortcuts"),
+                ("startPageDiscovery", "Workspace & Shell", "Onboarding & Editing", "Start Page & Templates"),
+            ]
+            manifest["journeys"] = [
+                {**base_j, "name": n, "domain": d, "subcategory": s, "title": t}
+                for n, d, s, t in scrambled
+            ]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            data = vg.build_gallery_data(cap)
+            ordered_names = [j["name"] for j in data["journeys"]]
+            self.assertEqual(ordered_names, [
+                "startPageDiscovery",
+                "editorSettingsAndShortcuts",
+                "errorStatusBar",
+                "cadFirstPartFromScratch",
+                "cadPartBrokenReference",
+                "sketchPreservation",
+            ])
+
     def test_export_viewport_crop_shot(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
