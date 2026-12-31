@@ -224,7 +224,7 @@ class ToolProcessRuntimeTests {
   static function mountedProcess(backend:Int, mounted:String):Void {
     final document = ProjectDocumentSession(false);
     final application = ApplicationSimulation(RobotWorld(), backend,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       application.dispose();
       document.dispose();

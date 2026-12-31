@@ -97,6 +97,7 @@ class KinematicReplayGeometryTests {
   }
 
   public static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     final scale = std.process.Environment.variable("KINEMATIC_REPLAY_SCALE");
     if (scale != null) {
       final parsedScale = switch Int.parse(scale) {

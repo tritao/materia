@@ -1,0 +1,24 @@
+rootPackage = "app"
+dependencies = [
+  "app-core",
+  "app-extensions",
+  "app-headless",
+  "app-persistence",
+  "haxeon-document",
+  "haxeon-editor",
+  "haxeon-image",
+  "haxeon-platform",
+  "haxeon-platform-core",
+  "haxeon-ui",
+  "materia-material",
+  "materia-project",
+  "materia-project-authoring",
+  "materia-project-presentation",
+  "materia-project-scene",
+  "materia-scene",
+  "materia-spatial",
+]
+
+[package]
+name = "app-shell"
+friends = ["app", "app-tests", "app-usability-tests", "editor-performance", "project-source-tests"]

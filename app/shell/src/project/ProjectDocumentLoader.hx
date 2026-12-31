@@ -17,7 +17,7 @@ import app.persistence.SceneCodec;
 import app.persistence.ScenePaths;
 import app.project.ScriptedScenes.ScriptMaterialization;
 import app.scene.EditorScene;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import materia.project.CanonicalJson;
 import materia.project.FileAccess;
 import materia.project.RobotMotionTrack;
@@ -228,7 +228,8 @@ class ProjectDocumentLoader {
     // A prebuilt artifact is binary, so it is read as bytes by the artifact loader, never as scene text.
     if (!ProjectSourceLoader.isPrebuilt(absolute)) return false;
     var generated:GeneratedScene;
-    try generated = BuiltinWorkbenches.projects().load(absolute, session.artifactValidation()) catch (error:Exception)
+    try generated = EditorCompositions.current().projects().load(absolute,
+      session.artifactValidation()) catch (error:Exception)
       throw 'Could not read scene artifact "$absolute": ${error}';
     session.openGeneratedProject(generated, absolute);
     return true;
@@ -253,7 +254,7 @@ class ProjectDocumentLoader {
       var ownership:Null<ScriptedDocument> = null;
       var materialized:ScriptMaterialization;
       try {
-        final opened = BuiltinWorkbenches.scriptedDocument(script.reference, script, nextDocument);
+        final opened = EditorCompositions.current().scriptedDocument(script.reference, script, nextDocument);
         ownership = opened;
         materialized = ScriptedScenes.materialize(opened, session.plugins, session.objectKinds);
       } catch (error:Exception) {
@@ -297,7 +298,7 @@ class ProjectDocumentLoader {
 
   public static function openScript(session:ProjectDocumentSession, reference:String):ScriptMaterialization {
     final nextDocument = ProjectDocumentSession.createDocument();
-    final ownership = BuiltinWorkbenches.scriptedDocument(reference, null, nextDocument);
+    final ownership = EditorCompositions.current().scriptedDocument(reference, null, nextDocument);
     var materialized:ScriptMaterialization;
     try materialized = ScriptedScenes.materialize(ownership, session.plugins,
       session.objectKinds) catch (error:Exception) {

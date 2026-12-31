@@ -5,6 +5,7 @@ name = "editor-performance"
 
 [dependencies]
 app = "workspace"
+app-shell = "workspace"
 app-core-testing = "workspace"
 app-tests = { path = ".." }
 materia-human-ui = "workspace"

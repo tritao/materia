@@ -1,4 +1,4 @@
-package app;
+package app.desktop;
 
 import materia.project.scene.PreparedSceneCodec;
 import materia.project.scene.ProjectScenePreparation;

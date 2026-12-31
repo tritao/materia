@@ -16,7 +16,7 @@ class BeltDisplayTests {
     final generated = GantryPickerSceneFixture.load(false);
     final project = ProjectDocumentSession(false);
     project.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

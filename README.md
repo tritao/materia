@@ -101,7 +101,7 @@ For an interactive watch loop with in-process Haxe code updates, run:
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
-and leaves the running app open when a build fails. Because `app.Main` declares
+and leaves the running app open when a build fails. Because `app.desktop.Main` declares
 the live host entry points (`start`, `tick`, `saveState`, `restoreState`,
 `close`), compatible function edits patch the running module between event pump
 steps, while structural changes reload the module and transfer the open

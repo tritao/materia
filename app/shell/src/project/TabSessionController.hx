@@ -1,6 +1,6 @@
 package app.project;
 
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import app.EditorApp;
 import app.chrome.DocumentTabBar.DocumentTab;
 import app.core.project.SceneFileDialogs;
@@ -89,7 +89,7 @@ class TabSessionController {
 
   /** Opens a generated frame artifact in the current empty untitled tab or in a new tab. */
   public static function openGeneratedFrameArtifact(app:EditorApp, bytes:std.bytes.Bytes, path:String):Void {
-    final generated = BuiltinWorkbenches.projects().loadArtifact(bytes, app.session.artifactValidation());
+    final generated = EditorCompositions.current().projects().loadArtifact(bytes, app.session.artifactValidation());
     AtomicWrite.bytes(path, bytes);
     if (isEmptyUntitledTab(app)) {
       app.session.openGeneratedProject(generated, path);

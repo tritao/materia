@@ -104,7 +104,7 @@ layers = [
   # L9: Cell/motion/human simulation integration
   ["materia-human-sim", "materia-toolpath-motion", "materia-cadbridge-bim", "materia-machine-process", "materia-machine-process-cnc", "materia-machine-process-foam", "materia-machine-process-pressbrake", "materia-machine-process-session", "materia-machine-sim-runtime", "materia-sim-runtime"],
   # L10: Concrete machines, web apps, machine runtime UI, headless projects & examples (above all libraries and bridges)
-  ["machines/**", "app-extensions", "app-headless", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
+  ["machines/**", "app-extensions", "app-headless", "app-shell", "flexspline-hobber-session", "materia-cabinetry-ui", "materia-human-ui", "materia-machine-ui", "robotd", "materia-sim-ui", "aec-web", "aec/bim/examples", "cad/examples/**", "manufacturing/machine/examples", "manufacturing/machine/examples/**"],
   # L11: Shared test & scenario harnesses
   ["app-core-testing", "materia-gear-tests", "materia-machine-bench-mill-testing", "materia-machine-machine-tending-testing", "materia-machine-press-brake-testing", "materia-machine-sheet-router-testing", "materia-machine-testing", "machines-tests-configurator", "machines-tests-integrity", "materia-fabrication-testing", "materia-motion-testing", "materia-process-testing", "materia-robot-scenarios", "materia-robot-testing"],
 ]
@@ -131,7 +131,7 @@ materia-sim-runtime = [
 ]
 # Human simulation needs the kernel only, not the robotics and manufacturing runtime.
 materia-human-ui = ["materia-machine-sim-runtime"]
-# Desktop app shell stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
+# Desktop composition root stays free of pruned domain/engine crates (use *-ui kits and app-core extension slots).
 app = [
   "materia-bim",
   "materia-bim-core",
@@ -170,6 +170,8 @@ app = [
   "materia-toolpath",
   "materia-toolpath-motion",
 ]
+# The generic editor shell names no vertical; `app` composes the workbenches into it (app.desktop.BuiltinWorkbenches).
+app-shell = ["aec/**", "cad/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**"]
 materia-machine-ui = ["aec/**"]
 # Blueprint libraries take their domain extensions from the composition root, never from the all-domain bundle.
 materia-sim-blueprint = ["aec/**", "materia-extensions"]
@@ -257,6 +259,7 @@ materia-project-presentation = ["aec/**", "cad/**", "manufacturing/**", "robotic
 materia-project-scene = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 "materia-scene-gizmo" = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-core = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
+app-shell = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-extensions = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-persistence = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**"]
 app-headless = ["aec/**", "manufacturing/**", "robotics/**", "sim/**", "machines/**", "materia-cad", "materia-cad-blueprint-commands", "materia-cad-commands", "materia-cad-scene", "materia-cad-sheetmetal*", "materia-cad-ui", "cad/examples/**", "materia-cadbridge*", "haxeon-animation", "haxeon-mcp"]

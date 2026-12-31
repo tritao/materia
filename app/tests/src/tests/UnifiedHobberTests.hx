@@ -58,7 +58,7 @@ class UnifiedHobberTests {
     project.openGeneratedProject(loaded, "unified-hobber");
     check(hobber.ui.HobbingScenarioState.existing(project)?.scenario == "cutting", "Default scenario is Cutting");
     if (args.length > 1) writeTree(project, args[1]);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

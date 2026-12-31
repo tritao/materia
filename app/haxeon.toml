@@ -1,15 +1,10 @@
-entry = "app.Main"
+rootPackage = "app.desktop"
+entry = "app.desktop.Main"
 dependencies = [
   "app-core",
-  "app-extensions",
   "app-headless",
-  "app-persistence",
+  "app-shell",
   "flexspline-hobber-ui",
-  "haxeon-document",
-  "haxeon-editor",
-  "haxeon-image",
-  "haxeon-platform",
-  "haxeon-platform-core",
   "haxeon-ui",
   "materia-bim-ui",
   "materia-cabinetry-ui",
@@ -19,15 +14,10 @@ dependencies = [
   "materia-human-ui",
   "materia-machine-artifacts",
   "materia-machine-ui",
-  "materia-material",
   "materia-project",
-  "materia-project-authoring",
-  "materia-project-presentation",
   "materia-project-scene",
-  "materia-scene",
   "materia-sim-blueprint-ui",
   "materia-sim-ui",
-  "materia-spatial",
 ]
 
 [package]

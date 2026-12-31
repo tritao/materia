@@ -104,10 +104,7 @@ class MachineArtifacts implements ProjectContributors<CompiledAssembly> {
 private class CompiledAssemblyEvaluation implements AssemblyEvaluation<CompiledAssembly> {
   public final model:CompiledAssembly;
   public final definition:AssemblyDefinition;
-  final state:AssemblyState;
-
-  public function new(state:AssemblyState) {
-    this.state = state;
+  public function new(final state:AssemblyState) {
     this.model = state.model;
     this.definition = state.definition;
   }

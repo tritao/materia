@@ -168,7 +168,7 @@ class PrinterProjectTests {
       + 'y ${Math.fround(yLimits.requireVelocity() * 1e4) / 10} mm/s ${yLimits.requireAcceleration().roundTo(2)} m/s², '
       + 'z ${Math.fround(zLimits.requireVelocity() * 1e4) / 10} mm/s ${zLimits.requireAcceleration().roundTo(2)} m/s²');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -266,7 +266,7 @@ class PrinterProjectTests {
       final placement = AssemblyState(definition, session.projectAssemblyState);
       final scale = physical.metresPerUnit;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -459,7 +459,7 @@ class PrinterProjectTests {
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       simulation.setTimestep(dt);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
@@ -507,7 +507,7 @@ class PrinterProjectTests {
     if (definition == null || physical == null) throw "the printer has no assembly";
     final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -836,7 +836,7 @@ class PrinterProjectTests {
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -978,7 +978,7 @@ class PrinterProjectTests {
       if (definition == null || physical == null) throw "the printer has no assembly";
       final model = AssemblySimulationBridge.toRobotModel(definition, physical, session.projectAssemblyState).model;
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       // A tick of a millisecond: the carriage rings at 53 Hz, which a tick of 10 ms cannot see.
       simulation.setTimestep(0.001);
@@ -1622,7 +1622,7 @@ class PrinterProjectTests {
       'the carriage accelerates harder than the gantry it rides: ${xLimits.requireAcceleration()} against ${yLimits.requireAcceleration()}');
     println('corexy plotter: axes to ${Math.fround(xLimits.requireVelocity() * 1e4) / 10} mm/s and ${xLimits.requireAcceleration().roundTo(3)} m/s²');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),

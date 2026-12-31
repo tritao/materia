@@ -48,7 +48,7 @@ onmessage = async ({data}) => {
   try {
     started ??= initialize();
     const guest = await started;
-    guest.exports["app.PreparationWorkerMain.main"]();
+    guest.exports["app.desktop.PreparationWorkerMain.main"]();
   } catch (error) { send("error", {error: error.stack || error.message || String(error)}); }
   finally { input = null; }
 };

@@ -29,7 +29,7 @@ import app.project.ExampleLoadController;
 import app.project.TabSessionController;
 import app.scene.HierarchyPanel;
 import app.scene.InspectorPanel;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -98,7 +98,7 @@ class EditorSessionManager {
       if (hosted) {
         deferredProject = projectPath;
       } else {
-        final generated = BuiltinWorkbenches.projects().load(projectPath,
+        final generated = EditorCompositions.current().projects().load(projectPath,
           session.artifactValidation(), null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
       }
@@ -240,7 +240,7 @@ class EditorSessionManager {
     }
     if (app.session.designProject == null) app.workspace.close("design-documents");
     else app.workspace.open("design-documents", "hierarchy");
-    if (!BuiltinWorkbenches.hasProjectVariants(app.session)) app.workspace.close("project-variants");
+    if (!EditorCompositions.current().hasProjectVariants(app.session)) app.workspace.close("project-variants");
     else app.workspace.open("project-variants", "inspector");
   }
 
@@ -372,7 +372,7 @@ class EditorSessionManager {
     }
   }
   public static function createWorkspaceModel(?plugins:EditorPluginBundle):DockWorkspaceModel {
-    final workbenches = (plugins ?? BuiltinWorkbenches.defaultBundle()).createWorkbenches();
+    final workbenches = (plugins ?? EditorCompositions.current().defaultBundle()).createWorkbenches();
     final placements = workbenches.collectPanelPlacements();
     final result = EditorDockWorkspace(placements);
     result.register(DockPanelDescriptor("start", "Start", true, true, IconName.Grid));

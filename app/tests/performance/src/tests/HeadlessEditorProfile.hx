@@ -160,6 +160,7 @@ private typedef InputProbe = {
   static var idleMarkMicros = 0.0;
   static var renderHost:Null<UiRenderProfileHost> = null;
   static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     final args = std.process.Environment.arguments();
     if (args.length > 0) {
       final mode = args[0];

@@ -118,14 +118,14 @@ class EnclosureRuntimeTests {
     check(rejected, "Artifact rejects hazardous-motion feedback bound to the door itself");
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(RobotWorld(),
-      ApplicationSimulation.MUJOCO, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      ApplicationSimulation.MUJOCO, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     project.openGeneratedProject(loaded, "guard-runtime-test");
     defer {
       simulation.dispose();
       project.dispose();
     }
     final fullScene = ApplicationSimulation(RobotWorld(), ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     {
       defer fullScene.dispose();
       check(fullScene.rebuild(SensorConfiguration.of(project), project.scene,

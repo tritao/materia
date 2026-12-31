@@ -859,7 +859,7 @@ assembly "Locked Drive Cell" {
     final world = RobotWorld();
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer sim.dispose();
     check(sim.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -901,7 +901,7 @@ assembly "Locked Drive Cell" {
     final tendingWorld = RobotWorld();
     defer tendingWorld.close();
     final tendingSim = ApplicationSimulation(tendingWorld, ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer tendingSim.dispose();
     check(tendingSim.rebuild(SensorConfiguration.of(tendingSession), tendingSession.scene,
       Present.of(tendingSession.extensions.get(SimulationHostServices.PROJECT))),
@@ -917,7 +917,7 @@ assembly "Locked Drive Cell" {
     final xyzWorld = RobotWorld();
     defer xyzWorld.close();
     final xyzSim = ApplicationSimulation(xyzWorld, ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer xyzSim.dispose();
     check(xyzSim.rebuild(SensorConfiguration.of(xyzSession), xyzSession.scene,
       Present.of(xyzSession.extensions.get(SimulationHostServices.PROJECT))),
@@ -1069,7 +1069,7 @@ assembly "Locked Drive Cell" {
     final world = RobotWorld();
     defer world.close();
     final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer sim.dispose();
     check(sim.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -2893,7 +2893,7 @@ assembly "Locked Drive Cell" {
     final jobPath = TestPaths.of("machines/cnc-router/jobs/mount-plate.job.hxon");
 
     // 1. Default plugin bundle exposes ExtensionCatalog DocumentKindContributions ahead of built-in openers.
-    final openerIds = [for (opener in app.workbench.BuiltinWorkbenches.defaultBundle().hxonOpeners()) opener.id()];
+    final openerIds = [for (opener in app.desktop.BuiltinWorkbenches.defaultBundle().hxonOpeners()) opener.id()];
     final jobOpenerIdx = openerIds.indexOf("document-kind:machining-job");
     final bldgOpenerIdx = openerIds.indexOf("building");
     check(jobOpenerIdx >= 0 && bldgOpenerIdx > jobOpenerIdx,
@@ -3000,7 +3000,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3056,7 +3056,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3108,7 +3108,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3208,7 +3208,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3267,7 +3267,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3390,7 +3390,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -3958,7 +3958,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -4193,7 +4193,7 @@ assembly "Locked Drive Cell" {
       final world = RobotWorld();
       defer world.close();
       final sim = ApplicationSimulation(world, ApplicationSimulation.MUJOCO,
-        plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+        plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       defer sim.dispose();
       check(sim.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),

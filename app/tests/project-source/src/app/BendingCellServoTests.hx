@@ -23,7 +23,10 @@ import std.fs.Files;
 
 /** Installed primary TCP and retained planning branch share the same FK and velocity Jacobian. */
 class BendingCellServoTests {
-  public static function main():Void run(Files.workingDirectory().toString());
+  public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
+    run(Files.workingDirectory().toString());
+  }
 
   public static function run(_root:String):Void {
     final generated = PressBrakeSceneFixture.loadCell();
@@ -32,7 +35,7 @@ class BendingCellServoTests {
     final at = work.steps[2].at;
     if (at == null) throw "Servo replay lost the mounted material datum";
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();

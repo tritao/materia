@@ -26,7 +26,7 @@ import app.persistence.SceneCodec;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import app.session.EditorSessionManager;
-import app.workbench.BuiltinWorkbenches;
+import app.desktop.BuiltinWorkbenches;
 import materia.bim.ui.IfcDocumentDomain.IfcFileOpener;
 import materia.cad.ui.CadEditorExtension;
 import materia.cad.ui.CadRenderContributor;

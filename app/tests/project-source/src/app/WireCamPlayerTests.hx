@@ -154,7 +154,7 @@ class WireCamPlayerTests {
 
   static function play(name:String, generated:MachineScene):Void {
     final document = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

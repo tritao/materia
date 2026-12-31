@@ -8,7 +8,7 @@ import app.core.workbench.DocumentDomain.WorkbenchDomains;
 import app.core.workbench.EditorPluginBundle;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorSceneTree;
-import app.workbench.BuiltinWorkbenches;
+import app.desktop.BuiltinWorkbenches;
 import materia.bim.IfcExporter;
 import materia.bim.core.Assembly;
 import materia.bim.core.Building;

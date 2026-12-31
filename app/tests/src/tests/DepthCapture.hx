@@ -45,7 +45,7 @@ import std.bytes.Bytes;
  *   xvfb-run -a haxeon/scripts/haxeon run --project app/tests/performance/haxeon.toml -- \
  *     --depth-capture --state=view.json --out=DIR [--max-focus-step-px=F] [--max-step-px=F] [--max-crowded-lines=F] [editor launch args]
  */
-@:access(app.Main) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class DepthCapture {
+@:access(app.desktop.Main) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class DepthCapture {
   static inline final TIMEOUT_SECONDS = 900.0;
   /** The largest share of the windows with lines (see lineInk) that lines may crowd. */
   static inline final MAX_CROWDED_LINES = 0.02;
@@ -102,7 +102,7 @@ import std.bytes.Bytes;
     final outDir:String = out;
     std.fs.Files.createDirectory(outDir).unwrap();
 
-    final live = app.Main.open(launch);
+    final live = app.desktop.Main.open(launch);
     final started = std.time.Clock.unixTime();
     var crowding = 0.0;
     var phase = 0;
@@ -110,7 +110,7 @@ import std.bytes.Bytes;
     var summary:Null<ViewportDepthSummary> = null;
     while (live.tick()) {
       if (std.time.Clock.unixTime() - started > TIMEOUT_SECONDS) throw 'DepthCapture timed out in phase $phase';
-      final editor = app.Main.liveEditor;
+      final editor = app.desktop.Main.liveEditor;
       if (editor == null || editor.openingProject() || editor.projectVariants.isLoading()
         || editor.documents.blocked()) {
         continue;

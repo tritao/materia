@@ -23,7 +23,10 @@ import nativekit.ffi.NativeKitTypes;
 
 /** Focused integration gate: an unchanged CAD weld mission with device feedback driving its bead. */
 class WelderDeviceTests {
-  public static function main():Void tests.TestPaths.fromRepository(() -> run(tests.TestPaths.repository()));
+  public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
+    tests.TestPaths.fromRepository(() -> run(tests.TestPaths.repository()));
+  }
   public static function run(root:String):Void {
     final selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
     final onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
@@ -135,7 +138,7 @@ class WelderDeviceTests {
     final generated = prepared ?? RobotWelderSceneFixture.loadSeam();
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle()) {
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle()) {
       virtualWelder = virtualDevice,
       welderSupplyFactory = factory
     };

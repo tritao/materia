@@ -361,7 +361,7 @@ class MachiningProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, manifest);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -459,7 +459,7 @@ class MachiningProjectTests {
     }
     println('bench mill derived limits: ${limits.join("; ")}');
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -587,7 +587,7 @@ class MachiningProjectTests {
     if (job == null) throw "Drill-tap project has no CNC job";
     check(job.rotaryAxis == "fourthAxis/A", "drill-tap job indexes the 4th axis");
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -655,7 +655,7 @@ class MachiningProjectTests {
     final state = AssemblyState(definition, generated.assemblyState);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();
@@ -723,7 +723,7 @@ class MachiningProjectTests {
     if (doorActuator == null || viseActuator == null) throw "Enclosed mill lost its pneumatic drives";
     checkPneumaticDynamics(model, doorActuator, viseActuator);
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -804,7 +804,7 @@ class MachiningProjectTests {
     ];
     final trackedSession = ProjectDocumentSession(false);
     trackedSession.openGeneratedProject(generated, manifest);
-    final tracked = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final tracked = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     tracked.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       tracked.dispose();
@@ -1273,7 +1273,7 @@ class MachiningProjectTests {
       job.channelScope = originalScope;
     }
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,
@@ -1462,7 +1462,7 @@ class MachiningProjectTests {
   public static function checkCncControls(_root:String):Void {
     final generated = MachineArtifacts.artifactLoader(SkipExtensions).load(CncRouterPreviewFixture.router());
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     session.openGeneratedScene(generated.objects, {
       geometryBySnapshot: generated.geometryBySnapshot,
       assemblyDefinition: generated.assemblyDefinition,

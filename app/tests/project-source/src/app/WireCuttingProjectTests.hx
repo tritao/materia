@@ -30,7 +30,7 @@ class WireCuttingProjectTests {
     homes.sort((a, b) -> Comparison.compare(a, b));
     check(homes.join(",") == "u,v,x,y", 'the foam cutter has a home switch on each axis, got $homes');
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),

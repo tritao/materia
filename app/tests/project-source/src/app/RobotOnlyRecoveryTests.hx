@@ -23,7 +23,7 @@ class RobotOnlyRecoveryTests {
         waitFor: {name: "operator-start", value: true, timeout: 30}
       }];
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

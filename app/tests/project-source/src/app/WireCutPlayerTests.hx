@@ -146,7 +146,7 @@ class WireCutPlayerTests {
       'Table preflight top $top differs from CAD ${FoamCutterFixture.TABLE_TOP / 1000}');
     if (!skew && !hot) WireCuttingStockTests.run(job);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.dispose();

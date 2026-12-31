@@ -67,7 +67,7 @@ class ScrewdrivingProjectTests {
     defer session.dispose();
     session.openGeneratedProject(generated, null);
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer simulation.clear();
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
@@ -105,7 +105,7 @@ class ScrewdrivingProjectTests {
         definition.steps = [definition.steps[0]];
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         defer {
           simulation.clear();
@@ -207,7 +207,7 @@ class ScrewdrivingProjectTests {
           "Whole flange uses CAD cross order");
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         defer {
           simulation.clear();
@@ -335,7 +335,7 @@ class ScrewdrivingProjectTests {
       materia.process.screwdriving.SceneScrewInvocation.job(ScrewdrivingArtifact.invocation(step),
       definition.steps)];
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     defer {
       simulation.clear();
@@ -469,7 +469,7 @@ class ScrewdrivingProjectTests {
         materia.spatial.Quat(knownPose.qx, knownPose.qy, knownPose.qz, knownPose.qw));
 
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();
@@ -552,7 +552,7 @@ class ScrewdrivingProjectTests {
           "All four CAD screws use the same replenished pickup nest");
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         defer {
           simulation.clear();
@@ -654,7 +654,7 @@ class ScrewdrivingProjectTests {
         }
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         defer {
           simulation.clear();
@@ -836,7 +836,7 @@ class ScrewdrivingProjectTests {
       }
 
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       defer {
         simulation.clear();
@@ -1077,7 +1077,7 @@ class ScrewdrivingProjectTests {
         final count = scenario >= 2 ? 1 : 4;
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         defer {
           simulation.clear();
@@ -1241,7 +1241,7 @@ class ScrewdrivingProjectTests {
           "The M6 reference fastening supplies its lead and explicitly authored simulation target");
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.virtualNutrunner = virtualNutrunner;
         simulation.setBackend(backend);
         {

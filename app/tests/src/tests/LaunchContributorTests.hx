@@ -4,7 +4,7 @@ import app.core.ui.LaunchContributor;
 import app.core.ui.LaunchContributor.LaunchEnvironmentPose;
 import app.core.ui.LaunchContributor.LaunchHost;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.workbench.BuiltinWorkbenches;
+import app.desktop.BuiltinWorkbenches;
 import materia.cad.ui.SketchLaunchContributor;
 import haxeon.platform.event.EventPump;
 import materia.human.ui.HumanLaunchContributor;

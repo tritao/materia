@@ -1,7 +1,7 @@
 package usability;
 
+import app.desktop.BuiltinWorkbenches;
 import app.extensions.SourceEditorExtensionManager;
-import app.workbench.BuiltinWorkbenches;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import std.fs.Files;
 import std.fs.Path;

@@ -154,7 +154,7 @@ class PressBrakeProjectTests {
     generated.objects.push(sheet);
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();
@@ -321,7 +321,7 @@ class PressBrakeProjectTests {
     check(SheetBendingArtifact.sheets(generated.extensions).length == 1,
       "The source project retains one authored sheet graph");
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();
@@ -428,7 +428,7 @@ class PressBrakeProjectTests {
     final generated = PressBrakeSceneFixture.loadControllers();
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();

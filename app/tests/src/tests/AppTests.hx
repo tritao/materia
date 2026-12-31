@@ -11,6 +11,7 @@ class AppTests {
   }
 
   static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     final everything = Shards.run([
       {name: "WorkbenchRegistryTests", run: WorkbenchRegistryTests.run},
       {name: "EditorPluginBundleTests", run: EditorPluginBundleTests.run},

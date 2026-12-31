@@ -370,7 +370,7 @@ class WelderProjectTests {
     if (adjust != null) adjust(generated);
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend ?? ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -600,7 +600,7 @@ class WelderProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -641,7 +641,7 @@ class WelderProjectTests {
     final seam:SceneArtifactWeld = Present.of(WeldingArtifact.weld(work.steps[0]));
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),

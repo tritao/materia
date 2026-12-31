@@ -26,7 +26,10 @@ import materia.spatial.Vec3;
 
 /** A scripted contact image isolates stroke ownership and sheet physics from the cell's real registration test. */
 class BendingStrokeTests {
-  public static function main():Void run();
+  public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
+    run();
+  }
 
   public static function run():Void {
     final reference = BendingPartPlan(1);

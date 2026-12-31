@@ -139,7 +139,7 @@ class MillMissionTests {
       final cncJob = ProcessJobDecoder.cncJob(scene);
       check(cncJob != null && cncJob.mission != null, "machining mission survives artifact loading");
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       // This test exercises CNC motion and stock removal, not physical contact qualification.
       // Keep actual machine joints/masses/geometry; the CNC kernel checks cutter/holder contacts.
       for (object in scene.objects) object.collisionEnabled = false;

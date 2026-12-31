@@ -983,7 +983,7 @@ import app.scene.GeneratedMeshes;
     check(sensors.diagnostics().length == 0, "sensor UI produces a runtime-valid model");
     var scene = EditorScene();
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     check(simulation.rebuild(sensors, scene), "valid sensor edits build a shared simulation: " + simulation.error);
     check(!simulation.pending(sensors, scene), "successful rebuild clears sensor and environment pending state");
     scene.select("tower");
@@ -1018,7 +1018,7 @@ import app.scene.GeneratedMeshes;
     final lifecycleSession = ProjectDocumentSession();
     final lifecycleWorld = RobotWorld();
     final lifecycleSimulation = ApplicationSimulation(lifecycleWorld,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     final lifecycleRemote = ReplayRobot("remote/lifecycle", RobotRecording());
     lifecycleWorld.attach(lifecycleRemote);
     check(lifecycleSimulation.rebuild(SensorConfiguration.of(lifecycleSession), lifecycleSession.scene),
@@ -1141,7 +1141,7 @@ import app.scene.GeneratedMeshes;
     check(!hiddenObstacle.visible && hiddenObstacle.collisionEnabled && hiddenObstacle.depth == 0.2,
       "render visibility is independent from persisted collision geometry");
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     final monitor = ReplayRobot("monitor/remote", RobotRecording());
     world.attach(monitor);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene),
@@ -1229,7 +1229,7 @@ import app.scene.GeneratedMeshes;
 
     final mujocoWorld = RobotWorld();
     final mujocoSimulation = ApplicationSimulation(mujocoWorld, ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     check(mujocoSimulation.rebuild(SensorConfiguration.of(session), session.scene),
       "MuJoCo-enabled tests require the MuJoCo backend to execute");
     mujocoSimulation.step();

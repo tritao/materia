@@ -43,7 +43,7 @@ import app.project.ProjectSessionLifecycle.GeneratedSimulationData;
 import app.project.ProjectSessionLifecycle.SessionReplacement;
 import app.project.ScriptedScenes.ScriptMaterialization;
 import app.scene.EditorScene;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import app.workbench.SessionAdapters.SessionSurfaces;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditorDocument;
@@ -188,7 +188,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   internal function openDocument():Null<OpenDocument> return lifecycle.openDocument(this);
   /** How scene artifacts are checked: the built-in validators, then those the composed extensions add. */
   internal function artifactValidation():SceneArtifactValidation
-    return BuiltinWorkbenches.projects().validation(lifecycle.artifactValidators());
+    return EditorCompositions.current().projects().validation(lifecycle.artifactValidators());
   /** Built-in scene object validators followed by those contributed by `plugins`. */
   internal function sceneObjectValidators():Array<SceneObjectValidator>
     return SceneCodec.composeValidators(plugins.objectValidators());
@@ -228,7 +228,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   public final objectKinds:ObjectKindRegistry;
 
   public function new(internal final demoContent:Bool = true, ?plugins:EditorPluginBundle) {
-    this.plugins = plugins ?? BuiltinWorkbenches.defaultBundle();
+    this.plugins = plugins ?? EditorCompositions.current().defaultBundle();
     lifecycle = this.plugins.createDocumentLifecycle();
     standardWorkbenches = this.plugins.createWorkbenches();
     objectKinds = this.plugins.createObjectKinds(standardWorkbenches);
@@ -535,7 +535,7 @@ class ProjectDocumentSession implements DocumentLifecycleSession implements Asse
   static function applyDeltas(source:SceneObjectData, id:String, edits:Null<Array<ProjectFieldOverride>>,
       diagnostics:Array<String>, materials:Array<MaterialDef>,
       ?objectValidators:ReadonlyArray<SceneObjectValidator>):SceneObjectData
-    return BuiltinWorkbenches.projects().applyDeltas(source, id, edits, diagnostics, materials,
+    return EditorCompositions.current().projects().applyDeltas(source, id, edits, diagnostics, materials,
       objectValidators);
 
   internal static function checkedPath(value:String):String return ScenePaths.checked(value);

@@ -164,7 +164,7 @@ private class OverheadArmSceneFixture extends Gantry {
     for (backend in [ApplicationSimulation.MUJOCO]) {
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.clear();

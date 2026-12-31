@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drives the browser editor through a fixed tour and checks the editor's state after each step.
 
-Controls are found through the editor's own report (app.MainWeb.report, printed by window.materia.inspect()):
+Controls are found through the editor's own report (app.desktop.MainWeb.report, printed by window.materia.inspect()):
 every visible widget with a style key or accessibility label, with its bounds. Clicks and typing go through
 Chrome's input events, so they take the same path as a user's. Exits non-zero at the first failed check.
 
@@ -58,7 +58,7 @@ class Editor:
         mark = len(self.page.console)
         result = self.page.evaluate("window.materia.inspect()")
         if result != 0:
-            raise TourFailure(f"app.MainWeb.report returned {result}")
+            raise TourFailure(f"app.desktop.MainWeb.report returned {result}")
         self.page.evaluate("0")
         for line in reversed(self.page.console[mark:]):
             prefix = line.find("materia-report ")
@@ -319,7 +319,7 @@ def documents(editor):
         shutil.rmtree(downloads, ignore_errors=True)
 
 
-# What each document has, in the order app.workbench.BuiltinWorkbenches registers them.
+# What each document has, in the order app.desktop.BuiltinWorkbenches registers them.
 BUILTIN_WORKBENCHES = ["cad", "sketch", "assembly", "cnc", "simulation", "bim"]
 
 
@@ -337,7 +337,7 @@ def active_workbenches(report):
 
 
 def console_errors(lines):
-    """Exceptions, console errors and failures the editor recorded itself (app.MainWeb.record)."""
+    """Exceptions, console errors and failures the editor recorded itself (app.desktop.MainWeb.record)."""
     return [line for line in lines if line.startswith(("[exception]", "[error]")) or "] materia: " in line]
 
 

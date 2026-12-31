@@ -965,7 +965,7 @@ class MachineTendingProjectTests {
     }
     final session = ProjectDocumentSession(false);
     session.openGeneratedProject(generated, null);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     final buildStarted = std.time.Clock.unixTime();
     if (!simulation.rebuild(SensorConfiguration.of(session), session.scene,

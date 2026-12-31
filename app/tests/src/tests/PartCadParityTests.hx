@@ -146,7 +146,7 @@ class PartCadParityTests {
     commands.register(Command("editor.new-part", "New part", () -> invokedNewPart = true));
     commands.register(Command("scene.create-part", "Add empty CAD part", () -> invokedLegacyPart = true));
     final items = SceneAddMenu.items(commands, CommandContext(EditorDocument("test")), () -> {},
-      app.workbench.BuiltinWorkbenches.defaultBundle().createObjectKinds());
+      app.desktop.BuiltinWorkbenches.defaultBundle().createObjectKinds());
     final newPartItem = items.find(item -> item.label == "New part");
     check(newPartItem != null, "SceneAddMenu offers New part for modern .part.hxon authoring");
     check(items.find(item -> item.label == "Empty part") == null,

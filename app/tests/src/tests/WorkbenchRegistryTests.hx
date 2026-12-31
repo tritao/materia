@@ -27,7 +27,7 @@ import app.core.workbench.WorkbenchRegistry;
 import app.project.ProjectDocumentSession;
 import app.scene.EditorScene;
 import materia.sim.ui.ApplicationSimulation;
-import app.workbench.BuiltinWorkbenches;
+import app.desktop.BuiltinWorkbenches;
 import materia.bim.ui.ArchitectureGeometry;
 import materia.bim.ui.ArchitectureSession;
 import materia.bim.ui.ArchitectureWorkbenchHooks.ArchitectureProjector;

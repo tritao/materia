@@ -204,7 +204,7 @@ private class StoppingSimulation extends ApplicationSimulation {
   final guard = Mutex();
   final steps:Array<String> = [];
 
-  public function new() super(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+  public function new() super(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
 
   /** Lets both workers through. */
   public function open():Void {

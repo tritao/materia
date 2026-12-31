@@ -18,6 +18,7 @@ import std.fs.Path;
 /** The public application surfaces run the physical stock-handling acceptance check. */
 class BendingHandlingTests {
   public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
     var root = Files.workingDirectory().toString();
     while (!Files.metadata(root + "/materia.workspace.toml").isOk()) {
       final parent = ({final _p = Path.of(root).parent();
@@ -37,7 +38,7 @@ class BendingHandlingTests {
   public static function run(_root:String, check:(Bool, String) -> Void):Void {
     final generated = PressBrakeSceneFixture.loadHandling();
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();

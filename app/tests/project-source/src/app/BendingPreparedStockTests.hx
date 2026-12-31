@@ -21,6 +21,7 @@ import std.time.Clock;
 /** The desktop's background preparation must publish the same physical stock it built. */
 class BendingPreparedStockTests {
   public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
     final root = Files.workingDirectory().toString();
     final args = Environment.arguments();
     final generated = args.length > 0
@@ -33,7 +34,7 @@ class BendingPreparedStockTests {
   public static function run(_root:String, generated:MachineScene):Void {
     final project = ProjectDocumentSession(false);
     final simulation = ApplicationSimulation(materia.robot.world.RobotWorld(),
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     var prepared:Null<SimulationRuntime> = null;
     try {
       project.openGeneratedProject(generated, null);

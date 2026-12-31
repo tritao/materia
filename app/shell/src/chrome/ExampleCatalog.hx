@@ -5,7 +5,7 @@ import app.persistence.ExampleCatalogData;
 import app.persistence.ExampleCatalogData.ExampleCategory;
 import app.persistence.ExampleCatalogData.ExampleEntry;
 import app.project.ExampleLoadJob;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
 import materia.project.scene.RepositoryFiles;
 #if wasm
@@ -38,7 +38,7 @@ class ExampleCatalog {
       case Project(path) | DocumentProject(path) | DesignFile(path):
         RepositoryFiles.exists(path);
       case Script(reference):
-        BuiltinWorkbenches.setupScripts().contains(reference);
+        EditorCompositions.current().setupScripts().contains(reference);
       case WorkerRackToTable:
         RepositoryFiles.exists(ExampleCatalogData.WORKER_RACK_TO_TABLE);
       case WorkerGallery:
@@ -90,7 +90,7 @@ class ExampleCatalog {
   public static function open(app:EditorAppHost, entry:ExampleEntry):Void {
     switch (entry.kind) {
       case Project(path):
-        finish(app, entry, BuiltinWorkbenches.projects().load(RepositoryFiles.resolve(path),
+        finish(app, entry, EditorCompositions.current().projects().load(RepositoryFiles.resolve(path),
           app.session.artifactValidation(), null, entry.variantId));
         return;
       case DocumentProject(path):

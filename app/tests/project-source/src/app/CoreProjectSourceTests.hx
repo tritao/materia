@@ -356,7 +356,7 @@ class CoreProjectSourceTests {
     final machineSession = ProjectDocumentSession(false);
     final machineWorld = RobotWorld();
     final machineSimulation = ApplicationSimulation(machineWorld,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     machineSession.openGeneratedScene(machineScene.objects, {
       manifestPath: machineManifest,
       geometryBySnapshot: machineScene.geometryBySnapshot,

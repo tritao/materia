@@ -25,10 +25,9 @@ import app.core.ui.ViewportSurface;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.project.SceneAssemblyDrag.FrameAssemblyDrag;
-import app.scene.EditorScene.EditorSceneObject;
 import app.viewport.ViewportClipPlane.SectionClipState;
 import app.viewport.ViewportNavigationController.BenchmarkInput;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import haxeon.ui.Canvas;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.ResolvedLayoutItem;
@@ -278,7 +277,7 @@ class EditorPerspectiveViewport implements ViewportSurface implements ViewportPr
   public function new(public final key:String, @:borrowed internal final scene:EditorScene,
       internal final host:UiHostContext,
       ?style:LayoutStyle, final accessibleName:String = "Scene perspective GPU view", ?plugins:EditorPluginBundle) {
-    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    final bundle = plugins ?? EditorCompositions.current().defaultBundle();
     inputHandlers = bundle.createViewportInputHandlers();
     presentationHost = bundle.createViewportPresentation();
     overlays = ViewportOverlays(scene, camera);

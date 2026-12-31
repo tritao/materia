@@ -1,4 +1,6 @@
-package app;
+package app.desktop;
+
+import app.EditorApp;
 
 import app.session.EditorLauncher;
 import app.session.EditorSession;
@@ -20,6 +22,7 @@ class Main {
 
   public static function start(arguments:String):Void {
     if (liveSession != null) throw Exception("Materia development session is already active");
+    BuiltinWorkbenches.install();
     final values = JsonText.parse(arguments, "the live arguments").asList();
     if (values == null) throw Exception("Live arguments must be a JSON array");
     final parsed:Array<String> = [];
@@ -55,9 +58,14 @@ class Main {
     return current == null ? 0 : current.close();
   }
 
-  public static function main():Int return EditorLauncher.main();
+  public static function main():Int {
+    BuiltinWorkbenches.install();
+    return EditorLauncher.main();
+  }
 
   /** Open the same editor as main(), while letting an embedding host pump it. */
-  public static function open(args:Array<String>):EditorSession
+  public static function open(args:Array<String>):EditorSession {
+    BuiltinWorkbenches.install();
     return EditorLauncher.open(args, null, editor -> liveEditor = editor);
+  }
 }

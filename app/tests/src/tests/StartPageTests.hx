@@ -237,7 +237,7 @@ class StartPageTests {
     // Headless thumbnail generation uses plugin-contributed providers and produces valid PNGs without a viewport.
     final thumbDir = directory + "/headless-thumbs";
     final headlessThumbs = app.chrome.DocumentThumbnails(directory + "/workspace.json", thumbDir);
-    final thumbProviders = app.workbench.BuiltinWorkbenches.defaultBundle().thumbnailMeshProviders();
+    final thumbProviders = app.desktop.BuiltinWorkbenches.defaultBundle().thumbnailMeshProviders();
     check(thumbProviders.length == 4,
       'BuiltinWorkbenches registers all 4 thumbnail mesh providers (found ${thumbProviders.length})');
     for (provider in thumbProviders) headlessThumbs.registerMeshProvider(provider);

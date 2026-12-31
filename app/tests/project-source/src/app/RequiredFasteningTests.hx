@@ -26,7 +26,7 @@ class RequiredFasteningTests {
         definition.steps[1]
       ];
       final session = ProjectDocumentSession(false);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       defer {
         simulation.dispose();

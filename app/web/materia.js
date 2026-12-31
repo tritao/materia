@@ -1,7 +1,7 @@
 // Starts the browser editor: the Emscripten host (host/host.js and host.wasm, Haxeon's SDK web host) owns the linear memory and the
 // NativeKit, UIKit and SceneKit C ABIs; the Haxeon guest (materia_guest.wasm, wasm32 or wasm-gc) is the editor.
 // haxeon-host.js connects them. window.materia reports progress for tests: {state, frames, error, unavailable, restoredFiles}, and
-// window.materia.inspect() prints the editor's state as a `materia-report` console line (app.MainWeb.report), and
+// window.materia.inspect() prints the editor's state as a `materia-report` console line (app.desktop.MainWeb.report), and
 // window.materia.toggleWorkbench(index) turns one of the workbenches it lists on or off.
 "use strict";
 
@@ -21,8 +21,8 @@ const report = window.materia = {state: "loading", frames: 0, error: null, unava
     }
     return hostMemory ? {mode: "host-managed", linearBytes} : null;
   },
-  inspect: () => guest ? guest["app.MainWeb.report"]() : -1,
-  toggleWorkbench: index => guest ? guest["app.MainWeb.toggleWorkbench"](index) : -1};
+  inspect: () => guest ? guest["app.desktop.MainWeb.report"]() : -1,
+  toggleWorkbench: index => guest ? guest["app.desktop.MainWeb.toggleWorkbench"](index) : -1};
 let hostMemory = null;
 let guest = null;
 let buildIdentity = "";
@@ -57,7 +57,7 @@ function frame() {
   try {
     const status = guest["haxeon.platform.app.BrowserHost.tick"]();
     // The editor's own work for the frame: background loads, simulation and file sync.
-    if (status !== APP_STOPPED && guest["app.MainWeb.tick"]() < 0) {
+    if (status !== APP_STOPPED && guest["app.desktop.MainWeb.tick"]() < 0) {
       fail("The editor stopped with an error; see the console. " + nativeError());
       return;
     }
@@ -314,9 +314,9 @@ async function startGuest() {
   guest = started.exports;
   report.unavailable = started.unavailable;
   const dark = matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;
-  if (guest["app.MainWeb.configure"](canvas.clientWidth, canvas.clientHeight, dark) !== 0)
+  if (guest["app.desktop.MainWeb.configure"](canvas.clientWidth, canvas.clientHeight, dark) !== 0)
     throw new Error("the editor rejected the canvas size");
-  if (guest["app.MainWeb.main"]() !== 0)
+  if (guest["app.desktop.MainWeb.main"]() !== 0)
     throw new Error("the editor did not start; see the console. " + nativeError());
   requestAnimationFrame(frame);
 }
@@ -364,7 +364,7 @@ report.openFiles = async sources => {
   // The guest copies the files during this call, so two opens never mix.
   pendingFiles = read;
   try {
-    const status = guest["app.MainWeb.openFiles"]();
+    const status = guest["app.desktop.MainWeb.openFiles"]();
     if (status === 1) throw new Error("Finish what the editor is asking or loading, then open the files again");
     if (status !== 0) throw new Error("The editor could not open the files; see the console");
   } finally { pendingFiles = []; }

@@ -3,7 +3,7 @@ package tests;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Capture a named presentation through the real editor without saving its session cursor. */
-@:access(app.Main) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class PresentationCapture {
+@:access(app.desktop.Main) @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class PresentationCapture {
   static function mean(values:Array<Float>):Float {
     var sum = 0.0;
     for (value in values) sum += value;
@@ -81,10 +81,10 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
     if (id == null) throw "PresentationCapture requires --view=ID and editor launch arguments";
     if (sectionMode != "none" && sectionMode != "caps" && sectionMode != "contours") throw "Invalid section mode";
     std.process.Environment.setVariable("NK_SCENE_SECTION_CONTOURS", sectionMode == "caps" ? "0" : "1");
-    final live = app.Main.open(launch);
+    final live = app.desktop.Main.open(launch);
     var selected = false;
     while (live.tick()) {
-      final editor = app.Main.liveEditor;
+      final editor = app.desktop.Main.liveEditor;
       if (document != null && editor != null && !editor.openingProject()) {
         editor.documents.requestOpenPath(document);
         document = null;

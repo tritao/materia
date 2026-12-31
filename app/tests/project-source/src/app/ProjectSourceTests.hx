@@ -10,6 +10,7 @@ import materia.sim.ui.ApplicationSimulation;
 /** Save and reopen a generated project without persisting its mesh buffers. */
 class ProjectSourceTests {
   public static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     if (std.process.Environment.arguments().contains("--project-command-fixture"))
       return ProjectCommandTests.child();
     final code = checks();

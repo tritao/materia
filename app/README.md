@@ -1108,7 +1108,7 @@ its incremental render path. `editor/TelemetryPanel` owns the retained plot.
 `editor/HierarchyPanel`, `editor/InspectorPanel`, and `editor/SensorPanel`
 build the dock content; `editor/SceneObjectCommands`,
 `editor/SceneViewCommands`, and `editor/EditorDocumentCommands` register the
-editor's own actions. The built-in workbenches (`workbench/BuiltinWorkbenches`)
+editor's own actions. The built-in workbenches (`app.desktop.BuiltinWorkbenches`)
 register the rest for each document, whether they are on or off, from `editor/CadCommands`,
 `editor/SketchCommands`, `editor/AssemblyCommands`, `editor/MachiningCommands`,
 and `editor/SimulationCommands`; those reach the editor only through

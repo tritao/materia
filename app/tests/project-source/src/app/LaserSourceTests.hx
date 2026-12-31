@@ -151,7 +151,7 @@ class LaserSourceTests {
     if (!ready) throw "Laser source GPU surface did not become ready";
     final gpu = Renderer.create(surface).unwrap();
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     // Both cases are registered as physical checks.
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     simulation.laserRendererFactory = () -> SceneRenderer.create(gpu.nativeHandle());

@@ -19,6 +19,7 @@ import std.fs.Files;
 /** A supported release and a shifted material grip must carry the same native stock root. */
 class BendingRegripTests {
   public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
     final cwd = Files.workingDirectory().toString();
     run(cwd);
     run(cwd, {occurrence: "centringTable/top", connector: "seat"});
@@ -55,7 +56,7 @@ class BendingRegripTests {
     };
     generated.missions = [{controllerId: original.controllerId, steps: [pickup, regrip]}];
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       project.dispose();

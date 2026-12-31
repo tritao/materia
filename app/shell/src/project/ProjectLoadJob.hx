@@ -2,7 +2,7 @@ package app.project;
 
 import app.headless.GeneratedAssemblyScene.GeneratedScene;
 import app.headless.ProjectSourceLoader;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import haxeon.platform.event.EventPump;
 import materia.project.FileAccess;
 import materia.project.SceneArtifactExtension.SceneArtifactValidation;
@@ -68,7 +68,7 @@ class ProjectLoadJob {
 
   public function new(projectPath:String, ?variantId:String, ?loadControl:WakingLoadControl,
       ?sessionValidation:SceneArtifactValidation) {
-    final checks = sessionValidation ?? BuiltinWorkbenches.projects().validation();
+    final checks = sessionValidation ?? EditorCompositions.current().projects().validation();
     validation = checks;
     control = loadControl ?? WakingLoadControl();
     startedAt = std.time.Clock.unixTime();
@@ -88,8 +88,9 @@ class ProjectLoadJob {
       control.phase("Starting preparation worker");
       var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
-      programReader = BuiltinWorkbenches.projects().programReader(projectPath);
-      var cachedScene = BuiltinWorkbenches.projects().cachedArtifact(bytes, checks, PreparedSceneCaches.current(),
+      programReader = EditorCompositions.current().projects().programReader(projectPath);
+      var cachedScene = EditorCompositions.current().projects().cachedArtifact(bytes, checks,
+        PreparedSceneCaches.current(),
         programReader, control);
       if (cachedScene != null) {
         state.withVoid(s -> {
@@ -121,7 +122,7 @@ class ProjectLoadJob {
     Thread.spawn("ProjectLoadJob", () -> {
       var loaded:Null<GeneratedScene> = null;
       var problem:Null<String> = null;
-      try loaded = BuiltinWorkbenches.projects().load(projectPath, checks, self.control,
+      try loaded = EditorCompositions.current().projects().load(projectPath, checks, self.control,
         variantId) catch (error:Exception) problem = '$error';
       self.control.phase("Waiting for the editor");
       self.state.withVoid(s -> {
@@ -172,7 +173,7 @@ class ProjectLoadJob {
       control.throwIfCancelled();
       var bytes = artifactBytes;
       if (bytes == null) throw "Missing artifact input";
-      loaded = BuiltinWorkbenches.projects().loadArtifact(bytes, validation, PreparedSceneCaches.current(),
+      loaded = EditorCompositions.current().projects().loadArtifact(bytes, validation, PreparedSceneCaches.current(),
         programReader, control, response.data, true);
     } catch (error:Exception) problem = '$error';
     MateriaWebFiles.materia_worker_cancel(workerId);

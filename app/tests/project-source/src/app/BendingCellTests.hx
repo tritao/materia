@@ -22,6 +22,7 @@ import std.fs.Path;
 /** Public native integration from source pickup through actual finger registration, stroke and outfeed. */
 class BendingCellTests {
   public static function main():Void {
+    app.desktop.BuiltinWorkbenches.install();
     var root = Files.workingDirectory().toString();
     while (!Files.metadata(root + "/materia.workspace.toml").isOk()) {
       final parent = ({final _p = Path.of(root).parent();
@@ -54,7 +55,7 @@ class BendingCellTests {
       }
     }
     final project = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     var observedTime = 0.0;
     var observedStep = -1;
     try {

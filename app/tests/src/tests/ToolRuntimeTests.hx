@@ -274,7 +274,7 @@ class ToolRuntimeTests {
   static function automaticStartup(document:ProjectDocumentSession, backend:Int):Void {
     final world = RobotWorld();
     final application = ApplicationSimulation(world, backend,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer application.dispose();
     check(application.rebuild(SensorConfiguration.of(document), document.scene,
       Present.of(document.extensions.get(SimulationHostServices.PROJECT))),

@@ -161,7 +161,7 @@ class FidelityPreviewTests {
     }
     final world = materia.robot.world.RobotWorld();
     final simulation = materia.sim.ui.ApplicationSimulation(world, materia.sim.ui.ApplicationSimulation.MUJOCO,
-      plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     check(simulation.fidelityLabel() == "Physical", "default simulation remains physical");
     simulation.setFidelity(SimulationFidelity.Ideal);
     final candidate = simulation.preparationTarget();

@@ -69,7 +69,7 @@ class MobileBaseProjectTests {
       session.openGeneratedProject(generated, null);
       check(session.mobileBase != null, "opening the mobile base project installs its drive");
       final world = RobotWorld();
-      final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -182,7 +182,7 @@ class MobileBaseProjectTests {
       final label = backend == ApplicationSimulation.MUJOCO ? "MuJoCo" : "deterministic";
       final session = ProjectDocumentSession(false);
       session.openGeneratedProject(generated, null);
-      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+      final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
       simulation.setBackend(backend);
       check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
         Present.of(session.extensions.get(SimulationHostServices.PROJECT))),
@@ -283,7 +283,7 @@ class MobileBaseProjectTests {
     final sensors = materia.sim.ui.MachineArtifactState.existing(session)?.robotSensors ?? [];
     check(sensors.length == 1 && sensors[0].kind == "lidar",
       "the mobile base cell mounts one lidar on the robot");
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(ApplicationSimulation.MUJOCO);
     check(simulation.rebuild(SensorConfiguration.of(session), session.scene,
       Present.of(session.extensions.get(SimulationHostServices.PROJECT))),

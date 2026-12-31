@@ -12,7 +12,7 @@ import app.persistence.ProjectSceneRecord;
 import app.persistence.SceneCodec;
 import app.scene.EditorScene;
 import app.scene.GeneratedMeshes;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import haxeon.ui.editing.EditorDocument;
 import materia.material.MaterialDef;
 import materia.project.FileAccess;
@@ -47,7 +47,7 @@ class ProjectSceneInstaller {
       artifactExtensions: generated.extensions,
       patternTexturesBySnapshot: generated.patternTexturesBySnapshot
     });
-    BuiltinWorkbenches.attachGeneratedJobs(session, generated);
+    EditorCompositions.current().attachGeneratedJobs(session, generated);
     session.setProjectVariant(generated.projectVariant);
     session.setPresentationGeometryFingerprint(generated.presentationGeometryFingerprint ?? "");
     session.scene.sourceMap = generated.sourceMap;
@@ -55,7 +55,7 @@ class ProjectSceneInstaller {
     session.setNavigation(generated.navigation);
     final presentation = PresentationSessionHosts.of(session);
     presentation.adoptGenerated(generated.presentation);
-    presentation.setCurrent(BuiltinWorkbenches.projects().mergedPresentation(generated,
+    presentation.setCurrent(EditorCompositions.current().projects().mergedPresentation(generated,
       presentation.authored));
   }
 
@@ -168,7 +168,7 @@ class ProjectSceneInstaller {
       absolute:String,
       root:JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final opened = BuiltinWorkbenches.projects().open(absolute, root, project, materials,
+    final opened = EditorCompositions.current().projects().open(absolute, root, project, materials,
       session.artifactValidation(), snapshot, session.sceneObjectValidators());
     final generated = opened.content.generated;
     final stateRecord = opened.content.assemblyState;
@@ -247,14 +247,14 @@ class ProjectSceneInstaller {
       cellSignals: generated.signals,
       artifactExtensions: generated.extensions
     });
-    BuiltinWorkbenches.attachGeneratedJobs(session, generated);
+    EditorCompositions.current().attachGeneratedJobs(session, generated);
   }
 
   public static function refreshRecipeScene(session:ProjectDocumentSession,
       reference:String,
       encodedRecipe:Null<String>,
       saved:ProjectSaveData):Void {
-    final next = BuiltinWorkbenches.projects().regenerate(reference, encodedRecipe, saved,
+    final next = EditorCompositions.current().projects().regenerate(reference, encodedRecipe, saved,
       PresentationSessionHosts.of(session).authored,
       session.customMaterials, session.artifactValidation(), session.sceneObjectValidators());
     final generated = next.generated;

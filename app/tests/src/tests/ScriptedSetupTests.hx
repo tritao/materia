@@ -194,7 +194,7 @@ class ScriptedSetupTests {
     stale.dispose();
 
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     ownership.revertTarget(ScriptOverrides.SIMULATION_TARGET);
     session.refreshScriptOverrides();
     simulation.setBackend(ownership.backend());

@@ -1,7 +1,6 @@
 package app.scene;
 
 import app.core.ui.SceneModelingSurface.SceneModelingSurfaces;
-import CadKit;
 import app.core.editor.viewport.ViewportSectionState;
 import app.scene.EditorScene.EditorSceneObject;
 import app.scene.EditorSceneRenderBridge.SceneBridge;

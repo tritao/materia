@@ -4,7 +4,7 @@ The reference editor also runs in the browser as two WebAssembly modules that
 share one linear memory:
 
 - **Guest**, `materia_guest.wasm`: the editor itself, compiled by Haxeon from
-  `app.MainWeb` (see [Guest target](#guest-target)).
+  `app.desktop.MainWeb` (see [Guest target](#guest-target)).
 - **Host**, `host/host.{js,wasm}`: Haxeon's SDK web host
   (`haxeon_add_web_host`, `haxeon/cmake/sdk/HaxeonWebHost.cmake`), an Emscripten
   executable linking NativeKit, UIKit, SceneKit, SimKit with MuJoCo, RobotKit's
@@ -15,9 +15,9 @@ share one linear memory:
 `materia.js` loads both through `haxeon-host.js` (`HaxeonWasmHost.instantiateEmscripten`
 and `emscriptenContract`), which checks that they agree on the
 [memory contract](../../haxeon/vendor/nativekit/docs/wasm-host-memory.md), starts the
-editor (`app.MainWeb.main`, on Haxeon's shared app loop) and, from each
+editor (`app.desktop.MainWeb.main`, on Haxeon's shared app loop) and, from each
 `requestAnimationFrame`, runs the loop's frame (`haxeon.platform.BrowserHost.tick`)
-and the editor's own work (`app.MainWeb.tick`).
+and the editor's own work (`app.desktop.MainWeb.tick`).
 
 ## Build and run
 
@@ -71,7 +71,7 @@ and overlays from dropped files, a dropped folder, **Open folder...** and **Open
 saving it changes only its own file. The House template also opens when the
 build links CadKit, which makes its solids; without it, the tour checks that the
 editor says why it cannot. Controls are found by style key or accessibility label through
-`window.materia.inspect()`, which prints `app.MainWeb.report` as a
+`window.materia.inspect()`, which prints `app.desktop.MainWeb.report` as a
 `materia-report` console line, so the tour survives layout changes. Run it
 against both guest targets:
 

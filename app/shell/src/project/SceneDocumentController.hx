@@ -5,7 +5,7 @@ import app.headless.ProjectSourceLoader;
 import app.persistence.DesignProject;
 import app.persistence.ProjectManifestSnapshot;
 import app.persistence.SceneCodec;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import materia.project.FileAccess;
 import std.Observable;
 
@@ -163,7 +163,7 @@ class SceneDocumentController implements Observable {
             changed();
             return;
           }
-          install(target -> target.openGeneratedProject(BuiltinWorkbenches.projects().generate(manifest.path,
+          install(target -> target.openGeneratedProject(EditorCompositions.current().projects().generate(manifest.path,
             target.artifactValidation(), snapshot: manifest), manifest.path));
           installed();
         };

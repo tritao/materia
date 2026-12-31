@@ -1,7 +1,7 @@
 package tests;
 
+import app.desktop.BuiltinWorkbenches;
 import app.persistence.SceneCodec;
-import app.workbench.BuiltinWorkbenches;
 import materia.project.scene.SceneObjectValidator;
 
 /** Scene object validators contributed by `BuiltinWorkbenches.defaultBundle()` for tests. */

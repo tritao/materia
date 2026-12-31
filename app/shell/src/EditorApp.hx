@@ -19,7 +19,7 @@ import app.core.ui.SceneSurface;
 import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.WorkbenchRegistry;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import app.chrome.DocumentTabBar.DocumentTab;
 import app.chrome.EditorChrome;
 import app.chrome.EditorChromeState;
@@ -368,7 +368,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     final files = options?.files;
     final projectVariant = options?.projectVariant;
     final configureSession = options?.configureSession;
-    plugins = options?.plugins ?? BuiltinWorkbenches.defaultBundle();
+    plugins = options?.plugins ?? EditorCompositions.current().defaultBundle();
     this.configureSession = configureSession;
     this.hostContext = hostContext;
     var renderRoot:() -> View = () -> Text("");
@@ -393,7 +393,7 @@ class EditorApp implements EditorAppHost implements UiApplication implements UiD
     ui = UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
-    simulation = BuiltinWorkbenches.shellSimulation(plugins, hostContext != null);
+    simulation = EditorCompositions.current().shellSimulation(plugins, hostContext != null);
     session = ProjectDocumentSession(demo, plugins);
     if (configureSession != null) configureSession(session);
     storage = FileDockWorkspacePersistence(workspacePath);

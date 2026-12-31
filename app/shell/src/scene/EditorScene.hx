@@ -1,5 +1,6 @@
 package app.scene;
 
+import app.workbench.EditorCompositions;
 import app.core.ui.SimulatedSceneSurface;
 import app.core.ui.MountedPartSurface.MountedPartSurfaces;
 import app.core.project.AssemblySceneIds;
@@ -201,7 +202,7 @@ class EditorScene implements SceneAuthoringSurface implements SimulatedSceneSurf
   public function new(?data:Array<SceneObjectData>, ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>, ?generated:GeneratedMeshes, viewOnly:Bool = false,
       ?plugins:EditorPluginBundle, ?objectKinds:ObjectKindRegistry) {
-    final resolvedPlugins = plugins ?? app.workbench.BuiltinWorkbenches.defaultBundle();
+    final resolvedPlugins = plugins ?? EditorCompositions.current().defaultBundle();
     renderContributors = resolvedPlugins.createRenderContributors();
     this.objectKinds = objectKinds ?? resolvedPlugins.createObjectKinds();
     this.viewOnly = viewOnly;

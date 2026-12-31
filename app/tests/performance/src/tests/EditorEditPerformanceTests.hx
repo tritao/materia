@@ -12,6 +12,7 @@ import materia.scene.SceneView;
   }
 
   public static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     final records:Array<SceneObjectData> = [];
     for (index in 0...1000) {
       records.push(SceneObjectData {

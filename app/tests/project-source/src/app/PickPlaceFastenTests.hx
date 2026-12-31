@@ -89,7 +89,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
         final generated = PickPlaceFastenSceneFixture.loadCycle(housingOnly);
         final session = ProjectDocumentSession(false);
         final simulation = ApplicationSimulation(RobotWorld(),
-          plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+          plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
         simulation.setBackend(backend);
         try {
           session.openGeneratedProject(generated, null);
@@ -347,7 +347,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
     handler.steps = handler.steps.slice(unload);
     generated.missions = [handler];
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();
@@ -443,7 +443,7 @@ import materia.sim.ui.SimulationHostService.SimulationHostServices;
   static function checkHousingRecovery(_root:String, backend:Int):Void {
     final generated = PickPlaceFastenSceneFixture.loadCycle(true);
     final session = ProjectDocumentSession(false);
-    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(RobotWorld(), plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     simulation.setBackend(backend);
     defer {
       simulation.dispose();

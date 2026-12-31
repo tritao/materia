@@ -1,4 +1,6 @@
-package app;
+package app.desktop;
+
+import app.EditorApp;
 
 import app.chrome.ExampleCatalog;
 import app.core.project.BrowserFileStorage.BrowserOpenedFile;
@@ -36,6 +38,7 @@ class MainWeb {
 
   @:expose public static function main():Int {
     try {
+      BuiltinWorkbenches.install();
       #if wasm
       // Files from earlier sessions first: the editor reads its settings and workspace while it starts.
       BrowserFiles.start();

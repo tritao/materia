@@ -111,7 +111,7 @@ class PressBrakeSimulationChecks {
     });
     final session = ProjectDocumentSession(false);
     final world = RobotWorld();
-    final simulation = ApplicationSimulation(world, plugins: app.workbench.BuiltinWorkbenches.defaultBundle());
+    final simulation = ApplicationSimulation(world, plugins: app.desktop.BuiltinWorkbenches.defaultBundle());
     defer {
       simulation.dispose();
       session.dispose();

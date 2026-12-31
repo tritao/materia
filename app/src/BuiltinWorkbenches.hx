@@ -1,4 +1,8 @@
-package app.workbench;
+package app.desktop;
+
+import app.workbench.EditorComposition;
+import app.workbench.EditorCompositions;
+import app.workbench.InspectionCameraExtension;
 
 import materia.sim.ui.SetupScriptRegistry;
 import materia.sim.ui.ScriptOwnership;
@@ -45,6 +49,9 @@ import materia.sim.ui.SimulationEditorExtension;
  * Composes the workbenches each document ships with (same on desktop and browser).
  */
 class BuiltinWorkbenches {
+  /** Makes these workbenches the composition of this program's editors; every entry point calls it first. */
+  public static function install():Void EditorCompositions.install(BuiltinComposition());
+
   /**
    * Build the standard immutable `EditorPluginBundle` for an editor host instance. The workbenches keep the order of
    * these extensions, which is also the order simulations start their session providers in: machines before missions.
@@ -115,4 +122,31 @@ class BuiltinWorkbenches {
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench>
     return defaultBundle().createWorkbenchesFor(state);
+}
+
+/** `BuiltinWorkbenches` as the editor shell takes it. */
+private class BuiltinComposition implements EditorComposition {
+  public function new() {}
+
+  public function defaultBundle():EditorPluginBundle return BuiltinWorkbenches.defaultBundle();
+
+  public function projects():ProjectLibrary return BuiltinWorkbenches.projects();
+
+  public function shellSimulation(plugins:EditorPluginBundle, backgroundPacing:Bool):ShellSimulation
+    return BuiltinWorkbenches.shellSimulation(plugins, backgroundPacing);
+
+  public function scriptedDocument(reference:String, record:Null<ScriptOwnershipRecord>,
+      document:Null<EditorDocument>):ScriptedDocument
+    return BuiltinWorkbenches.scriptedDocument(reference, record, document);
+
+  public function setupScripts():Array<String> return BuiltinWorkbenches.setupScripts();
+
+  public function attachGeneratedJobs(session:DocumentSessionSurface, generated:GeneratedScene):Void
+    BuiltinWorkbenches.attachGeneratedJobs(session, generated);
+
+  public function hasProjectVariants(session:DocumentSessionSurface):Bool
+    return BuiltinWorkbenches.hasProjectVariants(session);
+
+  public function enableWorkerDemo(host:LaunchHost, advanceTicks:Int, realtime:Bool, document:String):Void
+    BuiltinWorkbenches.enableWorkerDemo(host, advanceTicks, realtime, document);
 }

@@ -11,7 +11,7 @@ import app.core.workbench.Workbench.WorkbenchHost;
 import app.persistence.DesignProject;
 import app.project.ProjectDocumentSession;
 import app.project.ProjectPersistence;
-import app.workbench.BuiltinWorkbenches;
+import app.workbench.EditorCompositions;
 import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.host.UiHost;
@@ -77,7 +77,7 @@ private class EditorLaunchHost implements LaunchHost {
 /** CLI argument parsing, headless snapshot runner, desktop host setup, live-reload state, and diagnostics for `Main`. */
 class EditorLauncher {
   public static function main(?plugins:EditorPluginBundle):Int {
-    final bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    final bundle = plugins ?? EditorCompositions.current().defaultBundle();
     final contributors = bundle.createLaunchContributors();
     final args = #if wasm ([]:Array<String>) #else std.process.Environment.arguments() #end;
     for (arg in args) {
@@ -147,7 +147,7 @@ class EditorLauncher {
       ? EditorApp(null, null, null, {demo: true, plugins: activeBundle})
       : EditorApp(null, null, null, {plugins: activeBundle});
     if (projectPath != "" && !editor.session.tryOpenDesign(projectPath)) {
-      final generated = BuiltinWorkbenches.projects().load(projectPath,
+      final generated = EditorCompositions.current().projects().load(projectPath,
         editor.session.artifactValidation(), null, projectVariant);
       editor.session.openGeneratedProject(generated, projectPath);
     }
@@ -218,7 +218,7 @@ class EditorLauncher {
   /** Open the same editor as main(), while letting an embedding host pump it. */
   public static function open(args:Array<String>, ?plugins:EditorPluginBundle,
       ?onEditorCreated:(EditorApp) -> Void):EditorSession {
-    var bundle = plugins ?? BuiltinWorkbenches.defaultBundle();
+    var bundle = plugins ?? EditorCompositions.current().defaultBundle();
     #if !wasm
     final extensionManager = SourceEditorExtensionManager.open(parseExtensionPaths(args), bundle,
       !args.contains("--no-user-extensions"));
@@ -425,7 +425,7 @@ class EditorLauncher {
   /** Opens a saved worker example (the rack-to-table demo unless told otherwise) and steps or starts its simulation. */
   public static function enableWorkerDemo(app:EditorApp, advanceTicks:Int = 0,
       realtime:Bool = false, document:String = EditorApp.WORKER_RACK_TO_TABLE):Void
-    BuiltinWorkbenches.enableWorkerDemo(EditorLaunchHost(app), advanceTicks, realtime, document);
+    EditorCompositions.current().enableWorkerDemo(EditorLaunchHost(app), advanceTicks, realtime, document);
 
   /** Machine-readable application state paired with diagnostic frame captures. */
   public static function diagnosticState(app:EditorApp):JsonValue {

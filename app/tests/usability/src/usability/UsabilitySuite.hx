@@ -396,6 +396,7 @@ class UsabilitySuite {
   function theme():Null<Theme> return darkTheme ? Theme.dark() : recorder?.theme();
 
   public static function main():Int {
+    app.desktop.BuiltinWorkbenches.install();
     final wanted:Array<String> = [];
     var strict = false;
     var visualDir:Null<String> = null;
