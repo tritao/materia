@@ -57,7 +57,7 @@ typedef OpenPartOptions = {
   /** How the text over the 3D view that names the active sketch tool starts. */
   static inline final SKETCH_TOOL = "Sketch · ";
   /** How the heading of the Sketch panel's constraints starts; their number follows. */
-  static inline final CONSTRAINT_LIST = "- CONSTRAINT LIST (";
+  static inline final CONSTRAINT_LIST = "CONSTRAINT LIST (";
   /** How the timeline names a feature: its number, label and kind. */
   static final STEP_NAME = std.regex.Regex.compile("^[0-9]+\\. .+ \\([A-Za-z]+\\)").unwrap();
 
@@ -469,7 +469,7 @@ typedef OpenPartOptions = {
       final semantics = node.semantics;
       if (!below || semantics == null || semantics.role != AccessibilityRole.Button) return;
       final label = semantics.label;
-      if (label != null) result.push(label);
+      if (label != null && !label.startsWith("Delete ")) result.push(label);
     });
     final title = describe(top);
     if (!title.contains(CONSTRAINT_LIST + result.length + ")"))

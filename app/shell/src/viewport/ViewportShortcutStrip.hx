@@ -156,8 +156,10 @@ class ViewportShortcutStrip {
     }.modify(Row(items, rowStyle));
   }
 
-  static function commandKey(app:EditorApp, commandId:String, fallback:String):String
-    return EditorChrome.shortcutLabel(app, commandId, fallback) ?? fallback;
+  static function commandKey(app:EditorApp, commandId:String, fallback:String):String {
+    final key = EditorChrome.shortcutLabel(app, commandId, fallback) ?? fallback;
+    return key == "Delete" ? "Del" : key;
+  }
 
   static function estimateKeycapsWidth(shortcut:String):Float {
     var total = 0.0;

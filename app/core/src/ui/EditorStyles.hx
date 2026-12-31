@@ -50,6 +50,21 @@ class EditorStyles {
   /** Compact close button inside a document tab container. */
   public static final DocTabClose = StyleClass("doc-tab-close");
 
+  /** Uniform-grid studio tool tile inside CAD/Sketch dock panels. */
+  public static final ToolTile = StyleClass("tool-tile");
+
+  /** Subtle destructive studio tool tile (e.g. Delete). */
+  public static final ToolTileDanger = StyleClass("tool-tile-danger");
+
+  /** Compact toggle/action button inside floating viewport strips and panel headers. */
+  public static final ToolTileCompact = StyleClass("tool-tile-compact");
+
+  /** Full-width selectable entity list row (e.g. sketch constraints). */
+  public static final EntityRow = StyleClass("entity-row");
+
+  /** Collapsible studio section header bar matching `PropertyInspector.SectionHeaderClass`. */
+  public static final SectionHeader = StyleClass("studio-section-header");
+
   /** Standard growing fill container layout used by editor dock panels. */
   public static function fillStyle():LayoutStyle {
     final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
@@ -207,6 +222,153 @@ class EditorStyles {
     ]);
     sheet.rule(ThemeRules.select(haxeon.ui.style.StyleType("tree-view-row")),
       [StyleValue.radiusToken(\ThemeTokens.radiusSmall)]);
+
+    // Studio panel collapsible section headers (tinted bar with chevron, matching PropertyInspector).
+    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader), [
+      StyleValue.height(LayoutAxis.fixed(26.0)),
+      StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
+      StyleValue.borderWidth(0.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
+      StyleValue.fontSize(11.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.FocusVisible), [
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+
+    // Studio uniform-grid tool tiles (Sketch & CAD Part Tools).
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile), [
+      StyleValue.height(LayoutAxis.fixed(28.0)),
+      StyleValue.padding(Insets(5.0, 0.0, 5.0, 0.0)),
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.border),
+      StyleValue.borderWidth(1.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
+      StyleValue.fontSize(12.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.borderStrong)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.Selected), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.Selected).state(StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.FocusVisible), [
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTile, StyleState.Disabled), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
+      StyleValue.borderWidth(0.0)
+    ]);
+
+    // Subtle destructive tool tile (e.g. Delete).
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileDanger), [
+      StyleValue.height(LayoutAxis.fixed(28.0)),
+      StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.border),
+      StyleValue.colorToken(StyleProperty.TextColor, \ThemeTokens.danger),
+      StyleValue.borderWidth(1.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
+      StyleValue.fontSize(12.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileDanger, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.dangerSurface),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.danger)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileDanger, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.dangerSurface)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileDanger, StyleState.FocusVisible), [
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileDanger, StyleState.Disabled), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
+      StyleValue.borderWidth(0.0)
+    ]);
+
+    // Compact toggle/action button for floating strips and header quick-actions.
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact), [
+      StyleValue.height(LayoutAxis.fixed(24.0)),
+      StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
+      StyleValue.fontSize(11.5)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.Selected), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.Selected).state(StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.FocusVisible), [
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, ToolTileCompact, StyleState.Disabled), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ]);
+
+    // Full-width selectable entity list row (e.g. sketch constraints).
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow), [
+      StyleValue.height(LayoutAxis.fixed(26.0)),
+      StyleValue.padding(Insets(4.0, 0.0, 4.0, 0.0)),
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
+      StyleValue.fontSize(12.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.Selected), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.Selected).state(StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.FocusVisible), [
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
     built = sheet;
     return sheet;
   }

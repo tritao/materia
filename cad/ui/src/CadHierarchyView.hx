@@ -1,12 +1,14 @@
 package materia.cad.ui;
 
 import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.platform.app.PlatformClock;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.RootModifier;
@@ -65,7 +67,8 @@ private class PartToolsBuilder {
   }
 
   public function build(context:BuildContext, tree:View, treeStyle:LayoutStyle):View {
-    rows.push(Keyed("tools-heading", EditorStyles.sectionHeading("PART TOOLS", host.themeTokens())));
+    final tokens = host.themeTokens();
+    rows.push(Keyed("tools-heading", StudioPanel.sectionBar("PART TOOLS", tokens)));
     final focus = part.focusedStep;
     appendEdgeSelection();
     appendReferenceRepairs();
@@ -76,9 +79,9 @@ private class PartToolsBuilder {
     if (!part.editingFeature && !part.rolledBack) appendPartActions();
 
     final panel = [
-      Keyed("heading", EditorStyles.sectionHeading("PART", host.themeTokens())),
+      Keyed("heading", StudioPanel.sectionBar("PART", tokens)),
       Keyed("tree", tree),
-      Keyed("part-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), host.themeTokens().border))
+      Keyed("part-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
     ];
     // Outside the scrolled tools, so that a refused edit is never out of sight.
     if (part.sketchMessage != "") {
@@ -106,8 +109,34 @@ private class PartToolsBuilder {
   }
 
   static function keyedButton(key:String, label:String, onClick:() -> Void, enabled:Bool = true,
-      variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String):Keyed {
-    return Keyed(key, Button(label, null, onClick, enabled, variant, leadingIcon:, accessibilityLabel:));
+      variant:ButtonVariant = ButtonVariant.Secondary, ?leadingIcon:IconName, ?accessibilityLabel:String,
+      danger:Bool = false, ?tooltip:String):Keyed {
+    final icon = leadingIcon ?? IconName.Cube;
+    if (leadingIcon != null || variant != ButtonVariant.Primary) {
+      return Keyed(key, StudioPanel.toolTile(label, icon, onClick, enabled, false, variant, danger,
+        accessibilityLabel, tooltip));
+    }
+    return Keyed(key, Button(label, stretchWidthStyle(), onClick, enabled, variant,
+      accessibilityLabel: accessibilityLabel));
+  }
+
+  static function solidIcon(kind:String):IconName {
+    return switch kind {
+      case "revolve": IconName.Revolve;
+      case "boolean": IconName.Boolean;
+      case "mirror": IconName.Mirror;
+      case "sweep": IconName.Sweep;
+      case "loft": IconName.Loft;
+      case "linearPattern": IconName.Pattern;
+      case "circularPattern": IconName.CircularPattern;
+      case "shell": IconName.Shell;
+      case "draft": IconName.Draft;
+      default: IconName.Cube;
+    };
+  }
+
+  function groupCaption(text:String):View {
+    return Text(text, null, host.themeTokens().textSecondary, TextStyleOverride.text(Length.px(11.0)));
   }
 
   static function keyedText(key:String, text:String):Keyed {
@@ -115,8 +144,9 @@ private class PartToolsBuilder {
   }
 
   /** `button`, which says why on hover while `reason` keeps it off. */
-  static function explained(button:Button, reason:Null<String>):View
-    return reason == null ? button : Tooltip(button, Text(reason), placement: TooltipPlacement.Below);
+  static function explained(button:View, reason:Null<String>):View
+    return reason == null ? button : Tooltip(button, Text(reason), placement: TooltipPlacement.Below,
+      fillAnchor: true);
 
   static final UnitTextStyle = TextStyleOverride.paragraph(TextWrap.None);
 
@@ -145,10 +175,10 @@ private class PartToolsBuilder {
       host.invalidateView();
     }
     rows.push(keyedText("edge-count", edges.length + " selected • Ctrl+click to toggle"));
-    rows.push(Keyed("edge-actions", Row([
-      keyedButton("fillet", "Fillet", () -> dress("fillet"), enabled),
-      keyedButton("chamfer", "Chamfer", () -> dress("chamfer"), enabled)
-    ])));
+    rows.push(Keyed("edge-actions", StudioPanel.toolGrid("edge", [
+      keyedButton("fillet", "Fillet", () -> dress("fillet"), enabled, leadingIcon: IconName.Fillet),
+      keyedButton("chamfer", "Chamfer", () -> dress("chamfer"), enabled, leadingIcon: IconName.Chamfer)
+    ], 2)));
   }
 
   function appendReferenceRepairs():Void {
@@ -362,13 +392,13 @@ private class PartToolsBuilder {
           host.invalidateView();
       }
     }
-    rows.push(Keyed("feature", EditorStyles.sectionHeading(step.label, host.themeTokens())));
+    rows.push(Keyed("feature", StudioPanel.sectionBar(step.label, host.themeTokens(), topSpace: 4.0)));
     // A sketch is edited by the one button under ACTIVE SKETCH.
     if (step.kind != "constrained" && part.canEditFeature(step)) {
       rows.push(keyedButton("edit-feature", "Edit feature", () -> {
         part.beginFeature(index);
         host.invalidateView();
-      }, enabled));
+      }, enabled, ButtonVariant.Primary, IconName.Edit));
     }
     if (part.renaming) {
       function finish():Void {
@@ -381,28 +411,30 @@ private class PartToolsBuilder {
       }
       rows.push(Keyed("rename-field", FocusedOnce(submitField(part.renameText, "Feature name", enabled,
         text -> part.renameText = text, finish, cancel), part.takeRenameFocus)));
-      rows.push(Keyed("rename-actions", Row([
-        keyedButton("apply", "Rename", finish, enabled, ButtonVariant.Primary),
-        keyedButton("cancel", "Cancel", cancel, accessibilityLabel: "Cancel rename")
-      ], EditorStyles.actionRowStyle())));
+      rows.push(Keyed("rename-actions", StudioPanel.toolGrid("rename", [
+        keyedButton("apply", "Rename", finish, enabled, ButtonVariant.Primary, IconName.Check),
+        keyedButton("cancel", "Cancel", cancel, leadingIcon: IconName.Close, accessibilityLabel: "Cancel rename")
+      ], 2)));
     } else {
-      rows.push(Keyed("feature-actions", Row([keyedButton("activation", step.active ? "Suppress" : "Restore",
-        () -> perform(part.toggleStep(step.id, revision)), enabled),
+      rows.push(Keyed("feature-actions",
+        StudioPanel.toolGrid("feature-act", [keyedButton("activation", step.active ? "Suppress" : "Restore",
+        () -> perform(part.toggleStep(step.id, revision)), enabled,
+        leadingIcon: step.active ? IconName.EyeOff : IconName.Eye),
         keyedButton("rename", "Rename", () -> {
           part.beginRename();
           host.invalidateView();
-        }, enabled, accessibilityLabel: "Rename feature"),
+        }, enabled, leadingIcon: IconName.Edit, accessibilityLabel: "Rename feature"),
           keyedButton("delete-feature", "Delete", () -> perform(part.deleteStep(step.id, revision)), enabled,
-          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature")], EditorStyles.actionRowStyle())));
+          leadingIcon: IconName.Trash, accessibilityLabel: "Delete feature", danger: true)], 2)));
     }
     final earlier = part.moveBlock(step.id, -1);
     final later = part.moveBlock(step.id, 1);
-    rows.push(Keyed("order", Row([
-      Keyed("earlier", explained(Button("Earlier", null,
+    rows.push(Keyed("order", StudioPanel.toolGrid("order", [
+      Keyed("earlier", explained(StudioPanel.toolTile("Earlier", IconName.ArrowUp,
         () -> perform(part.moveStep(step.id, -1, revision)), enabled && earlier == null), earlier)),
-      Keyed("later", explained(Button("Later", null,
+      Keyed("later", explained(StudioPanel.toolTile("Later", IconName.ArrowDown,
         () -> perform(part.moveStep(step.id, 1, revision)), enabled && later == null), later))
-    ], EditorStyles.actionRowStyle())));
+    ], 2)));
   }
 
   function appendSketchSection():Void {
@@ -424,7 +456,7 @@ private class PartToolsBuilder {
       rows.push(keyedText("new-face-sketch", hint));
     } else if (selectedSketch != null) {
       final options = [for (node in part.sketches()) SelectOption<String>(node.id, node.label, node.id)];
-      rows.push(Keyed("sketch-heading", EditorStyles.sectionHeading("ACTIVE SKETCH", host.themeTokens())));
+      rows.push(Keyed("sketch-heading", StudioPanel.sectionBar("ACTIVE SKETCH", host.themeTokens(), topSpace: 4.0)));
       rows.push(Keyed("sketch", Select<String>(options, selectedSketch.id, value -> {
         part.selectSketch(value);
         host.invalidateView();
@@ -433,7 +465,7 @@ private class PartToolsBuilder {
         rows.push(keyedButton("edit-sketch", "Edit sketch", () -> {
           part.editActiveSketch();
           host.invalidateView();
-        }, enabled, ButtonVariant.Primary));
+        }, enabled, ButtonVariant.Primary, IconName.Edit));
       } else {
         final draftHint = if (part.editingOnlyDimension) {
           "Enter to apply · Esc to cancel";
@@ -449,21 +481,21 @@ private class PartToolsBuilder {
 
   function appendPartActions():Void {
     final tokens = host.themeTokens();
-    final subheadStyle = LayoutStyle {padding = Insets(0.0, 4.0, 0.0, 0.0)};
-    function extrusion(operation:String, label:String):Keyed {
+    function extrusion(operation:String, label:String, icon:IconName):Keyed {
       final blocked = part.extrusionBlock(operation);
-      return Keyed(operation, explained(Button(label, null, () -> {
+      return Keyed(operation, explained(StudioPanel.toolTile(label, icon, () -> {
         part.beginExtrusion(operation);
         host.invalidateView();
-      }, enabled && blocked == null, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary), blocked));
+      }, enabled && blocked == null, false, operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary),
+        blocked));
     }
-    rows.push(Keyed("features-heading", EditorStyles.sectionHeading("FEATURES", tokens, subheadStyle)));
-    rows.push(Keyed("extrude-actions", Row([extrusion("pad", "Pad"),
-      extrusion("pocket", "Pocket"),
+    rows.push(Keyed("features-heading", StudioPanel.sectionBar("FEATURES", tokens, topSpace: 4.0)));
+    rows.push(Keyed("extrude-actions", StudioPanel.toolGrid("extrude", [extrusion("pad", "Pad", IconName.Extrude),
+      extrusion("pocket", "Pocket", IconName.Pocket),
       keyedButton("open-2d-drawing", "2D Drawing", () -> {
         host.commands.execute("workspace.show.drawing");
         host.invalidateView();
-      }, enabled && part.hasSolid)], EditorStyles.actionRowStyle())));
+      }, enabled && part.hasSolid, leadingIcon: IconName.Drawing)], 2)));
     if (part.canAddSheetBase()) {
       rows.push(keyedButton("sheet-base", "Sheet base (2 mm)", () -> {
         switch part.addSheetBase() {
@@ -471,103 +503,113 @@ private class PartToolsBuilder {
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled));
+      }, enabled, leadingIcon: IconName.SheetMetal));
     }
     if (part.isSheetPart) {
-      rows.push(Keyed("sheet-heading", EditorStyles.sectionHeading("SHEET METAL", tokens, subheadStyle)));
-      rows.push(Keyed("sheet-view-actions",
-        Row([keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
+      rows.push(Keyed("sheet-heading", StudioPanel.sectionBar("SHEET METAL", tokens, topSpace: 4.0)));
+      rows.push(Keyed("sheet-view-actions", StudioPanel.toolGrid("sheet",
+        [keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
           host.invalidateView();
-        }, enabled, part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary),
+        }, enabled, part.sheetFlatView ? ButtonVariant.Primary : ButtonVariant.Secondary, IconName.SheetMetal),
           keyedButton("sheet-flange", "Add flange", () -> {
         switch part.addSheetFlange() {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled && part.canAddSheetFlange()),
+      }, enabled && part.canAddSheetFlange(), leadingIcon: IconName.Plus),
         keyedButton("sheet-hem", "Add hem", () -> {
         switch part.addSheetHem() {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled && part.canAddSheetFlange())], EditorStyles.actionRowStyle())));
-      rows.push(Keyed("sheet-export-actions", Row([
+      }, enabled && part.canAddSheetFlange(), leadingIcon: IconName.Plus)], 2)));
+      rows.push(Keyed("sheet-export-actions", StudioPanel.toolGrid("sheet-export", [
         Keyed("sheet-export-dxf", CommandButton("scene.export-sheet-dxf", host.commands,
-          variant: ButtonVariant.Secondary, displayLabel: "Export DXF")),
+          style: StudioPanel.tileStyle(), variant: ButtonVariant.Secondary, displayLabel: "Export DXF",
+          leadingIcon: IconName.Export, classes: [EditorStyles.ToolTile], iconSize: Length.px(14.0),
+          ellipsizeLabel: true)),
         Keyed("sheet-export-svg", CommandButton("scene.export-sheet-svg", host.commands,
-          variant: ButtonVariant.Secondary, displayLabel: "Export SVG"))
-      ], EditorStyles.actionRowStyle())));
+          style: StudioPanel.tileStyle(), variant: ButtonVariant.Secondary, displayLabel: "Export SVG",
+          leadingIcon: IconName.Export, classes: [EditorStyles.ToolTile], iconSize: Length.px(14.0),
+          ellipsizeLabel: true))
+      ], 2)));
     }
     final ready = scene.canCreateFaceSketch();
     final face = scene.pickedFaceInfo();
     function faceTools():Void {
-      rows.push(Keyed("face-tools-heading", EditorStyles.sectionHeading("FACE TOOLS", tokens, subheadStyle)));
-      rows.push(Keyed("face-tools", Row([keyedButton("sketch-on-face", "Sketch on face", () -> {
-        scene.createFaceSketch();
-        host.invalidateView();
-      }, enabled && ready),
-        keyedButton("hole", "Hole", () -> {
+      rows.push(Keyed("face-tools-heading", StudioPanel.sectionBar("FACE TOOLS", tokens, topSpace: 4.0)));
+      rows.push(Keyed("face-tools",
+        StudioPanel.toolGrid("face", [keyedButton("sketch-on-face", "Sketch on face", () -> {
+          scene.createFaceSketch();
+          host.invalidateView();
+        }, enabled && ready, leadingIcon: IconName.Edit),
+          keyedButton("hole", "Hole", () -> {
         part.beginHole();
         host.invalidateView();
-      }, enabled && ready && face?.pointMm != null),
-        keyedButton("face-datum-plane", "+ Offset plane", () -> {
+      }, enabled && ready && face?.pointMm != null, leadingIcon: IconName.Hole),
+        keyedButton("face-datum-plane", "Offset plane", () -> {
         final idx = face?.index ?? -1;
         switch part.addFaceDatumPlane(idx, 10.0) {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled && ready)], EditorStyles.actionRowStyle())));
+      }, enabled && ready, leadingIcon: IconName.Plane, accessibilityLabel: "Offset plane",
+        tooltip: "Add an offset datum plane parallel to the selected face")], 2)));
     }
     // What a picked flat face is for comes before the tools that do not need one.
     if (ready) faceTools();
-    function actions(key:String, kinds:Array<String>):Void {
-      final operations:Array<Keyed> = [];
-      for (kind in kinds) {
-        if (part.canAddSolid(kind)) {
-          final title = kind == "sweep" && part.hasSweepEdge() ? "Sweep edge" : PartSolidDraft.title(kind);
-          operations.push(keyedButton(kind, title, () -> {
-            part.beginSolid(kind);
-            host.invalidateView();
-          }, enabled));
-        }
+    final solidOps:Array<Keyed> = [];
+    for (kind in ["revolve", "boolean", "mirror", "sweep", "loft", "linearPattern", "circularPattern", "shell",
+      "draft"]) {
+      if (part.canAddSolid(kind)) {
+        final title = kind == "sweep" && part.hasSweepEdge() ? "Sweep edge" : PartSolidDraft.title(kind);
+        solidOps.push(keyedButton(kind, title, () -> {
+          part.beginSolid(kind);
+          host.invalidateView();
+        }, enabled, leadingIcon: solidIcon(kind)));
       }
-      if (operations.length > 0) rows.push(Keyed(key, Row(operations, EditorStyles.actionRowStyle())));
     }
-    actions("solid-actions", ["revolve", "boolean", "mirror"]);
-    actions("profile-actions", ["sweep", "loft"]);
-    actions("patterns", ["linearPattern", "circularPattern"]);
-    actions("face-actions", ["shell", "draft"]);
+    if (solidOps.length > 0) {
+      rows.push(Keyed("solid-ops-grid", StudioPanel.toolGrid("solid-ops", solidOps, 2)));
+    }
     rows.push(Keyed("sketches-datums-heading",
-      EditorStyles.sectionHeading("SKETCHES & DATUMS", tokens, subheadStyle)));
-    rows.push(Keyed("sketch-planes",
-      Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Sketch " + plane, () -> {
+      StudioPanel.sectionBar("SKETCHES & DATUMS", tokens, topSpace: 4.0)));
+    rows.push(Keyed("sketch-planes-label", groupCaption("New sketch")));
+    rows.push(Keyed("sketch-planes", StudioPanel.toolGrid("sketch-plane", [for (plane in ["XY", "XZ", "YZ"])
+      keyedButton(plane, plane, () -> {
         part.beginProfile(plane);
         host.invalidateView();
-      }, enabled)], EditorStyles.actionRowStyle())));
-    rows.push(Keyed("datum-planes",
-      Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton("datum-" + plane, "+ Plane " + plane, () -> {
+      }, enabled, leadingIcon: IconName.Grid, accessibilityLabel: "Sketch " + plane,
+        tooltip: "Sketch on " + plane + " plane")], 3)));
+    rows.push(Keyed("datum-planes-label", groupCaption("Datum plane")));
+    rows.push(Keyed("datum-planes", StudioPanel.toolGrid("datum-plane", [for (plane in ["XY", "XZ", "YZ"])
+      keyedButton("datum-" + plane, plane, () -> {
         switch part.addDatumPlane(plane, 10.0) {
           case Ok(_): part.report("");
           case Err(reason): part.report(reason);
         }
         host.invalidateView();
-      }, enabled)], EditorStyles.actionRowStyle())));
+      }, enabled, leadingIcon: IconName.Plane, accessibilityLabel: "Plane " + plane,
+        tooltip: "Add offset datum plane parallel to " + plane)], 3)));
     final datums = part.datumPlanes();
     if (datums.length > 0) {
-      rows.push(Keyed("sketch-datum-planes",
-        Row([for (datum in datums) keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
+      rows.push(Keyed("sketch-datum-planes", StudioPanel.toolGrid("sketch-datum", [for (datum in datums)
+        keyedButton("sketch-datum-" + datum.id, "Sketch " + datum.label, () -> {
           part.beginDatumPlaneSketch(datum.id);
           host.invalidateView();
-        }, enabled)], EditorStyles.actionRowStyle())));
+        }, enabled, leadingIcon: IconName.Plane)], 2)));
     }
-    rows.push(Keyed("path-planes", Row([for (plane in ["XY", "XZ", "YZ"]) keyedButton(plane, "Path " + plane, () -> {
-      part.beginPath(plane);
-      host.invalidateView();
-    }, enabled)], EditorStyles.actionRowStyle())));
+    rows.push(Keyed("path-planes-label", groupCaption("Sweep path")));
+    rows.push(Keyed("path-planes", StudioPanel.toolGrid("path-plane", [for (plane in ["XY", "XZ", "YZ"])
+      keyedButton(plane, plane, () -> {
+        part.beginPath(plane);
+        host.invalidateView();
+      }, enabled, leadingIcon: IconName.Spline, accessibilityLabel: "Path " + plane,
+        tooltip: "Draw open sweep path on " + plane + " plane")], 3)));
     if (!ready) {
       faceTools();
       rows.push(Keyed("pick-face", Text(face == null

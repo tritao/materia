@@ -1,21 +1,22 @@
 package materia.cad.ui;
 
 import app.core.ui.EditorStyles;
-import haxeon.ui.component.ReadScope;
+import app.core.ui.StudioPanel;
 import app.core.workbench.Workbench.WorkbenchHost;
-import materia.cad.sketch.SketchConstraint;
-import materia.cad.sketch.SketchNumbers;
-import materia.cad.sketch.edit.SketchConstrainer;
-import materia.cad.sketch.edit.SketchEditor;
-import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
+import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.Length;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.theme.TextRole;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
@@ -31,16 +32,92 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import haxeon.ui.component.ReadScope;
+import materia.cad.sketch.SketchConstraint;
+import materia.cad.sketch.SketchNumbers;
+import materia.cad.sketch.edit.SketchConstrainer;
+import materia.cad.sketch.edit.SketchEditor;
+import materia.cad.ui.HxonPartProject.CadPartSceneSurface;
 import std.collections.ReadonlyArray;
 
 /** The Sketch dock panel, viewport corner controls and tool strip on keyless Haxeon UI. */
 class SketchPanel {
+  static final TileIconSize = Length.px(14.0);
+  static final StripIconSize = Length.px(13.0);
+  static final UnitTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0)),
+    TextStyleOverride.paragraph(TextWrap.None));
+
   /** The tools the strip over the viewport offers; the Sketch panel has them all. */
   static final STRIP_TOOLS:ReadonlyArray<String> = [
     "select", "line", "rectangle", "circle", "arc", "ellipse", "slot", "polygon",
     "fillet", "trim", "offset", "mirror", "linear-pattern", "circular-pattern",
     "project-edge", "dimension"
   ];
+
+  /** Crisp stroke-consistent icon for each sketch tool. */
+  static function toolIcon(name:String):IconName {
+    return switch name {
+      case "select": IconName.Select;
+      case "line": IconName.Line;
+      case "rectangle": IconName.Rectangle;
+      case "circle": IconName.Circle;
+      case "arc": IconName.Arc;
+      case "ellipse": IconName.Ellipse;
+      case "spline": IconName.Spline;
+      case "conic": IconName.Conic;
+      case "slot": IconName.Slot;
+      case "polygon": IconName.Polygon;
+      case "point": IconName.Point;
+      case "guide": IconName.Guide;
+      case "project-edge", "project-face": IconName.Project;
+      case "move": IconName.Move;
+      case "contour": IconName.RemoveContour;
+      case "trim": IconName.Trim;
+      case "extend": IconName.Extend;
+      case "split": IconName.Split;
+      case "fillet": IconName.Fillet;
+      case "chamfer": IconName.Chamfer;
+      case "mirror": IconName.Mirror;
+      case "offset": IconName.Offset;
+      case "linear-pattern": IconName.Pattern;
+      case "circular-pattern": IconName.CircularPattern;
+      case "blend": IconName.Blend;
+      case "dimension": IconName.Dimension;
+      default: IconName.Edit;
+    };
+  }
+
+  /** Crisp stroke-consistent icon for each sketch constraint kind. */
+  static function constraintIcon(kind:String):IconName {
+    return switch kind {
+      case "coincident": IconName.Coincident;
+      case "horizontal": IconName.Horizontal;
+      case "vertical": IconName.Vertical;
+      case "auto": IconName.AutoConstrain;
+      case "parallel": IconName.Parallel;
+      case "perpendicular": IconName.Perpendicular;
+      case "tangent": IconName.Tangent;
+      case "equal": IconName.Equal;
+      case "collinear": IconName.Collinear;
+      case "concentric": IconName.Concentric;
+      case "midpoint": IconName.Midpoint;
+      case "symmetric": IconName.Symmetric;
+      case "fix", "fixed": IconName.Fix;
+      case "distance", "horizontalDistance", "verticalDistance", "radius", "diameter", "angle": IconName.Dimension;
+      default: IconName.Check;
+    };
+  }
+
+  /** Semantic status tone for the solver state. */
+  static function solverTone(editor:SketchEditor):StatusTone {
+    final empty = editor.peek().viewPoints().length == 0;
+    return if (empty) StatusTone.Neutral
+      else if (inConflict(editor)) StatusTone.Danger
+      else if (isRedundant(editor)) StatusTone.Warning
+      else if (editor.diagnostic()?.status == "fully-constrained") StatusTone.Success
+      else if (editor.diagnostic()?.status == "under-constrained") StatusTone.Info
+      else StatusTone.Neutral;
+  }
 
   /** The corner of the viewport while sketching: where the sketch stands, and how to finish it (apply) or leave it (cancel). */
   public static function corner(host:WorkbenchHost, scene:CadPartSceneSurface):Null<View> {
@@ -55,9 +132,9 @@ class SketchPanel {
     if (tool == "project-edge") label = controller.message == "" ? "Pick a solid edge" : controller.message;
     final part = scene.activePart();
     final apply = CommandButton("scene.apply-sketch", host.commands, variant: ButtonVariant.Primary,
-      displayLabel: part == null ? "Finish" : "Apply", leadingIcon: IconName.Save);
+      displayLabel: part == null ? "Finish" : "Apply", leadingIcon: IconName.Save, iconSize: StripIconSize);
     final cancel = CommandButton("scene.cancel-sketch", host.commands, displayLabel: "Cancel",
-      leadingIcon: IconName.Close);
+      leadingIcon: IconName.Close, iconSize: StripIconSize);
     final style = EditorStyles.actionRowStyle();
     style.width = LayoutAxis.fit(0.0, Math.max(200.0, host.viewportWidthPx() * 0.5));
     style.childGap = 10.0;
@@ -65,19 +142,12 @@ class SketchPanel {
     style.padding = Insets(10.0, 4.0, 10.0, 4.0);
     final tokens = host.themeTokens();
     style.background = tokens.surfaceRaised;
-    style.radius = haxeon.ui.CornerRadii.all(8.0);
-    final empty = editor.peek().viewPoints().length == 0;
-    final statusTone:StatusTone = if (empty) StatusTone.Neutral
-      else if (inConflict(editor)) StatusTone.Danger
-      else if (isRedundant(editor)) StatusTone.Warning
-      else if (editor.diagnostic()?.status == "fully-constrained") StatusTone.Success
-      else if (editor.diagnostic()?.status == "under-constrained") StatusTone.Info
-      else StatusTone.Neutral;
+    style.radius = CornerRadii.all(8.0);
     final items = [
       Keyed("label", Text(label, null, tokens.textPrimary)),
       Keyed("divider",
         SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
-      Keyed("status", StatusBadge(statusText(editor), statusTone)),
+      Keyed("status", StatusBadge(statusText(editor), solverTone(editor))),
       Keyed("apply", apply),
       Keyed("cancel", cancel)
     ];
@@ -123,15 +193,36 @@ class SketchPanel {
     };
   }
 
-  /** A tool's button, with its name and key on hover. */
+  /** A tool's button, with its icon, label, and shortcut key on hover. */
   static function toolButton(host:WorkbenchHost, name:String, label:String, compact:Bool = false):View {
     final command = "sketch.tool." + name;
-    final button = compact
-      ? CommandButton(command, host.commands, style: LayoutStyle {padding = Insets(6.0, 3.0, 6.0, 3.0)},
-      displayLabel: label, classes: [EditorStyles.ToolbarButton])
-      : CommandButton(command, host.commands, displayLabel: label);
-    return Tooltip(button,
-      Text(label + host.shortcutHint(command)), placement: TooltipPlacement.Below);
+    final icon = toolIcon(name);
+    final button = if (compact) {
+      CommandButton(command, host.commands, style: LayoutStyle {padding = Insets(6.0, 0.0, 6.0, 0.0), childGap = 4.0},
+        displayLabel: label, leadingIcon: icon, classes: [EditorStyles.ToolTileCompact], iconSize: StripIconSize);
+    } else {
+      CommandButton(command, host.commands, style: StudioPanel.tileStyle(), displayLabel: label,
+        leadingIcon: icon, classes: [EditorStyles.ToolTile], iconSize: TileIconSize, ellipsizeLabel: true);
+    };
+    return Tooltip(button, Text(label + host.shortcutHint(command)), placement: TooltipPlacement.Below,
+      fillAnchor: !compact);
+  }
+
+  /** A command button styled as a uniform studio tool tile. */
+  static function tileCommand(host:WorkbenchHost, command:String, text:String, icon:IconName,
+      variant:ButtonVariant = ButtonVariant.Secondary, danger:Bool = false):View {
+    final cls = if (variant == ButtonVariant.Primary) []
+      else if (danger) [EditorStyles.ToolTileDanger]
+      else [EditorStyles.ToolTile];
+    final style = StudioPanel.tileStyle();
+    if (variant == ButtonVariant.Primary) {
+      style.height = LayoutAxis.fixed(28.0);
+      style.padding = Insets(6.0, 0.0, 6.0, 0.0);
+    }
+    final btn = CommandButton(command, host.commands, style: style, variant: variant, displayLabel: text,
+      leadingIcon: icon, classes: cls, iconSize: TileIconSize, ellipsizeLabel: true);
+    return Tooltip(btn, Text(text + host.shortcutHint(command)), placement: TooltipPlacement.Below,
+      fillAnchor: true);
   }
 
   /** The sketch dock panel's rows, in sections that can be folded away (folded state is the host's, per section name). */
@@ -143,14 +234,50 @@ class SketchPanel {
     if (editor == null) return result;
     // Read reactive revisions so DockPanelContent.observing rebuilds when sketch state or folded sections change.
     final _ = scene.sketchRevision() + scene.selectionRevisionValue() + foldedRevision;
-    final rowStyle = () -> {
-      final style = EditorStyles.actionRowStyle();
-      style.childGap = 4.0;
-      style.rowGap = 4.0;
-      return style;
-    };
-    final button = (key:String, command:String, text:String) -> Keyed(key,
-      CommandButton(command, host.commands, displayLabel: text));
+    final tokens = host.themeTokens();
+    final diagnostic = editor.diagnostic();
+    final part = scene.activePart();
+    var message = controller.message;
+    if (message == "") message = part?.sketchMessage ?? "";
+
+    // Top studio solver status card with semantic StatusBadge and quick view toggles.
+    final cardRows:Array<Keyed> = [
+      Keyed("status-row", Row([
+        Keyed("badge", StatusBadge(statusText(editor), solverTone(editor))),
+        Keyed("units", Text(editor.peek().units, null, tokens.textSecondary, UnitTextStyle, TextRole.Caption))
+      ], LayoutStyle {
+        width = LayoutAxis.stretch(),
+        childAlignY = LayoutAlignmentY.Center,
+        childDistribution = LayoutDistribution.SpaceBetween,
+        childGap = 6.0,
+        rowGap = 3.0,
+        wrapMode = LayoutWrapMode.Wrap
+      }))
+    ];
+    if (message != "") {
+      cardRows.push(Keyed("sketch-message", Text(message, null,
+        controller.refused || part?.sketchMessage == message ? tokens.danger : tokens.textSecondary,
+        TextStyleOverride.text(Length.px(11.5)))));
+    }
+    final cardInner = Column(cardRows, LayoutStyle {
+      width = LayoutAxis.stretch(),
+      padding = Insets(6.0, 6.0, 6.0, 6.0),
+      childGap = 5.0,
+      background = tokens.surfaceRaised,
+      radius = CornerRadii.all(5.0)
+    });
+    result.push(Keyed("sketch-status", Column([Keyed("inner", cardInner)], LayoutStyle {
+      width = LayoutAxis.stretch(),
+      padding = Insets(1.0, 1.0, 1.0, 1.0),
+      background = tokens.border,
+      radius = CornerRadii.all(6.0)
+    })));
+    result.push(Keyed("sketch-view-grid", StudioPanel.toolGrid("sketch-view", [
+      Keyed("sketch-look-at", tileCommand(host, "sketch.look-at", "Look at", IconName.Eye)),
+      Keyed("sketch-slice", tileCommand(host, "sketch.slice", "Slice", IconName.Slice))
+    ], 2)));
+
+    // Active patterns (if any).
     final related = materia.cad.sketch.edit.SketchPatternActions.related(editor);
     for (pattern in editor.peek().patterns()) {
       final id = pattern.id;
@@ -159,30 +286,32 @@ class SketchPanel {
       final title = circular ? "Circular" : "Linear";
       final suffix = related.contains(pattern) ? " · selected" : "";
       result.push(sectionHeader(host, folded, onToggleFold, "pattern-" + id, '$title pattern · $id$suffix'));
-      function action(label:String, command:String):Keyed {
-        return Keyed(command + "-" + id, Button(label, null, () -> {
+      function action(label:String, icon:IconName, command:String, danger:Bool = false):Keyed {
+        return Keyed(command + "-" + id, StudioPanel.toolTile(label, icon, () -> {
           scene.sketchCommand(command, id);
           host.invalidateView();
-        }, true, accessibilityLabel: label + " · " + id));
+        }, true, danger: danger, accessibilityLabel: label + " · " + id));
       }
-      result.push(Keyed("pattern-actions-" + id, Row([
-        action("Select all", "pattern-select"), action("Dissolve", "pattern-dissolve"),
-        action("Delete pattern", "pattern-delete")
-      ], rowStyle())));
+      result.push(Keyed("pattern-actions-" + id, StudioPanel.toolGrid("pattern-act-" + id, [
+        action("Select all", IconName.Select, "pattern-select"),
+        action("Dissolve", IconName.Split, "pattern-dissolve"),
+        action("Delete pattern", IconName.Trash, "pattern-delete", true)
+      ], 2)));
       final issues = materia.cad.sketch.edit.SketchPatternActions.blockers(editor.peek(), pattern);
       if (issues.length > 0) {
-        result.push(Keyed("blocked-" + id, Text("References blocking removal")));
+        result.push(Keyed("blocked-" + id,
+          Text("References blocking removal", null, tokens.warning, TextStyleOverride.text(Length.px(11.5)))));
         for (index in 0...issues.length) {
           final issue = issues[index];
-          result.push(Keyed('dependency-$id-$index', Button(issue.describe(), null, () -> {
-            scene.sketchCommand("pattern-inspect", issue.id);
-            host.invalidateView();
-          }, true)));
+          result.push(Keyed('dependency-$id-$index',
+            StudioPanel.entityListRow(IconName.AlertTriangle, issue.describe(), "", false, tokens, () -> {
+              scene.sketchCommand("pattern-inspect", issue.id);
+              host.invalidateView();
+            }, issue.describe())));
         }
       }
       function field(label:String, value:String, command:String, key:String):Void {
         final fill = LayoutStyle {width = LayoutAxis.stretch()};
-        // A sketch may have several patterns, so the name says which one a field is of.
         final input = TextField(value, text -> scene.previewPattern(id, command, key, text), fill, label + " · " + id,
           onSubmit: (text:String) -> {
             scene.sketchCommand(command, key + "=" + text);
@@ -190,16 +319,18 @@ class SketchPanel {
           }, onDiagnostics: state -> {
           if (!state.focused) scene.previewPattern(id, command, key, null);
         });
-        result.push(Keyed("pattern-" + id + label, Text(label)));
+        result.push(Keyed("pattern-" + id + label,
+          Text(label, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.5)))));
         result.push(Keyed("pattern-" + id + label + value, input));
       }
       field("Total", "" + pattern.count, "pattern-count", id);
       if (circular) {
         field("Step (deg)", "" + SketchNumbers.toPlaces(link.value * 180 / Math.PI, 6), "pattern-angle", id);
-        result.push(Keyed("pattern-center-" + id, Button("Use selected point as center", null, () -> {
-          scene.sketchCommand("pattern-center", id);
-          host.invalidateView();
-        }, editor.selection.points().length == 1, accessibilityLabel: "Use selected point as center · " + id)));
+        result.push(Keyed("pattern-center-" + id,
+          StudioPanel.toolTile("Use selected point as center", IconName.Point, () -> {
+            scene.sketchCommand("pattern-center", id);
+            host.invalidateView();
+          }, editor.selection.points().length == 1, accessibilityLabel: "Use selected point as center · " + id)));
       } else {
         final vector = editor.peek().viewEntities().find(e -> e.id == link.third);
         if (vector != null) {
@@ -213,99 +344,137 @@ class SketchPanel {
         }
       }
     }
+
+    // Tool sections: DRAW, MODIFY, DIMENSION.
     final groups = ["create" => "DRAW", "modify" => "MODIFY", "constrain" => "DIMENSION"];
     for (group in ["create", "modify", "constrain"]) {
       final title = groups.get(group);
-
       final buttons:Array<Keyed> = [];
       for (tool in tools) {
         if (tool[2] == group && controller.supportsTool(tool[0])) {
-          buttons.push(Keyed("sketch-tool-"
-            + tool[0], toolButton(host, tool[0], tool[1])));
+          buttons.push(Keyed("sketch-tool-" + tool[0], toolButton(host, tool[0], tool[1])));
         }
       }
       if (buttons.length == 0) continue;
-      result.push(sectionHeader(host, folded, onToggleFold, group, title ?? group));
-      pack(result, "sketch-" + group, buttons, rowStyle);
+      final cols = buttons.length == 1 ? 1 : 2;
+      result.push(sectionHeader(host, folded, onToggleFold, group, title ?? group,
+        buttons.length > 1 ? buttons.length : null));
+      result.push(Keyed("sketch-" + group + "-grid", StudioPanel.toolGrid("sketch-" + group, buttons, cols)));
     }
     if (controller.toolName() == "move") {
       result.push(Keyed("move-hint",
-        Text("Shift-drag to move fixed anchors")));
+        Text("Shift-drag to move fixed anchors", null, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(11.5)))));
     }
-    if (controller.removal() != null)
-      result.push(button("confirm-contour", "sketch.enter", "Confirm removal"));
-    result.push(sectionHeader(host, folded, onToggleFold, "constraints", "CONSTRAINTS"));
-    final constraintButtons:Array<Keyed> =
-      [for (kind in SketchConstrainer.kinds()) if (controller.supportsCommand("constrain", kind))
-      button("sketch-constrain-" + kind, "sketch.constrain." + kind,
-      kind == "" ? "" : {final next = kind.indexAfter(kind.startIndex());
-    kind.slice(kind.startIndex(), next).toUpperCase() + kind.slice(next);
-    })];
-    pack(result, "sketch-constraints", constraintButtons, rowStyle);
+    if (controller.removal() != null) {
+      result.push(Keyed("confirm-contour",
+        tileCommand(host, "sketch.enter", "Confirm removal", IconName.Check, ButtonVariant.Primary)));
+    }
+
+    // Geometric constraints grid.
+    final constraintButtons:Array<Keyed> = [
+      for (kind in SketchConstrainer.kinds()) if (controller.supportsCommand("constrain", kind))
+        Keyed("sketch-constrain-" + kind,
+        tileCommand(host, "sketch.constrain." + kind, capitalize(kind), constraintIcon(kind)))
+    ];
+    result.push(sectionHeader(host, folded, onToggleFold, "constraints", "CONSTRAINTS", constraintButtons.length));
+    result.push(Keyed("sketch-constraints-grid",
+      StudioPanel.toolGrid("sketch-constraints", constraintButtons, 2)));
+
+    // Solver actions & edit utilities.
     result.push(sectionHeader(host, folded, onToggleFold, "solver", "SOLVER"));
-    final diagnostic = editor.diagnostic();
-    final tokens = host.themeTokens();
-    final solverStatusColor = if (inConflict(editor)) tokens.danger
-      else if (isRedundant(editor)) tokens.warning
-      else null;
-    result.push(Keyed("sketch-status", Text(statusText(editor), null, solverStatusColor)));
-    final part = scene.activePart();
-    var message = controller.message;
-    if (message == "") message = part?.sketchMessage ?? "";
-    if (message != "") {
-      result.push(Keyed("sketch-message", Text(message, null,
-        controller.refused || part?.sketchMessage == message ? tokens.danger : null)));
-    }
     final repairs:Array<Keyed> = [];
-    if (controller.supportsCommand("fully-define"))
-      repairs.push(button("sketch-fully-define", "sketch.fully-define", "Fully define"));
+    if (controller.supportsCommand("fully-define")) {
+      final under = diagnostic?.status == "under-constrained";
+      repairs.push(Keyed("sketch-fully-define",
+        tileCommand(host, "sketch.fully-define", "Fully define", IconName.AutoConstrain,
+        under ? ButtonVariant.Primary : ButtonVariant.Secondary)));
+    }
     if (diagnostic != null
       && (diagnostic.status == "conflicting" || diagnostic.status == "redundant"
       || diagnostic.status == "nonconvergent")) {
-      repairs.push(button("sketch-show-conflict", "sketch.select-culprits", "Show"));
-      repairs.push(button("sketch-resolve", "sketch.resolve", "Resolve"));
-      if (diagnostic.status == "redundant")
-        repairs.push(button("sketch-remove-redundant", "sketch.remove-redundant", "Remove redundant"));
+      repairs.push(Keyed("sketch-show-conflict",
+        tileCommand(host, "sketch.select-culprits", "Show", IconName.Inspect)));
+      repairs.push(Keyed("sketch-resolve",
+        tileCommand(host, "sketch.resolve", "Resolve", IconName.Check)));
+      if (diagnostic.status == "redundant") {
+        repairs.push(Keyed("sketch-remove-redundant",
+          tileCommand(host, "sketch.remove-redundant", "Remove redundant", IconName.Trash,
+          ButtonVariant.Secondary, true)));
+      }
     }
-    repairs.push(button("sketch-undo", "sketch.undo", "Undo"));
-    repairs.push(button("sketch-redo", "sketch.redo", "Redo"));
-    repairs.push(button("sketch-construction", "sketch.construction", "Construction"));
-    repairs.push(button("sketch-copy", "sketch.copy", "Copy"));
-    repairs.push(button("sketch-paste", "sketch.paste", "Paste"));
-    repairs.push(button("sketch-delete", "sketch.delete", "Delete"));
-    repairs.push(button("sketch-look-at", "sketch.look-at", "Look at"));
-    repairs.push(button("sketch-slice", "sketch.slice", "Slice"));
-    pack(result, "sketch-repairs", repairs, rowStyle);
-    // The constraint list: pick one to select it; a selected dimension has a field for its value, above the rows so a long list cannot hide it.
+    if (repairs.length > 0) {
+      result.push(Keyed("sketch-repairs-grid",
+        StudioPanel.toolGrid("sketch-repairs", repairs, repairs.length == 1 ? 1 : 2)));
+    }
+    result.push(Keyed("sketch-edit-grid", StudioPanel.toolGrid("sketch-edit", [
+      Keyed("sketch-undo", tileCommand(host, "sketch.undo", "Undo", IconName.Undo)),
+      Keyed("sketch-redo", tileCommand(host, "sketch.redo", "Redo", IconName.Redo)),
+      Keyed("sketch-copy", tileCommand(host, "sketch.copy", "Copy", IconName.Copy)),
+      Keyed("sketch-paste", tileCommand(host, "sketch.paste", "Paste", IconName.Paste)),
+      Keyed("sketch-construction", tileCommand(host, "sketch.construction", "Construction", IconName.Construction)),
+      Keyed("sketch-delete", tileCommand(host, "sketch.delete", "Delete", IconName.Trash,
+        ButtonVariant.Secondary, true))
+    ], 2)));
+
+    // Constraint list: full-width selectable EntityListRows with icons, right-aligned values, and inline delete.
     final constraints = [for (constraint in editor.peek().viewConstraints()) if (!constraint.id.startsWith("ext."))
       constraint];
     if (constraints.length > 0) {
       final names = authoredNames(scene);
-      result.push(sectionHeader(host, folded, onToggleFold, "list", "CONSTRAINT LIST (" + constraints.length + ")"));
+      result.push(sectionHeader(host, folded, onToggleFold, "list", "CONSTRAINT LIST", constraints.length));
       final picked = editor.selection.constraints();
       for (constraint in constraints) {
         if (picked.length == 1 && constraint.id == picked[0] && canType(scene, constraint)) {
           final id = constraint.id;
-          final fieldStyle = LayoutStyle();
-          fieldStyle.width = LayoutAxis.stretch();
+          final fieldStyle = LayoutStyle {width = LayoutAxis.stretch()};
+          final unitSuffix = constraint.kind == "angle" ? "deg" : editor.peek().units;
+          final trailingUnit = Text(unitSuffix, null, tokens.textSecondary, UnitTextStyle, TextRole.Caption);
           final field = TextField(formatValue(constraint), null, fieldStyle,
             kindLabel(constraint.kind) + " " + (names.get(id) ?? id), onSubmit: (text:String) -> {
               scene.sketchCommand("dimension", id + "=" + text);
               host.invalidateView();
-            });
+            }, trailing: trailingUnit);
           result.push(Keyed("sketch-dimension-field:" + id + ":" + constraint.value, field));
         }
       }
+      final listRows:Array<Keyed> = [];
       for (constraint in constraints) {
         final id = constraint.id;
-        final row = Button(describe(constraint, editor, names.get(id)), null, () -> {
-          scene.sketchSelectConstraint(id);
+        final isSelected = editor.selection.hasConstraint(id);
+        final accessible = describe(constraint, editor, names.get(id));
+        final title = rowTitle(constraint, names.get(id));
+        final detail = rowDetail(constraint, editor);
+        final row = StudioPanel.entityListRow(constraintIcon(constraint.kind),
+          title,
+          detail,
+          isSelected,
+          tokens,
+          () -> {
+            scene.sketchSelectConstraint(id);
+            host.invalidateView();
+          },
+            accessible,
+            muted: constraint.reference || constraint.inactive,
+            trailingDelete: isSelected ? () -> {
+          scene.sketchCommand("delete", "");
           host.invalidateView();
-        }, true, null, editor.selection.hasConstraint(id));
-        result.push(Keyed("sketch-constraint-" + id, row));
+        } : null,
+          deleteLabel: "Delete " + id);
+        listRows.push(Keyed("sketch-constraint-" + id, row));
       }
+      result.push(Keyed("sketch-constraint-list-items", Column(listRows, LayoutStyle {
+        width = LayoutAxis.stretch(),
+        childGap = 2.0
+      })));
     }
     return result;
+  }
+
+  static function capitalize(text:String):String {
+    if (text == "") return "";
+    final next = text.indexAfter(text.startIndex());
+    return text.slice(text.startIndex(), next).toUpperCase() + text.slice(next);
   }
 
   /** The names the part's source gives its sketch's constraints ("Reach"), by constraint id. A block without one is labelled by its id or kind. */
@@ -345,6 +514,28 @@ class SketchPanel {
     return words;
   }
 
+  /** Human-readable left-aligned title for a constraint row. */
+  static function rowTitle(constraint:SketchConstraint, name:Null<String>):String {
+    final kind = capitalize(kindLabel(constraint.kind));
+    return name == null ? kind : name + " · " + kindLabel(constraint.kind);
+  }
+
+  /** Right-aligned muted detail/value for a constraint row (e.g. "80 mm", "45 deg", or short ID). */
+  static function rowDetail(constraint:SketchConstraint, editor:SketchEditor):String {
+    final pose = editor.solution();
+    final units = editor.peek().units;
+    final flags = (constraint.reference ? " · ref" : "") + (constraint.inactive ? " · off" : "");
+    if (constraint.reference && pose != null) {
+      return materia.cad.sketch.edit.SketchAnnotations.valueText(constraint, pose) + flags;
+    }
+    if (SketchConstraint.isDimension(constraint.kind)) {
+      final formatted = formatValue(constraint);
+      final withUnit = constraint.kind == "angle" || units == "" ? formatted : formatted + " " + units;
+      return withUnit + flags;
+    }
+    return constraint.id + flags;
+  }
+
   static function describe(constraint:SketchConstraint, editor:SketchEditor, name:Null<String>):String {
     final pose = editor.solution();
     final value = if (constraint.reference
@@ -359,22 +550,14 @@ class SketchPanel {
     return ("" + (SketchNumbers.toPlaces(constraint.kind == "angle" ? constraint.value * 180 / Math.PI
       : constraint.value, 4))) + (constraint.kind == "angle" ? " deg" : "");
 
-  /** Lays a group's buttons out in one row that wraps where the panel ends, so a narrow one leaves no gaps in it. */
-  static function pack(result:Array<Keyed>, prefix:String, buttons:Array<Keyed>, rowStyle:() -> LayoutStyle):Void
-    if (buttons.length > 0) result.push(Keyed(prefix + "-row", Row(buttons, rowStyle())));
-
-  /** A flat heading, set as the other panels' are, that folds the rows under it away; what is folded is kept on the host by section name. */
+  /** Tinted chevron collapsible section header matching PropertyInspector. */
   static function sectionHeader(host:WorkbenchHost, folded:Map<String, Bool>, onToggleFold:(String) -> Void,
-      name:String, title:String):Keyed {
-    final isFolded = folded.exists(name);
-    final label = (isFolded ? "+ " : "- ") + title;
-    final style = LayoutStyle();
-    style.width = LayoutAxis.stretch();
-    final header = Button(label, style, () -> {
+      name:String, title:String, ?count:Int):Keyed {
+    final expanded = !folded.exists(name);
+    final header = StudioPanel.collapsibleSection(title, expanded, host.themeTokens(), () -> {
       onToggleFold(name);
       host.invalidateView();
-    }, true, ButtonVariant.Navigation, classes: [EditorStyles.ToolbarButton],
-      labelView: EditorStyles.sectionHeading(label, host.themeTokens()));
+    }, count);
     return Keyed("sketch-section-" + name, header);
   }
 
@@ -401,7 +584,7 @@ class SketchPanel {
     final content = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = Insets(10.0, 10.0, 10.0, 10.0),
+      padding = Insets(8.0, 8.0, 12.0, 8.0),
       childGap = 6.0,
       rowGap = 6.0
     };
@@ -428,8 +611,8 @@ class SketchPanel {
     style.width = LayoutAxis.fit(0.0, Math.max(200.0, host.viewportWidthPx() - 115.0));
     style.padding = Insets(6.0, 4.0, 6.0, 4.0);
     style.background = tokens.surfaceRaised;
-    style.radius = haxeon.ui.CornerRadii.all(8.0);
-    final compactStyle = LayoutStyle {padding = Insets(6.0, 3.0, 6.0, 3.0)};
+    style.radius = CornerRadii.all(8.0);
+    final compactStyle = LayoutStyle {padding = Insets(6.0, 0.0, 6.0, 0.0), childGap = 4.0};
     final buttons:Array<Keyed> = [];
     final divider = (key:String) -> Keyed("sketch-sep-" + key,
       SizedBox(Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(14.0)));
@@ -446,13 +629,16 @@ class SketchPanel {
         }
       }
     }
+    buttons.push(divider("utils"));
     buttons.push(Keyed("sketch-strip-construction",
       Tooltip(CommandButton("sketch.construction", host.commands, style: compactStyle,
-      displayLabel: "Construction", classes: [EditorStyles.ToolbarButton]),
+      displayLabel: "Construction", leadingIcon: IconName.Construction,
+      classes: [EditorStyles.ToolTileCompact], iconSize: StripIconSize),
       Text("Construction" + host.shortcutHint("sketch.construction")), placement: TooltipPlacement.Below)));
     buttons.push(Keyed("sketch-strip-slice",
       Tooltip(CommandButton("sketch.slice", host.commands, style: compactStyle,
-      displayLabel: "Slice", classes: [EditorStyles.ToolbarButton]),
+      displayLabel: "Slice", leadingIcon: IconName.Slice,
+      classes: [EditorStyles.ToolTileCompact], iconSize: StripIconSize),
       Text("Slice model at sketch plane"), placement: TooltipPlacement.Below)));
     return Row(buttons, style);
   }

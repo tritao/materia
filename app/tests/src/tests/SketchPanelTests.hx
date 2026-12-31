@@ -71,7 +71,9 @@ import materia.cad.ui.SketchWorkbench.SketchPanelState;
     }
 
     // A folded section hides its rows, and unfolds again.
-    final drawHeader = UiQuery.find(tree, "- DRAW", AccessibilityRole.Button);
+    final drawHeader = UiQuery.first(tree, node -> node.semantics != null
+      && node.semantics.role == AccessibilityRole.Button
+      && Present.of(node.semantics.label).startsWith("DRAW"));
     check(drawHeader != null, "the draw section is open and has a header");
     final scrollArea = UiQuery.ancestor(Present.of(drawHeader), AccessibilityRole.ScrollArea);
     check(scrollArea != null, "the sketch panel lives inside a scroll area");
@@ -79,16 +81,20 @@ import materia.cad.ui.SketchWorkbench.SketchPanelState;
     sketchState.toggle("create");
     editor.invalidateView();
     tree = editor.submit(frame);
-    var panelScroll = UiQuery.ancestor(UiQuery.require(tree, "+ DRAW", AccessibilityRole.Button),
-      AccessibilityRole.ScrollArea);
+    final foldedDraw = UiQuery.first(tree, node -> node.semantics != null
+      && node.semantics.role == AccessibilityRole.Button
+      && Present.of(node.semantics.label).startsWith("DRAW"));
+    var panelScroll = UiQuery.ancestor(Present.of(foldedDraw), AccessibilityRole.ScrollArea);
     check(panelScroll != null && UiQuery.find(panelScroll, "Line", AccessibilityRole.Button) == null
       && UiQuery.find(panelScroll, "Trim", AccessibilityRole.Button) != null,
       "folding the draw section hides only its tools");
     sketchState.toggle("create");
     editor.invalidateView();
     tree = editor.submit(frame);
-    panelScroll = UiQuery.ancestor(UiQuery.require(tree, "- DRAW", AccessibilityRole.Button),
-      AccessibilityRole.ScrollArea);
+    final unfoldedDraw = UiQuery.first(tree, node -> node.semantics != null
+      && node.semantics.role == AccessibilityRole.Button
+      && Present.of(node.semantics.label).startsWith("DRAW"));
+    panelScroll = UiQuery.ancestor(Present.of(unfoldedDraw), AccessibilityRole.ScrollArea);
     check(panelScroll != null && UiQuery.find(panelScroll, "Line", AccessibilityRole.Button) != null,
       "and unfolding brings them back");
 
