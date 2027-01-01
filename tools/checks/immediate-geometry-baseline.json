@@ -31,7 +31,7 @@
     "count": 1,
     "reason": "Poses an evaluated local cut-tool Part into the cut frame (PosedParts.moved) for placement verification."
   },
-  "manufacturing/machine/src/AssemblyIntegrity.hx": {
+  "manufacturing/machine/src/AssemblyIntegrityGeometry.hx": {
     "count": 3,
     "reason": "Poses evaluated local flange-probe and fastener/dowel clearance cylinder Parts into their solved face frames (PosedParts.moved) during assembly integrity checks."
   },
