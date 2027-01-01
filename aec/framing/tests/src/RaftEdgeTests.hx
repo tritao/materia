@@ -3,6 +3,7 @@ import materia.bim.core.Section;
 import materia.building.delivery.HousingTakeoff;
 import materia.framing.RoomCourse;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function raftEdgeCoursesWrapTheRaftUnderTheFacade():Void {
@@ -35,7 +36,7 @@ import std.test.Expect;
 @:test function raftExposureLowersTheDownpipeFoot():Void {
   final src = HouseFiles.source("housing-t2.hxon");
   function foot(text:String):Float {
-    for (part in FramingPipeline.load(text).unwrap().building.roofs[0].trim) {
+    for (part in FramingPipeline.load(text, extensions: MepAuthoring.extensions()).unwrap().building.roofs[0].trim) {
       for (run in part.runs) {
         final end = run.discharge;
         if (end != null) return end.foot.z;
@@ -45,9 +46,12 @@ import std.test.Expect;
   }
   Expect.equal(foot(src), -50.0);
   Expect.equal(foot(src.replace("raftExposure = 150mm", "raftExposure = 0mm")), 100.0);
-  Expect.that(FramingPipeline.load(src.replace("raftExposure = 150mm", "raftExposure = 481mm")).isErr());
-  Expect.that(FramingPipeline.load(src.replace("raftEdgeAssembly = #dd1", 'raftEdgeAssembly = "missing"')).isErr());
-  Expect.that(FramingPipeline.load(src.replace("raftThickness = 180mm", "raftThickness = 0mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace("raftExposure = 150mm", "raftExposure = 481mm"),
+    extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(src.replace("raftEdgeAssembly = #dd1", 'raftEdgeAssembly = "missing"'),
+    extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(src.replace("raftThickness = 180mm", "raftThickness = 0mm"),
+    extensions: MepAuthoring.extensions()).isErr());
 }
 
 @:test function raftEdgeIsMeasuredOnceForPricing():Void {

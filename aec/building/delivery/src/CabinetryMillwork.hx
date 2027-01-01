@@ -11,7 +11,7 @@ import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.component.ComponentDescriptor;
-import materia.framing.authoring.FramingAuthoring;
+import materia.mep.MepAuthoring;
 
 /** The cabinet runs and kitchens of `materia.cabinetry` as a building's millwork. */
 class CabinetryMillwork implements BuildingMillworkContributor {
@@ -34,7 +34,7 @@ class CabinetryMillwork implements BuildingMillworkContributor {
   }
 
   public function summarize(plan:Plan):BuildingMillworkSummary
-    return summaryOf(BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension()));
+    return summaryOf(BuildingMillwork.analyze(plan, mep: MepAuthoring.extension()));
 
   public function kitchenCabinetBlueprint():ComponentDescriptor return KitchenCabinetBlueprint.descriptor();
 }

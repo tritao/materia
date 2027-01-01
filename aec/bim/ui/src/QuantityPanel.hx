@@ -3,20 +3,20 @@ package materia.bim.ui;
 import app.core.project.BackgroundExport;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
-import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.OpeningSchedule;
+import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.Plan;
 import materia.arch.QuantityExport;
 import materia.arch.QuantityState;
+import materia.arch.RoomSchedule;
 import materia.arch.RoomSchedule.RoomLine;
 import materia.arch.RoomSchedule.RoomQuery;
-import materia.arch.RoomSchedule;
 import materia.arch.Schedules;
 import materia.bim.core.QuantitySchedule.QuantityOption;
 import materia.bim.core.QuantitySchedule.QuantityRow;
 import materia.bim.core.QuantitySchedule.QuantitySummary;
-import materia.building.BuildingCostState;
 import materia.bim.ui.BimCapabilities.CabinetUiContributor;
+import materia.building.BuildingCostState;
 import materia.project.FileAccess;
 import std.Exception;
 import std.fs.Path;
@@ -135,10 +135,10 @@ class QuantityPanel {
         }
         state.status = "";
         final source = editor.accepted;
-        final framing = plan.framing;
+        final extensions = plan.extensions;
         final cabinetry = BimCapabilities.cabinets(editor.workbenches);
         editor.sheets.export(dialogs, "Exporting schedule…", () -> cabinets
-          ? saveCabinets(cabinetry, source, framing, path) : saveSchedule(openings, rooms, materials, columns, path),
+          ? saveCabinets(cabinetry, source, extensions, path) : saveSchedule(openings, rooms, materials, columns, path),
           result -> state.status = switch result {
             case Ok(): BackgroundExport.saved(path, editor.plan != plan);
             case Err(reason): reason;
@@ -149,9 +149,9 @@ class QuantityPanel {
 
   /** Runs on the worker. The cut list reads the building itself, so the worker loads its own from the source. */
   static function saveCabinets(cabinetry:Null<CabinetUiContributor>, source:String,
-      framing:Null<materia.arch.FramingExtension>, path:String):Result<Void, String> {
+      extensions:Array<materia.arch.BuildingExtension>, path:String):Result<Void, String> {
     if (cabinetry == null) return Err("Cabinet schedules need the cabinetry workbench");
-    final plan = ArchitectureDocumentOps.loadPlan(source, null, framing)?;
+    final plan = ArchitectureDocumentOps.loadPlan(source, null, extensions)?;
     return QuantityExport.save(path, cabinetry.cutList(plan.building));
   }
 

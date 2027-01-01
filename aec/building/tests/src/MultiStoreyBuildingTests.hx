@@ -1,5 +1,4 @@
 import materia.arch.DrawingSet;
-import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.OpeningSchedule;
 import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.RoomSchedule;
@@ -7,19 +6,21 @@ import materia.arch.RoomSchedule.RoomQuery;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
 import materia.building.BuildingBudget;
-import materia.building.delivery.BuildingCli;
 import materia.building.BuildingCheck;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingCli;
 import materia.building.delivery.BuildingPackage;
 import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
+import materia.supply.SupplyCatalog;
+import materia.supply.SupplyPlan;
 import std.bytes.Bytes;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
 import std.time.DateTime;
-import materia.supply.SupplyCatalog;
-import materia.supply.SupplyPlan;
 
 final twoStoreyHipPath = "../../framing/examples/housing-two-storey-hip.hxon";
 final housingT2Path = "../../framing/examples/housing-t2.hxon";
@@ -48,7 +49,7 @@ final warehouse500Path = "../examples/warehouse-500.hxon";
 
 @:test function twoStoreyHipDeliverySheetsCoverPerStoreyPlansRoofAndSchedules():Void {
   WasmTestFs.ensure();
-  final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHipPath, extensions: MepAuthoring.extensions()).unwrap();
   final set = DrawingSet.createDeliverySet(plan).unwrap();
   final sheets = set.binding.value.sheet;
 

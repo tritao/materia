@@ -9,6 +9,7 @@ import materia.framing.ResolvedFraming;
 import materia.framing.ShopPanels.LorryLimits;
 import materia.framing.ShopPanels.ShopPanel;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function openVariant(name:String):Plan {
@@ -26,7 +27,7 @@ function problems(plan:Plan):String {
 
 @:test function threeBedroomHouseIsComplete():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../examples/housing-t3.hxon", extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(plan.label, "Casa Pátio T3");
   Expect.equal([for (s in plan.levels[0].spaces) if (s.use == "bedroom" || s.use == "bath") s.label].join(", "),
     "Bedroom 3, Bedroom 1, Bathroom, WC, Bedroom 2");
@@ -37,7 +38,7 @@ function problems(plan:Plan):String {
 
 @:test function addedRoomsFollowTheSharedOnes():Void {
   HouseFiles.ensureVirtualFs();
-  final t3 = FramingPipeline.loadFile("../examples/housing-t3.hxon").unwrap();
+  final t3 = FramingPipeline.loadFile("../examples/housing-t3.hxon", extensions: MepAuthoring.extensions()).unwrap();
   final deeper = t3.setLength("a2", "depth", 4500).unwrap();
   final plan = deeper.setLength("a2", "width", 3900).unwrap();
   final wc = plan.levels[0].spaces.find(s -> s.id == "a8") ?? throw Exception("Missing WC");

@@ -1,12 +1,13 @@
 import materia.arch.RainwaterReview;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function review(source:String):Array<Array<String>> {
-  final rows = RainwaterReview.csv(FramingPipeline.load(source).unwrap(),
+  final rows = RainwaterReview.csv(FramingPipeline.load(source, extensions: MepAuthoring.extensions()).unwrap(),
     materia.codes.pt.Rainfall.regionA()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
@@ -49,7 +50,8 @@ function status(rows:Array<Array<String>>, id:String, type:String):String {
 
 @:test function downpipeGapsStayOutside():Void {
   final source = HouseFiles.source("housing-t2.hxon");
-  Expect.that(FramingPipeline.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm")).isErr());
+  Expect.that(FramingPipeline.load(source.replace("downpipeGap = 100mm", "downpipeGap = -1mm"),
+    extensions: MepAuthoring.extensions()).isErr());
 }
 
 @:test function rainwaterGuttersAreMeasuredAndPriced():Void {

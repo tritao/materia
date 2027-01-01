@@ -3,7 +3,7 @@ package materia.framing.ui;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.ExtensionSlots.ExtensionMap;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
-import materia.arch.FramingExtension;
+import materia.arch.BuildingExtension;
 import materia.arch.Plan;
 import materia.bim.core.Building;
 import materia.bim.core.Roof;
@@ -25,9 +25,9 @@ import materia.bim.ui.BimCapabilities.BuildingIfcContributor;
 import materia.bim.ui.BimCapabilities.PlanAuthoringContributor;
 import materia.bim.ui.BimCapabilities.WallContributionCapability;
 import materia.building.BuildingDomains;
-import materia.building.delivery.FramingSteel;
 import materia.building.BuildingWarnings;
 import materia.building.BuildingWarnings.BuildingWarning;
+import materia.building.delivery.FramingSteel;
 import materia.framing.ConnectionAudit;
 import materia.framing.LatticeJoist;
 import materia.framing.ResolvedFraming;
@@ -35,6 +35,7 @@ import materia.framing.SteelAssembly;
 import materia.framing.SteelFraming;
 import materia.framing.SteelPreset;
 import materia.framing.authoring.FramingAuthoring;
+import materia.mep.MepAuthoring;
 import std.collections.ReadonlyArray;
 import std.collections.ReadonlyMap;
 import std.document.Block;
@@ -100,7 +101,8 @@ class FramingBimCapability implements WallContributionCapability implements Arch
 
   public function isCustomSteelAssembly(name:String):Bool return name == SteelAssembly.CUSTOM;
 
-  public function framingExtension():FramingExtension return FramingAuthoring.extension();
+  public function buildingExtensions():Array<BuildingExtension>
+    return FramingAuthoring.extensions().concat(MepAuthoring.extensions());
 
   public function contribute(domains:BuildingDomains):BuildingDomains return domains with {steel: FramingSteel()};
 

@@ -1,27 +1,27 @@
 package materia.building.commands;
 
-import materia.framing.authoring.FramingPipeline;
-import materia.building.delivery.AecBuildingDefaults;
+import haxeon.mcp.CommandError;
 import materia.arch.BuildingSheetInput.SheetInput;
 import materia.arch.DrawingSet;
 import materia.arch.Plan;
 import materia.arch.ServiceReview;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
+import materia.bim.IfcReader;
 import materia.bim.IfcReader.IfcIssueKind;
 import materia.bim.IfcReader.IfcIssueSeverity;
-import materia.bim.IfcReader;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
-import materia.cabinetry.BuildingMillwork;
-import materia.cabinetry.BuildingMillwork.CncExportOptions;
-import materia.building.delivery.BuildingPackage;
-import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.commands.AecCommandService;
 import materia.building.commands.AecVerificationGate.AecVerifyRequest;
 import materia.building.commands.AecVerificationGate.AecVerifyResult;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.codes.pt.Rule.RuleResult;
 import materia.codes.pt.Rule.RuleStatus;
 import materia.drawing.Sheet;
@@ -31,16 +31,16 @@ import materia.drawing.SheetSvg;
 import materia.framing.ConnectionAudit;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ResolvedFraming;
-import haxeon.mcp.CommandError;
 import materia.image.ShadedMeshRenderer;
 import materia.image.ShadedMeshRenderer.ShadedMeshRenderBackend;
 import materia.image.ShadedMeshRenderer.ShadedRenderOptions;
+import materia.mep.MepAuthoring;
 import materia.project.HxonInput;
+import materia.supply.SupplyPlan;
 import std.fs.Files;
 import std.fs.Path;
 import std.text.StringBuilder;
 import std.time.DateTime;
-import materia.supply.SupplyPlan;
 
 /** Headless AEC verification, budgeting, sheet export, shaded rendering, and multi-building site command handler. */
 class AecCommandHandler implements AecCommandService {
@@ -500,7 +500,7 @@ class AecCommandHandler implements AecCommandService {
 
   static function analyzeMillwork(plan:Plan):Result<materia.cabinetry.BuildingMillwork.BuildingMillworkReport, String> {
     try {
-      return Ok(BuildingMillwork.analyze(plan, framing: FramingPipeline.extension()));
+      return Ok(BuildingMillwork.analyze(plan, mep: MepAuthoring.extension()));
     } catch (error:Exception) {
       return Err(error.message);
     }

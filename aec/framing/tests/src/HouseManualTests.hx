@@ -4,11 +4,13 @@ import materia.framing.HouseManual;
 import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function manualIndexesSharedJointsOnce():Void {
   final frame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   final plan = AssemblyPlan(frame, KitLimits(revision: "M2-A01"), ProductionLimits());
   final book = HouseManual(plan);
   Expect.equal(book.walls.length, 18);

@@ -3,12 +3,14 @@ import materia.arch.HeatLoadReview.RoomLoad;
 import materia.arch.HeatResistance;
 import materia.codes.pt.OesteClimate;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function house():String return HouseFiles.source("housing-t2.hxon");
 
 function loads(source:String):HeatLoadReview
-  return HeatLoadReview.read(FramingPipeline.load(source).unwrap(), OesteClimate.design()).unwrap();
+  return HeatLoadReview.read(FramingPipeline.load(source, extensions: MepAuthoring.extensions()).unwrap(),
+    OesteClimate.design()).unwrap();
 
 function room(review:HeatLoadReview, name:String):RoomLoad
   return review.rooms.find(load -> load.room.label == name) ?? throw Exception('Missing $name');
@@ -19,7 +21,8 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
   final review = loads(house());
   final bedroom = room(review, "Bedroom 1");
   Expect.equal(review.rooms.length, 6);
-  final wall = FramingPipeline.load(house()).unwrap().building.storeys[0].walls.find(w -> w.id == "g_b1_w")
+  final wall = FramingPipeline.load(house(),
+    extensions: MepAuthoring.extensions()).unwrap().building.storeys[0].walls.find(w -> w.id == "g_b1_w")
     ?? throw Exception("Missing wall");
   // Lining 0.05, bridged wool 1.295, sheathing 0.034, EPS 2.105, render 0.0075 and films 0.17.
   final wallR = HeatResistance.wall(wall.assembly).unwrap();
@@ -48,7 +51,8 @@ function near(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - e
 }
 
 @:test function unknownMaterialsAreReported():Void {
-  final plan = FramingPipeline.load(house().replace('material "EPS"', 'material "Straw"')).unwrap();
+  final plan = FramingPipeline.load(house().replace('material "EPS"', 'material "Straw"'),
+    extensions: MepAuthoring.extensions()).unwrap();
   switch HeatLoadReview.read(plan, OesteClimate.design()) {
     case Ok(_): throw Exception("Expected an error");
     case Err(message): Expect.equal(message, "Missing conductivity for Straw");

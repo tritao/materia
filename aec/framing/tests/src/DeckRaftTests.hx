@@ -1,12 +1,15 @@
 import materia.framing.DeckRaftReview;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function terraceChecksOverlapAndFaceContact():Void {
   final src = HouseFiles.source("housing-t2.hxon");
-  function check(text:String):String return DeckRaftReview.csv(FramingPipeline.load(text).unwrap().building);
+  function check(text:String):String return DeckRaftReview.csv(FramingPipeline.load(text,
+    extensions: MepAuthoring.extensions()).unwrap().building);
   Expect.that(!check(src).contains("INTERSECTION"));
-  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = -1mm")).isErr());
+  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = -1mm"),
+    extensions: MepAuthoring.extensions()).isErr());
   final original = src.replace("raftProjection = 90mm", "raftProjection = 200mm").replace("wallGap = 76mm",
     "wallGap = 0mm")
     .replace("drop = 6mm\n      outwardFall = 48mm\n      jointWidth = 6mm", "drop = 40mm")
@@ -23,7 +26,7 @@ import std.test.Expect;
 
 @:test function outdoorCoursesSlopeAwayFromBothDoors():Void {
   final src = HouseFiles.source("housing-t2.hxon");
-  final building = FramingPipeline.load(src).unwrap().building;
+  final building = FramingPipeline.load(src, extensions: MepAuthoring.extensions()).unwrap().building;
   final decks = building.storeys[0].decks;
   Expect.equal(decks.length, 2);
   for (deck in decks) {
@@ -45,10 +48,14 @@ import std.test.Expect;
     Expect.equal(cut.pick(-178, 144) ?? "", deck.id + ":derived:seal");
     Expect.equal(cut.pick(-248, 89) ?? "", deck.id + ":derived:web");
   }
-  for (change in ["outwardFall = -5mm", "outwardFall = 0mm", "outwardFall = 2400mm"])
-    Expect.that(FramingPipeline.load(src.replace("outwardFall = 48mm", change)).isErr());
-  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = 20mm")).isErr());
-  Expect.that(FramingPipeline.load(src.replace("drop = 6mm", "drop = 40mm")).isErr());
+  for (change in ["outwardFall = -5mm", "outwardFall = 0mm", "outwardFall = 2400mm"]) {
+    Expect.that(FramingPipeline.load(src.replace("outwardFall = 48mm", change),
+      extensions: MepAuthoring.extensions()).isErr());
+  }
+  Expect.that(FramingPipeline.load(src.replace("wallGap = 76mm", "wallGap = 20mm"),
+    extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(src.replace("drop = 6mm", "drop = 40mm"),
+    extensions: MepAuthoring.extensions()).isErr());
 }
 
 @:test function fallFollowsTheHostFace():Void {
@@ -58,7 +65,8 @@ import std.test.Expect;
     final positive = face == "east" || face == "north";
     final plan = FramingPipeline.load(src.replace("#d1 {\n      along = 2m", "#d1 {\n      along = 1m")
       .replace('owner = "a1"\n    face = "south"', 'owner = "a1"\n    face = "' + face + '"')
-      .replace("width = 5m\n      depth = 3m", "width = 3m\n      depth = 3m\n      outwardFall = 60mm")).unwrap();
+      .replace("width = 5m\n      depth = 3m", "width = 3m\n      depth = 3m\n      outwardFall = 60mm"),
+      extensions: MepAuthoring.extensions()).unwrap();
     final deck = plan.levels[0].decks[0];
     final p = deck.parts[0];
     final b = p.path[2];

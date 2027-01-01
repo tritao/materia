@@ -230,7 +230,7 @@ class SteelLayout {
       switch candidate.binding.document.setField(block, "steelFlangeSide", '"' + side + '"') {
         case Err(_): continue;
         case Ok(doc):
-          final next = trial(FramingPipeline.load(doc.source), '#$id flange side → $side');
+          final next = trial(FramingPipeline.load(doc.source, candidate.extensions), '#$id flange side → $side');
           if (next != null) return next;
       }
     }

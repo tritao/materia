@@ -2,6 +2,7 @@ import materia.building.delivery.HousingBoards;
 import materia.framing.WallBoardLayout;
 import materia.framing.WallBoardLayout.WallBoardBlank;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function boardGapsAndLengthsConstrainPurchase():Void {
@@ -14,7 +15,8 @@ import std.test.Expect;
 }
 
 @:test function w1BoardsConserveAreasAndKeepCutsSeparate():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-w1.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-w1.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final rows = HousingBoards.csv(plan).unwrap().trim().split("\n");
   rows.shift();
   Expect.equal(rows.length, 824);
@@ -76,7 +78,8 @@ import std.test.Expect;
   Expect.that(Math.abs(mixedNet - (140.5 * 3300 + 1200 * 6000)) < 1e-4);
 
   // Casa Serra Ground storey (3300 mm clear height) produces a complete, non-overlapping wall-boards.csv.
-  final serra = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final serra = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final rows = HousingBoards.csv(serra).unwrap().trim().split("\n");
   rows.shift();
   Expect.that(rows.length > 400);

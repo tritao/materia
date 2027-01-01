@@ -1,6 +1,5 @@
 package aec.web;
 
-import materia.framing.authoring.FramingAuthoring;
 import aec.web.AecBuildingCatalog.AecBuildingPreset;
 import aec.web.AecWebJson.errorJson;
 import aec.web.AecWebJson.millworkAuditToJson;
@@ -16,19 +15,20 @@ import materia.arch.Plan;
 import materia.arch.SheetExport;
 import materia.arch.Sheets;
 import materia.bim.IfcExporter;
+import materia.building.BuildingVerify;
+import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.building.delivery.BuildingHandover;
 import materia.building.delivery.BuildingHandover.HandoverOptions;
 import materia.building.delivery.BuildingHandover.SiteHandoverOptions;
 import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
 import materia.cabinetry.BuildingMillwork.CncExportOptions;
-import materia.building.BuildingVerify;
-import materia.building.BuildingVerify.BuildingVerifyResult;
 import materia.drawing.SheetPdf;
 import materia.drawing.SheetSvg;
 import materia.drawing.ZipArchive;
 import materia.drawing.ZipArchive.ZipEntry;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.encoding.Base64;
 import std.json.Json;
 import std.json.JsonField;
@@ -220,7 +220,7 @@ internal class AecWebExports {
       case Ok(p): p;
       case Err(e): return errorJson(e);
     };
-    final report = BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension());
+    final report = BuildingMillwork.analyze(plan, mep: MepAuthoring.extension());
     final exported = BuildingMillwork.exportFiles(report, resolved.cnc);
     final filesJson:Array<JsonValue> = [
       for (f in exported) Object(JsonObject.of([

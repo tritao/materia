@@ -30,7 +30,8 @@ internal class AecWebSource {
 
   /** Load one building with the embedded kit imports. */
   public static function loadPlan(source:String, sourcePath:String):Result<Plan, String> {
-    return FramingPipeline.loadWithImports(source, AecBuildingCatalog.importResolver(), sourcePath)
+    return FramingPipeline.loadWithImports(source, AecBuildingCatalog.importResolver(), sourcePath,
+      AecBuildingDefaults.extensions())
       .mapErr(e -> 'HXON parse/validation failed: $e');
   }
 

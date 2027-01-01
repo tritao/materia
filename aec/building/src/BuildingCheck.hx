@@ -58,7 +58,7 @@ class BuildingCheck {
   function new(final domains:BuildingDomains) {}
 
   function clashes(plan:Plan):Result<Void, String> {
-    final found = try ServiceReview.clashes(plan, plan.framing ?? domains.framing);
+    final found = try ServiceReview.clashes(plan, plan.framing ?? domains.framing, plan.mep ?? domains.mep);
     section("Clashes", found.length == 0 ? "none" : '${found.length}');
     headline.push('${found.length} clashes');
     for (c in found) {

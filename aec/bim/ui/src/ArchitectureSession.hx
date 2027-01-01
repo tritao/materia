@@ -1,8 +1,6 @@
 package materia.bim.ui;
 
 import app.core.editor.ObjectKindProvider.ObjectKindContributor;
-import haxeon.ui.hxon.HxonCodeState;
-import std.schema.HxonSourceLinks.HxonSourceLocation;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
@@ -12,16 +10,18 @@ import app.core.workbench.Workbench;
 import app.core.workbench.Workbench.WorkbenchContext;
 import app.core.workbench.WorkbenchDescriptor.WorkbenchDocumentOwner;
 import app.core.workbench.WorkbenchRegistry;
+import haxeon.ui.editing.EditHistory.EditOperation;
+import haxeon.ui.hxon.HxonCodeState;
 import materia.arch.Plan;
 import materia.bim.geometry.LiveModel;
 import materia.bim.ui.RoomPresets.RoomPreset;
 import materia.building.BuildingState;
 import materia.building.BuildingWarnings.BuildingWarning;
 import materia.cad.parametric.CompiledBlueprintCache;
-import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 import std.collections.ReadonlyArray;
 import std.document.Document;
+import std.schema.HxonSourceLinks.HxonSourceLocation;
 
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements WorkbenchDocumentOwner implements Observable implements std.Disposable {
@@ -707,7 +707,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
     final cache = blueprintCache ?? CompiledBlueprintCache();
     geometry = ArchitectureGeometry(workbenches);
     plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath,
-      BimCapabilities.framing(workbenches)) {
+      BimCapabilities.buildingExtensions(workbenches)) {
         case Ok(loaded): loaded;
         case Err(reason):
           if (owns) cache.dispose();
@@ -733,7 +733,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
   /** Reload an externally edited building (or imported kit / variant layer) in-place. */
   public function reloadExternal(diskSource:String, ?diskPath:String):Result<Plan, String> {
     final resolvedPath = diskPath ?? sourcePath;
-    final candidate = switch ArchitectureDocumentOps.loadPlan(diskSource, resolvedPath, plan.framing) {
+    final candidate = switch ArchitectureDocumentOps.loadPlan(diskSource, resolvedPath, plan.extensions) {
       case Ok(loaded): loaded;
       case Err(reason):
         status = 'External reload failed: $reason';
@@ -856,7 +856,7 @@ class ArchitectureSession implements WorkbenchDocumentOwner implements Observabl
 
   public function resolveDraft():Result<Plan, String>
     return materia.arch.OpeningMarks.preserve(plan,
-      try ArchitectureDocumentOps.loadPlan(draft, sourcePath, plan.framing));
+      try ArchitectureDocumentOps.loadPlan(draft, sourcePath, plan.extensions));
 
   public function submit():Void {
     pending = false;

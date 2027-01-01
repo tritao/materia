@@ -1,10 +1,11 @@
 import materia.arch.ElectricalLayout;
-import materia.building.delivery.HousingTakeoff;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceReview;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function containmentSavingsKeepDevicesAndCircuits():Void {
@@ -14,9 +15,9 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-m2.hxon")
   ];
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final devices = ElectricalLayout.csv(FramingPipeline.load(models[0]).unwrap());
+  final devices = ElectricalLayout.csv(FramingPipeline.load(models[0], extensions: MepAuthoring.extensions()).unwrap());
   for (i in 0...models.length) {
-    final plan = FramingPipeline.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i], extensions: MepAuthoring.extensions()).unwrap();
     final m = HousingTakeoff.read(plan).unwrap();
     final review = ServiceReview(ServiceLayout.resolve(plan).unwrap());
     Expect.equal(ElectricalLayout.csv(plan), devices);

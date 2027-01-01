@@ -1,10 +1,11 @@
 import materia.building.BuildingCostState;
+import materia.building.BuildingState;
+import materia.building.BuildingWarnings;
 import materia.building.delivery.AecBuildingDefaults;
 import materia.building.delivery.BuildingPackage;
 import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
-import materia.building.BuildingState;
-import materia.building.BuildingWarnings;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
@@ -17,7 +18,7 @@ function loadT2InMemory():materia.arch.Plan {
     case "../../arch/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
     case "kits/casa-patio-t2-plan.hxon": Ok(t2PlanSource);
     default: Err('Unexpected import $path');
-  }).unwrap();
+  }, extensions: MepAuthoring.extensions()).unwrap();
 }
 
 @:test function headlessAecDeliveryStateRunsOnHostAndWasm():Void {

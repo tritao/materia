@@ -13,7 +13,7 @@ import materia.framing.ResolvedFraming;
 import materia.framing.RoofPanelLayout;
 import materia.framing.RoomCourse;
 import materia.framing.SteelPreset;
-import materia.framing.authoring.FramingAuthoring;
+import materia.mep.MepAuthoring;
 
 /** The quantities of a framed building, which its housing rate sheet prices. */
 class HousingTakeoff {
@@ -329,7 +329,7 @@ class HousingTakeoff {
       m.add("worktop_m", Math.max(top.width, top.depth) / 1000);
       m.add("worktop_m2", top.width * 1.0 * top.depth / 1e6);
     }
-    final services = try ServiceLayout.resolve(plan, plan.framing ?? FramingAuthoring.extension());
+    final services = try ServiceLayout.resolve(plan, plan.mep ?? MepAuthoring.extension());
     final chambers:Array<String> = [];
     for (segment in services) {
       m.add(ServiceLayout.inSkirting(b, segment) ? "skirting_routes_m" : segment.system + "_m",

@@ -1,8 +1,9 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingFitout;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
@@ -13,7 +14,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-k2.hxon")
   ];
   for (i in 0...models.length) {
-    final plan = FramingPipeline.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i], extensions: MepAuthoring.extensions()).unwrap();
     final fit = HousingFitout(plan.building);
     final m = HousingTakeoff.read(plan).unwrap();
     final c = HousingCost(m, prices);
@@ -45,6 +46,6 @@ import std.test.Expect;
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
   final source = Embed.text("../../examples/housing-t2-k2.hxon");
   final plan = FramingPipeline.load(source.replace("x = 2489mm\n        y = 3541mm",
-    "x = 2529mm\n        y = 3541mm")).unwrap();
+    "x = 2529mm\n        y = 3541mm"), extensions: MepAuthoring.extensions()).unwrap();
   Expect.that(HousingFitout(plan.building).csv().isErr());
 }

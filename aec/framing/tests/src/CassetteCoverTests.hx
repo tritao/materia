@@ -5,12 +5,14 @@ import materia.framing.ResolvedFraming;
 import materia.framing.RoofCassette;
 import materia.framing.WallSheathing;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
 
 @:test function coveredCassetteGeometry():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final roof = plan.building.roofs[0];
   final units = RoofCassette.resolve(roof, plan.building);
   final factor = Math.sqrt(1.04);
@@ -44,7 +46,8 @@ function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
 }
 
 @:test function changingCoverPreservesCassetteDepth():Void {
-  final base = FramingPipeline.load(Embed.text("../../examples/cassettes.hxon")).unwrap();
+  final base = FramingPipeline.load(Embed.text("../../examples/cassettes.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final added = AssemblyEdit.create(base, "Cover", "Board", 18).unwrap();
   final key = added.binding.value.assembly[0].header.id ?? "";
   final assigned = AssemblyEdit.assign(added, "c1", key).unwrap();
@@ -59,7 +62,7 @@ function closeCover(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   closeCover(b.roof.peak() - a.roof.peak(), 7 / b.normal.z);
   Expect.equal(a.schedule.length, b.schedule.length);
   Expect.that(FramingPipeline.load(base.binding.document.source.replace("pitch = 20",
-    "pitch = 20 ventGap = 40mm")).isErr());
+    "pitch = 20 ventGap = 40mm"), extensions: MepAuthoring.extensions()).isErr());
   Expect.that(FramingPipeline.load(base.binding.document.source.replace("pitch = 20",
-    'pitch = 20 cassetteCover = "missing"')).isErr());
+    'pitch = 20 cassetteCover = "missing"'), extensions: MepAuthoring.extensions()).isErr());
 }

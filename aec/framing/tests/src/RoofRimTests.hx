@@ -1,10 +1,12 @@
 import materia.arch.RoofMoistureReview;
 import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function moisture(source:String):Array<Array<String>> {
-  final rows = RoofMoistureReview.csv(FramingPipeline.load(source).unwrap()).unwrap().trim().split("\n");
+  final rows = RoofMoistureReview.csv(FramingPipeline.load(source,
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap().trim().split("\n");
   _ = rows.shift();
   return [for (row in rows) row.split(",")];
 }
@@ -57,9 +59,12 @@ function moisture(source:String):Array<Array<String>> {
 
 @:test function rimRejectsUnsupportedRoofs():Void {
   final source = HouseFiles.source("housing-t2.hxon");
-  Expect.that(FramingPipeline.load(source.replace("rimAssembly = #de6", 'rimAssembly = "missing"')).isErr());
-  Expect.that(FramingPipeline.load(source.replace("rimInset = 6mm", "rimInset = 6000mm")).isErr());
+  Expect.that(FramingPipeline.load(source.replace("rimAssembly = #de6", 'rimAssembly = "missing"'),
+    extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(source.replace("rimInset = 6mm", "rimInset = 6000mm"),
+    extensions: MepAuthoring.extensions()).isErr());
   final before =
-    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap()).unwrap();
+    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap();
   Expect.equal(before.get("roof_rim_m2"), 0.0);
 }

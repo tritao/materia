@@ -56,7 +56,7 @@ class BuildingCostState implements Observable {
   /** Load a comparison baseline design from HXON text without changing the active design. */
   public function loadBaselineSource(source:String, name:String):Void {
     try {
-      switch Plan.load(source, domains.framing) {
+      switch Plan.load(source, domains.framing, domains.extensions()) {
         case Err(e): message = e;
         case Ok(plan): switch measure(plan) {
             case Err(e): message = e;

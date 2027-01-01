@@ -1,8 +1,9 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingOpenings;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function openingStudyRetainsWallCutsAndSeparatesHardware():Void {
@@ -14,7 +15,7 @@ import std.test.Expect;
     Embed.text("../../examples/housing-t2-o3.hxon")
   ];
   for (i in 0...models.length) {
-    final plan = FramingPipeline.load(models[i]).unwrap();
+    final plan = FramingPipeline.load(models[i], extensions: MepAuthoring.extensions()).unwrap();
     final m = HousingTakeoff.read(plan).unwrap();
     final cost = HousingCost(m, prices);
     Expect.equal(cost.get("opening_package"), 9333.0);

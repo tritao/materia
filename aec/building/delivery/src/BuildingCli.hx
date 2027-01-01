@@ -1,8 +1,15 @@
 package materia.building.delivery;
 
+import materia.arch.DrawingSet;
+import materia.arch.Plan;
+import materia.arch.SheetExport;
+import materia.bim.IfcExporter;
 import materia.building.BuildingBudget;
+import materia.building.BuildingBudget.BuildingBudgetConfig;
+import materia.building.BuildingBudget.BuildingBudgetRates;
 import materia.building.BuildingCheck;
 import materia.building.HousingCost;
+import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingFitout;
 import materia.building.HousingMeasures;
 import materia.building.HousingOpenings;
@@ -12,21 +19,14 @@ import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import materia.building.SiteDocument;
 import materia.building.WallLiningBudget;
-import materia.cabinetry.BuildingMillwork;
-import materia.arch.DrawingSet;
-import materia.arch.Plan;
-import materia.arch.SheetExport;
-import materia.bim.IfcExporter;
-import materia.building.BuildingBudget.BuildingBudgetConfig;
-import materia.building.BuildingBudget.BuildingBudgetRates;
-import materia.cabinetry.BuildingMillwork.CncExportOptions;
-import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
-import materia.building.HousingCost.HousingPrices;
 import materia.building.WallLiningBudget.LayerLabourRates;
 import materia.building.WallLiningBudget.WallLiningConfig;
+import materia.cabinetry.BuildingMillwork;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
 import materia.framing.ShopPanels.ShopPanel;
-import materia.framing.authoring.FramingAuthoring;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import materia.project.authoring.ComponentAssembly;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
@@ -63,7 +63,8 @@ class BuildingCli {
   /** Every command accepts a complete house or a variant of one. */
   public static function loadHouse(path:String):Result<Plan, String> {
     final variant = try DocumentVariant.load(path);
-    return variant == null ? FramingPipeline.loadFile(path) : FramingPipeline.load(variant.source);
+    return variant == null ? FramingPipeline.loadFile(path, AecBuildingDefaults.extensions())
+      : FramingPipeline.load(variant.source, AecBuildingDefaults.extensions());
   }
 
   static function readText(path:String):Result<String, String> {
@@ -475,7 +476,7 @@ class BuildingCli {
     if (positional.length != 1 && positional.length != 2)
       return Err("Usage: --millwork building.hxon [output-dir] [--cnc[=grbl|linuxcnc|fanuc]] [--cnc-bores] [--cnc-hold-down <tabs|onion-skin|none>]");
     final plan = try loadHouse(positional[0]);
-    final report = BuildingMillwork.analyze(plan, framing: FramingAuthoring.extension());
+    final report = BuildingMillwork.analyze(plan, mep: MepAuthoring.extension());
     if (positional.length == 1) {
       println(BuildingMillwork.summaryMarkdown(report));
       if (report.hasMillwork()) {
@@ -729,7 +730,8 @@ class BuildingCli {
     if (detail && (args.length != 2 || machining || takeoff))
       return Err("Usage: --base-detail wall-id building.hxon");
     final wall = detail ? args.shift() : "";
-    final plan = args.length == 0 ? try FramingPipeline.load(defaultSource) : try loadHouse(args[0]);
+    final plan = args.length == 0
+      ? try FramingPipeline.load(defaultSource, AecBuildingDefaults.extensions()) : try loadHouse(args[0]);
     if (fitout) {
       print(try HousingFitout(plan.building).csv());
       return Ok();

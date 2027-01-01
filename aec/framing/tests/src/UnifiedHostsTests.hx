@@ -13,6 +13,7 @@ import materia.framing.SteelFraming;
 import materia.framing.WallGuide;
 import materia.framing.WallSheathing;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.json.JsonValue;
 import std.test.Expect;
 
@@ -42,7 +43,8 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
 @:test function unifiedHostsCoverWallsFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
 
   // Unified host view preserves existing fields and covers walls, floors, and general roofs.
@@ -80,7 +82,8 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
 @:test function fabricationSheetsCoverFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
   final sheets = FabricationSheets.pages(plan.building, framing);
@@ -138,7 +141,8 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
 @:test function houseManualAndWallGuideIncludeFloorsAndGeneralRoofOnTwoStoreyHipHouse():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
   final assembly = AssemblyPlan(framing, KitLimits(revision: "SERRA-01"), ProductionLimits());
@@ -206,7 +210,8 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
 
 @:test function orientedBoxCutListMachiningTakeoffAndReportCoverFloorsAndGeneralRoof():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
   final rf = framing.generalRoofs[0];
 
@@ -273,7 +278,8 @@ function arrayField(value:JsonValue, name:String):Array<JsonValue> return switch
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
     }
     roof "Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 400mm }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap();
   Expect.that(ResolvedFraming.connected(plan.building));
   final framing = ResolvedFraming(plan.building);

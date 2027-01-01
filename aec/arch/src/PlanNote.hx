@@ -94,7 +94,8 @@ struct PlanNote {
       else ' target = ${Json.print(Text(tip.target))} along = ${tip.along}mm';
     final bend = tip != null && elbow ? " elbow = true" : "";
     final source = 'note ${Json.print(Text(text.trim()))} #$id { x = ${x}mm y = ${y}mm$extra$bend }';
-    return Plan.resolve(try plan.binding.restructure([Insert(parent, source)]), plan.idHighWater);
+    return Plan.resolve(try plan.binding.restructure([Insert(parent, source)]), plan.idHighWater, plan.framing,
+      plan.extensions);
   }
 
   /** Keep label and coordinate expressions intact. Rebind once after all edits. */
@@ -127,14 +128,15 @@ struct PlanNote {
           case Err(problem): return Err(problem.message);
         }
     }
-    return Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater);
+    return Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater, plan.framing, plan.extensions);
   }
 
   public static function rename(plan:Plan, id:String, text:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "note") return Err("Select a note");
     if (text.trim() == "") return Err("Enter note text first");
-    return Plan.resolve(try plan.binding.restructure([Rename(block, 0, text.trim())]), plan.idHighWater);
+    return Plan.resolve(try plan.binding.restructure([Rename(block, 0, text.trim())]), plan.idHighWater, plan.framing,
+      plan.extensions);
   }
 
   public static function move(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {

@@ -1,13 +1,15 @@
 import materia.arch.ServiceLayout;
-import materia.building.delivery.HousingTakeoff;
 import materia.arch.ServiceReview;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function canonicalT2KeepsCoordinatedServicesAndExactSteelDeltaFromM2():Void {
-  final before = FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap();
+  final before = FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final after = HouseFiles.load("housing-t2.hxon");
   Expect.equal(ServiceReview.clashes(after).unwrap().length, 0);
   final routes = ServiceLayout.resolve(after).unwrap();
@@ -22,9 +24,11 @@ import std.test.Expect;
 @:test function telecomIsItsOwnTree():Void {
   final source = HouseFiles.source("housing-t2.hxon");
   // Removing the telecom cabinet breaks the ITED telecom tree.
-  Expect.that(FramingPipeline.load(source.replace('device = "cabinet"', "")).isErr());
+  Expect.that(FramingPipeline.load(source.replace('device = "cabinet"', ""),
+    extensions: MepAuthoring.extensions()).isErr());
   // Putting a power circuit on a telecom outlet is rejected.
-  Expect.that(FramingPipeline.load(source.replace('device = "outlet"', 'device = "outlet" circuit = "03"')).isErr());
+  Expect.that(FramingPipeline.load(source.replace('device = "outlet"', 'device = "outlet" circuit = "03"'),
+    extensions: MepAuthoring.extensions()).isErr());
 }
 
 @:test function canonicalT2TurnsEachLayerAtAllFourCorners():Void {
@@ -54,7 +58,7 @@ import std.test.Expect;
 
 @:test function canonicalT2FitsNominalProductsInsideLargerLinedCuts():Void {
   final source = HouseFiles.source("housing-t2.hxon");
-  final level = FramingPipeline.load(source).unwrap().building.storeys[0];
+  final level = FramingPipeline.load(source, extensions: MepAuthoring.extensions()).unwrap().building.storeys[0];
   var count = 0;
   for (wall in level.walls) {
     for (o in wall.openings) {
@@ -68,6 +72,8 @@ import std.test.Expect;
     }
   }
   Expect.equal(count, 8);
-  for (value in ["-1mm", "140mm"])
-    Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = " + value)).isErr());
+  for (value in ["-1mm", "140mm"]) {
+    Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = " + value),
+      extensions: MepAuthoring.extensions()).isErr());
+  }
 }

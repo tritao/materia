@@ -1,11 +1,9 @@
 package tests;
 
-import materia.framing.ui.FramingBimCapability;
-import materia.building.delivery.HousingTakeoff;
 import app.EditorApp;
 import app.core.project.BackgroundExport;
-import materia.cabinetry.ui.CabinetryBimCapability;
-import materia.framing.authoring.FramingAuthoring;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.FontCollection;
 import materia.arch.OpeningSchedule;
 import materia.arch.Plan;
 import materia.arch.QuantityExport;
@@ -20,7 +18,9 @@ import materia.bim.ui.SheetInspector;
 import materia.building.BuildingCostState;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.cabinetry.BaseCabinets;
+import materia.cabinetry.ui.CabinetryBimCapability;
 import materia.cad.ui.CadFeatureEditing;
 import materia.drawing.dxf.Drawing2D;
 import materia.drawing.dxf.DrawingEntity;
@@ -29,9 +29,9 @@ import materia.drawing.dxf.Dxf;
 import materia.drawing.dxf.Segment;
 import materia.drawing.dxf.Svg;
 import materia.framing.SteelFraming;
+import materia.framing.authoring.FramingAuthoring;
+import materia.framing.ui.FramingBimCapability;
 import materia.framing.ui.FramingInspector;
-import haxeon.platform.event.EventPump;
-import haxeon.ui.FontCollection;
 import materia.project.scene.RepositoryFiles;
 import materia.spatial.Vec2;
 import std.fs.Files;
@@ -146,35 +146,35 @@ class AsyncExportTests {
     for (id in [pages[0].header.id, null]) {
       final path = id == null ? all : single;
       final direct = path + ".direct.pdf";
-      written(events, "PDF", () -> SheetInspector.savePdf(house, FramingAuthoring.extension(), id, path));
+      written(events, "PDF", () -> SheetInspector.savePdf(house, FramingAuthoring.extensions(), id, path));
       SheetExport.pdf(plan, id, direct).unwrap();
       samePdf(path, direct);
     }
     check(Files.read(all).unwrap().length > Files.read(single).unwrap().length, "the set has more than one sheet");
     final other = folder.join("sheet.txt").toString();
     refused(events, other, "Choose a filename ending in .pdf",
-      () -> SheetInspector.savePdf(house, FramingAuthoring.extension(), null, other));
+      () -> SheetInspector.savePdf(house, FramingAuthoring.extensions(), null, other));
     final broken = folder.join("broken.pdf").toString();
     refused(events, broken, "Cannot export PDF",
-      () -> SheetInspector.savePdf("Building {", FramingAuthoring.extension(), null, broken));
+      () -> SheetInspector.savePdf("Building {", FramingAuthoring.extensions(), null, broken));
 
     // Sheet DXF R12 export matches SheetExport.dxfText and refuses invalid paths/sources cleanly.
     final firstId = pages[0].header.id ?? "";
     final dxfPath = folder.join("sheet.dxf").toString();
-    written(events, "DXF", () -> SheetInspector.saveDxf(house, FramingAuthoring.extension(), firstId, dxfPath));
+    written(events, "DXF", () -> SheetInspector.saveDxf(house, FramingAuthoring.extensions(), firstId, dxfPath));
     final dxfText = text(dxfPath);
     check(dxfText == SheetExport.dxfText(plan, firstId).unwrap(), "worker DXF matches direct SheetExport.dxfText");
     check(dxfText.contains("AC1009") && dxfText.contains("ENTITIES") && dxfText.contains("0\nEOF\n"),
       "worker DXF is valid R12");
     final badDxf = folder.join("sheet-bad.txt").toString();
     refused(events, badDxf, "Choose a filename ending in .dxf",
-      () -> SheetInspector.saveDxf(house, FramingAuthoring.extension(), firstId, badDxf));
+      () -> SheetInspector.saveDxf(house, FramingAuthoring.extensions(), firstId, badDxf));
     final missingSheetDxf = folder.join("missing-sheet.dxf").toString();
     refused(events, missingSheetDxf, "Unknown sheet",
-      () -> SheetInspector.saveDxf(house, FramingAuthoring.extension(), "missing", missingSheetDxf));
+      () -> SheetInspector.saveDxf(house, FramingAuthoring.extensions(), "missing", missingSheetDxf));
     final brokenDxf = folder.join("broken.dxf").toString();
     refused(events, brokenDxf, "Cannot export DXF",
-      () -> SheetInspector.saveDxf("Building {", FramingAuthoring.extension(), firstId, brokenDxf));
+      () -> SheetInspector.saveDxf("Building {", FramingAuthoring.extensions(), firstId, brokenDxf));
   }
 
   /** The renderer stamps each file with its time and an ID made from it. Everything else must be equal. */
@@ -196,17 +196,17 @@ class AsyncExportTests {
 
     // Pure-data Wasm-safe Fast IFC4 export writes valid IFC4 STEP and rejects bad paths/sources cleanly.
     final quickPath = folder.join("apartment-quick.ifc").toString();
-    written(events, "Fast IFC4", () -> SheetInspector.saveQuickIfc(plain, FramingAuthoring.extension(), quickPath));
+    written(events, "Fast IFC4", () -> SheetInspector.saveQuickIfc(plain, FramingAuthoring.extensions(), quickPath));
     final quickText = text(quickPath);
     check(quickText.startsWith("ISO-10303-21;") && quickText.contains("FILE_SCHEMA(('IFC4'))")
       && quickText.contains("IFCWALL(") && quickText.contains("IFCBUILDINGSTOREY("),
       "saveQuickIfc writes a valid pure-data IFC4 STEP file");
     final badQuickPath = folder.join("apartment-quick.txt").toString();
     refused(events, badQuickPath, "Choose a filename ending in .ifc",
-      () -> SheetInspector.saveQuickIfc(plain, FramingAuthoring.extension(), badQuickPath));
+      () -> SheetInspector.saveQuickIfc(plain, FramingAuthoring.extensions(), badQuickPath));
     final brokenQuickPath = folder.join("broken-quick.ifc").toString();
     refused(events, brokenQuickPath, "Cannot export IFC",
-      () -> SheetInspector.saveQuickIfc("Building {", FramingAuthoring.extension(), brokenQuickPath));
+      () -> SheetInspector.saveQuickIfc("Building {", FramingAuthoring.extensions(), brokenQuickPath));
 
     final framed = source("aec/framing/examples/automatic-walls.hxon");
     check(BuildingIfc.hasFraming(materia.framing.authoring.FramingPipeline.load(framed).unwrap().building),
@@ -221,7 +221,7 @@ class AsyncExportTests {
 
   static function sameIfc(events:EventPump, source:String, path:String, framed:Bool):Void {
     written(events, "IFC",
-      () -> SheetInspector.saveIfc(source, FramingAuthoring.extension(), path, framed, FramingBimCapability()));
+      () -> SheetInspector.saveIfc(source, FramingAuthoring.extensions(), path, framed, FramingBimCapability()));
     final content = text(path);
     check(content.startsWith("ISO-10303-21;"), '$path is an IFC file');
     final nameAt = content.find("FILE_NAME(");
@@ -289,7 +289,7 @@ class AsyncExportTests {
 
     final kitchen = source("aec/cabinetry/examples/kitchen.hxon");
     written(events, "Cabinets",
-      () -> QuantityPanel.saveCabinets(CabinetryBimCapability(), kitchen, FramingAuthoring.extension(), path));
+      () -> QuantityPanel.saveCabinets(CabinetryBimCapability(), kitchen, FramingAuthoring.extensions(), path));
     final cuts = BaseCabinets.cutList(Plan.load(kitchen).unwrap().building);
     check(text(path) == cuts && cuts.split("\n").length > 2, "the cabinet cut list matches");
 

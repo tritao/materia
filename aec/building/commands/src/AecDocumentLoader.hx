@@ -23,17 +23,20 @@ internal class AecDocumentLoader {
           final resolved = HxonInput.absolutePath(p);
           final variant = try DocumentVariant.load(resolved).mapErr(msg -> CommandError("load_failed", msg));
           if (variant != null) {
-            FramingPipeline.loadWithImports(variant.source, readFile, resolved)
+            FramingPipeline.loadWithImports(variant.source, readFile, resolved, AecBuildingDefaults.extensions())
               .mapErr(msg -> CommandError("load_failed", variant.explain(msg)));
           } else {
-            FramingPipeline.loadFile(resolved).mapErr(msg -> CommandError("load_failed", msg));
+            FramingPipeline.loadFile(resolved,
+              AecBuildingDefaults.extensions()).mapErr(msg -> CommandError("load_failed", msg));
           }
         case FromSource(text):
           if (sourcePath != null) {
-            FramingPipeline.loadWithImports(text, readFile, HxonInput.absolutePath(sourcePath))
+            FramingPipeline.loadWithImports(text, readFile, HxonInput.absolutePath(sourcePath),
+              AecBuildingDefaults.extensions())
               .mapErr(msg -> CommandError("load_failed", msg));
           } else {
-            FramingPipeline.load(text).mapErr(msg -> CommandError("load_failed", msg));
+            FramingPipeline.load(text,
+              AecBuildingDefaults.extensions()).mapErr(msg -> CommandError("load_failed", msg));
           }
       };
     } catch (error:Exception) {

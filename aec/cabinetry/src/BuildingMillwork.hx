@@ -1,6 +1,6 @@
 package materia.cabinetry;
 
-import materia.arch.FramingExtension;
+import materia.arch.MepExtension;
 import materia.arch.Plan;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceLayout.ServicePoint;
@@ -236,7 +236,7 @@ class BuildingMillwork {
    * CNC millwork units, hardware & edge-banding BOM, 2D sheet-stock nesting, and MEP clearance audit.
    */
   public static function analyze(plan:Plan, ?board:SheetBoardSpec,
-      ?auditConfig:MepAuditConfig, ?framing:FramingExtension):BuildingMillworkReport {
+      ?auditConfig:MepAuditConfig, ?mep:MepExtension):BuildingMillworkReport {
     final acc:MillworkAccumulator = {units: [], placed: [], origins: []};
 
     for (storey in plan.building.storeys) {
@@ -269,7 +269,7 @@ class BuildingMillwork {
       }
     }
 
-    final servicePoints = mepServicePoints(plan, framing);
+    final servicePoints = mepServicePoints(plan, mep);
     final cfg = auditConfig ?? MepAuditConfig();
     final mepIssues = CabinetMepAudit.audit(MepAuditInput(acc.placed, plan.building.serviceBoxes,
       plan.building.serviceFrames, servicePoints, cfg));
@@ -873,12 +873,12 @@ class BuildingMillwork {
   }
 
   /** Project authored BIM service points in `plan` into `CabinetMepAudit` service points. */
-  public static function mepServicePoints(plan:Plan, ?framing:FramingExtension):Array<MepServicePoint> {
+  public static function mepServicePoints(plan:Plan, ?mep:MepExtension):Array<MepServicePoint> {
     final authored = switch ServiceLayout.authoredPoints(plan) {
       case Ok(pts): pts;
       case Err(_): return [];
     };
-    final routes:Null<ServiceRoutes> = switch ServiceLayout.routes(plan, plan.framing ?? framing) {
+    final routes:Null<ServiceRoutes> = switch ServiceLayout.routes(plan, plan.mep ?? mep) {
       case Ok(r): r;
       case Err(_): null;
     };

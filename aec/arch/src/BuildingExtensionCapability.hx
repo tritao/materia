@@ -28,6 +28,14 @@ class BuildingExtensionCapability implements ExtensionCapability {
     return null;
   }
 
+  /** First `MepExtension` carried by `capabilities`, if any. */
+  public static function mepIn(capabilities:Array<ExtensionCapability>):Null<MepExtension> {
+    for (extension in extensionsIn(capabilities)) {
+      if (extension is MepExtension) return extension;
+    }
+    return null;
+  }
+
   /** Load an architectural `.hxon` plan with the `BuildingExtension`s of `capabilities` active. */
   public static function loadPlan(source:String, capabilities:Array<ExtensionCapability>):Result<Plan, String>
     return Plan.load(source, framingIn(capabilities), extensionsIn(capabilities));

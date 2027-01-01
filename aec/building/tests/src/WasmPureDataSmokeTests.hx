@@ -1,10 +1,11 @@
+import geokit.SurveyFrame;
 import materia.arch.ServiceLayout;
-import materia.building.delivery.AecBuildingDefaults;
 import materia.arch.ServiceReview;
 import materia.building.BuildingBudget;
 import materia.building.BuildingCheck;
 import materia.building.SiteBudget;
 import materia.building.SiteDocument;
+import materia.building.delivery.AecBuildingDefaults;
 import materia.building.delivery.SitePackage;
 import materia.cabinetry.CabinetModel;
 import materia.codes.pt.Rule.RuleResult;
@@ -14,15 +15,15 @@ import materia.codes.pt.SubmissionDetails;
 import materia.framing.ConnectionAudit;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
-import geokit.SurveyFrame;
-import std.test.Expect;
-import std.time.DateTime;
+import materia.mep.MepAuthoring;
 import materia.supply.SupplyCatalog;
 import materia.supply.SupplyPlan;
 import materia.terrain.Earthworks;
 import materia.terrain.Grading;
 import materia.terrain.Terrain;
 import materia.terrain.Terrain.SurveyPoint;
+import std.test.Expect;
+import std.time.DateTime;
 
 @:test function pureDataAecPipelineRunsEndToEndInMemory():Void {
   // 1. SupplyCatalog in-memory loading.
@@ -57,14 +58,14 @@ import materia.terrain.Terrain.SurveyPoint;
     case "../../arch/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
     case "kits/casa-patio-t2-plan.hxon": Ok(t2PlanSource);
     default: Err('Unexpected import $path');
-  }).unwrap();
+  }, extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(plan.levels.length, 1);
   Expect.equal(plan.levels[0].spaces.length, 6);
 
   // 5. Structural framing + connection audit + MEP routing (0 errors, 0 clashes).
   final framing = ResolvedFraming(plan.building);
   Expect.equal(ConnectionAudit(framing).errors, 0);
-  final routes = ServiceLayout.resolve(plan, FramingPipeline.extension()).unwrap();
+  final routes = ServiceLayout.resolve(plan).unwrap();
   Expect.that(routes.length >= 30);
   Expect.equal(ServiceReview.clashes(plan, FramingPipeline.extension()).unwrap().length, 0);
 

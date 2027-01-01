@@ -3,6 +3,7 @@ package materia.bim.ifc;
 import materia.arch.Plan;
 import materia.bim.geometry.LiveModel;
 import materia.framing.authoring.FramingAuthoring;
+import materia.mep.MepAuthoring;
 import std.document.DocumentVariant;
 import std.fs.Files;
 import std.process.Environment;
@@ -31,7 +32,7 @@ function main():Void {
     case Ok(text): text;
     case Err(error): throw Exception(error);
   };
-  final plan = switch Plan.load(source, FramingAuthoring.extension()) {
+  final plan = switch Plan.load(source, FramingAuthoring.extension(), MepAuthoring.extensions()) {
     case Ok(loaded): loaded;
     case Err(error): throw Exception('${args[0]}: $error');
   };

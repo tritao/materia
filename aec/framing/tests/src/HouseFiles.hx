@@ -1,5 +1,6 @@
 import materia.arch.Plan;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.document.DocumentVariant;
 #if wasm
 import std.fs.Files;
@@ -59,5 +60,5 @@ class HouseFiles {
   }
 
   public static function load(name:String):Plan
-    return FramingPipeline.load(source(name)).unwrap();
+    return FramingPipeline.load(source(name), extensions: MepAuthoring.extensions()).unwrap();
 }

@@ -88,7 +88,7 @@ class SteelSupports {
         case Err(error): return Err(error.message);
       };
     }
-    final staged = try FramingPipeline.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source, plan.extensions);
     if (frame.floors.length == 0) return Ok(staged);
     return seatFloors(staged, ResolvedFraming(staged.building));
   }
@@ -139,7 +139,7 @@ class SteelSupports {
         switch current.binding.restructure(edits) {
           case Err(reason): return Err(reason);
           case Ok(binding):
-            switch FramingPipeline.resolve(binding) {
+            switch FramingPipeline.resolve(binding, extensions: current.extensions) {
               case Err(reason): problem = reason;
               case Ok(next):
                 current = next;

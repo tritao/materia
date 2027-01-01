@@ -69,7 +69,7 @@ internal class RoomEdit {
     final input = binding.value.level.find(l -> l.header.id == id);
     final before = plan.levels.find(l -> l.id == id);
     if (input == null || before == null) return Err("Missing storey");
-    if (input.room.length == 0) return Plan.provisional(binding, plan.idHighWater, plan.framing);
+    if (input.room.length == 0) return Plan.provisional(binding, plan.idHighWater, plan.framing, plan.extensions);
     final after = (try Plan.structure(binding, id, null, null, plan.framing)).storeys.find(l -> l.id == id);
     if (after == null) return Err("Missing storey");
     final faces = Enclosure.detect(after);
@@ -133,7 +133,7 @@ internal class RoomEdit {
     if (level == null) return Err("Missing storey");
     for (text in insert) changes.push(Insert(level, text));
     final result = try Plan.provisional(changes.length == 0 ? moved : try moved.restructure(changes), plan.idHighWater,
-      plan.framing);
+      plan.framing, plan.extensions);
     if (edits.length > 0) {
       final resolved = result.levels.find(l -> l.id == id);
       if (resolved == null) return Err("Missing storey");

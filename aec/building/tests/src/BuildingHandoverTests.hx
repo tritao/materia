@@ -1,13 +1,14 @@
-import materia.building.delivery.BuildingHandover;
+import materia.building.SiteDocument;
 import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingHandover;
 import materia.building.delivery.BuildingHandover.HandoverOptions;
 import materia.building.delivery.BuildingHandover.SiteHandoverOptions;
-import materia.cabinetry.BuildingMillwork.CncExportOptions;
-import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
 import materia.building.delivery.BuildingPackage;
 import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
-import materia.building.SiteDocument;
+import materia.cabinetry.BuildingMillwork.CncExportOptions;
+import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.fs.Files;
 import std.fs.TempDir;
 import std.test.Expect;
@@ -24,7 +25,7 @@ function loadHandoverT2():materia.arch.Plan {
     case "../../arch/examples/kits/casa-patio-lgs.hxon": Ok(handoverKitSource);
     case "kits/casa-patio-t2-plan.hxon": Ok(handoverT2PlanSource);
     default: Err('Unexpected import $path');
-  }).unwrap();
+  }, extensions: MepAuthoring.extensions()).unwrap();
 }
 
 function handoverEstateLoader(path:String):Result<String, String> return switch path {

@@ -1,16 +1,16 @@
 package materia.building.delivery;
 
-import materia.building.BlueprintBomBridge;
-import materia.building.BlueprintBomBridge.BlueprintBomOptions;
-import materia.building.BuildingBudget;
-import materia.building.KitLockfile;
-import materia.cabinetry.BuildingMillwork;
 import materia.arch.OpeningSchedule;
 import materia.arch.OpeningSchedule.OpeningQuery;
 import materia.arch.Plan;
 import materia.arch.RoomSchedule;
 import materia.arch.RoomSchedule.RoomQuery;
+import materia.building.BlueprintBomBridge;
+import materia.building.BlueprintBomBridge.BlueprintBomOptions;
+import materia.building.BuildingBudget;
+import materia.building.KitLockfile;
 import materia.building.delivery.BuildingHandover.HandoverOptions;
+import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.BuildingMillwork.BuildingMillworkReport;
 import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.codes.pt.Rule.RuleResult;
@@ -18,7 +18,6 @@ import materia.drawing.Sheet;
 import materia.drawing.SheetPdf;
 import materia.framing.ResolvedFraming;
 import materia.framing.ShopPanels.ShopPanel;
-import materia.framing.authoring.FramingAuthoring;
 import materia.supply.SupplyCatalog;
 import std.bytes.Bytes;
 import std.collections.ReadonlyArray;
@@ -172,7 +171,7 @@ class BuildingPackage {
         "Weight, balance point, contents and transport position of each wall panel",
         ShopPanel.csv(wallPanels, materia.framing.ShopPanels.LorryLimits())),
       BuildingPackageFile("cables.csv", "Every power and data cable, its wall panel, joint and length",
-        materia.framing.authoring.CableRun.csv(materia.framing.authoring.CableRun.all(plan, wallPanels))),
+        materia.mep.CableRun.csv(materia.mep.CableRun.all(plan, wallPanels))),
       BuildingPackageFile("service-frames.csv", "Steel, pipes, fittings and site joints of each water frame",
         materia.framing.authoring.WorkshopFrame.csv(plan)),
       BuildingPackageFile("rooms.csv", "Rooms and areas across all storeys", rooms.csv(RoomSchedule.columns())),
@@ -182,7 +181,7 @@ class BuildingPackage {
       BuildingPackageFile("opening-installation.csv", "Door and window installation dimensions",
         materia.framing.OpeningInstallation.csv(building)),
       BuildingPackageFile("services.csv", "Water, waste, extract and rainwater routes",
-        materia.arch.ServiceLayout.csv(plan, plan.framing ?? FramingAuthoring.extension())),
+        materia.arch.ServiceLayout.csv(plan, plan.mep ?? materia.mep.MepAuthoring.extension())),
       BuildingPackageFile("electrical.csv", "Devices and circuits", materia.arch.ElectricalLayout.csv(plan))
     ];
     if (HousingBoards.csv(plan) is Ok(boardsCsv))

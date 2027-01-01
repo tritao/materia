@@ -1,29 +1,31 @@
 import materia.arch.Plan;
-import materia.building.delivery.AecBuildingDefaults;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.BuildingCheck;
-import materia.building.delivery.BuildingCli;
-import materia.building.delivery.HousingAccounting;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingSupplies;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingCli;
+import materia.building.delivery.HousingAccounting;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ProductionPlan;
 import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
-import std.test.Expect;
-import std.time.DateTime;
+import materia.mep.MepAuthoring;
 import materia.supply.SupplyAccounting.AccountedItem;
 import materia.supply.SupplyAccounting.QuantityAccount;
 import materia.supply.SupplyAccounting.QuantityBasis;
 import materia.supply.SupplyAccounting.SupplyStatus;
 import materia.supply.SupplyCatalog;
 import materia.supply.SupplyPlan;
+import std.test.Expect;
+import std.time.DateTime;
 
 function loadT2():Plan {
   WasmTestFs.ensure();
-  return FramingPipeline.loadFile("../../framing/examples/housing-t2.hxon").unwrap();
+  return FramingPipeline.loadFile("../../framing/examples/housing-t2.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
 }
 
 function loadT2ZRoof():Plan {
@@ -133,7 +135,8 @@ function exampleSupplies():SupplyCatalog {
 
 @:test function twoStoreyHipReconcilesCompleteHousingAccounting():Void {
   WasmTestFs.ensure();
-  final plan = FramingPipeline.loadFile("../../framing/examples/housing-two-storey-hip.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../../framing/examples/housing-two-storey-hip.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final measures = HousingTakeoff.read(plan).unwrap();
   final cost = HousingCost(measures, defaultPrices());
   final account = HousingAccounting.read(plan, cost, option: "self", revision: "R-serra").unwrap();

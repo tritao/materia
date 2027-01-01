@@ -5,9 +5,10 @@ import materia.framing.ResolvedFraming;
 import materia.framing.ServiceFrameSteel;
 import materia.framing.ShopPanels.LorryLimits;
 import materia.framing.ShopPanels.ShopPanel;
-import materia.framing.authoring.CableRun;
 import materia.framing.authoring.FramingPipeline;
 import materia.framing.authoring.WorkshopFrame;
+import materia.mep.CableRun;
+import materia.mep.MepAuthoring;
 import std.document.DocumentVariant;
 import std.test.Expect;
 
@@ -15,7 +16,8 @@ final change = Embed.text("../../examples/housing-panels.hxon");
 
 function open(file:String, settings:String):Result<Plan, String> {
   final variant = try DocumentVariant.load(file, path -> HouseFiles.read(path, ["housing-panels.hxon" => settings]));
-  return variant == null ? Err("Expected a variant") : FramingPipeline.load(variant.source);
+  return variant == null
+    ? Err("Expected a variant") : FramingPipeline.load(variant.source, extensions: MepAuthoring.extensions());
 }
 
 function house(settings:String):Result<Plan, String> return open("housing-t2-panels.hxon", settings);
@@ -192,7 +194,7 @@ function waterFrameHouse(?replaceFrom:String, ?replaceTo:String):Result<Plan, St
     Expect.that(extra.contains(replaceFrom));
     extra = extra.replace(replaceFrom, replaceTo);
   }
-  return FramingPipeline.load(split.before + extra + "}\n");
+  return FramingPipeline.load(split.before + extra + "}\n", extensions: MepAuthoring.extensions());
 }
 
 @:test function waterFramesHoldThePipes():Void {

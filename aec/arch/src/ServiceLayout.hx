@@ -370,8 +370,8 @@ private class ServicePoints {
 }
 
 class ServiceLayout {
-  public static function resolve(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceSegment>, String>
-    return routes(plan, framing).map(found -> found.segments);
+  public static function resolve(plan:Plan, ?mep:MepExtension):Result<Array<ServiceSegment>, String>
+    return routes(plan, mep).map(found -> found.segments);
 
   /** Resolve authored `servicePoint` blocks with wall/space hosting metadata without running MEP intent routing. */
   public static function authoredPoints(plan:Plan):Result<Array<ResolvedServicePoint>, String> {
@@ -385,8 +385,8 @@ class ServiceLayout {
   }
 
   /** The runs with every point, also the ones that no run uses yet. */
-  public static function routes(plan:Plan, ?framing:FramingExtension):Result<ServiceRoutes, String> {
-    final ext = framing ?? plan.framing;
+  public static function routes(plan:Plan, ?mep:MepExtension):Result<ServiceRoutes, String> {
+    final ext = mep ?? plan.mep;
     final cached = plan.cachedServiceRoutes;
     if (cached != null && plan.cachedServiceExt == ext) return Ok(cached);
 
@@ -487,7 +487,7 @@ class ServiceLayout {
           }
         }
       } else {
-        // Logical 2-point fallback when running pure materia.arch without a framing/routing extension registered.
+        // Logical 2-point fallback when running pure materia.arch without a `MepExtension`.
         for (entry in circuits) {
           final c = entry.input;
           final id = try Plan.identity(c.header);
@@ -618,17 +618,17 @@ class ServiceLayout {
   }
 
   /** The segments of a plan already accepted by `resolve`, so a failure here is a bug. */
-  public static function segments(plan:Plan, ?framing:FramingExtension):Array<ServiceSegment>
-    return switch resolve(plan, framing) {
+  public static function segments(plan:Plan, ?mep:MepExtension):Array<ServiceSegment>
+    return switch resolve(plan, mep) {
       case Ok(found): found;
       case Err(error): throw Exception('Invalid services in a resolved plan: $error');
     };
 
-  public static function csv(plan:Plan, ?framing:FramingExtension):String {
+  public static function csv(plan:Plan, ?mep:MepExtension):String {
     final rows =
       ["run,segment,name,system,diameter_mm,level,start,end,start_fixture,end_fixture,x1_mm,y1_mm,z1_mm,x2_mm,y2_mm,z2_mm,length_mm"];
     final text = QuantityExport.field;
-    for (r in segments(plan, framing)) {
+    for (r in segments(plan, mep)) {
       final a = r.a;
       final b = r.b;
       final fields = [

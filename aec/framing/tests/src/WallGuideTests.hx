@@ -4,11 +4,13 @@ import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.WallGuide;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function assembly(count:Int):AssemblyPlan {
   final frame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   return AssemblyPlan(frame, KitLimits(count:, revision: "M2-A01"), ProductionLimits());
 }
 

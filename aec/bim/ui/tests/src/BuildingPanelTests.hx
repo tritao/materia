@@ -9,6 +9,7 @@ import materia.arch.Plan;
 import materia.bim.ui.BuildingPanel;
 import materia.building.BuildingState;
 import materia.building.delivery.AecBuildingDefaults;
+import materia.mep.MepAuthoring;
 import materia.project.scene.RepositoryFiles;
 import std.fs.Files;
 
@@ -25,7 +26,8 @@ class BuildingPanelTests {
 
     // 1. Live building delivery review on housing-t2.hxon
     final housePath = RepositoryFiles.resolve("aec/framing/examples/housing-t2.hxon");
-    final housePlan = materia.framing.authoring.FramingPipeline.loadFile(housePath).unwrap();
+    final housePlan = materia.framing.authoring.FramingPipeline.loadFile(housePath,
+      extensions: MepAuthoring.extensions()).unwrap();
     final state = BuildingState(AecBuildingDefaults.domains());
     state.refreshFromPlan(housePlan, housePath);
 

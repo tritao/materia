@@ -3,6 +3,7 @@ import materia.framing.MemberPose.Vec3;
 import materia.framing.PurlinRoof;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function nearVec(a:Vec3, b:Vec3, tol:Float = 1e-6):Void {
@@ -93,7 +94,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 @:test function headlessPosesCoverStrapsBlockingBracesOpeningsFloorsAndPurlins():Void {
   // Straps
   final strapFrame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-bracing.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   var straps = 0;
   for (run in strapFrame.walls) {
     for (entry in run.schedule) {
@@ -105,7 +107,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Blocking and angle clips
   final blockFrame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/wall-blocking.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   var clips = 0;
   for (run in blockFrame.walls) {
     for (entry in run.schedule) {
@@ -117,7 +120,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Roof opening headers & lattice diagonal braces
   final skylightFrame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/roof-light.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   var headers = 0;
   var braces = 0;
   for (unit in skylightFrame.cassettes) {
@@ -132,7 +136,8 @@ function assertOrthonormalRightHanded(pose:MemberPose):Void {
 
   // Turned and unturned floor framing
   final floorFrame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/automatic-storeys.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   Expect.that(floorFrame.floors.length > 0);
   for (floor in floorFrame.floors) {
     for (entry in floor.schedule) {

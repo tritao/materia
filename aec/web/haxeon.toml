@@ -1,7 +1,6 @@
 entry = "aec.web.AecWebMain"
 rootPackage = "aec.web"
 dependencies = [
-  "materia-codes-pt",
   "haxeon-document",
   "haxeon-expression",
   "haxeon-schema",
@@ -10,9 +9,11 @@ dependencies = [
   "materia-building",
   "materia-building-delivery",
   "materia-cabinetry",
+  "materia-codes-pt",
   "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",
+  "materia-mep",
 ]
 
 [package]

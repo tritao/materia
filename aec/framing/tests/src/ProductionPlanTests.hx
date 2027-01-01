@@ -8,6 +8,7 @@ import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.SteelFraming.CutMember;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function channel(id:String, length:Float):ShopPart {
@@ -56,7 +57,8 @@ function channel(id:String, length:Float):ShopPart {
 
 @:test function m2ProductionReconcilesAndPreservesLongMembers():Void {
   final frame =
-    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+    ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
   final audit = ManufacturingAudit.resolve(frame);
   final plan = ProductionPlan(audit, ProductionLimits());
   Expect.equal(plan.batches.length, 10);

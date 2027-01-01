@@ -1,6 +1,5 @@
 package materia.building;
 
-import materia.cad.authoring.CadPartFormatProvider;
 import materia.arch.AecComponentRegistry;
 import materia.arch.BuildingMepInput.CircuitInput;
 import materia.arch.BuildingMepInput.ServiceBoxInput;
@@ -11,10 +10,11 @@ import materia.arch.OpeningBlueprint;
 import materia.arch.Plan;
 import materia.arch.SanitaryFixtureBlueprint;
 import materia.arch.ServiceFrameBlueprint;
-import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceLayout;
+import materia.arch.ServiceLayout.ServicePoint;
 import materia.bim.core.FootprintPart;
 import materia.bim.core.Space;
+import materia.cad.authoring.CadPartFormatProvider;
 import materia.component.Blueprint;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentRegistry;
@@ -263,7 +263,7 @@ class KitLockfile {
 
     // 3. HVAC indoor split units & outdoor condensers from coordinated service points.
     if (allServicePoints.length > 0) {
-      final routes = try ServiceLayout.routes(plan, plan.framing ?? domains?.framing);
+      final routes = try ServiceLayout.routes(plan, plan.mep ?? domains?.mep);
       final circuitsByCode = Map<String, CircuitInput>();
       for (c in input.circuit) circuitsByCode.set(c.code, c);
       final spInputById = Map<String, ServicePointInput>();

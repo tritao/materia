@@ -1,12 +1,13 @@
 package materia.extensions;
 
 import materia.building.extension.AecDeliveryExtension;
-import materia.cad.blueprint.commands.ExtensionCatalog.DocumentKindExtension;
 import materia.cad.blueprint.commands.ExtensionCatalog;
+import materia.cad.blueprint.commands.ExtensionCatalog.DocumentKindExtension;
 import materia.cad.blueprint.commands.SheetMetalExtension;
 import materia.framing.extension.FramingExtensionPlugin;
 import materia.jobs.JobDocumentCatalog;
 import materia.machine.extension.MechanicalBlueprintsExtension;
+import materia.mep.extension.MepExtensionPlugin;
 import materia.sim.blueprint.SimkitBlueprintExtension;
 import materia.sim.blueprint.StandardFastenerBlueprints.StandardFastenersExtension;
 
@@ -20,6 +21,7 @@ class MateriaExtensions {
     .withAll([
       SheetMetalExtension(),
       FramingExtensionPlugin(),
+      MepExtensionPlugin(),
       AecDeliveryExtension(),
       MechanicalBlueprintsExtension(),
       StandardFastenersExtension(),

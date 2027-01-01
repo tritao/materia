@@ -1,6 +1,4 @@
 import materia.arch.DoorBlueprint;
-import materia.building.delivery.AecBuildingDefaults;
-import materia.building.delivery.HousingTakeoff;
 import materia.arch.ElectricalCabinetBlueprint;
 import materia.arch.HvacUnitBlueprint;
 import materia.arch.Plan;
@@ -12,8 +10,10 @@ import materia.arch.WindowBlueprint;
 import materia.building.BlueprintBomBridge;
 import materia.building.BlueprintBomBridge.BlueprintBomOptions;
 import materia.building.BuildingBudget;
-import materia.building.delivery.BuildingCli;
 import materia.building.KitLockfile;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingCli;
+import materia.building.delivery.HousingTakeoff;
 import materia.cabinetry.KitchenCabinetBlueprint;
 import materia.codes.pt.Rule.RuleResult;
 import materia.codes.pt.Rule.RuleStatus;
@@ -23,19 +23,20 @@ import materia.framing.ResolvedFraming;
 import materia.framing.ShopPanels.LorryLimits;
 import materia.framing.ShopPanels.ShopPanel;
 import materia.framing.authoring.FramingPipeline;
-import materia.framing.authoring.MepIntent.CircuitIntent;
-import materia.framing.authoring.MepIntent.MepEndpoint;
-import materia.framing.authoring.MepIntent.MepPlanIntent;
-import materia.framing.authoring.MepIntent.RoutingCorridor;
-import materia.framing.authoring.MepRouter;
+import materia.mep.MepAuthoring;
+import materia.mep.MepIntent.CircuitIntent;
+import materia.mep.MepIntent.MepEndpoint;
+import materia.mep.MepIntent.MepPlanIntent;
+import materia.mep.MepIntent.RoutingCorridor;
+import materia.mep.MepRouter;
+import materia.supply.SupplyAccounting.QuantityBasis;
+import materia.supply.SupplyAccounting.SupplyStatus;
 import std.document.DocumentVariant;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
 import std.schema.HxonDocument;
 import std.test.Expect;
-import materia.supply.SupplyAccounting.QuantityBasis;
-import materia.supply.SupplyAccounting.SupplyStatus;
 
 final t1Path = "../examples/housing-t1.hxon";
 final t2Path = "../examples/housing-t2.hxon";
@@ -55,7 +56,7 @@ function loadT2WithSource(source:String, ?planOverride:String):Plan
     case "../../arch/examples/kits/casa-patio-lgs.hxon": Ok(kitSource);
     case "kits/casa-patio-t2-plan.hxon": Ok(planOverride ?? t2PlanEmbedded);
     default: Err('Missing import "$path"');
-  }).unwrap();
+  }, extensions: MepAuthoring.extensions()).unwrap();
 
 function clashList(plan:Plan):String
   return [for (c in ServiceReview.clashes(plan).unwrap()) '${c.run}[${c.segment}]:${c.other}(${c.overlap})'].join("; ");
@@ -93,7 +94,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
     'Expected $path to inherit #fe3 from casa-patio-lgs.hxon');
   assertIdiomaticCanonicalText(diskText + "\n" + extraText, path);
 
-  final plan = FramingPipeline.loadFile(path).unwrap();
+  final plan = FramingPipeline.loadFile(path, extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(plan.levels.length, 1);
   Expect.equal([for (s in plan.levels[0].spaces) s.id].join(","), roomIds.join(","));
 
@@ -203,13 +204,13 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
   ];
 
   for (item in cases) {
-    final plan = FramingPipeline.loadFile(item.path).unwrap();
+    final plan = FramingPipeline.loadFile(item.path, extensions: MepAuthoring.extensions()).unwrap();
 
     // 1. Edit `#a2.width` from 3600mm -> 3900mm and verify transitive `#id.field` re-evaluation.
     final bedWidth = plan.binding.document.byId("a2")?.field("width");
     if (bedWidth == null) throw Exception('Missing #a2.width in ${item.path}');
     final editedBinding = plan.binding.edit([{field: bedWidth, value: Value.Number(3900.0, "length")}]).unwrap();
-    final edited = FramingPipeline.resolve(editedBinding).unwrap();
+    final edited = FramingPipeline.resolve(editedBinding, extensions: MepAuthoring.extensions()).unwrap();
     final level = edited.levels[0];
     final living = level.spaces.find(s -> s.id == "a1") ?? throw Exception("Missing a1");
     final hall = level.spaces.find(s -> s.id == "a3") ?? throw Exception("Missing a3");
@@ -233,7 +234,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
     // 2. Rename block label (`"Bedroom 1"` -> `"Primary Suite"`): `#id.field` expressions stay intact & resolved.
     final hdoc = HxonDocument(plan.binding);
     final renamed = hdoc.renameBlock("a2", "Primary Suite").unwrap();
-    final renamedPlan = FramingPipeline.resolve(renamed.binding).unwrap();
+    final renamedPlan = FramingPipeline.resolve(renamed.binding, extensions: MepAuthoring.extensions()).unwrap();
     final renamedBed = renamed.blockById("a2") ?? throw Exception('Missing #a2 in ${item.path}');
     Expect.equal(renamedBed.labels[0], "Primary Suite");
     Expect.equal(renamedPlan.levels[0].spaces.find(s -> s.id == "a1")?.width ?? 0, item.baseLivingW);
@@ -245,7 +246,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
       Expect.that(reid.source.contains("#bed_main.width"));
       Expect.that(reid.source.contains("owner = #bed_main"));
       Expect.that(!reid.source.contains("#a2.width"));
-      final reidPlan = FramingPipeline.resolve(reid.binding).unwrap();
+      final reidPlan = FramingPipeline.resolve(reid.binding, extensions: MepAuthoring.extensions()).unwrap();
       approx(reidPlan.usableAreaM2(), plan.usableAreaM2(), 1e-6);
       Expect.equal(clashList(reidPlan), "");
     }
@@ -324,7 +325,7 @@ function assertCanonicalHouseIntegrity(path:String, maxLines:Int, expectedSteelK
 
 @:test function canonicalHouseAdr006LockfileAndBomReconciliation():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile(t2Path).unwrap();
+  final plan = FramingPipeline.loadFile(t2Path, extensions: MepAuthoring.extensions()).unwrap();
   final pins = KitLockfile.pinsFromPlan(plan, domains: AecBuildingDefaults.domains()).unwrap();
 
   function countKind(id:String):Int return pins.count(p -> p.blueprint.componentId == id);

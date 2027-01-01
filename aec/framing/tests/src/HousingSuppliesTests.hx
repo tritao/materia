@@ -1,12 +1,13 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingSupplies;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
-import std.test.Expect;
-import std.time.DateTime;
+import materia.mep.MepAuthoring;
 import materia.supply.SupplyCatalog;
 import materia.supply.SupplyPlan;
+import std.test.Expect;
+import std.time.DateTime;
 
 function supplies(from:String = "", to:String = ""):SupplyCatalog {
   final main = Embed.text("../../../../core/supply/examples/supplies.hxon");
@@ -19,7 +20,7 @@ function supplies(from:String = "", to:String = ""):SupplyCatalog {
 }
 
 function house(source:String):HousingSupplies {
-  final plan = FramingPipeline.load(source).unwrap();
+  final plan = FramingPipeline.load(source, extensions: MepAuthoring.extensions()).unwrap();
   final cost = HousingCost(HousingTakeoff.read(plan).unwrap(),
     HousingPrices.parse(HousingPrices.defaults()).unwrap());
   return HousingSupplies.read(plan, cost).unwrap();

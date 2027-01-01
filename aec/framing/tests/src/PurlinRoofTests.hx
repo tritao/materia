@@ -1,9 +1,10 @@
 import materia.arch.Plan;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.PurlinRoof;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.document.DocumentVariant;
 import std.test.Expect;
 
@@ -19,7 +20,8 @@ function stack(file:String, ?overrides:Map<String, String>):Result<Null<Document
 
 function open(file:String, settings:String, roof:String):Result<Plan, String> {
   final stacked = try stack(file, ["housing-z-roof.hxon" => settings, "z-roof.hxon" => roof]);
-  return stacked == null ? Err("Expected a variant") : FramingPipeline.load(stacked.source);
+  return stacked == null
+    ? Err("Expected a variant") : FramingPipeline.load(stacked.source, extensions: MepAuthoring.extensions());
 }
 
 function house():Result<Plan, String> return open("z-roof.hxon", shared, change);
@@ -132,7 +134,7 @@ final panels =
     .unwrap() ?? throw Exception("Expected a variant");
   Expect.equal(both.summary(),
     "Casa Pátio T2 + Shared Z roof settings + Z purlin roof + Workshop panels + Shop-built, Z roof");
-  final plan = FramingPipeline.load(both.source).unwrap();
+  final plan = FramingPipeline.load(both.source, extensions: MepAuthoring.extensions()).unwrap();
   final document = plan.binding.document;
   Expect.equal(PurlinRoof.resolve(plan.building).length, 1);
   for (wall => part in ["w_south" => "ee1", "g_b1_w" => "ee2"])
@@ -144,7 +146,8 @@ final panels =
     PurlinRoof.resolve(roofOnly.building)[0].parts.length);
   // One option can also build on the other.
   final chained = stack("chain.hxon", ["chain.hxon" => panels.replace("housing-t2.hxon", "z-roof.hxon")]).unwrap();
-  Expect.equal(materia.arch.ServiceLayout.csv(FramingPipeline.load(chained?.source ?? "").unwrap()),
+  Expect.equal(materia.arch.ServiceLayout.csv(FramingPipeline.load(chained?.source ?? "",
+    extensions: MepAuthoring.extensions()).unwrap()),
     materia.arch.ServiceLayout.csv(plan));
 }
 
@@ -160,7 +163,8 @@ final panels =
   }
   // The combining variant decides.
   files.set("both.hxon", (files.get("both.hxon") ?? "").replace(" }", ' set "f9" { thickness = 150mm } }'));
-  Expect.that(FramingPipeline.load(stack("both.hxon", files).unwrap()?.source ?? "").isOk());
+  Expect.that(FramingPipeline.load(stack("both.hxon", files).unwrap()?.source ?? "",
+    extensions: MepAuthoring.extensions()).isOk());
 }
 
 @:test function serviceClashesAreScreened():Void

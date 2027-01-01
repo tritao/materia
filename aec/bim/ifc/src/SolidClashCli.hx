@@ -9,6 +9,7 @@ import materia.framing.geometry.SolidClashReview;
 import materia.framing.geometry.SolidClashReview.ServiceVolume;
 import materia.framing.geometry.SolidClashReview.SolidClashOptions;
 import materia.framing.geometry.SolidClashReview.SolidClashReport;
+import materia.mep.MepAuthoring;
 import std.document.DocumentVariant;
 import std.text.StringBuilder;
 
@@ -35,7 +36,7 @@ class SolidClashCli {
   /** Open any `.hxon` building or variant via `DocumentVariant.open` + `Plan.load` and run exact OCCT clash review. */
   public static function checkPath(path:String, ?options:SolidClashOptions):Result<SolidClashReport, String> {
     final source = try DocumentVariant.open(path);
-    final plan = switch Plan.load(source, FramingAuthoring.extension()) {
+    final plan = switch Plan.load(source, FramingAuthoring.extension(), MepAuthoring.extensions()) {
       case Ok(loaded): loaded;
       case Err(error): return Err('$path: $error');
     };

@@ -6,6 +6,7 @@ import materia.framing.ResolvedFraming;
 import materia.framing.RoomCourse;
 import materia.framing.WallSheathing;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001);
@@ -14,10 +15,11 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   final source = HouseFiles.source("housing-t2.hxon");
   // Floor buildup + 2650 mm ceiling height + 58 mm ceiling assembly leaves 142 mm below the 3000 mm wall head.
   Expect.that(FramingPipeline.load(source.replace('layer "Floor insulation" #aa3 {\n      thickness = 80mm',
-    'layer "Floor insulation" #aa3 {\n      thickness = 223mm')).isErr());
+    'layer "Floor insulation" #aa3 {\n      thickness = 223mm'), extensions: MepAuthoring.extensions()).isErr());
   for (extra in [0, 20]) {
     final plan = FramingPipeline.load(source.replace('layer "Floor insulation" #aa3 {\n      thickness = 80mm',
-      'layer "Floor insulation" #aa3 {\n      thickness = ' + (80 + extra) + 'mm')).unwrap();
+      'layer "Floor insulation" #aa3 {\n      thickness = ' + (80 + extra) + 'mm'),
+      extensions: MepAuthoring.extensions()).unwrap();
     final building = plan.building;
     final level = building.storeys[0];
     final frame = ResolvedFraming(building);
@@ -98,7 +100,7 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   final source = split.before
     + '  wall "Bath north" #w_bath_n { owner = #a4 face = "north" steelRoofHead = false }\n}\n';
   function cut(text:String):String {
-    final building = FramingPipeline.load(text).unwrap().building;
+    final building = FramingPipeline.load(text, extensions: MepAuthoring.extensions()).unwrap().building;
     return RaftDetail.svg(ResolvedFraming(building), "w_bath_n");
   }
   final svg = cut(source);

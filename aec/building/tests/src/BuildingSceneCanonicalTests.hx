@@ -1,13 +1,14 @@
+import geokit.SurveyFrame;
 import materia.arch.BuildingScene;
 import materia.arch.BuildingSceneMesh;
 import materia.framing.OrientedBox as FramingBoxes;
 import materia.framing.authoring.FramingPipeline;
-import geokit.SurveyFrame;
-import std.test.Expect;
+import materia.mep.MepAuthoring;
 import materia.terrain.Earthworks;
 import materia.terrain.Grading;
 import materia.terrain.Terrain;
 import materia.terrain.Terrain.SurveyPoint;
+import std.test.Expect;
 
 function loadCanonical(source:String, sourcePath:String):materia.arch.Plan {
   final kitSource = Embed.text("../../../arch/examples/kits/casa-patio-lgs.hxon");
@@ -21,7 +22,7 @@ function loadCanonical(source:String, sourcePath:String):materia.arch.Plan {
       return Ok(t2PlanSource);
     }
     return Err('Unexpected import $path');
-  }, sourcePath).unwrap();
+  }, sourcePath, extensions: MepAuthoring.extensions()).unwrap();
 }
 
 function assertCleanBuildingScene(name:String, source:String, sourcePath:String, expectStair:Bool,

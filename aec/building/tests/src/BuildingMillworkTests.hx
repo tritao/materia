@@ -1,21 +1,22 @@
 import materia.arch.Plan;
-import materia.building.delivery.CabinetryMillwork;
-import materia.building.delivery.AecBuildingDefaults;
 import materia.bim.core.CabinetRun.CabinetSlotKind;
 import materia.building.BuildingBudget;
+import materia.building.BuildingCheck;
+import materia.building.BuildingWarnings;
+import materia.building.BuildingWarnings.WarningTarget;
+import materia.building.delivery.AecBuildingDefaults;
+import materia.building.delivery.BuildingPackage;
+import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
+import materia.building.delivery.CabinetryMillwork;
 import materia.cabinetry.BuildingMillwork;
 import materia.cabinetry.BuildingMillwork.CncExportOptions;
 import materia.cabinetry.BuildingMillwork.CncHoldDownMode;
-import materia.building.BuildingWarnings;
-import materia.building.BuildingWarnings.WarningTarget;
-import materia.building.BuildingCheck;
-import materia.building.delivery.BuildingPackage;
-import materia.building.delivery.BuildingPackage.BuildingPackageOptions;
 import materia.cabinetry.CabinetMepAudit;
 import materia.cabinetry.CabinetMepAudit.MepIssueSeverity;
 import materia.cabinetry.CabinetUnits.MillworkKind;
 import materia.drawing.dxf.DxfReader;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 final millworkKitSource = Embed.text("../../../arch/examples/kits/casa-patio-lgs.hxon");
@@ -38,7 +39,7 @@ function loadMillworkCanonical(source:String, sourcePath:String):Plan {
       return Ok(millworkT2PlanSource);
     }
     return Err('Unexpected import $path');
-  }, sourcePath).unwrap();
+  }, sourcePath, extensions: MepAuthoring.extensions()).unwrap();
 }
 
 @:test function wallCabinetRunProducesUnitsHardwareBomNestingAndValidR12Dxfs():Void {

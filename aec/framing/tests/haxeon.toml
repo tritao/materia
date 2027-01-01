@@ -8,6 +8,7 @@ dependencies = [
   "materia-cabinetry",
   "materia-framing",
   "materia-framing-authoring",
+  "materia-mep",
   "materia-supply",
 ]
 

@@ -6,6 +6,7 @@ import materia.framing.GeneralRoofFraming.RoofMemberRole;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
 import materia.framing.geometry.GeneralRoofGeometry;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 final twoStoreyHipPath = "../../../framing/examples/housing-two-storey-hip.hxon";
@@ -13,7 +14,7 @@ final twoStoreyHipPath = "../../../framing/examples/housing-two-storey-hip.hxon"
 function countEntities(data:String, kind:String):Int return data.split("=" + kind + "(").length - 1;
 
 @:test function twoStoreyHipGeneralRoofSolidsAndSolidClashes():Void {
-  final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHipPath, extensions: MepAuthoring.extensions()).unwrap();
   final frame = ResolvedFraming(plan.building);
 
   Expect.equal(plan.levels.length, 2);
@@ -45,7 +46,7 @@ function countEntities(data:String, kind:String):Int return data.split("=" + kin
 }
 
 @:test function twoStoreyHipIfc4ExportWithFraming():Void {
-  final plan = FramingPipeline.loadFile(twoStoreyHipPath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHipPath, extensions: MepAuthoring.extensions()).unwrap();
   final frame = ResolvedFraming(plan.building);
   final rf = frame.generalRoofs[0];
 

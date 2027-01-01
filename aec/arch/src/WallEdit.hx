@@ -235,7 +235,8 @@ class WallEdit {
               transfers.push(Move(child, host));
             }
           }
-          final next = try Plan.resolve(try expanded.restructure(transfers), plan.idHighWater, plan.framing);
+          final next = try Plan.resolve(try expanded.restructure(transfers), plan.idHighWater, plan.framing,
+            plan.extensions);
           return verifySeam(level, next, id, key, at, true);
         }
       }
@@ -302,7 +303,7 @@ class WallEdit {
       if (parent == null) return Err("Missing wall");
       final transfers:Array<StructureEdit> = [Delete(removed)];
       for (child in removed.children) transfers.push(Move(child, parent));
-      final next = try Plan.resolve(try edited.restructure(transfers), plan.idHighWater, ext);
+      final next = try Plan.resolve(try edited.restructure(transfers), plan.idHighWater, ext, plan.extensions);
       return verifySeam(level, next, left.id, right.id, low(right), false);
     }
     return Err("Select two independent walls on the same storey");

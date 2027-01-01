@@ -1,0 +1,10 @@
+rootPackage = "materia.mep.extension"
+dependencies = [
+  "materia-arch",
+  "materia-cad-blueprint-commands",
+  "materia-component-extensions",
+  "materia-mep",
+]
+
+[package]
+name = "materia-mep-extension"

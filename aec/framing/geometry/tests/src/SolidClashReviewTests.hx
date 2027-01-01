@@ -8,6 +8,7 @@ import materia.framing.authoring.FramingPipeline;
 import materia.framing.geometry.SolidClashReview;
 import materia.framing.geometry.SolidClashReview.ServiceVolume;
 import materia.framing.geometry.SolidClashReview.SolidClashOptions;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 import std.time.Instant;
 
@@ -314,7 +315,8 @@ function makeStudPose(x:Float = 1000, y:Float = 0, height:Float = 2700):MemberPo
 }
 
 @:test function realHouseHousingT2ExactSolidClashReview():Void {
-  final plan = FramingPipeline.loadFile("../../examples/housing-t2.hxon").unwrap();
+  final plan = FramingPipeline.loadFile("../../examples/housing-t2.hxon",
+    extensions: MepAuthoring.extensions()).unwrap();
   final frame = ResolvedFraming(plan.building);
   final segments = ServiceLayout.resolve(plan).unwrap();
 

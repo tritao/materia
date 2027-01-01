@@ -4,15 +4,16 @@ import materia.arch.ServiceReview;
 import materia.framing.PurlinRoof;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
-import materia.framing.authoring.MepIntent.CircuitIntent;
-import materia.framing.authoring.MepIntent.CircuitTopology;
-import materia.framing.authoring.MepIntent.ManualRunIntent;
-import materia.framing.authoring.MepIntent.MepEndpoint;
-import materia.framing.authoring.MepIntent.MepPlanIntent;
-import materia.framing.authoring.MepIntent.MepWaypoint;
-import materia.framing.authoring.MepIntent.PipeIntent;
-import materia.framing.authoring.MepIntent.RoutingCorridor;
-import materia.framing.authoring.MepRouter;
+import materia.mep.MepAuthoring;
+import materia.mep.MepIntent.CircuitIntent;
+import materia.mep.MepIntent.CircuitTopology;
+import materia.mep.MepIntent.ManualRunIntent;
+import materia.mep.MepIntent.MepEndpoint;
+import materia.mep.MepIntent.MepPlanIntent;
+import materia.mep.MepIntent.MepWaypoint;
+import materia.mep.MepIntent.PipeIntent;
+import materia.mep.MepIntent.RoutingCorridor;
+import materia.mep.MepRouter;
 import std.test.Expect;
 
 /** Two-room steel-framed house with doors, windows, hollow cable skirting, and dropped ceiling. */
@@ -134,7 +135,7 @@ final twoRoomHouse = 'Building "Two-room MEP router test" #1 {
 
 function loadZRoofPlan():Plan return HouseFiles.load("housing-t2-z-roof.hxon");
 
-function assertOrthogonal(run:materia.framing.authoring.MepRouter.RoutedRun):Void {
+function assertOrthogonal(run:materia.mep.MepRouter.RoutedRun):Void {
   for (i in 1...run.points.length) {
     final a = run.points[i - 1];
     final b = run.points[i];
@@ -145,11 +146,11 @@ function assertOrthogonal(run:materia.framing.authoring.MepRouter.RoutedRun):Voi
   }
 }
 
-function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):String
+function clashSummary(routed:materia.mep.MepRouter.RoutedMep):String
   return [for (c in routed.clashes) '${c.run}[${c.segment}]:${c.other}(${c.overlap})'].join("; ");
 
 @:test function electricalSkirtingAndLoftCircuitAcrossTwoRooms():Void {
-  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
 
   final intent = MepPlanIntent([
@@ -241,7 +242,7 @@ function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):Stri
   // Round-trip generated HXON through Plan.load + ServiceLayout + ServiceReview.clashes!
   final hxon = routed.toHxon(plan);
   final enriched = (twoRoomHouse.splitOnceLast("}")?.before ?? twoRoomHouse) + "\n" + hxon + "}\n";
-  final reloaded = FramingPipeline.load(enriched).unwrap();
+  final reloaded = FramingPipeline.load(enriched, extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(ServiceLayout.resolve(reloaded).unwrap().length, segments.length);
   Expect.equal(ServiceReview.clashes(reloaded).unwrap().length, 0);
 
@@ -342,7 +343,7 @@ function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):Stri
 }
 
 @:test function itedTelecomStarTopology():Void {
-  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
 
   final intent = MepPlanIntent([
@@ -398,7 +399,7 @@ function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):Stri
 }
 
 @:test function plumbingAndHvacGravityCondensateSlope():Void {
-  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
 
   final intent = MepPlanIntent([
@@ -529,7 +530,7 @@ function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):Stri
 }
 
 @:test function manualViaOverrideAndRoomRemovalStability():Void {
-  final plan = FramingPipeline.load(twoRoomHouse).unwrap();
+  final plan = FramingPipeline.load(twoRoomHouse, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
 
   final pinnedVia = MepWaypoint.at(2400.0, 2100.0, 3030.0, "pinned_hub");
@@ -626,7 +627,7 @@ function clashSummary(routed:materia.framing.authoring.MepRouter.RoutedMep):Stri
   final withPoints = split.before
     + '  servicePoint "Loft west" #lp_west { space = #a1 x = 2500mm y = 3050mm height = 3030mm }\n'
     + '  servicePoint "Loft east" #lp_east { space = #a1 x = 8500mm y = 3050mm height = 3030mm }\n}\n';
-  final plan = FramingPipeline.load(withPoints).unwrap();
+  final plan = FramingPipeline.load(withPoints, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
   final extracted = MepRouter.extractObstacles(plan, framing).unwrap();
   Expect.equal(extracted.count(o -> o.role == "girder"), 2);

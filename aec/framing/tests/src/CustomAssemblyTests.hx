@@ -2,10 +2,12 @@ import materia.arch.AssemblyEdit;
 import materia.framing.WallSheathing;
 import materia.framing.authoring.FramingPipeline;
 import materia.framing.authoring.SteelTemplates;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function expandSteelPresetAndEditLayers():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/wall-catalog.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final custom = AssemblyEdit.customize(plan, "e1").unwrap();
   final wall = custom.levels[0].walls[0];
   Expect.equal(wall.assembly.thickness, 186.7);
@@ -53,5 +55,5 @@ import std.test.Expect;
   Expect.equal(last.layer[2].material, "cc4");
   Expect.equal(last.layer[2].face, "exterior");
   Expect.that(last.layer[2].header.id != "cb3");
-  Expect.that(FramingPipeline.load(copy.binding.document.source).isOk());
+  Expect.that(FramingPipeline.load(copy.binding.document.source, extensions: MepAuthoring.extensions()).isOk());
 }

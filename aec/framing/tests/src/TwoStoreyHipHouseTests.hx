@@ -14,6 +14,7 @@ import materia.framing.GeneralRoofFraming.RoofMemberRole;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.expression.Value;
 import std.fs.Files;
 import std.fs.Path;
@@ -43,7 +44,7 @@ function codeFailureSummary(plan:Plan):String {
   Expect.that(diskText.contains("#u_bed2.width"));
   Expect.that(!diskText.contains("space.id_"));
 
-  final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHousePath, extensions: MepAuthoring.extensions()).unwrap();
   final run = FramingPipeline.run(plan).unwrap();
   final framing = run.framing;
 
@@ -128,13 +129,13 @@ function codeFailureSummary(plan:Plan):String {
 
 @:test function twoStoreyHipHouseIdFieldProvenanceUpdatesDependents():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHousePath, extensions: MepAuthoring.extensions()).unwrap();
   final bed2Width = plan.binding.document.byId("u_bed2")?.field("width");
   if (bed2Width == null) throw Exception("Missing #u_bed2.width");
 
   // Widen Bedroom 2 from 3300 mm -> 3600 mm and verify Bedroom 3 and centered window update cleanly.
   final editedBinding = plan.binding.edit([{field: bed2Width, value: Value.Number(3600.0, "length")}]).unwrap();
-  final edited = FramingPipeline.resolve(editedBinding).unwrap();
+  final edited = FramingPipeline.resolve(editedBinding, extensions: MepAuthoring.extensions()).unwrap();
   final upper = edited.levels[1];
   final bed2 = upper.spaces.find(s -> s.id == "u_bed2") ?? throw Exception("Missing u_bed2");
   final bed3 = upper.spaces.find(s -> s.id == "u_bed3") ?? throw Exception("Missing u_bed3");
@@ -148,14 +149,14 @@ function codeFailureSummary(plan:Plan):String {
   // Renaming block label preserves #id.field provenance intact.
   final hdoc = HxonDocument(plan.binding);
   final renamed = hdoc.renameBlock("u_bed2", "Guest bedroom").unwrap();
-  final renamedPlan = FramingPipeline.resolve(renamed.binding).unwrap();
+  final renamedPlan = FramingPipeline.resolve(renamed.binding, extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(renamedPlan.levels[1].spaces.find(s -> s.id == "u_bed2")?.width ?? 0, 3300);
-  Expect.equal(ServiceLayout.resolve(renamedPlan, FramingPipeline.extension()).isOk(), true);
+  Expect.equal(ServiceLayout.resolve(renamedPlan).isOk(), true);
 }
 
 @:test function twoStoreyHipFabricationSheetsExportDxfR12():Void {
   HouseFiles.ensureVirtualFs();
-  final plan = FramingPipeline.loadFile(twoStoreyHousePath).unwrap();
+  final plan = FramingPipeline.loadFile(twoStoreyHousePath, extensions: MepAuthoring.extensions()).unwrap();
   final framing = ResolvedFraming(plan.building);
   final pages = FabricationSheets.pages(plan.building, framing);
   Expect.that(pages.length >= 20, 'Expected wall, floor, and roof fabrication sheets, got ${pages.length}');

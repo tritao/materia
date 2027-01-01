@@ -5,8 +5,9 @@ import materia.arch.RoomResize;
 import materia.arch.ServiceLayout;
 import materia.arch.ServiceLayout.ServicePoint;
 import materia.arch.ServiceReview;
-import materia.framing.authoring.CableRun;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.CableRun;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function source():String return HouseFiles.source("housing-t2.hxon");
@@ -14,14 +15,15 @@ function source():String return HouseFiles.source("housing-t2.hxon");
 function rejects(from:String, to:String, reason:String):Void {
   final text = source();
   Expect.that(text.contains(from), 'Missing "$from"');
-  switch FramingPipeline.load(text.replace(from, to)) {
+  switch FramingPipeline.load(text.replace(from, to), extensions: MepAuthoring.extensions()) {
     case Ok(_): Expect.that(false, 'Expected error "$reason"');
     case Err(error): Expect.that(error.contains(reason), 'Got "$error", expected "$reason"');
   }
 }
 
 function clashes(text:String):Array<String>
-  return [for (c in ServiceReview.clashes(FramingPipeline.load(text).unwrap()).unwrap()) '${c.run} ${c.other}'];
+  return [for (c in ServiceReview.clashes(FramingPipeline.load(text,
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap()) '${c.run} ${c.other}'];
 
 @:test function cablesOnlyJoinInsideDeviceBoxes():Void {
   final cables = CableRun.all(HouseFiles.load("housing-t2.hxon"), []);
@@ -37,13 +39,14 @@ function clashes(text:String):Array<String>
 
 @:test function lowCablesStayInsideTheSkirting():Void {
   final text = source();
-  final plan = FramingPipeline.load(text).unwrap();
+  final plan = FramingPipeline.load(text, extensions: MepAuthoring.extensions()).unwrap();
   final low = ServiceLayout.resolve(plan).unwrap().filter(s -> s.system == "electrical"
     && Math.abs(s.a.z - 190.0) < 0.5 && Math.abs(s.b.z - 190.0) < 0.5 && s.length() > 100.0);
   Expect.that(low.length >= 2);
   for (s in low) Expect.that(ServiceLayout.inSkirting(plan.building, s));
   // Tile skirting is solid, so nothing runs in it.
-  final solid = FramingPipeline.load(text.replace("skirtingAssembly = #aa9", "skirtingAssembly = #aa7")).unwrap();
+  final solid = FramingPipeline.load(text.replace("skirtingAssembly = #aa9", "skirtingAssembly = #aa7"),
+    extensions: MepAuthoring.extensions()).unwrap();
   for (s in low) Expect.equal(ServiceLayout.inSkirting(solid.building, s), false);
 }
 
@@ -73,7 +76,7 @@ function clashes(text:String):Array<String>
   final taller = text.replace(wall, "    height = 3200mm\n").replace(ceiling, "ceilingHeight = 2850mm");
   Expect.equal(clashes(taller).join(", "), "");
   // One number moves the five rooms behind the living room, with their services.
-  final plan = FramingPipeline.load(text).unwrap();
+  final plan = FramingPipeline.load(text, extensions: MepAuthoring.extensions()).unwrap();
   function clashText(house:Plan):String
     return [for (c in ServiceReview.clashes(house).unwrap()) '${c.run} ${c.other}'].join(", ");
   function at(house:Plan,

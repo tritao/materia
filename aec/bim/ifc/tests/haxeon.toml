@@ -1,5 +1,5 @@
 rootPackage = "materia.bim.ifc.tests"
-dependencies = ["materia-arch", "materia-bim", "materia-bim-geometry", "materia-bim-ifc", "materia-framing-authoring"]
+dependencies = ["materia-arch", "materia-bim", "materia-bim-geometry", "materia-bim-ifc", "materia-framing-authoring", "materia-mep"]
 
 [package]
 name = "materia-bim-ifc-tests"

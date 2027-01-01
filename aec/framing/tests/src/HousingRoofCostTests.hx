@@ -1,10 +1,11 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff.FramingRoofPanels;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
+import materia.building.delivery.HousingTakeoff.FramingRoofPanels;
 import materia.framing.ResolvedFraming;
 import materia.framing.RoofPanelLayout;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function roofStudyIsolatesSpacingCoverAndHighWall():Void {
@@ -15,7 +16,7 @@ import std.test.Expect;
     r1,
     Embed.text("../../examples/housing-t2-r2.hxon"),
     Embed.text("../../examples/housing-t2-r3.hxon")
-  ]) HousingTakeoff.read(FramingPipeline.load(s).unwrap()).unwrap()];
+  ]) HousingTakeoff.read(FramingPipeline.load(s, extensions: MepAuthoring.extensions()).unwrap()).unwrap()];
   final costs = roofs.map(m -> HousingCost(m, prices));
   for (i in 0...4) {
     final m = roofs[i];
@@ -44,7 +45,8 @@ import std.test.Expect;
 }
 
 @:test function panelSplicesNeedChordAndLapAllowance():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r3.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-r3.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final unit = ResolvedFraming(plan.building).cassettes[0];
   final layout = RoofPanelLayout(RoofPanelLayout.catalog()[1]);
   final rows = RoofPanelLayout.supports(unit);

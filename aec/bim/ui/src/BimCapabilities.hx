@@ -4,7 +4,9 @@ import app.core.workbench.ExtensionSlots.ExtensionMap;
 import app.core.workbench.Workbench.WorkbenchCapability;
 import app.core.workbench.WorkbenchRegistry;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
+import materia.arch.BuildingExtension;
 import materia.arch.FramingExtension;
+import materia.arch.MepExtension;
 import materia.arch.Plan;
 import materia.bim.core.Building;
 import materia.bim.core.CabinetRun;
@@ -95,9 +97,9 @@ interface BuildingIfcContributor extends WorkbenchCapability {
   function encode(live:LiveModel, timestamp:String, framed:Bool):String;
 }
 
-/** The structural framing that a building's source is loaded and validated with. */
+/** The building extensions that a building's source is loaded and validated with. */
 interface PlanAuthoringContributor extends WorkbenchCapability {
-  function framingExtension():FramingExtension;
+  function buildingExtensions():Array<BuildingExtension>;
 }
 
 /** How much room the cabinets have from the services of the building. */
@@ -167,15 +169,24 @@ class BimCapabilities {
     return found.length == 0 ? null : found[0];
   }
 
-  /** The framing to load building sources with, or null when no kit brings one. */
-  public static function framing(workbenches:WorkbenchRegistry):Null<FramingExtension> {
-    final found = of(workbenches, cap -> cap as? PlanAuthoringContributor);
-    return found.length == 0 ? null : found[0].framingExtension();
+  /** The extensions of every kit, to load building sources with. */
+  public static function buildingExtensions(workbenches:WorkbenchRegistry):Array<BuildingExtension> {
+    final out:Array<BuildingExtension> = [];
+    for (contributor in of(workbenches, cap -> cap as? PlanAuthoringContributor)) {
+      for (extension in contributor.buildingExtensions()) out.push(extension);
+    }
+    return out;
   }
 
-  /** The framing, codes, steel and cabinetry that the building is checked and priced with. */
+  /** The framing, MEP, codes, steel and cabinetry that the building is checked and priced with. */
   public static function domains(workbenches:WorkbenchRegistry):BuildingDomains {
-    var found = BuildingDomains(framing(workbenches));
+    var framing:Null<FramingExtension> = null;
+    var mep:Null<MepExtension> = null;
+    for (extension in buildingExtensions(workbenches)) {
+      if (framing == null && extension is FramingExtension) framing = extension;
+      if (mep == null && extension is MepExtension) mep = extension;
+    }
+    var found = BuildingDomains(framing, mep);
     for (contributor in of(workbenches, cap -> cap as? BuildingDomainContributor))
       found = contributor.contribute(found);
     return found;

@@ -1,12 +1,13 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.HousingCost.PriceLine;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.ManufacturingAudit;
 import materia.framing.ProductionPlan;
 import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function lattice():String return HouseFiles.source("housing-t2.hxon");
@@ -34,7 +35,7 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 }
 
 @:test function barPlanStaysOutOfThePricedSteel():Void {
-  final plan = FramingPipeline.load(lattice()).unwrap();
+  final plan = FramingPipeline.load(lattice(), extensions: MepAuthoring.extensions()).unwrap();
   final prices = rates();
   final m = HousingTakeoff.read(plan).unwrap();
   final bars = ProductionPlan(ManufacturingAudit.resolve(ResolvedFraming(plan.building)),
@@ -51,7 +52,8 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 @:test function fittedPurlinsCarryNoStockLoss():Void {
   final prices = rates();
   final m =
-    HousingTakeoff.read(FramingPipeline.load(HouseFiles.source("housing-t2-z-roof.hxon")).unwrap()).unwrap();
+    HousingTakeoff.read(FramingPipeline.load(HouseFiles.source("housing-t2-z-roof.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap();
   Expect.that(m.get("purlin_kg") > 0 && m.get("roof_beam_kg") > 0);
   Expect.that(near(m.get("steel_kg"), m.get("wall_kg")));
   Expect.that(near(line(prices, "PT04").quantity(m), 0.05 * m.get("wall_kg")));
@@ -59,7 +61,8 @@ function near(a:Float, b:Float):Bool return Math.abs(a - b) < 1e-6;
 
 /** A quote that includes stock loss sets PT04 to zero. No other line may move. */
 @:test function lossInclusiveQuoteDropsOnlyPT04():Void {
-  final m = HousingTakeoff.read(FramingPipeline.load(lattice()).unwrap()).unwrap();
+  final m = HousingTakeoff.read(FramingPipeline.load(lattice(),
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap();
   final prices = rates();
   final offer = HousingPrices.parse(HousingPrices.defaults().replace("steel_kg\t0.05", "steel_kg\t0")).unwrap();
   final net = HousingCost(m, prices);

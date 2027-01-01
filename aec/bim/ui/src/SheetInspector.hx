@@ -1,29 +1,19 @@
 package materia.bim.ui;
 
-import materia.bim.ui.BimCapabilities.BuildingIfcContributor;
 import app.core.project.SceneFileDialogs;
-import materia.arch.FramingExtension;
-import materia.arch.Plan;
-import materia.arch.SheetEdit;
-import materia.arch.SheetExport;
-import materia.arch.Sheets;
-import materia.bim.IfcExporter.IfcExportOptions;
-import materia.bim.IfcExporter;
-import materia.bim.geometry.LiveModel;
-import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
-import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.Checkbox;
-import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
@@ -31,6 +21,16 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.arch.BuildingExtension;
+import materia.arch.Plan;
+import materia.arch.SheetEdit;
+import materia.arch.SheetExport;
+import materia.arch.Sheets;
+import materia.bim.IfcExporter;
+import materia.bim.IfcExporter.IfcExportOptions;
+import materia.bim.geometry.LiveModel;
+import materia.bim.ui.BimCapabilities.BuildingIfcContributor;
+import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import std.Exception;
 import std.fs.Files;
 import std.time.DateTime;
@@ -46,7 +46,7 @@ private typedef SheetExportDialog = {
 class SheetInspector {
   /** Shared chooser, stale-draft guard, and off-thread dispatch for PDF, DXF, and batch ZIP sheet exports. */
   static function runSheetExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>, dialog:SheetExportDialog,
-      work:(source:String, framing:Null<FramingExtension>, path:String,
+      work:(source:String, extensions:Array<BuildingExtension>, path:String,
     sourcePath:Null<String>) -> Result<Void, String>):Void {
     final settings = editor.sheets;
     if (settings.exporting) return;
@@ -78,8 +78,8 @@ class SheetInspector {
         editor.reportSheetStatus("");
         final source = editor.accepted;
         final sourcePath = editor.sourcePath;
-        final framing = plan.framing;
-        settings.export(dialogs, dialog.progressLabel, () -> work(source, framing, path, sourcePath),
+        final extensions = plan.extensions;
+        settings.export(dialogs, dialog.progressLabel, () -> work(source, extensions, path, sourcePath),
           result -> finish(editor, plan, path, [], result));
       }
     });
@@ -94,14 +94,14 @@ class SheetInspector {
       suggestedFile: all ? "Drawing set.pdf" : "Sheet.pdf",
       requiredSuffix: ".pdf",
       progressLabel: "Exporting PDF…"
-    }, (source, framing, path, sourcePath) -> savePdf(source, framing, id, path, sourcePath));
+    }, (source, extensions, path, sourcePath) -> savePdf(source, extensions, id, path, sourcePath));
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function savePdf(source:String, framing:Null<FramingExtension>, id:Null<String>, path:String,
+  static function savePdf(source:String, extensions:Array<BuildingExtension>, id:Null<String>, path:String,
       ?sourcePath:String):Result<Void, String> {
     try {
-      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
+      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, extensions) {
         case Ok(plan): SheetExport.pdf(plan, id, path);
         case Err(reason): Err("Cannot export PDF: " + reason);
       };
@@ -121,14 +121,14 @@ class SheetInspector {
       suggestedFile: suggested,
       requiredSuffix: ".dxf",
       progressLabel: "Exporting DXF…"
-    }, (source, framing, path, sourcePath) -> saveDxf(source, framing, id, path, sourcePath));
+    }, (source, extensions, path, sourcePath) -> saveDxf(source, extensions, id, path, sourcePath));
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function saveDxf(source:String, framing:Null<FramingExtension>, id:String, path:String,
+  static function saveDxf(source:String, extensions:Array<BuildingExtension>, id:String, path:String,
       ?sourcePath:String):Result<Void, String> {
     try {
-      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
+      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, extensions) {
         case Ok(plan): SheetExport.dxf(plan, id, path);
         case Err(reason): Err("Cannot export DXF: " + reason);
       };
@@ -146,14 +146,14 @@ class SheetInspector {
       suggestedFile: "Drawing set.zip",
       requiredSuffix: ".zip",
       progressLabel: "Exporting batch ZIP…"
-    }, (source, framing, path, sourcePath) -> saveBatchZip(source, framing, selection, path, sourcePath));
+    }, (source, extensions, path, sourcePath) -> saveBatchZip(source, extensions, selection, path, sourcePath));
   }
 
   /** Runs on the worker, writing a batch PDF ZIP archive for `selection`. */
-  static function saveBatchZip(source:String, framing:Null<FramingExtension>, selection:Array<String>, path:String,
+  static function saveBatchZip(source:String, extensions:Array<BuildingExtension>, selection:Array<String>, path:String,
       ?sourcePath:String):Result<Void, String> {
     try {
-      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
+      return switch ArchitectureDocumentOps.loadPlan(source, sourcePath, extensions) {
         case Ok(plan): SheetExport.review(plan, null, selection).write(path);
         case Err(reason): Err("Cannot export batch ZIP: " + reason);
       };
@@ -165,7 +165,7 @@ class SheetInspector {
   /** Shared chooser, stale-draft guard, and off-thread dispatch for pure-data and OCCT IFC exports. */
   static function runIfcExport(editor:ArchitectureSession, files:Null<SceneFileDialogs>,
       options:{dialogTitle:String, progressLabel:String, framed:Bool},
-      work:(source:String, framing:Null<FramingExtension>, path:String,
+      work:(source:String, extensions:Array<BuildingExtension>, path:String,
     sourcePath:Null<String>) -> Result<Void, String>):Void {
     final settings = editor.sheets;
     if (settings.exporting) return;
@@ -196,8 +196,8 @@ class SheetInspector {
         editor.reportSheetStatus("");
         final source = editor.accepted;
         final sourcePath = editor.sourcePath;
-        final framing = plan.framing;
-        settings.export(dialogs, options.progressLabel, () -> work(source, framing, path, sourcePath),
+        final extensions = plan.extensions;
+        settings.export(dialogs, options.progressLabel, () -> work(source, extensions, path, sourcePath),
           result -> finish(editor, plan, path,
           leftOut(plan, options.framed, BimCapabilities.ifcEncoder(editor.workbenches)), result));
       }
@@ -210,7 +210,7 @@ class SheetInspector {
       dialogTitle: "Export Fast IFC4",
       progressLabel: "Exporting Fast IFC4…",
       framed: false
-    }, (source, framing, path, sourcePath) -> saveQuickIfc(source, framing, path, sourcePath));
+    }, (source, extensions, path, sourcePath) -> saveQuickIfc(source, extensions, path, sourcePath));
   }
 
   /** Writes the building's full OCCT model (with optional steel framing). The editor stays usable while a worker does it. */
@@ -223,7 +223,7 @@ class SheetInspector {
       dialogTitle: "Export IFC",
       progressLabel: "Exporting IFC…",
       framed: framed
-    }, (source, framing, path, sourcePath) -> saveIfc(source, framing, path, framed, encoder, sourcePath));
+    }, (source, extensions, path, sourcePath) -> saveIfc(source, extensions, path, framed, encoder, sourcePath));
   }
 
   static function ifcTimestamp():String {
@@ -249,11 +249,11 @@ class SheetInspector {
   }
 
   /** Pure-data, Wasm-safe architectural IFC4 export via `materia.bim.IfcExporter`. */
-  static function saveQuickIfc(source:String, framing:Null<FramingExtension>, path:String,
+  static function saveQuickIfc(source:String, extensions:Array<BuildingExtension>, path:String,
       ?sourcePath:String):Result<Void, String> {
     if (!path.toLowerCase().endsWith(".ifc")) return Err("Choose a filename ending in .ifc");
     try {
-      final plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
+      final plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath, extensions) {
         case Ok(loaded): loaded;
         case Err(reason): return Err("Cannot export IFC: " + reason);
       };
@@ -271,10 +271,10 @@ class SheetInspector {
   }
 
   /** Runs on the worker, so it takes only values that no edit changes. */
-  static function saveIfc(source:String, framing:Null<FramingExtension>, path:String, framed:Bool,
+  static function saveIfc(source:String, extensions:Array<BuildingExtension>, path:String, framed:Bool,
       encoder:BuildingIfcContributor, ?sourcePath:String):Result<Void, String> {
     try {
-      final plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath, framing) {
+      final plan = switch ArchitectureDocumentOps.loadPlan(source, sourcePath, extensions) {
         case Ok(loaded): loaded;
         case Err(reason): return Err("Cannot export IFC: " + reason);
       };

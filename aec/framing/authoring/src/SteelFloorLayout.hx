@@ -96,7 +96,7 @@ class SteelFloorLayout {
         case Err(problem): return Err(problem.message);
       };
     }
-    final staged = try FramingPipeline.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source, plan.extensions);
     final frame = ResolvedFraming(staged.building);
     final bays:Array<String> = [];
     var span = 0;

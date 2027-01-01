@@ -1,12 +1,14 @@
 import materia.arch.ServiceLayout;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost;
 import materia.building.HousingCost.HousingPrices;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function wetCoreSharesWaterBranchesAndOneWasteOutlet():Void {
-  final house = FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap();
+  final house = FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final runs = ServiceLayout.resolve(house).unwrap();
   Expect.equal(runs.length, 136);
   for (system in ["hot", "cold"]) {
@@ -26,9 +28,11 @@ import std.test.Expect;
 
 @:test function wetCoreIsolatesSupplyAndWasteCosts():Void {
   final base = HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-r1.hxon")
-    .replace("cassetteSpacing = 850mm", "cassetteSpacing = 600mm")).unwrap()).unwrap();
+    .replace("cassetteSpacing = 850mm", "cassetteSpacing = 600mm"),
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap();
   final wet =
-    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon")).unwrap()).unwrap();
+    HousingTakeoff.read(FramingPipeline.load(Embed.text("../../examples/housing-t2-wet-core.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap()).unwrap();
   for (key in base.keys) {
     if ((switch key {
       case "hot_m" | "cold_m" | "water_m" | "waste_m" | "worktop_m" | "worktop_m2" | "shared_containment_m"

@@ -5,6 +5,7 @@ import materia.framing.PieceIdentity;
 import materia.framing.ResolvedFraming;
 import materia.framing.WallSheathing.SheathingPiece;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function loadVariant(entry:String):Plan return HouseFiles.load(entry);
@@ -77,8 +78,10 @@ function boardSignature(p:SheathingPiece):String {
   final splitSource =
     wholeSource.replace('window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }',
     'window "Window" #w1 { along = 600mm width = 1200mm height = 1200mm sill = 900mm }\n        panelBreak "Split" #p1 { along = 3600mm }');
-  final before = ResolvedFraming(FramingPipeline.load(wholeSource).unwrap().building).walls[0];
-  final after = ResolvedFraming(FramingPipeline.load(splitSource).unwrap().building).walls[0];
+  final before = ResolvedFraming(FramingPipeline.load(wholeSource,
+    extensions: MepAuthoring.extensions()).unwrap().building).walls[0];
+  final after = ResolvedFraming(FramingPipeline.load(splitSource,
+    extensions: MepAuthoring.extensions()).unwrap().building).walls[0];
 
   final beforeById:Map<String, String> = [];
   final beforeByGeom:Map<String, String> = [];

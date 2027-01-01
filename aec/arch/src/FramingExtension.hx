@@ -1,7 +1,6 @@
 package materia.arch;
 
 import materia.arch.BuildingSheetInput.ViewportInput;
-import materia.arch.ServiceLayout.ServicePoint;
 import materia.bim.core.Assembly;
 import materia.bim.core.Building;
 import materia.bim.core.Layer;
@@ -17,15 +16,6 @@ import std.collections.ReadonlyArray;
 struct FloorProfileSpec {
   public final web:Float;
   public final flange:Float;
-}
-
-/** Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`. */
-struct ServiceRunSpec {
-  public final id:String;
-  public final label:String;
-  public final system:String;
-  public final diameter:Int;
-  public final points:Array<ServicePoint>;
 }
 
 /** Optional structural framing rules, validations, clash geometry, and workshop frame drawings
@@ -47,7 +37,6 @@ interface FramingExtension extends BuildingExtension {
   function validateServiceFrames(building:Building):Result<Void, String>;
   function canJoinWalls(left:Wall, right:Wall):Result<Void, String>;
   function serviceFrameViewport(plan:Plan, view:ViewportInput):Null<Viewport>;
-  function routeMepIntent(plan:Plan):Result<Array<ServiceRunSpec>, String>;
 }
 
 /** Pure stateless defaults used when `materia.arch` runs without an explicit `FramingExtension`. */

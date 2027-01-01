@@ -3,18 +3,18 @@ package materia.arch;
 import materia.arch.BuildingSheetInput.ViewportInput;
 import materia.bim.core.Orthographic;
 import materia.bim.core.Storey;
+import materia.drawing.Sheet;
 import materia.drawing.Sheet.DrawingRevision;
 import materia.drawing.Sheet.MarkStyle;
 import materia.drawing.Sheet.PaperContent;
 import materia.drawing.Sheet.SheetDetails;
 import materia.drawing.Sheet.TitleBlock;
 import materia.drawing.Sheet.Viewport;
-import materia.drawing.Sheet;
+import materia.drawing.SheetAnnotations;
 import materia.drawing.SheetAnnotations.AssocDimSpec;
 import materia.drawing.SheetAnnotations.BalloonSpec;
 import materia.drawing.SheetAnnotations.DetailCalloutSpec;
 import materia.drawing.SheetAnnotations.SectionCutSpec;
-import materia.drawing.SheetAnnotations;
 import std.text.Numbers;
 
 /** Resolve stable drawing IDs against one immutable building snapshot. */
@@ -190,7 +190,7 @@ class Sheets {
         if (target == null) return Err('Missing detail #$id');
         doc = try doc.setField(target, entry.name, '${entry.val}mm').mapErr(p -> p.message);
       }
-      return Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater, plan.framing);
+      return Plan.resolve(try plan.binding.rebind(doc), plan.idHighWater, plan.framing, plan.extensions);
     }
     if (block.kind != "viewport") return Err('Missing viewport #$id');
     final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
@@ -203,7 +203,7 @@ class Sheets {
       }
       edits.push({field: field, value: Number(axis == "x" ? x : y, "length")});
     }
-    return Plan.resolve(try plan.binding.edit(edits), plan.idHighWater, plan.framing);
+    return Plan.resolve(try plan.binding.edit(edits), plan.idHighWater, plan.framing, plan.extensions);
   }
 
   public static function compose(plan:Plan, id:String, ?block:TitleBlock,

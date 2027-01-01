@@ -5,6 +5,7 @@ dependencies = [
   "materia-framing-extension",
   "materia-jobs",
   "materia-machine-extension",
+  "materia-mep-extension",
   "materia-sim-blueprint",
 ]
 

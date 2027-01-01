@@ -6,6 +6,7 @@ import materia.arch.Sheets;
 import materia.drawing.Sheet;
 import materia.drawing.SheetSvg;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function labels(view:Viewport):Array<String> {
@@ -64,7 +65,7 @@ function sheetedT2Source():String {
 }
 
 @:test function everyCanonicalSheetCanBeIssued():Void {
-  final plan = FramingPipeline.load(sheetedT2Source()).unwrap();
+  final plan = FramingPipeline.load(sheetedT2Source(), extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(plan.binding.value.sheet.length, 3);
   for (s in plan.binding.value.sheet) {
     final page = Sheets.compose(plan, s.header.id ?? "").unwrap();
@@ -74,7 +75,7 @@ function sheetedT2Source():String {
 }
 
 @:test function openingTagsLeaveDimensionsReadable():Void {
-  final plan = FramingPipeline.load(sheetedT2Source()).unwrap();
+  final plan = FramingPipeline.load(sheetedT2Source(), extensions: MepAuthoring.extensions()).unwrap();
   final view = Sheets.compose(plan, "a11").unwrap().views[0];
   final tags = OpeningTag.layout(plan, plan.levels[0], view.px(0), view.py(0), 1.0 / view.scale, 2.0, true);
   final names = [for (t in tags) t.text];
@@ -105,7 +106,8 @@ function sheetedT2Source():String {
 }
 
 @:test function edgeDetailsNameBuiltThicknesses():Void {
-  final page = Sheets.compose(FramingPipeline.load(sheetedT2Source()).unwrap(), "dea0").unwrap();
+  final page = Sheets.compose(FramingPipeline.load(sheetedT2Source(), extensions: MepAuthoring.extensions()).unwrap(),
+    "dea0").unwrap();
   final raft = labels(page.views[0]);
   final eave = labels(page.views[1]);
   // Upright strips are 480 mm tall. The note must give the 60 mm that is bought.
@@ -118,7 +120,7 @@ function sheetedT2Source():String {
 }
 
 @:test function everyDeviceTagIsReadable():Void {
-  final plan = FramingPipeline.load(sheetedT2Source()).unwrap();
+  final plan = FramingPipeline.load(sheetedT2Source(), extensions: MepAuthoring.extensions()).unwrap();
   final view = Sheets.compose(plan, "ef91").unwrap().views[0];
   final boxes = [for (m in view.marks) switch m {
     case Box(x, y, w, h, _, _) if (w == DeviceTag.width && h == DeviceTag.height): {x: x, y: y};
@@ -136,7 +138,7 @@ function sheetedT2Source():String {
 }
 
 @:test function overallDimensionsMeasureTheHouseWithoutItsTerrace():Void {
-  final plan = FramingPipeline.load(sheetedT2Source()).unwrap();
+  final plan = FramingPipeline.load(sheetedT2Source(), extensions: MepAuthoring.extensions()).unwrap();
   final marks = Sheets.compose(plan, "a11").unwrap().views[0].marks;
   final upright = [for (m in marks) switch m {
     case VerticalLabel(_, _, text, _, _): text;
@@ -149,6 +151,7 @@ function sheetedT2Source():String {
   final source = sheetedT2Source();
   Expect.that(source.contains("cropLeft = -400mm\n      cropBottom = -550mm\n      cropWidth = 900mm"));
   Expect.that(FramingPipeline.load(source.replace("cropBottom = -550mm\n      cropWidth = 900mm",
-    "cropBottom = -550mm")).isErr());
-  Expect.that(FramingPipeline.load(source.replace('#dea3 {\n      view = "f3"', '#dea3 {\n      view = "f5"')).isErr());
+    "cropBottom = -550mm"), extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(source.replace('#dea3 {\n      view = "f3"', '#dea3 {\n      view = "f5"'),
+    extensions: MepAuthoring.extensions()).isErr());
 }

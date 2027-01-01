@@ -10,6 +10,7 @@ dependencies = [
   "materia-drawing",
   "materia-framing",
   "materia-framing-authoring",
+  "materia-mep",
   "materia-project-authoring",
   "materia-supply",
   "materia-terrain",

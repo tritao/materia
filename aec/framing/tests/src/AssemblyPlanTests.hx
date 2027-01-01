@@ -4,10 +4,12 @@ import materia.framing.AssemblyReport;
 import materia.framing.ProductionPlan.ProductionLimits;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function model():ResolvedFraming {
-  return ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon")).unwrap().building);
+  return ResolvedFraming(FramingPipeline.load(Embed.text("../../examples/housing-t2-m2.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap().building);
 }
 
 @:test function kitRegisterReconcilesAndKeepsSubassemblies():Void {

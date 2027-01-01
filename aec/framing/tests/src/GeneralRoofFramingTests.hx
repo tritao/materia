@@ -11,6 +11,7 @@ import materia.framing.MemberPose.Vec3;
 import materia.framing.PieceIdentity;
 import materia.framing.ResolvedFraming;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function near(a:Float, b:Float, tol:Float = 1e-6):Void Expect.that(Math.abs(a - b) < tol);
@@ -101,7 +102,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 8000mm depth = 5000mm }
     }
     roof "Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 400mm }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap();
   final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.cassettes.length, 0);
@@ -157,7 +159,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       space "Square" #a1 { use = "living" x = 0mm y = 0mm width = 6000mm depth = 6000mm }
     }
     roof "Pyramid" #r1 { level = "10" form = "hip" ridge = "x" pitch = 35 thickness = 200mm overhang = 300mm }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap();
   final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
@@ -182,7 +185,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       space "Wing" #a2 { use = "work" x = 0mm y = 5000mm width = 4000mm depth = 4000mm }
     }
     roof "L Hip" #r1 { level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 300mm }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap();
   final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
@@ -219,7 +223,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       penetration "Flue" #p1 { kind = "vent" profile = "circular" x = 4000mm y = 1600mm width = 250mm depth = 250mm height = 600mm thickness = 20mm }
     }
   }';
-  final plan = FramingPipeline.load(source).unwrap();
+  final plan = FramingPipeline.load(source, extensions: MepAuthoring.extensions()).unwrap();
   final frame = ResolvedFraming(plan.building);
   Expect.equal(frame.generalRoofs.length, 1);
   final rf = frame.generalRoofs[0];
@@ -275,7 +279,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       level = "10" form = "hip" ridge = "x" pitch = 30 thickness = 250mm overhang = 400mm
       penetration "Pipe" #p2 { kind = "pipe" profile = "circular" x = 4000mm y = 1400mm width = 200mm depth = 200mm height = 500mm thickness = 15mm }
     }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap();
   final hipFrame = ResolvedFraming(hipVent.building);
   Expect.equal(hipFrame.generalRoofs.length, 1);
@@ -289,7 +294,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
   Expect.that(tooTight.isErr());
 
   // Rejected clearance case 2: circular penetration placed too close to eave for lower header clearance.
-  final nearEave = FramingPipeline.load(source.replace("y = 1600mm", "y = -50mm")).unwrap().building.roofs[0];
+  final nearEave = FramingPipeline.load(source.replace("y = 1600mm", "y = -50mm"),
+    extensions: MepAuthoring.extensions()).unwrap().building.roofs[0];
   final badMargin = GeneralRoofFraming.resolveResult(nearEave);
   Expect.that(badMargin.isErr());
 }
@@ -323,7 +329,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   final results:Array<GeneralRoofFraming> = [];
   for (src in [northSource, southSource, eastSource]) {
-    final plan = FramingPipeline.load(src).unwrap();
+    final plan = FramingPipeline.load(src, extensions: MepAuthoring.extensions()).unwrap();
     final frame = ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 1);
     final rf = frame.generalRoofs[0];
@@ -374,7 +380,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
 
   // Unsupported gable dormer returns clean Err rather than crashing.
   final gableDormer = FramingPipeline.load(northSource.replace('form = "shed"',
-    'form = "gable"')).unwrap().building.roofs[0];
+    'form = "gable"'), extensions: MepAuthoring.extensions()).unwrap().building.roofs[0];
   Expect.that(GeneralRoofFraming.resolveResult(gableDormer).isErr());
 }
 
@@ -386,7 +392,7 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     {src: Embed.text("../../examples/mono-roof.hxon"), cassettes: 1},
     {src: Embed.text("../../examples/roof-light.hxon"), cassettes: 1}
   ]) {
-    final plan = FramingPipeline.load(spec.src).unwrap();
+    final plan = FramingPipeline.load(spec.src, extensions: MepAuthoring.extensions()).unwrap();
     final frame = ResolvedFraming(plan.building);
     Expect.equal(frame.generalRoofs.length, 0);
     Expect.equal(frame.cassettes.length, spec.cassettes);
@@ -426,7 +432,8 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
       space "Room" #a1 { use = "living" x = 0mm y = 0mm width = 6000mm depth = 4000mm }
     }
     roof "Gable" #r1 { level = "10" form = "gable" ridge = "x" pitch = 25 thickness = 250mm overhang = 300mm }
-  }')
+  }',
+    extensions: MepAuthoring.extensions())
     .unwrap().building.roofs[0];
   Expect.that(!GeneralRoofFraming.shouldAutoResolve(plainGable));
   final explicit = GeneralRoofFraming.resolve(plainGable);

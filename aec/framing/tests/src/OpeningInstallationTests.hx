@@ -1,5 +1,6 @@
 import materia.framing.OpeningInstallation;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 @:test function installationPartsFollowTheLinedOpening():Void {
@@ -49,10 +50,13 @@ import std.test.Expect;
 @:test function installationIsOptionalAndRejectsImpossibleGeometry():Void {
   final source = HouseFiles.source("housing-t2.hxon");
   final disabled = FramingPipeline.load(source.replace("bracketPitch = 600mm", "").replace("jointWidth = 6mm",
-    "")).unwrap();
+    ""), extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(OpeningInstallation.csv(disabled.building).trim().split("\n").length, 1);
-  Expect.that(FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm")).isErr());
-  Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = 5mm")).isErr());
-  final closer = FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm")).unwrap();
+  Expect.that(FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 30mm"),
+    extensions: MepAuthoring.extensions()).isErr());
+  Expect.that(FramingPipeline.load(source.replace("installationGap = 10mm", "installationGap = 5mm"),
+    extensions: MepAuthoring.extensions()).isErr());
+  final closer = FramingPipeline.load(source.replace("bracketPitch = 600mm", "bracketPitch = 450mm"),
+    extensions: MepAuthoring.extensions()).unwrap();
   Expect.equal(OpeningInstallation.csv(closer.building).trim().split("\n").length, 165);
 }

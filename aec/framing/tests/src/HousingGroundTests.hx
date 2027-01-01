@@ -1,8 +1,9 @@
 import materia.building.HousingCost;
-import materia.building.delivery.HousingTakeoff;
 import materia.building.HousingCost.HousingPrices;
 import materia.building.delivery.HousingFloor;
+import materia.building.delivery.HousingTakeoff;
 import materia.framing.authoring.FramingPipeline;
+import materia.mep.MepAuthoring;
 import std.test.Expect;
 
 function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(actual - expected) < 1e-6);
@@ -15,7 +16,8 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
     Embed.text("../../examples/housing-t2-g1.hxon")
   ];
   for (i in 0...models.length) {
-    final m = HousingTakeoff.read(FramingPipeline.load(models[i]).unwrap()).unwrap();
+    final m = HousingTakeoff.read(FramingPipeline.load(models[i],
+      extensions: MepAuthoring.extensions()).unwrap()).unwrap();
     closeGround(m.get("raft_mat_m3"), 17.7408);
     closeGround(m.get("raft_edge_m3"), 6.768);
     closeGround(m.get("raft_m3"), m.get("raft_mat_m3") + m.get("raft_edge_m3"));
@@ -39,7 +41,8 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
 }
 
 @:test function floorStockConservesNetArea():Void {
-  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-g1.hxon")).unwrap();
+  final plan = FramingPipeline.load(Embed.text("../../examples/housing-t2-g1.hxon"),
+    extensions: MepAuthoring.extensions()).unwrap();
   final rows = HousingFloor.cuts(plan).unwrap().trim().split("\n");
   rows.shift();
   for (axis in ["X", "Y"]) {

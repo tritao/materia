@@ -46,7 +46,7 @@ class SteelRoofLayout {
         case Err(problem): return Err(problem.message);
       };
     }
-    final staged = try FramingPipeline.load(doc.source);
+    final staged = try FramingPipeline.load(doc.source, plan.extensions);
     final frame = ResolvedFraming(staged.building);
     final problem = check(id, frame, ConnectionAudit(frame));
     return problem == null ? Ok(staged) : Err(problem);

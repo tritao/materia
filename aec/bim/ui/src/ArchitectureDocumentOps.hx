@@ -20,11 +20,11 @@ class ArchitectureDocumentOps {
   }
 
   public static function loadPlan(source:String, sourcePath:Null<String>,
-      framing:Null<materia.arch.FramingExtension>):Result<Plan, String> {
+      extensions:Array<materia.arch.BuildingExtension>):Result<Plan, String> {
     final normalized = sourcePath == null || sourcePath.trim() == "" ? null : sourcePath.replace("\\", "/");
     final resolver = fileImportResolver(normalized);
-    if (normalized == null || resolver == null) return Plan.load(source, framing);
-    return Plan.loadWithImports(source, resolver, normalized, framing)
+    if (normalized == null || resolver == null) return Plan.load(source, extensions:);
+    return Plan.loadWithImports(source, resolver, normalized, extensions:)
       .mapErr(error -> error.removePrefix(normalized + ": "));
   }
 

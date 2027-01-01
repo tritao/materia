@@ -1,17 +1,17 @@
 package materia.building;
 
 import materia.arch.BoardSchedule;
-import materia.arch.FramingExtension;
+import materia.arch.MepExtension;
 import materia.arch.Plan;
 import materia.arch.ServiceLayout;
 import materia.bim.core.Opening;
-import std.collections.ReadonlyArray;
-import std.regex.Regex;
 import materia.supply.SupplyBudget;
 import materia.supply.SupplyBudget.AllowanceComparison;
 import materia.supply.SupplyBudget.AllowanceTarget;
 import materia.supply.SupplyPlan;
 import materia.supply.SupplyPlan.SupplyMeasures;
+import std.collections.ReadonlyArray;
+import std.regex.Regex;
 
 /** What a house needs to buy: its cost measures, and counts of openings, fixtures, devices and rooms from the model. */
 class HousingSupplies implements SupplyMeasures {
@@ -94,7 +94,7 @@ class HousingSupplies implements SupplyMeasures {
         case role: house.add("fixture_" + role.replace("-", "_"));
       }
     }
-    try house.countServices(plan, domains?.framing);
+    try house.countServices(plan, domains?.mep);
     return Ok(house);
   }
 
@@ -104,8 +104,8 @@ class HousingSupplies implements SupplyMeasures {
     return internal ? "internal_" + name : name;
   }
 
-  function countServices(plan:Plan, framing:Null<FramingExtension>):Result<Void, String> {
-    final routes = try ServiceLayout.routes(plan, plan.framing ?? framing);
+  function countServices(plan:Plan, mep:Null<MepExtension>):Result<Void, String> {
+    final routes = try ServiceLayout.routes(plan, plan.mep ?? mep);
     final heaters = HousingFitout(plan.building).fixtures.filter(fixture -> fixture.role == "water-heater")
       .map(fixture -> fixture.bounds.id);
     final outlets:Array<String> = [];

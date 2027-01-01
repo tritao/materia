@@ -134,10 +134,12 @@ class Plan {
   public function door(id:String):Null<DoorInput> return doors.get(id);
 
   internal var cachedServiceRoutes:Null<ServiceLayout.ServiceRoutes>;
-  internal var cachedServiceExt:Null<FramingExtension>;
+  internal var cachedServiceExt:Null<MepExtension>;
 
   /** Optional explicit structural framing extension attached to this plan snapshot. */
   public final framing:Null<FramingExtension>;
+  /** The MEP router among `extensions`. Without one, declared circuits and pipes stay straight runs. */
+  public final mep:Null<MepExtension>;
   /** Additional open building extensions (validation, service clashes, custom viewports). */
   public final extensions:Array<BuildingExtension>;
   public final idHighWater:Int;
@@ -159,6 +161,7 @@ class Plan {
     final resolvedFraming = resolveFraming(framing, extensions);
     this.framing = resolvedFraming;
     this.extensions = normalizeExtensions(resolvedFraming, extensions);
+    mep = findMep(this.extensions);
     idHighWater = IdAllocator.maxSerial(binding.document).max(minIdSerial);
     dimensions = DimensionFormat(binding.value);
     marks = OpeningMarks(building, binding.value);
@@ -410,6 +413,13 @@ class Plan {
     return null;
   }
 
+  static function findMep(extensions:Array<BuildingExtension>):Null<MepExtension> {
+    for (ext in extensions) {
+      if (ext is MepExtension) return ext;
+    }
+    return null;
+  }
+
   static function normalizeExtensions(framing:Null<FramingExtension>,
       extensions:Null<Array<BuildingExtension>>):Array<BuildingExtension> {
     final out:Array<BuildingExtension> = [];
@@ -557,7 +567,7 @@ class Plan {
               (if (length) Math.round(wall.length()) + "mm" else '${new PolygonAngle(room,wall).shown()}'))
               else if (field == null) Ok(doc) else doc.removeField(field);
             return switch change {
-              case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater, framing);
+              case Ok(next): Plan.resolve(try binding.rebind(next), idHighWater, framing, extensions);
               case Err(_): Err('Cannot change dimension lock on #$key');
             };
           }

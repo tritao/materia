@@ -1,11 +1,20 @@
 package materia.building;
 
+import geokit.SurveyFrame;
 import materia.arch.Plan;
 import materia.arch.Survey;
 import materia.bim.core.Site;
 import materia.bim.core.Site.PlacedBuilding;
 import materia.bim.core.Site.SiteBenchmark;
-import geokit.SurveyFrame;
+import materia.terrain.ChannelCut.ChannelProfile;
+import materia.terrain.Drainage.DrainSpec;
+import materia.terrain.Grading;
+import materia.terrain.Grading.Platform;
+import materia.terrain.Grading.WallBaseSpec;
+import materia.terrain.Parcel;
+import materia.terrain.Terrain;
+import materia.terrain.Terrain.SurveyPoint;
+import materia.terrain.Terrain.Vertex;
 import std.document.Block as DocumentBlock;
 import std.document.DocumentVariant;
 import std.expression.Context;
@@ -22,15 +31,6 @@ import std.schema.meta.Doc;
 import std.schema.meta.Quantity;
 import std.schema.meta.Reference;
 import std.thread.Once;
-import materia.terrain.ChannelCut.ChannelProfile;
-import materia.terrain.Drainage.DrainSpec;
-import materia.terrain.Grading;
-import materia.terrain.Grading.Platform;
-import materia.terrain.Grading.WallBaseSpec;
-import materia.terrain.Parcel;
-import materia.terrain.Terrain;
-import materia.terrain.Terrain.SurveyPoint;
-import materia.terrain.Terrain.Vertex;
 
 struct SiteOriginInput {
   public final header:BlockHeader;
@@ -327,11 +327,12 @@ class SiteDocument {
         final variant = try DocumentVariant.load(resolvedPath, cachedRead)
           .mapErr(error -> 'Building #$id ($rawSource): $error');
         final loaded = if (variant != null) {
-          try Plan.load(variant.source, resolvedDomains.framing).mapErr(error -> 'Building #$id ($rawSource): $error');
+          try Plan.load(variant.source, resolvedDomains.framing,
+            resolvedDomains.extensions()).mapErr(error -> 'Building #$id ($rawSource): $error');
         } else {
           final buildingText = try cachedRead(resolvedPath).mapErr(error -> 'Building #$id ($rawSource): $error');
           try Plan.loadWithImports(buildingText, importPath -> cachedRead(importPath), resolvedPath,
-            resolvedDomains.framing)
+            resolvedDomains.framing, resolvedDomains.extensions())
             .mapErr(error -> 'Building #$id ($rawSource): $error');
         };
         planCache.set(resolvedPath, loaded);

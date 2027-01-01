@@ -3,17 +3,17 @@ package materia.building;
 import materia.arch.Plan;
 import materia.arch.ServiceReview;
 import materia.arch.ServiceReview.ServiceClash;
-import materia.building.KitLockfile.KitBlueprintPin;
-import materia.building.KitLockfile.KitLockReport;
 import materia.building.BuildingRules.BuildingRuleResult;
 import materia.building.BuildingRules.BuildingRuleStatus;
 import materia.building.BuildingSteel.BuildingSteelFinding;
+import materia.building.KitLockfile.KitBlueprintPin;
+import materia.building.KitLockfile.KitLockReport;
+import materia.supply.SupplyAccounting.QuantityAccount;
 import std.Exception;
 import std.Observable;
 import std.document.Document;
 import std.fs.Files;
 import std.fs.Path;
-import materia.supply.SupplyAccounting.QuantityAccount;
 
 /**
  * Headless, WASM-safe live AEC delivery, compliance, accounting, wall-linings, ADR-006 kit lockfile,
@@ -192,7 +192,7 @@ class BuildingState implements Observable {
       houseCheckError = e.message;
     }
 
-    serviceClashes = switch ServiceReview.clashes(plan, plan.framing ?? domains.framing) {
+    serviceClashes = switch ServiceReview.clashes(plan, plan.framing ?? domains.framing, plan.mep ?? domains.mep) {
       case Ok(found): found;
       case Err(_): [];
     };

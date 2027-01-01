@@ -1,4 +1,4 @@
-package materia.framing.authoring;
+package materia.mep;
 
 import materia.arch.CeilingHatch;
 import materia.arch.Plan;
@@ -16,9 +16,9 @@ import materia.bim.core.Wall;
 import materia.framing.OrientedBox;
 import materia.framing.ResolvedFraming;
 import materia.framing.ServiceFrameSteel;
-import materia.framing.authoring.MepIntent.ManualRunIntent;
-import materia.framing.authoring.MepIntent.MepEndpoint;
-import materia.framing.authoring.MepIntent.MepPlanIntent;
+import materia.mep.MepIntent.ManualRunIntent;
+import materia.mep.MepIntent.MepEndpoint;
+import materia.mep.MepIntent.MepPlanIntent;
 import std.text.StringBuilder;
 
 private typedef WallAnchorSpec = {
@@ -402,7 +402,7 @@ class MepRouter {
         var upward = 0;
         for (tid in circuit.targetIds) {
           final tgt = endpointsById.get(tid);
-          if (src == null || tgt == null || !MepRoutePlanners.isDownwardWallEntry(src, tgt)) upward++;
+          if (src == null || tgt == null || !MepStarPlanner.isDownwardWallEntry(src, tgt)) upward++;
         }
         starTotalUpward.set(circuit.sourceId, (starTotalUpward.get(circuit.sourceId) ?? 0) + upward);
         final prevMax = starMaxDiameter.get(circuit.sourceId) ?? 0.0;
@@ -412,12 +412,12 @@ class MepRouter {
       }
     }
 
-    for (circuit in intent.circuits) try MepRoutePlanners.routeCircuit(this, circuit);
-    for (pipe in intent.pipes) try MepRoutePlanners.routePipe(this, pipe);
+    for (circuit in intent.circuits) try MepCircuitPlanner.routeCircuit(this, circuit);
+    for (pipe in intent.pipes) try MepPipePlanner.routePipe(this, pipe);
 
-    final clashes = MepRoutingGeometry.auditClashes(this);
-    final slopeViolations = MepRoutingGeometry.auditSlopes(this);
-    final girderClearances = MepRoutingGeometry.auditGirderClearances(this);
+    final clashes = MepClearance.auditClashes(this);
+    final slopeViolations = MepClearance.auditSlopes(this);
+    final girderClearances = MepClearance.auditGirderClearances(this);
     return Ok(RoutedMep(runs, resolvedEndpoints, clashes, slopeViolations, girderClearances));
   }
 
@@ -445,7 +445,7 @@ class MepRouter {
         final x = xMm;
         final y = yMm;
         final z = storey.elevation + zMm;
-        final room = MepRoutingGeometry.roomAt(storey, x, y);
+        final room = MepWallGeometry.roomAt(storey, x, y);
         final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
         return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
       case ExistingPoint(servicePointId):
@@ -458,7 +458,7 @@ class MepRouter {
         final joint = ep.joint != "" ? ep.joint : found.joint;
         final fixture = ep.fixture != "" ? ep.fixture : found.fixture;
         final pt = RoutedPoint(ep.id, label, storey.id, found.x, found.y, found.z, device, circuit, joint, fixture);
-        final room = MepRoutingGeometry.roomAt(storey, found.x, found.y);
+        final room = MepWallGeometry.roomAt(storey, found.x, found.y);
         return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room));
     }
   }
@@ -475,21 +475,21 @@ class MepRouter {
         if (w.id != wallId && plan.wallBlock(w.id)?.id != wallId) continue;
         if (alongMm < 0 || alongMm > w.length)
           return Err('Endpoint #${ep.id} along=${alongMm}mm is outside wall #$wallId (length ${w.length}mm)');
-        final defaultSide = MepRoutingGeometry.wallDefaultSide(w);
+        final defaultSide = MepWallGeometry.wallDefaultSide(w);
         var chosenSide = if (side == 0) defaultSide else if (side > 0) 1 else -1;
         if (spaceId != null && spaceId != "") {
           final candidates = [1, -1].filter(s -> {
-            final probe = MepRoutingGeometry.wallAt(w, alongMm, s, 5.0);
-            return MepRoutingGeometry.roomAt(storey, probe.x, probe.y) == spaceId;
+            final probe = MepWallGeometry.wallAt(w, alongMm, s, 5.0);
+            return MepWallGeometry.roomAt(storey, probe.x, probe.y) == spaceId;
           });
           if (candidates.length != 1)
             return Err('Wall #$wallId has no face toward space #$spaceId at endpoint #${ep.id}');
           chosenSide = candidates[0];
         }
-        final q = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, offsetMm);
-        final front = MepRoutingGeometry.wallAt(w, alongMm, chosenSide, 5.0);
+        final q = MepWallGeometry.wallAt(w, alongMm, chosenSide, offsetMm);
+        final front = MepWallGeometry.wallAt(w, alongMm, chosenSide, 5.0);
         final detectedRoom = spaceId != null && spaceId != "" ? spaceId
-          : MepRoutingGeometry.roomAt(storey, front.x, front.y);
+          : MepWallGeometry.roomAt(storey, front.x, front.y);
         final z = storey.elevation + heightMm;
         final pt = RoutedPoint(ep.id, label, storey.id, q.x, q.y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
         return Ok(ResolvedEndpoint(ep, pt, storey, w, chosenSide, alongMm, offsetMm, detectedRoom));
@@ -505,7 +505,7 @@ class MepRouter {
         if (room.id == spaceId) {
           final x = room.parts[0].x + xMm;
           final y = room.parts[0].y + yMm;
-          final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
+          final z = fromCeiling ? MepLoftGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
           final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
           return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
         }
@@ -518,7 +518,7 @@ class MepRouter {
           final y = south + yMm;
           if (!PolygonRoom.contains(room.outer, x, y))
             return Err('Endpoint #${ep.id} is outside polygon space #$spaceId');
-          final z = fromCeiling ? MepRoutingGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
+          final z = fromCeiling ? MepLoftGeometry.ceilingAt(this, storey, x, y) - zMm : storey.elevation + zMm;
           final pt = RoutedPoint(ep.id, label, storey.id, x, y, z, ep.device, ep.circuit, ep.joint, ep.fixture);
           return Ok(ResolvedEndpoint(ep, pt, storey, null, 0, 0.0, 0.0, room.id));
         }
