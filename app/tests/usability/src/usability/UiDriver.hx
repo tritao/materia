@@ -501,12 +501,12 @@ typedef OpenPartOptions = {
   }
 
   /**
-   * Clicks the open sketch at `x`, `y` in its own units, where the 3D view shows that point. It works without a GPU:
-   * the view finds the point under the pointer from its camera. Dimension labels and constraint marks cannot be hit
-   * this way, because the view only learns where they are by painting them. Two clicks at one place in quick succession
-   * are a double click, which the view tells by the wall clock and not by `CLICK_SPACING`.
+   * Clicks the open sketch at `x`, `y` in its own units, routed through `VisualRecorder` pointer glide and ripple,
+   * where the 3D view shows that point. It works without a GPU: the view finds the point under the pointer from its
+   * camera. Dimension labels and constraint marks cannot be hit this way, because the view only learns where they are
+   * by painting them. Two clicks at one place in quick succession are a double click, which the view tells by the wall
+   * clock and not by `CLICK_SPACING`.
    */
-  /** Clicks the open sketch at `x`, `y` in its own units, routed through `VisualRecorder` pointer glide and ripple. */
   public function clickSketch(x:Float, y:Float):RenderNode {
     final at = sketchPoint(x, y);
     return clickAt(at.x, at.y, 'Sketch ($x, $y)');

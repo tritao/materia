@@ -8,6 +8,7 @@ dependencies = [
   "materia-machine-robotics",
   "materia-motion-robot",
   "materia-project",
+  "materia-robot-sim",
   "materia-toolpath",
 ]
 

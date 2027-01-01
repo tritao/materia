@@ -32,8 +32,6 @@ import materia.machine.artifacts.SceneArtifactValidators;
 import materia.machine.artifacts.MachineArtifacts;
 import app.headless.ProjectLibrary.ContributedProjects;
 import app.headless.ProjectLibrary;
-import app.core.editor.ObjectKindProvider;
-import app.core.editor.ObjectKindProvider.WorkbenchObjectKinds;
 import app.core.editor.viewport.ModalPointPickInput;
 import app.core.editor.viewport.ViewportXrayInput;
 import app.core.workbench.EditorPluginBundle;
@@ -147,10 +145,6 @@ class BuiltinWorkbenches {
   }
 
   public static function standard():WorkbenchRegistry return defaultBundle().createWorkbenches();
-
-  /** Object kinds contributed by the built-in workbenches (used to prime `ObjectKindRegistry`). */
-  public static function defaultObjectKindProviders():Array<ObjectKindProvider>
-    return WorkbenchObjectKinds.collect(standard());
 
   /** New instances of the document-local workbenches each building document has. */
   public static function architecture(state:ArchitectureSession):Array<Workbench>
