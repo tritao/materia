@@ -4,13 +4,9 @@ import app.core.project.BackgroundExport;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.Shape;
-import materia.cad.commands.CadExportHelpers;
 import materia.cad.parametric.BlueprintCompiler.CompiledBlueprint;
 import materia.cad.ui.FastPreviewController.LatestWinsAsyncWorker;
-import materia.cad.blueprint.commands.BlueprintAssemblyExport;
 import materia.drawing.Sheet;
-import materia.drawing.Sheet.DrawingRevision;
-import materia.drawing.Sheet.SheetDetails;
 import materia.drawing.SheetAnnotations.AssocDimSpec;
 import materia.drawing.SheetAnnotations.BalloonSpec;
 import materia.drawing.SheetAnnotations.DatumSpec;
@@ -26,7 +22,6 @@ import materia.drawing.SheetSnap;
 import materia.drawing.SheetSnap.SheetSnapTarget;
 import materia.drawing.SheetSvg;
 import materia.drawing.ui.PaperSheetCanvas.PaperSnapReticle;
-import materia.drawing.ui.SheetAnnotationDrag;
 import materia.drawing.ui.SheetToolController;
 import materia.drawing.ui.SheetToolController.SheetAnnotationTool;
 import materia.project.SceneArtifact.SceneArtifactPart;
@@ -43,7 +38,6 @@ import materia.project.drawing.DrawingProjection.DrawingViewSpec;
 import materia.project.drawing.DrawingProjection.ProjectedDrawingView;
 import materia.project.drawing.DrawingSvgExporter;
 import materia.project.drawing.DrawingSvgExporter.DrawingBomRow;
-import materia.project.drawing.DrawingSvgExporter.MechanicalSheetOptions;
 import materia.project.drawing.HoleCalloutExtractor.DrawingFeatureMetadata;
 import materia.project.drawing.MechanicalDrawingDocument;
 import materia.project.drawing.MechanicalDrawingDocument.DrawingSectionCut;
@@ -263,10 +257,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   @:unobservable final redoStack:Array<String> = [];
 
   // Two-level caches + composed sheet cache
-  @:unobservable var cachedSourceKey:String = "";
-  @:unobservable var cachedSource:Null<DrawingSourceSnapshot> = null;
   @:unobservable var lastBlueprintSession:Null<DrawingAssemblySource> = null;
   @:unobservable final projectedViewCache:Map<String, ProjectedDrawingView> = [];
+  @:unobservable final resolver:DrawingSourceResolver;
   @:unobservable var cachedKey:String = "";
   @:unobservable var cachedSheet:Null<Sheet> = null;
   @:unobservable var lastComposedSheet:Null<Sheet> = null;
@@ -278,7 +271,9 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   // Off-thread latest-wins worker for heavy projections
   @:unobservable final projectionWorker = LatestWinsAsyncWorker<Array<AsyncProjectionOutcome>>();
 
-  public function new() {}
+  public function new() {
+    resolver = DrawingSourceResolver(this, projectedViewCache);
+  }
 
   public var canUndo:Bool {
     get return undoStack.length > 0;
@@ -558,53 +553,8 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    * - Sheet 1: main drawing (assembly multi-view + optional exploded Iso + BOM, or single part).
    * - Sheets 2..N (for `.assembly.hxon` assemblies): individual detail sheets for each unique component.
    */
-  public function composePack(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Array<Sheet>, String> {
-    final mainSheet = try compose(scene, blueprint);
-    final pages:Array<Sheet> = [mainSheet];
-
-    if (blueprint != null && !blueprint.closed) {
-      var pageIndex = 1;
-      for (detail in blueprint.extractDetailPartSources()) {
-        pageIndex++;
-        final partSheetNum = sheetNumber + '-P$pageIndex';
-        final extracted = CadExportHelpers.shapeToSceneArtifactPart(detail.componentId, detail.label, detail.shape);
-        final partCircles = BlueprintAssemblyExport.extractAnalyticalCircles(detail.shape);
-        final specs = DrawingProjection.standardViewSpecs(extracted.boundsCenter, {
-          includeFront: true,
-          includeTop: true,
-          includeRight: true,
-          includeIso: true,
-          includeSection: false,
-          sectionAxis: 1,
-          showHiddenLines: showHiddenLines
-        });
-        final partViews:Array<ProjectedDrawingView> = [];
-        for (spec in specs) {
-          try {
-            partViews.push(DrawingProjection.project(extracted.part, 0.001, spec, partCircles));
-          } catch (_:Exception) {
-            // Skip individual projection angles that fail on degenerate geometry; other views still render.
-          }
-        }
-        if (partViews.length == 0) continue;
-        final opts = MechanicalSheetOptions(sheetId: partSheetNum,
-          project: detail.projectName,
-          title: detail.label + " · Part Detail",
-          number: partSheetNum,
-          format:,
-          portrait:,
-          details: SheetDetails(drawnBy, checkedBy, "Issued"),
-          revision: DrawingRevision(revisionCode, "Current", 'Part sheet for ${detail.componentId}'),
-          bomTitle: "PART INFO",
-          bomRows: [DrawingBomRow("1", detail.componentId, detail.label, "1", "")],
-          showDimensions:,
-          showCenterlines:,
-          showCallouts:);
-        if (DrawingSvgExporter.toSheet(partViews, opts) is Ok(partSheet)) pages.push(partSheet);
-      }
-    }
-    return Ok(pages);
-  }
+  public function composePack(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Array<Sheet>, String>
+    return resolver.composePack(scene, blueprint);
 
   /** Export a full multi-sheet engineering drawing pack to a single multi-page PDF/A-2b file. */
   public function exportPackPdf(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource,
@@ -657,59 +607,12 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function isDraggingAnnotation():Bool return draggingAnnotation != null;
 
   /** Hit-test draggable annotations (balloons, GD&T frames, surface finish, datums, dimensions) in paper mm. */
-  public function hitTestAnnotation(paperX:Float, paperY:Float,
-      toleranceMm:Float = 5.0):Null<DraggableAnnotationRef> {
-    final balloonRadius = 3.6 + toleranceMm * 0.5;
-    final balloon = SheetAnnotationDrag.topmost(balloons,
-      b -> SheetAnnotationDrag.withinRadiusSq(paperX, paperY, b.x, b.y, balloonRadius * balloonRadius));
-    if (balloon != null) return Balloon(balloon.id);
-    final datumHalf = 2.8 + toleranceMm * 0.5;
-    final datum = SheetAnnotationDrag.topmost(datums,
-      d -> SheetAnnotationDrag.withinBox(paperX, paperY, d.x, d.y, datumHalf, datumHalf));
-    if (datum != null) return Datum(datum.id);
-    final gdt = SheetAnnotationDrag.topmost(gdtFrames, g -> {
-      final frameW = Math.max(24.0, (g.tolerance.codePointCount() + 4) * 2.5 + 14.0);
-      return SheetAnnotationDrag.withinRect(paperX, paperY, g.x - 1.5, g.y - 1.5, g.x + frameW, g.y + 7.5);
-    });
-    if (gdt != null) return Gdt(gdt.id);
-    final finish = SheetAnnotationDrag.topmost(surfaceFinishes,
-      sf -> SheetAnnotationDrag.withinRect(paperX, paperY, sf.x - 3.0, sf.y - 9.0, sf.x + 14.0, sf.y + 2.0));
-    if (finish != null) return SurfaceFinish(finish.id);
-    final dimRadiusSq = toleranceMm * toleranceMm + 16.0;
-    function onDimLabel(x1:Float, y1:Float, x2:Float, y2:Float, offsetMm:Float):Bool {
-      final at = SheetAnnotationDrag.linearDimMidpoint(x1, y1, x2, y2, offsetMm);
-      return at != null && SheetAnnotationDrag.withinRadiusSq(paperX, paperY, at.x, at.y, dimRadiusSq);
-    }
-    final dim = SheetAnnotationDrag.topmost(dimensions, d -> onDimLabel(d.x1, d.y1, d.x2, d.y2, d.offsetMm));
-    if (dim != null) return Dim(dim.id);
-    final sheet = cachedSheet ?? lastComposedSheet;
-    if (sheet == null) return null;
-    final assoc = SheetAnnotationDrag.topmost(assocDimensions, ad -> {
-      final vp = sheet.viewportById(ad.viewId);
-      final p1 = vp?.modelToPaper(ad.x1Model, ad.y1Model);
-      final p2 = vp?.modelToPaper(ad.x2Model, ad.y2Model);
-      return p1 != null && p2 != null && onDimLabel(p1.x, p1.y, p2.x, p2.y, ad.offsetMm);
-    });
-    if (assoc != null) return AssocDim(assoc.id);
-    final diameter = SheetAnnotationDrag.topmost(diameterDims, dd -> {
-      final vp = sheet.viewportById(dd.viewId);
-      final tr = vp?.transform;
-      if (vp == null || tr == null) return false;
-      final center = vp.modelToPaper(dd.cxModel, dd.cyModel);
-      if (center == null) return false;
-      final paperR = dd.radiusModel * tr.scaleFactor;
-      final ang = Math.atan2(dd.leaderDy, dd.leaderDx);
-      final endX = center.x + Math.cos(ang) * paperR + dd.leaderDx;
-      final endY = center.y + Math.sin(ang) * paperR + dd.leaderDy;
-      final landingX = endX + (dd.leaderDx >= 0.0 ? 6.0 : -6.0);
-      return SheetAnnotationDrag.withinBox(paperX, paperY, landingX, endY, 8.0 + toleranceMm, 4.0 + toleranceMm);
-    });
-    return diameter == null ? null : DiameterDim(diameter.id);
-  }
+  public function hitTestAnnotation(paperX:Float, paperY:Float, toleranceMm:Float = 5.0):Null<DraggableAnnotationRef>
+    return DrawingAnnotationDrag.hitTestAnnotation(this, cachedSheet ?? lastComposedSheet, paperX, paperY, toleranceMm);
 
   /** Begin an interactive live drag on `ref` starting at `(paperX, paperY)`. */
   public function beginAnnotationDrag(ref:DraggableAnnotationRef, paperX:Float, paperY:Float):Bool {
-    final pos = readAnnotationOrigin(ref);
+    final pos = DrawingAnnotationDrag.readAnnotationOrigin(this, ref);
     if (pos == null) return false;
     draggingAnnotation = ref;
     selectedAnnotation = ref;
@@ -728,8 +631,14 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     if (ref == null) return false;
     final dx = paperX - dragStartPaperX;
     final dy = paperY - dragStartPaperY;
-    final applied = applyAnnotationPosition(ref, dragOrigPosX + dx, dragOrigPosY + dy, dx, dy,
-      dragOrigOffsetMm, snapGridMm);
+    final applied = DrawingAnnotationDrag.applyAnnotationPosition(this, cachedSheet ?? lastComposedSheet, ref, {
+      targetX: dragOrigPosX + dx,
+      targetY: dragOrigPosY + dy,
+      dx: dx,
+      dy: dy,
+      originOffsetMm: dragOrigOffsetMm,
+      snapGridMm: snapGridMm
+    });
     if (applied) invalidateSheet();
     return applied;
   }
@@ -764,124 +673,23 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function moveAnnotation(ref:DraggableAnnotationRef, dxMm:Float, dyMm:Float,
       snapGridMm:Float = 0.0):Bool {
     if (!Math.isFinite(dxMm) || !Math.isFinite(dyMm)) return false;
-    final pos = readAnnotationOrigin(ref);
+    final pos = DrawingAnnotationDrag.readAnnotationOrigin(this, ref);
     if (pos == null) return false;
     pushUndo();
-    final applied = applyAnnotationPosition(ref, pos.x + dxMm, pos.y + dyMm, dxMm, dyMm,
-      pos.offsetMm, snapGridMm);
+    final applied = DrawingAnnotationDrag.applyAnnotationPosition(this, cachedSheet ?? lastComposedSheet, ref, {
+      targetX: pos.x + dxMm,
+      targetY: pos.y + dyMm,
+      dx: dxMm,
+      dy: dyMm,
+      originOffsetMm: pos.offsetMm,
+      snapGridMm: snapGridMm
+    });
     if (!applied) {
       undoStack.pop();
       return false;
     }
     invalidateSheet();
     return true;
-  }
-
-  function readAnnotationOrigin(ref:DraggableAnnotationRef):Null<{x:Float, y:Float, offsetMm:Float}> {
-    return switch ref {
-      case Balloon(id):
-        final b = balloons.find(item -> item.id == id);
-        b == null ? null : {x: b.x, y: b.y, offsetMm: 0.0};
-      case Gdt(id):
-        final g = gdtFrames.find(item -> item.id == id);
-        g == null ? null : {x: g.x, y: g.y, offsetMm: 0.0};
-      case SurfaceFinish(id):
-        final sf = surfaceFinishes.find(item -> item.id == id);
-        sf == null ? null : {x: sf.x, y: sf.y, offsetMm: 0.0};
-      case Datum(id):
-        final d = datums.find(item -> item.id == id);
-        d == null ? null : {x: d.x, y: d.y, offsetMm: 0.0};
-      case Dim(id):
-        final d = dimensions.find(item -> item.id == id);
-        d == null ? null : {x: d.x1, y: d.y1, offsetMm: d.offsetMm};
-      case AssocDim(id):
-        final ad = assocDimensions.find(item -> item.id == id);
-        ad == null ? null : {x: ad.x1Model, y: ad.y1Model, offsetMm: ad.offsetMm};
-      case DiameterDim(id):
-        final dd = diameterDims.find(item -> item.id == id);
-        dd == null ? null : {x: dd.leaderDx, y: dd.leaderDy, offsetMm: 0.0};
-    };
-  }
-
-  function applyAnnotationPosition(ref:DraggableAnnotationRef, targetX:Float, targetY:Float,
-      dx:Float, dy:Float, origOffsetMm:Float, snapGridMm:Float):Bool {
-    function snapVal(v:Float):Float
-      return SheetAnnotationDrag.snapMm(v, snapGridMm, 1e-4);
-    final sheet = cachedSheet ?? lastComposedSheet;
-    final maxW = sheet != null ? sheet.width - 10.0 : 410.0;
-    final maxH = sheet != null ? sheet.height - 32.0 : 265.0;
-    final at = SheetAnnotationDrag.clampToRect(snapVal(targetX), snapVal(targetY), 10.0, 10.0, maxW, maxH);
-
-    return switch ref {
-      case Balloon(id):
-        for (i in 0...balloons.length) {
-          final b = balloons[i];
-          if (b.id != id) continue;
-          balloons[i] = BalloonSpec(b.id, b.itemNumber, at.x, at.y, b.targetX, b.targetY);
-          return true;
-        }
-        false;
-      case Gdt(id):
-        for (i in 0...gdtFrames.length) {
-          final g = gdtFrames[i];
-          if (g.id != id) continue;
-          gdtFrames[i] = GdtSpec(g.id, g.symbol, g.tolerance, g.datumA, g.datumB, at.x, at.y,
-            g.targetX, g.targetY, g.datumC, g.modifier);
-          return true;
-        }
-        false;
-      case SurfaceFinish(id):
-        for (i in 0...surfaceFinishes.length) {
-          final sf = surfaceFinishes[i];
-          if (sf.id != id) continue;
-          surfaceFinishes[i] = SurfaceFinishSpec(sf.id, sf.ra, sf.process, at.x, at.y,
-            sf.targetX, sf.targetY);
-          return true;
-        }
-        false;
-      case Datum(id):
-        for (i in 0...datums.length) {
-          final d = datums[i];
-          if (d.id != id) continue;
-          datums[i] = DatumSpec(d.id, d.label, at.x, at.y, d.targetX, d.targetY);
-          return true;
-        }
-        false;
-      case Dim(id):
-        for (i in 0...dimensions.length) {
-          final d = dimensions[i];
-          if (d.id != id) continue;
-          final moved = SheetAnnotationDrag.normalOffset(d.x1, d.y1, d.x2, d.y2, dx, dy);
-          if (moved == null) return false;
-          dimensions[i] = LinearDimSpec(d.id, d.x1, d.y1, d.x2, d.y2, snapVal(origOffsetMm + moved), d.label);
-          return true;
-        }
-        false;
-      case AssocDim(id):
-        for (i in 0...assocDimensions.length) {
-          final ad = assocDimensions[i];
-          if (ad.id != id) continue;
-          final vp = sheet?.viewportById(ad.viewId);
-          final p1 = vp?.modelToPaper(ad.x1Model, ad.y1Model);
-          final p2 = vp?.modelToPaper(ad.x2Model, ad.y2Model);
-          if (p1 == null || p2 == null) return false;
-          final moved = SheetAnnotationDrag.normalOffset(p1.x, p1.y, p2.x, p2.y, dx, dy);
-          if (moved == null) return false;
-          assocDimensions[i] = AssocDimSpec(ad.id, ad.viewId, ad.x1Model, ad.y1Model, ad.x2Model, ad.y2Model,
-            snapVal(origOffsetMm + moved));
-          return true;
-        }
-        false;
-      case DiameterDim(id):
-        for (i in 0...diameterDims.length) {
-          final dd = diameterDims[i];
-          if (dd.id != id) continue;
-          diameterDims[i] = DiameterDimSpec(dd.id, dd.viewId, dd.cxModel, dd.cyModel, dd.radiusModel,
-            dd.isDiameter, snapVal(targetX), snapVal(targetY));
-          return true;
-        }
-        false;
-    };
   }
 
   /** Cycle common ISO 1101 GD&T tolerance values. */
@@ -1016,8 +824,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   public function invalidate():Void {
     projectionWorker.cancel();
     projecting = false;
-    cachedSourceKey = "";
-    cachedSource = null;
+    resolver.forget();
     lastComposedSheet = null;
     lastBlueprintSession = null;
     lastDrawingRevision = -1;
@@ -1075,8 +882,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
   /** Explicitly refresh and synchronously compose the sheet for the active source revision. */
   public function refresh(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
-    cachedSourceKey = "";
-    cachedSource = null;
+    resolver.forget();
     projectedViewCache.clear();
     cachedKey = "";
     cachedSheet = null;
@@ -1089,20 +895,20 @@ class MechanicalDrawingSession implements Observable implements Disposable {
    */
   public function compose(scene:DrawingSceneSource, ?blueprint:DrawingAssemblySource):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
-    final source = switch resolveSource(scene, activeBp) {
+    final source = switch resolver.resolveSource(scene, activeBp) {
       case Ok(s): s;
       case Err(msg):
         lastError = msg;
         return Err(msg);
     };
-    final key = buildCacheKey(source.key);
+    final key = resolver.buildCacheKey(source.key);
     final existing = cachedSheet;
     if (existing != null && cachedKey == key) return Ok(existing);
 
-    final specs = buildViewSpecs(source);
+    final specs = resolver.buildViewSpecs(source);
     final views:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
-      final vKey = viewCacheKey(source.key, spec);
+      final vKey = resolver.viewCacheKey(source.key, spec);
       final cached = projectedViewCache.get(vKey);
       if (cached != null) {
         projectionCacheHits++;
@@ -1132,21 +938,21 @@ class MechanicalDrawingSession implements Observable implements Disposable {
       scheduler:Null<Scheduler>, escaping ?onReady:() -> Void):Result<Sheet, String> {
     final activeBp = reconcileBlueprintSession(blueprint);
     if (scheduler == null) return compose(scene, activeBp);
-    final source = switch resolveSource(scene, activeBp) {
+    final source = switch resolver.resolveSource(scene, activeBp) {
       case Ok(s): s;
       case Err(msg):
         lastError = msg;
         return Err(msg);
     };
-    final key = buildCacheKey(source.key);
+    final key = resolver.buildCacheKey(source.key);
     final existing = cachedSheet;
     if (existing != null && cachedKey == key) return Ok(existing);
 
-    final specs = buildViewSpecs(source);
+    final specs = resolver.buildViewSpecs(source);
     final missing:Array<{viewKey:String, spec:DrawingViewSpec}> = [];
     final readyViews:Array<ProjectedDrawingView> = [];
     for (spec in specs) {
-      final vKey = viewCacheKey(source.key, spec);
+      final vKey = resolver.viewCacheKey(source.key, spec);
       final hit = projectedViewCache.get(vKey);
       if (hit != null) {
         projectionCacheHits++;
@@ -1181,7 +987,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     }, outcomes -> {
       projecting = false;
       for (o in outcomes) {
-        if (o.sourceKey != cachedSourceKey) continue;
+        if (o.sourceKey != resolver.cachedKey) continue;
         switch o.projected {
           case Ok(proj):
             projectionRunCount++;
@@ -1240,8 +1046,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     if (lastBlueprintSession != null && lastBlueprintSession != active) {
       projectionWorker.cancel();
       projecting = false;
-      cachedSourceKey = "";
-      cachedSource = null;
+      resolver.forget();
       lastComposedSheet = null;
       cachedKey = "";
       cachedSheet = null;
@@ -1259,7 +1064,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     final anchors = source.occurrenceAnchors;
     final trails = source.explosionTrails;
     if (anchors != null || trails != null) {
-      final specs = buildViewSpecs(source);
+      final specs = resolver.buildViewSpecs(source);
       if (anchors != null) AssemblyDrawingMerge.attachComponentAnchors(shown, specs, source.metresPerUnit, anchors);
       if (trails != null) AssemblyDrawingMerge.attachExplosionTrails(shown, specs, source.metresPerUnit, trails);
     }
@@ -1301,7 +1106,7 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     return Ok();
   }
 
-  function snapshotState():MechanicalDrawingState {
+  internal function snapshotState():MechanicalDrawingState {
     final offsets:Array<{id:String, dx:Float, dy:Float}> = [];
     for (k => v in viewportOffsets) offsets.push({id: k, dx: v.dx, dy: v.dy});
     return {
@@ -1397,155 +1202,6 @@ class MechanicalDrawingSession implements Observable implements Disposable {
     nextAnnotationId = Math.max(nextAnnotationId,
       balloons.length + gdtFrames.length + surfaceFinishes.length + datums.length + dimensions.length
       + assocDimensions.length + diameterDims.length + sectionViews.length + detailViews.length + 1).toInt();
-  }
-
-  function buildCacheKey(sourceKey:String):String {
-    var offKey = "";
-    for (k => v in viewportOffsets) offKey += '$k:${Math.fround(v.dx * 100.0)},${Math.fround(v.dy * 100.0)};';
-    return '$sourceKey|$includeFront:$includeTop:$includeRight:$includeIso:$includeSection:$sectionAxis'
-      + '|$showHiddenLines:$showDimensions:$showCenterlines:$showCallouts:$showBom:$showBalloons'
-      + '|$format:$portrait:$scaleFactor:$sheetNumber:$drawnBy:$checkedBy:$revisionCode'
-      + '|$offKey|b${balloons.length}:g${gdtFrames.length}:sf${surfaceFinishes.length}:dt${datums.length}'
-      + ':d${dimensions.length}:ad${assocDimensions.length}:dd${diameterDims.length}'
-      + ':sv${sectionViews.length}:dv${detailViews.length}:$revision';
-  }
-
-  function viewCacheKey(sourceKey:String, spec:DrawingViewSpec):String {
-    final section = spec.section;
-    final secKey = section == null ? "" : 'sec${section.origin.join(",")}:${section.normal.join(",")}';
-    return '$sourceKey|${spec.id}|h:${spec.showHiddenLines == true}|$secKey';
-  }
-
-  function buildViewSpecs(source:DrawingSourceSnapshot):Array<DrawingViewSpec>
-    return MechanicalDrawingDocument.viewSpecs(snapshotState(), source.boundsCenter, source.metresPerUnit);
-
-  /** The part of an assembly source's key that the drawing's explode settings decide; empty when assembled. */
-  function explodeKey():String {
-    final mode = activeExplodeMode();
-    if (mode == null) return "";
-    var key = '|explode:${mode.rawValue}:$explodeFactor';
-    if (mode == ExplodeMode.Steps) {
-      for (step in explodeSteps) {
-        key += ';${step.occurrences.join(",")}:${step.directionX},${step.directionY},${step.directionZ}'
-          + ':${step.distanceMm}:${step.step}';
-      }
-    }
-    return key;
-  }
-
-  /**
-   * The assembly to draw. An exploded drawing poses the committed solids by its own settings, through the same
-   * planner as the exports; an assembled one takes the source as the 3D view poses it.
-   */
-  function extractAssemblySource(blueprint:DrawingAssemblySource):Result<Null<DrawingSourceSnapshot>, String> {
-    final assembly = activeExplodeMode() == null ? null : blueprint.committedAssembly();
-    if (assembly == null || assembly.resolved.length == 0) {
-      final posed = try blueprint.extractMainDrawingSource();
-      if (posed == null || blueprint.currentExplodeFactor() <= 0.01) return Ok(posed);
-      return Ok({
-        key: posed.key + explodeKey(),
-        part: posed.part,
-        analyticalCircles: posed.analyticalCircles,
-        features: posed.features,
-        metresPerUnit: posed.metresPerUnit,
-        boundsCenter: posed.boundsCenter,
-        title: posed.title,
-        bomRows: posed.bomRows,
-        blueprintDrawingRevision: posed.blueprintDrawingRevision,
-        exploded: true
-      });
-    }
-    final options = MechanicalDrawingDocument.explodeOptions(snapshotState());
-    final extracted = try BlueprintAssemblyExport.extractDrawingSource(assembly,
-      BlueprintAssemblyExport.slugForName(assembly.name), id -> blueprint.committedCompiled(id), null,
-      {explode: options.factor, explodeMode: options.mode.rawValue, explodeSteps: options.steps});
-    final baseKey = blueprint.drawingAssemblyKey() ?? 'bp:${blueprint.drawingRevision}:${extracted.title}';
-    return Ok({
-      key: baseKey + explodeKey(),
-      part: extracted.part,
-      analyticalCircles: extracted.analyticalCircles,
-      features: extracted.features,
-      metresPerUnit: extracted.metresPerUnit,
-      boundsCenter: extracted.boundsCenter,
-      title: extracted.title,
-      bomRows: extracted.bomRows,
-      blueprintDrawingRevision: blueprint.drawingRevision,
-      explosionTrails: extracted.explosionTrails,
-      occurrenceAnchors: extracted.occurrenceAnchors,
-      exploded: true
-    });
-  }
-
-  /** Cheaply inspect the active source identity key before tessellating anything. */
-  function currentSourceKey(scene:DrawingSceneSource, blueprint:Null<DrawingAssemblySource>):Null<String> {
-    final partKey = scene.drawingPartKey();
-    if (partKey != null) return partKey;
-    if (blueprint != null && !blueprint.closed) {
-      final asmKey = blueprint.drawingAssemblyKey();
-      if (asmKey != null) return asmKey + explodeKey();
-    }
-    return scene.drawingSelectedCadKey();
-  }
-
-  /** Resolve or return the cached tessellated `DrawingSourceSnapshot` for the current part/assembly. */
-  function resolveSource(scene:DrawingSceneSource,
-      blueprint:Null<DrawingAssemblySource>):Result<DrawingSourceSnapshot, String> {
-    final probeKey = currentSourceKey(scene, blueprint);
-    final cached = cachedSource;
-    if (probeKey != null && cached != null && cachedSourceKey == probeKey) {
-      sourceCacheHits++;
-      return Ok(cached);
-    }
-    final fresh = extractSource(scene, blueprint)?;
-    sourceExtractCount++;
-    if (cachedSourceKey != fresh.key) projectedViewCache.clear();
-    cachedSourceKey = fresh.key;
-    cachedSource = fresh;
-    return Ok(fresh);
-  }
-
-  function extractSource(scene:DrawingSceneSource,
-      blueprint:Null<DrawingAssemblySource>):Result<DrawingSourceSnapshot, String> {
-    // 1. `.part.hxon` parametric part
-    final part = try scene.drawingPartExtract();
-    if (part != null) {
-      final extracted = CadExportHelpers.shapeToSceneArtifactPart(part.id, part.label, part.shape);
-      return Ok({
-        key: part.key,
-        part: extracted.part,
-        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(part.shape),
-        features: part.features,
-        metresPerUnit: part.metresPerUnit,
-        boundsCenter: extracted.boundsCenter,
-        title: part.label,
-        bomRows: [DrawingBomRow("1", part.id, part.label, "1", part.material)],
-        blueprintDrawingRevision: -1
-      });
-    }
-
-    // 2. `.assembly.hxon` parametric blueprint assembly
-    if (blueprint != null && !blueprint.closed) {
-      final asmSource = try extractAssemblySource(blueprint);
-      if (asmSource != null) return Ok(asmSource);
-    }
-
-    // 3. Fallback: selected legacy CAD part in scene
-    final cadPart = scene.drawingSelectedCadExtract();
-    if (cadPart != null) {
-      final extracted = CadExportHelpers.shapeToSceneArtifactPart(cadPart.id, cadPart.label, cadPart.shape);
-      return Ok({
-        key: cadPart.key,
-        part: extracted.part,
-        analyticalCircles: BlueprintAssemblyExport.extractAnalyticalCircles(cadPart.shape),
-        metresPerUnit: cadPart.metresPerUnit,
-        boundsCenter: extracted.boundsCenter,
-        title: cadPart.label,
-        bomRows: [DrawingBomRow("1", cadPart.id, cadPart.label, "1", cadPart.material)],
-        blueprintDrawingRevision: -1
-      });
-    }
-
-    return Err("Open a .part.hxon part or .assembly.hxon assembly to generate a 2D engineering drawing.");
   }
 
   static function formatNum(v:Float):String {

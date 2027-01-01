@@ -568,16 +568,16 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
 
   /** Whether the current `.part.hxon` output is a sheet-metal solid. */
   public var isSheetPart:Bool {
-    get return HxonPartAuthoring.isSheetPart(this);
+    get return HxonPartSheetAuthoring.isSheetPart(this);
   }
 
   /** Developed 2D flat pattern for the active sheet-metal output, or null for solid parts. */
   public function sheetFlatPattern():Null<FlatPattern>
-    return HxonPartAuthoring.sheetFlatPattern(this);
+    return HxonPartSheetAuthoring.sheetFlatPattern(this);
 
   /** Developed bend lines for the bend table and viewport flat overlay. */
   public function sheetBends():ReadonlyArray<FlatBend>
-    return HxonPartAuthoring.sheetBends(this);
+    return HxonPartSheetAuthoring.sheetBends(this);
 
   /** The sheet-metal bend table (allowance, deduction, K-factor and flat length per bend); empty for other parts. */
   public function bendTable():Array<SheetBendRow> {
@@ -587,31 +587,31 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
 
   /** Toggle between folded sheet metal and unfolded flat pattern preview without editing source. */
   public function setSheetFlatView(flat:Bool):Bool
-    return HxonPartAuthoring.setSheetFlatView(this, flat);
+    return HxonPartSheetAuthoring.setSheetFlatView(this, flat);
 
   /** Export the unfolded flat pattern of a sheet-metal `.part.hxon` as DXF or SVG text. */
   public function exportSheetFlat(svg:Bool = false):Result<String, String>
-    return HxonPartAuthoring.exportSheetFlat(this, svg);
+    return HxonPartSheetAuthoring.exportSheetFlat(this, svg);
 
   public function canAddSheetBase():Bool
-    return HxonPartAuthoring.canAddSheetBase(this);
+    return HxonPartSheetAuthoring.canAddSheetBase(this);
 
   /** Convert the active closed sketch into a `sheetBase` feature in `.part.hxon`. */
   public function addSheetBase(thicknessMm:Float = 2.0, material:String = "steel.mild",
       kFactor:Float = 0.4):Result<Bool, String>
-    return HxonPartAuthoring.addSheetBase(this, thicknessMm, material, kFactor);
+    return HxonPartSheetAuthoring.addSheetBase(this, thicknessMm, material, kFactor);
 
   public function canAddSheetFlange():Bool
-    return HxonPartAuthoring.canAddSheetFlange(this);
+    return HxonPartSheetAuthoring.canAddSheetFlange(this);
 
   /** Append a `sheetFlange` on the picked straight wall-side face. */
   public function addSheetFlange(lengthMm:Float = 25.0, angleDeg:Float = 90.0,
       radiusMm:Float = 2.0):Result<Bool, String>
-    return HxonPartAuthoring.addSheetFlange(this, lengthMm, angleDeg, radiusMm);
+    return HxonPartSheetAuthoring.addSheetFlange(this, lengthMm, angleDeg, radiusMm);
 
   /** Append a `sheetHem` on the picked straight wall-side face. */
   public function addSheetHem(lengthMm:Float = 8.0, gapMm:Float = 1.0, type:String = "open"):Result<Bool, String>
-    return HxonPartAuthoring.addSheetHem(this, lengthMm, gapMm, type);
+    return HxonPartSheetAuthoring.addSheetHem(this, lengthMm, gapMm, type);
 
   // --- Feature authoring API ---
 
@@ -650,7 +650,7 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
       if (!flatFacePicked) return false;
       final index = scene.pickedFaceInfo()?.index ?? -1;
       if (checkedRoundFace != index || checkedRoundRevision != revision) {
-        checkedRoundSides = HxonPartAuthoring.fullRoundSides(this, index);
+        checkedRoundSides = HxonPartFaceAuthoring.fullRoundSides(this, index);
         checkedRoundFace = index;
         checkedRoundRevision = revision;
       }
@@ -666,19 +666,19 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
 
   /** Remove the picked face and close the solid over it, as one undoable edit. */
   public function deleteFace():Bool
-    return HxonPartAuthoring.deleteFace(this);
+    return HxonPartFaceAuthoring.deleteFace(this);
 
   /** Round the picked face away between its two parallel sides, as one undoable edit. */
   public function fullRoundFillet():Bool
-    return HxonPartAuthoring.fullRoundFillet(this);
+    return HxonPartFaceAuthoring.fullRoundFillet(this);
 
   /** Open a live `PartBrepEditDraft` that stretches the picked flat face. */
   public function beginStretchFace():Bool
-    return HxonPartAuthoring.beginStretchFace(this);
+    return HxonPartFaceAuthoring.beginStretchFace(this);
 
   /** Open a live `PartBrepEditDraft` for a fillet of the edge whose radius varies along it. */
   public function beginVariableFillet(edgeIndex:Int):Bool
-    return HxonPartAuthoring.beginVariableFillet(this, edgeIndex);
+    return HxonPartFaceAuthoring.beginVariableFillet(this, edgeIndex);
 
   /** Why the active sketch cannot be padded or pocketed now, or null when it can. */
   public function extrusionBlock(operation:String):Null<String>
@@ -722,11 +722,11 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
 
   /** Whether a live `SheetFlangeDraft` can start from the picked sheet-metal edge or wall-side face. */
   public function canBeginSheetFlange(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.canBeginSheetFlange(this, edgeIndex);
+    return HxonPartSheetAuthoring.canBeginSheetFlange(this, edgeIndex);
 
   /** Open a live `SheetFlangeDraft` anchored to the picked sheet edge (or wall-side face). */
   public function beginSheetFlange(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.beginSheetFlange(this, edgeIndex);
+    return HxonPartSheetAuthoring.beginSheetFlange(this, edgeIndex);
 
   /** Open a live `PartMirrorDraft` across the picked planar face. */
   public function beginFaceMirror():Bool
@@ -746,31 +746,31 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
 
   /** Open a live `PartPushPullDraft` on the picked planar face. */
   public function beginPushPull():Bool
-    return HxonPartAuthoring.beginPushPull(this);
+    return HxonPartFaceAuthoring.beginPushPull(this);
 
   /** Open live emboss or engrave lettering on the picked planar face. */
   public function beginEmbossText():Bool
-    return HxonPartAuthoring.beginEmbossText(this);
+    return HxonPartFaceAuthoring.beginEmbossText(this);
 
   /** Open a live `PartFaceOffsetDraft` on the picked planar face. */
   public function beginFaceOffset():Bool
-    return HxonPartAuthoring.beginFaceOffset(this);
+    return HxonPartFaceAuthoring.beginFaceOffset(this);
 
   /** Open a live `SheetJogDraft` on the picked free sheet edge (or wall-side face). */
   public function beginSheetJog(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.beginSheetJog(this, edgeIndex);
+    return HxonPartSheetAuthoring.beginSheetJog(this, edgeIndex);
 
   /** Open a live `SheetHemDraft` on the picked free sheet edge (or wall-side face). */
   public function beginSheetHem(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.beginSheetHem(this, edgeIndex);
+    return HxonPartSheetAuthoring.beginSheetHem(this, edgeIndex);
 
   /** Whether the picked edge or bend face lies at a corner between two flanges. */
   public function canBeginSheetCorner(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.canBeginSheetCorner(this, edgeIndex);
+    return HxonPartSheetAuthoring.canBeginSheetCorner(this, edgeIndex);
 
   /** Open a live `SheetCornerReliefDraft` at the flange corner nearest the picked edge or bend face. */
   public function beginSheetCorner(?edgeIndex:Int):Bool
-    return HxonPartAuthoring.beginSheetCorner(this, edgeIndex);
+    return HxonPartSheetAuthoring.beginSheetCorner(this, edgeIndex);
 
   public function hasSweepEdge():Bool
     return HxonPartAuthoring.hasSweepEdge(this);
@@ -782,16 +782,16 @@ class HxonPartProject implements ScenePartDocument implements std.Observable {
     return HxonPartAuthoring.beginSolid(this, kind);
 
   public function editEdges():Bool
-    return HxonPartAuthoring.editEdges(this);
+    return HxonPartFaceAuthoring.editEdges(this);
 
   public function previewEdges():Bool
-    return HxonPartAuthoring.previewEdges(this);
+    return HxonPartFaceAuthoring.previewEdges(this);
 
   public function beginEdgeFeature(kind:String, index:Int):Bool
-    return HxonPartAuthoring.beginEdgeSet(this, kind, [index]);
+    return HxonPartFaceAuthoring.beginEdgeSet(this, kind, [index]);
 
   public function beginEdgeSet(kind:String, indices:Array<Int>):Bool
-    return HxonPartAuthoring.beginEdgeSet(this, kind, indices);
+    return HxonPartFaceAuthoring.beginEdgeSet(this, kind, indices);
 
   // --- Direct edits, timeline mutations, and document persistence ---
 

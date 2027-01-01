@@ -2,7 +2,7 @@ package materia.cad.ui;
 
 import materia.cad.parametric.DocumentHxon;
 import materia.cad.parametric.DocumentHxonSchema.HxonPartSheetHem;
-import materia.cad.ui.HxonPartAuthoring.SheetEdgeFrame;
+import materia.cad.ui.HxonPartSheetAuthoring.SheetEdgeFrame;
 import materia.cad.ui.PartFeatureDraft.PartDraftFields;
 import std.collections.ReadonlyArray;
 import std.json.Json;

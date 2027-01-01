@@ -371,7 +371,7 @@ internal class HxonPartDraftSupport {
           return false;
         }
       } else {
-        final reopened = HxonPartAuthoring.reopenDraft(part.current, step.kind, step.id);
+        final reopened = HxonPartFaceAuthoring.reopenDraft(part.current, step.kind, step.id);
         final draft = if (reopened != null) {
           PartFeatureDraft(reopened, part.current.source);
         } else if (step.kind == "hole") {
@@ -382,7 +382,7 @@ internal class HxonPartDraftSupport {
           PartFeatureDraft(PartThreadDraft(part.current, step.id), part.current.source);
         } else if (step.kind == "sheetFlange") {
           final doc = part.current.partDocument;
-          final frameOpts = doc == null ? null : HxonPartAuthoring.flangeDraftFrameOptions(doc, step.id);
+          final frameOpts = doc == null ? null : HxonPartSheetAuthoring.flangeDraftFrameOptions(doc, step.id);
           PartFeatureDraft(SheetFlangeDraft(part.current, step.id, frameOpts), part.current.source);
         } else if (PartSolidDraft.title(step.kind) != "") {
           PartFeatureDraft(PartSolidDraft(part.current, part.timeline, step.id, step.kind), part.current.source);
