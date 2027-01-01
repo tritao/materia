@@ -125,19 +125,19 @@ class StudioPanel {
 
   /**
    * Single-node 1 px bordered studio card for dock inspector sections, machine axes, and mission details.
-   * Styled via `EditorStyles.StudioCardId` / `StudioCardSelectedId` so borders and fills stay crisp in both themes
+   * Styled via `EditorStyles.StudioCard` / `StudioCardSelected` so borders and fills stay crisp in both themes
    * without nested wrapper nodes.
    */
-  public static function card(rows:Array<Keyed>, tokens:ThemeTokens, ?padding:Insets, childGap:Float = 6.0,
+  public static function card(rows:Array<Keyed>, ?padding:Insets, childGap:Float = 6.0,
       selected:Bool = false):View {
-    _ = tokens;
     final style = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       padding = padding ?? Insets(10.0, 8.0, 10.0, 8.0),
       childGap
     };
-    return Column(rows, style, selected ? EditorStyles.StudioCardSelectedId : EditorStyles.StudioCardId);
+    return Column(rows, style,
+      classes: selected ? [EditorStyles.StudioCard, EditorStyles.StudioCardSelected] : [EditorStyles.StudioCard]);
   }
 
   /** Compact status / metadata pill with a 6 px accent dot and 11 px caption text. */

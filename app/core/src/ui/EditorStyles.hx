@@ -6,6 +6,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
+import haxeon.ui.LengthUnit;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.CommandRegistry;
 import haxeon.ui.core.TextStyleOverride;
@@ -65,11 +66,14 @@ class EditorStyles {
   /** Collapsible studio section header bar matching `PropertyInspector.SectionHeaderClass`. */
   public static final SectionHeader = StyleClass("studio-section-header");
 
-  /** Single-node 1 px bordered studio card (`Column` style ID). */
-  public static inline final StudioCardId = "studio-card";
+  /** Compact action/toggle button inside floating viewport context bars (preserves Primary/Secondary fills). */
+  public static final ContextBarButton = StyleClass("context-bar-button");
 
-  /** Single-node 1 px accent-bordered selected studio card (`Column` style ID). */
-  public static inline final StudioCardSelectedId = "studio-card-selected";
+  /** Composable 1 px bordered studio card class for `Column` containers. */
+  public static final StudioCard = StyleClass("studio-card");
+
+  /** Modifier class layered on `StudioCard` for accent-selected studio cards. */
+  public static final StudioCardSelected = StyleClass("studio-card-selected");
 
   /** Standard growing fill container layout used by editor dock panels. */
   public static function fillStyle():LayoutStyle {
@@ -376,18 +380,23 @@ class EditorStyles {
       StyleValue.borderWidth(1.0)
     ]);
 
-    // Single-node 1 px bordered studio cards for dock inspectors, machine axes, and mission details.
-    sheet.rule(StyleSelector.id(StudioCardId), [
+    // Compact action/toggle button for floating viewport context bars; leaves fill/border to Primary/Secondary rules.
+    sheet.rule(ThemeRules.select(Button.Kind, ContextBarButton), [
+      StyleValue.height(LayoutAxis.fixed(26.0)),
+      StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
+      StyleValue.length(StyleProperty.ChildGap, 4.0, LengthUnit.Px)
+    ]);
+
+    // Composable 1 px bordered studio cards for dock inspectors, machine axes, and mission details.
+    sheet.rule(StyleSelector.widget(Column.Kind).className(StudioCard), [
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
       StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.border),
       StyleValue.borderWidth(1.0),
       StyleValue.radiusToken(\ThemeTokens.radiusMedium)
     ]);
-    sheet.rule(StyleSelector.id(StudioCardSelectedId), [
+    sheet.rule(StyleSelector.widget(Column.Kind).className(StudioCard).className(StudioCardSelected), [
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
-      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
-      StyleValue.borderWidth(1.0),
-      StyleValue.radiusToken(\ThemeTokens.radiusMedium)
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent)
     ]);
     built = sheet;
     return sheet;

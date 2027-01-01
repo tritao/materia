@@ -421,7 +421,7 @@ class MachineControlPanel implements Observable {
       tokens: tokens
     }, set, controls);
 
-    return Keyed(id, StudioPanel.card(controls, tokens, Insets(10, 10, 10, 10), 8.0, carriesSelection));
+    return Keyed(id, StudioPanel.card(controls, Insets(10, 10, 10, 10), 8.0, carriesSelection));
   }
 
   function appendAxisDetents(host:MachineControlHost, axis:MachineControlAxis, id:String, editable:Bool,

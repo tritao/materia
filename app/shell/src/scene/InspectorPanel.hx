@@ -3,8 +3,11 @@ package app.scene;
 import app.project.ProjectUiExtension;
 
 import app.EditorApp;
-import haxeon.ui.widgets.layout.Box;
+import app.core.editor.ObjectKindAction;
 import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
+import haxeon.ui.widgets.commands.CommandButton;
+import haxeon.ui.widgets.layout.Box;
 import app.scene.EditorScene.EditorSceneObject;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -73,17 +76,30 @@ class InspectorPanel {
     return EditorStyles.scrollingRows(rows, style);
   }
 
+  static function kindActionTile(app:EditorApp, action:ObjectKindAction):View {
+    final isPrimary = action.commandId == "scene.apply-sketch";
+    final style = StudioPanel.tileStyle();
+    if (isPrimary) {
+      style.height = LayoutAxis.fixed(28.0);
+      style.padding = Insets(6.0, 0.0, 6.0, 0.0);
+    }
+    return CommandButton(action.commandId, app.commands, style:,
+      variant: isPrimary ? ButtonVariant.Primary : ButtonVariant.Secondary,
+      displayLabel: action.label, leadingIcon: action.icon,
+      classes: isPrimary ? [] : [EditorStyles.ToolTile],
+      iconSize: Length.px(14.0), ellipsizeLabel: true);
+  }
+
   static function appendKindCommands(app:EditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
     final kindProvider = app.scene.objectKinds.find(selected.kind);
     if (kindProvider == null) return;
-    final ungrouped:Array<Keyed> = [];
+    final ungrouped:Array<ObjectKindAction> = [];
     final grouped = Map<String, Array<Keyed>>();
     final groupOrder:Array<String> = [];
     for (action in kindProvider.commandActions(app.scene, selected.id)) {
-      final button = Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon));
       final group = action.group;
       if (group == null) {
-        ungrouped.push(button);
+        ungrouped.push(action);
       } else {
         var bucket = grouped.get(group);
         if (bucket == null) {
@@ -91,16 +107,15 @@ class InspectorPanel {
           grouped.set(group, bucket);
           groupOrder.push(group);
         }
-        bucket.push(button);
+        bucket.push(Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon)));
       }
     }
     if (ungrouped.length == 1) {
-      rows.push(ungrouped[0]);
+      final action = ungrouped[0];
+      rows.push(Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon)));
     } else if (ungrouped.length > 1) {
-      final rowStyle = EditorStyles.actionRowStyle();
-      rowStyle.childGap = 6.0;
-      rowStyle.rowGap = 6.0;
-      rows.push(Keyed("kind-actions", Row(ungrouped, rowStyle)));
+      final tiles:Array<Keyed> = [for (action in ungrouped) Keyed(action.key, kindActionTile(app, action))];
+      rows.push(Keyed("kind-actions", StudioPanel.toolGrid("kind-actions", tiles, 2)));
     }
     for (group in groupOrder) {
       final bucket = grouped.get(group);

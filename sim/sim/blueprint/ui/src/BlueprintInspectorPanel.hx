@@ -429,7 +429,7 @@ class BlueprintInspectorPanel {
             _ = session.insertComponent(desc.id, desc.label);
           }
         }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Plus, iconSize: Length.px(13.0),
-          accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(4.0)))], tokens, Insets(8.0, 6.0, 8.0, 6.0), 3.0)));
+          accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(4.0)))], Insets(8.0, 6.0, 8.0, 6.0), 3.0)));
     }
     return Column(sectionRows, compactColumnStyle(4.0));
   }
@@ -526,7 +526,7 @@ class BlueprintInspectorPanel {
           Keyed("meta",
             Text('${formatFloat(line.quantity)} ${line.unit} · ${line.category}$mfg', null, tokens.textSecondary,
             caption))
-        ], tokens, Insets(8.0, 6.0, 8.0, 6.0), 2.0)));
+        ], Insets(8.0, 6.0, 8.0, 6.0), 2.0)));
       }
       if (assembly.connections.length > 0) {
         sectionRows.push(Keyed("bom-conn-heading",
@@ -658,7 +658,7 @@ class BlueprintInspectorPanel {
       rowChildren.push(Keyed("doc", Text(param.spec.description, null, tokens.textSecondary, wrap)));
     }
 
-    return StudioPanel.card(rowChildren, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
+    return StudioPanel.card(rowChildren, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function buildValueControl(session:BlueprintAssemblySession, targetId:String, param:AssemblyParameterState,
@@ -708,7 +708,7 @@ class BlueprintInspectorPanel {
     return StudioPanel.card([
       Keyed("kind", Text(facet.kind, null, tokens.textPrimary, caption)),
       Keyed("fields", Text(pairs.join(" · "), null, tokens.textSecondary, wrap))
-    ], tokens, Insets(8.0, 6.0, 8.0, 6.0), 2.0);
+    ], Insets(8.0, 6.0, 8.0, 6.0), 2.0);
   }
 
   static function divider(tokens:ThemeTokens):View {

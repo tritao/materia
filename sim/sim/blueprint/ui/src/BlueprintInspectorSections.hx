@@ -132,7 +132,7 @@ class BlueprintInspectorSections {
         else _ = session.pinPose(resolved.id);
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: '$actionLabel for ${resolved.label}'))], rowStyle(6.0))),
         Keyed("pose-coords",
-        Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))], tokens,
+        Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))],
         Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
@@ -201,7 +201,7 @@ class BlueprintInspectorSections {
         }, LayoutStyle {width = LayoutAxis.grow()}, enabled)),
           Keyed("foot", Row([Keyed("apply", Button("Apply Instance", null, () -> {
             _ = session.commitFlexibleJointOverrides(occId);
-          }, enabled && fj.isPreviewDirty, ButtonVariant.Secondary))], rowStyle(6.0)))], tokens,
+          }, enabled && fj.isPreviewDirty, ButtonVariant.Secondary))], rowStyle(6.0)))],
             Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
 
@@ -252,7 +252,7 @@ class BlueprintInspectorSections {
         Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
           _ = session.removePattern(patId);
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Remove pattern $title'))], rowStyle(4.0)))],
-          tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
+          Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
     _ = caption;
     return Column(rows, compactColumnStyle(5.0));
@@ -286,7 +286,7 @@ class BlueprintInspectorSections {
             _ = session.removeMate(mateIndex);
           }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Trash, iconSize: Length.px(13.0),
             accessibilityLabel: 'Remove mate $title'))], rowStyle(4.0)))],
-            tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
+            Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
       }
     }
 
@@ -317,7 +317,7 @@ class BlueprintInspectorSections {
           _ = session.snapMate(fromParsed.occId, fromParsed.portName, toParsed.occId, toParsed.portName);
         }
       }, canSnap, ButtonVariant.Primary, leadingIcon: IconName.Magnet, iconSize: Length.px(14.0)))],
-        tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
+        Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
 
     return Column(rows, compactColumnStyle(5.0));
@@ -431,7 +431,7 @@ class BlueprintInspectorSections {
     rows.push(Keyed("mass-reticle", Checkbox("Show CoG in 3D", session.massOverlayVisible, next -> {
       if (enabled) session.setMassOverlayVisible(next);
     }, enabled:)));
-    return StudioPanel.card(rows, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
+    return StudioPanel.card(rows, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   /**
@@ -535,7 +535,7 @@ class BlueprintInspectorSections {
       snapRows.push(Keyed("snap3d-empty",
         Text("Add at least two components to mate in 3D.", null, tokens.textSecondary, caption)));
     }
-    return StudioPanel.card(snapRows, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
+    return StudioPanel.card(snapRows, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function buildJointCard(session:BlueprintAssemblySession, joint:KinematicJointState,
@@ -563,7 +563,7 @@ class BlueprintInspectorSections {
         Keyed("home", Button("Home", null, () -> {
           _ = session.resetJointToHome(joint.key);
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Home ${joint.label}'))], rowStyle(6.0)))],
-          tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
+          Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function resolveDefaultSnapPair(session:BlueprintAssemblySession,

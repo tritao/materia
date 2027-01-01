@@ -277,7 +277,7 @@ class MissionPanel implements Observable {
         detailRows.push(Keyed("no-target",
           paragraph("This step has no part of its own to show in the 3D view.", tokens.textSecondary)));
       }
-      items.push(Keyed("step-detail-card", StudioPanel.card(detailRows, tokens, Insets(10.0, 8.0, 10.0, 8.0), 4.0)));
+      items.push(Keyed("step-detail-card", StudioPanel.card(detailRows, Insets(10.0, 8.0, 10.0, 8.0), 4.0)));
     }
     return Column(items, style);
   }
