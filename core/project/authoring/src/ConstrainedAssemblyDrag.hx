@@ -162,7 +162,7 @@ class ConstrainedAssemblyDrag {
     final bpPoses = toBlueprintPoses(step.poses);
     final mappedJoints = mapJointValues(step.jointValues);
     if (step.converged) {
-      latestAssembly = baseAssembly.withDragPoses(bpPoses, mappedJoints);
+      latestAssembly = ComponentAssemblyExport.withDragPoses(baseAssembly, bpPoses, mappedJoints);
     }
     return {
       assembly: latestAssembly,
@@ -251,7 +251,7 @@ class ConstrainedAssemblyDrag {
     }
 
     final freeMoved = movedFreeOccurrences();
-    final freeIds = ComponentAssemblyEdits.sortedKeys(freeMoved);
+    final freeIds = ComponentAssemblyEditHelpers.sortedKeys(freeMoved);
     for (occId in freeIds) {
       final pose = freeMoved.get(occId);
       if (pose == null) continue;
@@ -268,7 +268,7 @@ class ConstrainedAssemblyDrag {
       };
       final origOcc = baseAssembly.occurrence(occId);
       if (origOcc != null && origOcc.grounded == null) {
-        nextSource = try ComponentAssemblyEdits.setGrounded(nextSource, occId, false);
+        nextSource = try ComponentAssemblyComponentEdits.setGrounded(nextSource, occId, false);
       }
     }
 

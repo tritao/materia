@@ -35,7 +35,7 @@ internal class ComponentAssemblyEval {
       if (child.kind == "mate" && child.labels.length > 1)
         return Err('Wrong label count for mate: expected 0 or 1, found ${child.labels.length}');
     }
-    final pathFn = ComponentAssemblyEdits.blockPaths();
+    final pathFn = ComponentAssemblyEditHelpers.blockPaths();
     final ctx = ComponentAssembly.context();
     final bound = try Hxon.bindDocument<AssemblySchemaInput>(doc, ComponentAssembly.schema(), ctx, pathFn);
 

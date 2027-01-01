@@ -135,7 +135,7 @@ internal class AssemblyDocumentReader {
         case Ok(v): v;
         case Err(_): null;
       };
-      final formula = valField != null && !ComponentAssemblyEdits.isLiteral(valField.expression);
+      final formula = valField != null && !ComponentAssemblyEditHelpers.isLiteral(valField.expression);
       params.push(AssemblyParam(name, value, paramInput.export, formula, valField?.text(), block.start,
         paramInput.header.id));
     }
@@ -419,7 +419,7 @@ internal class AssemblyDocumentReader {
         case Ok(v): v;
         case Err(_): Value.Nil;
       };
-      final formula = !ComponentAssemblyEdits.isLiteral(valField.expression);
+      final formula = !ComponentAssemblyEditHelpers.isLiteral(valField.expression);
       map.set(name, AuthoredAssignment(name, value, valField.text(), formula, child.start));
     }
     return map;

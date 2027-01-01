@@ -2,7 +2,6 @@ package materia.project.authoring;
 
 import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintPattern;
-import materia.component.ComponentContract.ParameterHints;
 import materia.component.ComponentContract.ParameterSource;
 import materia.component.ComponentDescriptor;
 import materia.component.ComponentDiagnostic;
@@ -935,34 +934,7 @@ class EvaluatedAssembly {
    * rest pose (`restPosesById`), preserving Stage-2 resolved port frames, couplings, and mate metadata.
    */
   public function atRestPoses():EvaluatedAssembly {
-    final restResolved = [for (occ in resolved) occ.withPose(restPosesById.get(occ.id) ?? occ.pose)];
-    return EvaluatedAssembly({
-      name: name,
-      lengthUnit: lengthUnit,
-      source: source,
-      document: document,
-      uses: [for (u in uses) u],
-      params: [for (p in params) p],
-      variants: [for (v in variants) v],
-      resolved: restResolved,
-      unresolved: [for (u in unresolved) u],
-      mates: [for (m in mates) m],
-      couples: [for (c in couples) c],
-      connections: [for (c in connections) c],
-      bomItems: [for (b in bomItems) b],
-      ports: [for (p in ports) p],
-      patterns: [for (pat in patterns) pat],
-      diagnostics: [for (d in diagnostics) d],
-      authoredPoses: authoredPosesById,
-      restPoses: restPosesById,
-      rigidChildren: rigidChildrenById,
-      resolvedPortFrames: resolvedPortFramesByOcc,
-      constraintDiagnosis: constraintDiagnosis,
-      freeDofs: freeDofs,
-      movableOccurrences: [for (id in movableOccurrences) id],
-      pendingTopologyMates: [for (id in pendingTopologyMates) id],
-      inferredJoints: [for (j in inferredJoints) j]
-    });
+    return ComponentAssemblyExport.atRestPoses(this);
   }
 
   /**
@@ -978,70 +950,6 @@ class EvaluatedAssembly {
   public function beginConstrainedDragAt(occId:String, grabX:Float, grabY:Float, grabZ:Float,
       ?options:AssemblyConstrainedDragOptions):Result<ConstrainedAssemblyDrag, String> {
     return ConstrainedAssemblyDrag.begin(this, occId, Vec3(grabX, grabY, grabZ), options);
-  }
-
-  internal function withDragPoses(nextPoses:Map<String, BlueprintPose>,
-      nextJointValues:Map<String, Float>):EvaluatedAssembly {
-    final baseResolved:Array<ResolvedOccurrence> = [];
-    for (occ in resolved) {
-      if (occ.isPatternInstance) continue;
-      final pose = nextPoses.get(occ.id) ?? occ.pose;
-      baseResolved.push(occ.withPose(pose));
-    }
-    final expanded = if (patterns.length > 0) {
-      final diagScratch:Array<ComponentDiagnostic> = [];
-      ComponentAssemblyEval.expandPatterns(baseResolved, patterns, diagScratch).resolved;
-    } else {
-      baseResolved;
-    };
-    final updatedById = Map<String, ResolvedOccurrence>();
-    for (occ in expanded) updatedById.set(occ.id, occ);
-    final updatedMates:Array<AssemblyMate> = [];
-    for (m in mates) {
-      if (m.isKinematic()) {
-        final key = ComponentAssemblyEval.mateCanonicalKey(m);
-        final nextVal = nextJointValues.get(key);
-        if (nextVal != null) {
-          updatedMates.push(m.withValue(nextVal));
-          continue;
-        }
-      }
-      updatedMates.push(m);
-    }
-    final portDiagnostics:Array<ComponentDiagnostic> = [];
-    final updatedPorts:Array<AssemblyPromotedPort> = [];
-    for (p in ports) {
-      final resolvedPort = ComponentAssemblyEval.resolvePromotedPort(p.name, p.target, p.offset, updatedById,
-        unresolvedById, portDiagnostics, resolvedPortFramesByOcc);
-      updatedPorts.push(AssemblyPromotedPort(p.name, p.target, resolvedPort, p.offset));
-    }
-    return EvaluatedAssembly({
-      name: name,
-      lengthUnit: lengthUnit,
-      source: source,
-      document: document,
-      uses: [for (u in uses) u],
-      params: [for (p in params) p],
-      variants: [for (v in variants) v],
-      resolved: expanded,
-      unresolved: [for (u in unresolved) u],
-      mates: updatedMates,
-      couples: [for (c in couples) c],
-      connections: [for (c in connections) c],
-      bomItems: [for (b in bomItems) b],
-      ports: updatedPorts,
-      patterns: [for (pat in patterns) pat],
-      diagnostics: [for (d in diagnostics) d],
-      authoredPoses: authoredPosesById,
-      restPoses: restPosesById,
-      rigidChildren: rigidChildrenById,
-      resolvedPortFrames: resolvedPortFramesByOcc,
-      constraintDiagnosis: constraintDiagnosis,
-      freeDofs: freeDofs,
-      movableOccurrences: [for (id in movableOccurrences) id],
-      pendingTopologyMates: [for (id in pendingTopologyMates) id],
-      inferredJoints: [for (j in inferredJoints) j]
-    });
   }
 
   /**
@@ -1063,95 +971,7 @@ class EvaluatedAssembly {
    * and summing their quantities.
    */
   public function billOfMaterials():Array<BomLine> {
-    final byPartNumber = Map<String, {
-      partNumber:String,
-      description:String,
-      quantity:Float,
-      unit:String,
-      category:String,
-      manufacturer:Null<String>,
-      sources:Array<String>
-    }>();
-    final orderedKeys:Array<String> = [];
-
-    function addLine(partNumber:String, description:String, quantity:Float, unit:String, category:String,
-        manufacturer:Null<String>, sourceTag:String):Void {
-      final pn = partNumber.trim();
-      if (pn == "" || !Math.isFinite(quantity) || quantity <= 0.0) return;
-      final existing = byPartNumber.get(pn);
-      if (existing != null) {
-        existing.sources.push(sourceTag);
-        final desc = existing.description == "" && description.trim() != "" ? description.trim() : existing.description;
-        final mfg = existing.manufacturer == null && manufacturer != null && manufacturer.trim() != ""
-          ? manufacturer.trim() : existing.manufacturer;
-        byPartNumber.set(pn, {
-          partNumber: existing.partNumber,
-          description: desc,
-          quantity: (existing.quantity + quantity).roundTo(6),
-          unit: existing.unit,
-          category: existing.category,
-          manufacturer: mfg,
-          sources: existing.sources
-        });
-      } else {
-        orderedKeys.push(pn);
-        final cleanMfg = (manufacturer != null && manufacturer.trim() != "") ? manufacturer.trim() : null;
-        byPartNumber.set(pn, {
-          partNumber: pn,
-          description: description.trim() != "" ? description.trim() : pn,
-          quantity: quantity.roundTo(6),
-          unit: unit.trim() != "" ? unit.trim() : "ea",
-          category: category.trim() != "" ? category.trim() : "component",
-          manufacturer: cleanMfg,
-          sources: [sourceTag]
-        });
-      }
-    }
-
-    for (occ in resolved) {
-      final bp = occ.blueprint;
-      if (bp == null) continue;
-      for (facet in bp.facets) {
-        if (facet.kind != "machinekit.purchasing" && facet.kind != "supplykit.item") continue;
-        final pn = facetString(facet, "partNumber") ?? facetString(facet, "sku");
-        if (pn == null || pn.trim() == "") continue;
-        final desc = facetString(facet, "description")
-          ?? (if (occ.label.trim() != "") occ.label else occ.descriptor.label);
-        final qty = facetFloat(facet, "quantity") ?? 1.0;
-        final unit = facetString(facet, "unit") ?? "ea";
-        final cat = facetString(facet, "category") ?? facetString(facet, "policy") ?? "component";
-        final mfg = facetString(facet, "manufacturer");
-        addLine(pn, desc, qty, unit, cat, mfg, occ.id);
-      }
-    }
-
-    for (item in bomItems) {
-      final tag = item.id ?? item.description;
-      addLine(item.partNumber, item.description, item.quantity, item.unit, item.category, item.manufacturer, tag);
-    }
-
-    final lines:Array<BomLine> = [];
-    for (pn in orderedKeys) {
-      final e = byPartNumber.get(pn);
-      if (e != null) {
-        lines.push(BomLine(e.partNumber, e.description, e.quantity, e.unit, e.category, e.manufacturer, e.sources));
-      }
-    }
-    return lines;
-  }
-
-  static function facetString(facet:BlueprintFacet, key:String):Null<String> {
-    return switch facet.fields.get(key) {
-      case Text(s) if (s.trim() != ""): s.trim();
-      default: null;
-    };
-  }
-
-  static function facetFloat(facet:BlueprintFacet, key:String):Null<Float> {
-    return switch facet.fields.get(key) {
-      case Number(n, _) if (Math.isFinite(n)): n;
-      default: null;
-    };
+    return ComponentAssemblyExport.billOfMaterials(this);
   }
 
   /**
@@ -1159,90 +979,13 @@ class EvaluatedAssembly {
    * and `connection` declarations so parent assemblies automatically roll up BOMs and services.
    */
   public function rollupFacets():Array<BlueprintFacet> {
-    final out:Array<BlueprintFacet> = [];
-    for (line in billOfMaterials()) {
-      final fields = Map<String, Value>();
-      fields.set("partNumber", Text(line.partNumber));
-      fields.set("description", Text(line.description));
-      fields.set("quantity", Number(line.quantity, ""));
-      fields.set("unit", Text(line.unit));
-      fields.set("category", Text(line.category));
-      if (line.manufacturer != null) fields.set("manufacturer", Text(line.manufacturer));
-      out.push(BlueprintFacet("machinekit.purchasing", fields));
-    }
-    for (conn in connections) {
-      final fields = Map<String, Value>();
-      if (conn.id != null) fields.set("id", Text(conn.id));
-      fields.set("label", Text(conn.label));
-      fields.set("kind", Text(conn.kind));
-      fields.set("from", Text(conn.from));
-      fields.set("to", Text(conn.to));
-      if (conn.spec != null) fields.set("spec", Text(conn.spec));
-      if (conn.length != null) fields.set("length", Number(conn.length, "length"));
-      out.push(BlueprintFacet("assembly.connection", fields));
-    }
-    for (item in bomItems) {
-      final fields = Map<String, Value>();
-      if (item.id != null) fields.set("id", Text(item.id));
-      fields.set("description", Text(item.description));
-      fields.set("partNumber", Text(item.partNumber));
-      fields.set("quantity", Number(item.quantity, ""));
-      fields.set("unit", Text(item.unit));
-      fields.set("category", Text(item.category));
-      if (item.manufacturer != null) fields.set("manufacturer", Text(item.manufacturer));
-      if (item.forOccurrence != null) fields.set("forOccurrence", Text(item.forOccurrence));
-      out.push(BlueprintFacet("assembly.bomItem", fields));
-    }
-    return out;
+    return ComponentAssemblyExport.rollupFacets(this);
   }
 
   /** Project this evaluated assembly as a pure-data SubAssembly Blueprint with promoted ports and rolled-up BOM facets. */
   public function toBlueprint(componentId:String, version:String,
       ?facets:Array<BlueprintFacet>, includeFlexibleMetadata:Bool = false):Blueprint {
-    final children:Array<BlueprintChild> = [];
-    for (occ in resolved) {
-      var hasOverrides = false;
-      for (_ in occ.jointOverrides.keys()) {
-        hasOverrides = true;
-        break;
-      }
-      final jo:Null<Map<String, Float>> = hasOverrides ? occ.jointOverrides : null;
-      children.push(BlueprintChild(occ.id, occ.componentId, occ.version, occ.resolvedInputs, occ.pose, occ.flexible,
-        jo));
-    }
-    final promoted:Array<BlueprintPort> = [];
-    for (p in ports) {
-      if (p.resolved != null) promoted.push(p.resolved);
-    }
-    final combinedFacets = rollupFacets();
-    if (includeFlexibleMetadata) {
-      for (m in mates) {
-        if (!m.isKinematic()) continue;
-        final toRef = ComponentAssemblyEval.splitPortRef(m.to);
-        if (toRef == null) continue;
-        final fields = Map<String, Value>();
-        fields.set("id", Text(ComponentAssemblyEval.mateCanonicalKey(m)));
-        fields.set("label", Text(m.label));
-        fields.set("kind", Text(m.kind.trim().toLowerCase()));
-        fields.set("from", Text(m.from));
-        fields.set("to", Text(m.to));
-        fields.set("toOccurrence", Text(toRef.occId));
-        fields.set("axis", Text(m.axis));
-        fields.set("axisX", Number(m.axisX, ""));
-        fields.set("axisY", Number(m.axisY, ""));
-        fields.set("axisZ", Number(m.axisZ, ""));
-        fields.set("value", Number(m.value, ""));
-        fields.set("home", Number(m.home, ""));
-        if (m.min != null) fields.set("min", Number(m.min, ""));
-        if (m.max != null) fields.set("max", Number(m.max, ""));
-        combinedFacets.push(BlueprintFacet("assembly.joint", fields));
-      }
-    }
-    if (facets != null) {
-      for (f in facets) combinedFacets.push(f);
-    }
-    return Blueprint(componentId, version, SubAssembly(children), promoted, combinedFacets, diagnostics, [],
-      patterns);
+    return ComponentAssemblyExport.toBlueprint(this, componentId, version, facets, includeFlexibleMetadata);
   }
 
   /**
@@ -1380,35 +1123,8 @@ class ComponentAssembly {
    * registered in `registry` as a component of its own, so everything that later looks up its ID finds it.
    */
   public static function open(source:String, registry:ComponentRegistry):Result<EvaluatedAssembly, String> {
-    registerBodyReferences(source, registry);
+    ComponentAssemblyInspector.registerBodyReferences(source, registry);
     return ComponentAssemblyEval.open(source, registry);
-  }
-
-  /** Register the bodies that `use` blocks of `source` name. One that cannot be found is left for `open` to report. */
-  static function registerBodyReferences(source:String, registry:ComponentRegistry):Void {
-    if (!source.contains("#")) return;
-    final doc = switch Document.parse(source) {
-      case Ok(parsed): parsed;
-      case Err(_): return;
-    };
-    for (root in doc.roots) {
-      for (block in root.children) {
-        if (block.kind != "use") continue;
-        final reference = literalText(block, "component") ?? literalText(block, "package");
-        if (reference == null || !reference.contains("#")) continue;
-        final pin = literalText(block, "version");
-        if (registry.has(reference, pin)) continue;
-        if (registry.resolveReference(reference, pin) is Ok(descriptor))
-          _ = registry.register(descriptor);
-      }
-    }
-  }
-
-  static function literalText(block:std.document.Block, field:String):Null<String> {
-    return switch block.field(field)?.expression {
-      case Text(text) if (text.trim() != ""): text;
-      default: null;
-    };
   }
 
   /**
@@ -1431,14 +1147,14 @@ class ComponentAssembly {
    */
   public static function asDescriptor(id:String, version:String, source:String, registry:ComponentRegistry,
       ?label:String):Result<ComponentDescriptor, String> {
-    registerBodyReferences(source, registry);
+    ComponentAssemblyInspector.registerBodyReferences(source, registry);
     return ComponentAssemblyEval.asDescriptor(id, version, source, registry, label);
   }
 
   /** Convenience helper that wraps `.assembly.hxon` via `asDescriptor` and registers it in `registry`. */
   public static function registerSubAssembly(registry:ComponentRegistry, id:String, version:String, source:String,
       ?label:String):Result<ComponentDescriptor, String> {
-    registerBodyReferences(source, registry);
+    ComponentAssemblyInspector.registerBodyReferences(source, registry);
     return ComponentAssemblyEval.registerSubAssembly(registry, id, version, source, label);
   }
 
@@ -1447,7 +1163,7 @@ class ComponentAssembly {
    * preserving comments, formulas, and layout for non-overridden blocks.
    */
   public static function applyParams(source:String, params:Map<String, Value>):Result<String, String> {
-    return ComponentAssemblyEdits.applyParams(source, params);
+    return ComponentAssemblyComponentEdits.applyParams(source, params);
   }
 
   /**
@@ -1470,7 +1186,7 @@ class ComponentAssembly {
         alias:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.insertComponent(source, registry, componentId, label, options);
+    return ComponentAssemblyComponentEdits.insertComponent(source, registry, componentId, label, options);
   }
 
   /**
@@ -1479,7 +1195,7 @@ class ComponentAssembly {
    */
   public static function addComponent(source:String, id:String, alias:String,
       ?options:AssemblyComponentOptions):Result<String, String> {
-    return ComponentAssemblyEdits.addComponent(source, id, alias, options);
+    return ComponentAssemblyComponentEdits.addComponent(source, id, alias, options);
   }
 
   /** Losslessly add a declarative `pattern` block (`"linear"`, `"circular"`, or `"mirror"`). */
@@ -1488,23 +1204,23 @@ class ComponentAssembly {
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addPattern(source, kind, sourceOccId, options);
+    return ComponentAssemblyMateEdits.addPattern(source, kind, sourceOccId, options);
   }
 
   /** Losslessly remove a declarative `pattern` block by its `#id` (or matching label). */
   public static function removePattern(source:String, id:String):Result<String, String> {
-    return ComponentAssemblyEdits.removePattern(source, id);
+    return ComponentAssemblyMateEdits.removePattern(source, id);
   }
 
   /** Losslessly toggle `flexible = true|false` on a sub-assembly component occurrence. */
   public static function setFlexible(source:String, occurrenceId:String, flexible:Bool):Result<String, String> {
-    return ComponentAssemblyEdits.setFlexible(source, occurrenceId, flexible);
+    return ComponentAssemblyComponentEdits.setFlexible(source, occurrenceId, flexible);
   }
 
   /** Losslessly persist per-instance `joint_overrides` (and `flexible = true`) on a sub-assembly occurrence. */
   public static function setJointOverrides(source:String, occurrenceId:String,
       overrides:Map<String, Float>):Result<String, String> {
-    return ComponentAssemblyEdits.setJointOverrides(source, occurrenceId, overrides);
+    return ComponentAssemblyComponentEdits.setJointOverrides(source, occurrenceId, overrides);
   }
 
   /**
@@ -1514,7 +1230,7 @@ class ComponentAssembly {
    * dangling references remain. Set `pruneReferences = false` to remove only the component block.
    */
   public static function removeComponent(source:String, id:String, pruneReferences:Bool = true):Result<String, String> {
-    return ComponentAssemblyEdits.removeComponent(source, id, pruneReferences);
+    return ComponentAssemblyComponentEdits.removeComponent(source, id, pruneReferences);
   }
 
   /**
@@ -1522,7 +1238,7 @@ class ComponentAssembly {
    */
   public static function setPose(source:String, occurrenceId:String, x:Float, y:Float, z:Float,
       ?rotation:AssemblyPoseRotation):Result<String, String> {
-    return ComponentAssemblyEdits.setPose(source, occurrenceId, x, y, z, rotation);
+    return ComponentAssemblyComponentEdits.setPose(source, occurrenceId, x, y, z, rotation);
   }
 
   /**
@@ -1530,7 +1246,7 @@ class ComponentAssembly {
    * so the rigid port-to-port mate solver (`solveRigidMates`) owns its placement.
    */
   public static function clearPose(source:String, occurrenceId:String):Result<String, String> {
-    return ComponentAssemblyEdits.clearPose(source, occurrenceId);
+    return ComponentAssemblyComponentEdits.clearPose(source, occurrenceId);
   }
 
   /**
@@ -1544,7 +1260,7 @@ class ComponentAssembly {
         source:String,
         poseCleared:Bool
       }, String> {
-    return ComponentAssemblyEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, options);
+    return ComponentAssemblyMateEdits.snapMate(source, fromInstance, fromPort, toInstance, toPort, options);
   }
 
   /**
@@ -1552,7 +1268,7 @@ class ComponentAssembly {
    * into the `.assembly.hxon` source with canonical units (`mm` for prismatic, `deg` for revolute/continuous).
    */
   public static function setMateValues(source:String, overrides:Map<String, Float>):Result<String, String> {
-    return ComponentAssemblyEdits.setMateValues(source, overrides);
+    return ComponentAssemblyMateEdits.setMateValues(source, overrides);
   }
 
   /**
@@ -1563,23 +1279,23 @@ class ComponentAssembly {
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addMate(source, fromInstance, fromPort, toInstance, toPort, options);
+    return ComponentAssemblyMateEdits.addMate(source, fromInstance, fromPort, toInstance, toPort, options);
   }
 
   /** Losslessly remove the `mate` block at 0-based `index` (matching `EvaluatedAssembly.mates[index]`). */
   public static function removeMate(source:String, index:Int):Result<String, String> {
-    return ComponentAssemblyEdits.removeMate(source, index);
+    return ComponentAssemblyMateEdits.removeMate(source, index);
   }
 
   /** Losslessly remove the `mate` block with `#id`. */
   public static function removeMateById(source:String, id:String):Result<String, String> {
-    return ComponentAssemblyEdits.removeMateById(source, id);
+    return ComponentAssemblyMateEdits.removeMateById(source, id);
   }
 
   /** Losslessly remove the first `mate` block connecting `fromInstance.fromPort` to `toInstance.toPort`. */
   public static function removeMateByEndpoints(source:String, fromInstance:String, fromPort:String,
       toInstance:String, toPort:String):Result<String, String> {
-    return ComponentAssemblyEdits.removeMateByEndpoints(source, fromInstance, fromPort, toInstance, toPort);
+    return ComponentAssemblyMateEdits.removeMateByEndpoints(source, fromInstance, fromPort, toInstance, toPort);
   }
 
   /**
@@ -1591,22 +1307,22 @@ class ComponentAssembly {
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addConnectionBetween(source, id, endpoints, kind, options);
+    return ComponentAssemblyMateEdits.addConnectionBetween(source, id, endpoints, kind, options);
   }
 
   /** Losslessly remove a `connection` block by `#id` (or matching label when un-ID'd). */
   public static function removeConnection(source:String, id:String):Result<String, String> {
-    return ComponentAssemblyEdits.removeConnection(source, id);
+    return ComponentAssemblyMateEdits.removeConnection(source, id);
   }
 
   /** Losslessly remove a `bomItem` block by `#id` (or matching label when un-ID'd). */
   public static function removeBomItem(source:String, id:String):Result<String, String> {
-    return ComponentAssemblyEdits.removeBomItem(source, id);
+    return ComponentAssemblyMateEdits.removeBomItem(source, id);
   }
 
   /** Parse a positive length quantity string (`"3000mm"`, `"2.5m"`, `"15cm"`, `"12in"`, `"2ft"`, or `"500"`) into mm. */
   public static function parseLengthMm(text:String):Result<Float, String> {
-    return ComponentAssemblyEdits.parseLengthMm(text);
+    return ComponentAssemblyEditHelpers.parseLengthMm(text);
   }
 
   /**
@@ -1618,13 +1334,13 @@ class ComponentAssembly {
    */
   public static function setInput(source:String, targetId:String, paramName:String,
       value:Null<Value>):Result<String, String> {
-    return ComponentAssemblyEdits.setInput(source, targetId, paramName, value);
+    return ComponentAssemblyComponentEdits.setInput(source, targetId, paramName, value);
   }
 
   /** Edit or reset a `host` input binding on a `component` occurrence. */
   public static function setHostInput(source:String, occurrenceId:String, hostName:String,
       value:Null<Value>):Result<String, String> {
-    return ComponentAssemblyEdits.setHostInput(source, occurrenceId, hostName, value);
+    return ComponentAssemblyComponentEdits.setHostInput(source, occurrenceId, hostName, value);
   }
 
   /**
@@ -1636,7 +1352,7 @@ class ComponentAssembly {
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addConnection(source, label, kind, from, to, options);
+    return ComponentAssemblyMateEdits.addConnection(source, label, kind, from, to, options);
   }
 
   /**
@@ -1647,7 +1363,7 @@ class ComponentAssembly {
         id:String,
         source:String
       }, String> {
-    return ComponentAssemblyEdits.addBomItem(source, description, partNumber, quantity, options);
+    return ComponentAssemblyMateEdits.addBomItem(source, description, partNumber, quantity, options);
   }
 
   /**
@@ -1656,7 +1372,7 @@ class ComponentAssembly {
    */
   public static function makeUnique(source:String, occurrenceId:String, newVariantId:String,
       label:String):Result<String, String> {
-    return ComponentAssemblyEdits.makeUnique(source, occurrenceId, newVariantId, label);
+    return ComponentAssemblyComponentEdits.makeUnique(source, occurrenceId, newVariantId, label);
   }
 
   /**
@@ -1665,119 +1381,16 @@ class ComponentAssembly {
    */
   public static function inspect(assembly:EvaluatedAssembly,
       targetId:String):Result<Array<AssemblyParameterState>, String> {
-    final resolved = assembly.occurrence(targetId);
-    if (resolved != null) return Ok(inspectResolvedOccurrence(assembly, resolved));
-
-    final unresolved = assembly.unresolvedOccurrence(targetId);
-    if (unresolved != null) return Ok(inspectUnresolvedOccurrence(assembly, unresolved));
-
-    final variant = assembly.variant(targetId);
-    if (variant != null) return Ok(inspectVariant(assembly, variant));
-
-    return Err('Unknown component or variant #$targetId');
+    return ComponentAssemblyInspector.inspect(assembly, targetId);
   }
 
   public static function inspectParam(assembly:EvaluatedAssembly, targetId:String,
       paramName:String):Result<AssemblyParameterState, String> {
-    final states = try inspect(assembly, targetId);
-    for (state in states) {
-      if (state.spec.name == paramName) return Ok(state);
-    }
-    return Err('Unknown parameter "$paramName" on #$targetId');
-  }
-
-  static function inspectResolvedOccurrence(assembly:EvaluatedAssembly,
-      occ:ResolvedOccurrence):Array<AssemblyParameterState> {
-    final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
-    final result:Array<AssemblyParameterState> = [];
-    for (spec in occ.descriptor.inputs) {
-      final local = occ.authoredInputs.get(spec.name);
-      final inherited = local == null ? variant?.authoredInputs?.get(spec.name) : null;
-      final source:ParameterSource = if (local != null) Authored
-        else if (inherited != null && occ.variantId != null) Inherited(occ.variantId)
-        else SchemaDefault;
-      final formula = local?.formula ?? inherited?.formula ?? false;
-      final expr:Null<String> = local?.expression ?? inherited?.expression;
-      final variantHasFallback = variant != null && variant.authoredInputs.exists(spec.name);
-      final resettable = variantHasFallback || spec.defaultValue != null || !spec.required;
-      final canReset = local != null && !local.formula && resettable;
-      final value = occ.resolvedInputs.get(spec.name) ?? spec.defaultValue ?? Value.Nil;
-      final control = occ.interfaceState.controls.get(spec.name)
-        ?? FieldControl(spec.hints, true, true, spec.defaultValue);
-      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
-    }
-    return result;
-  }
-
-  static function inspectUnresolvedOccurrence(assembly:EvaluatedAssembly,
-      occ:UnresolvedOccurrence):Array<AssemblyParameterState> {
-    final variant = occ.variantId == null ? null : assembly.variant(occ.variantId);
-    final names = Map<String, Bool>();
-    for (k in occ.authoredInputs.keys()) names.set(k, true);
-    if (variant != null) {
-      for (k in variant.authoredInputs.keys()) names.set(k, true);
-    }
-    final sorted = [for (k in names.keys()) k];
-    sorted.sort((a, b) -> std.Comparison.compare(a, b));
-    final result:Array<AssemblyParameterState> = [];
-    for (name in sorted) {
-      final local = occ.authoredInputs.get(name);
-      final inherited = local == null ? variant?.authoredInputs?.get(name) : null;
-      final source:ParameterSource = if (local != null) Authored else if (occ.variantId != null)
-        Inherited(occ.variantId) else SchemaDefault;
-      final value = local?.value ?? inherited?.value ?? Value.Nil;
-      final formula = local?.formula ?? inherited?.formula ?? false;
-      final expr:Null<String> = local?.expression ?? inherited?.expression;
-      final canReset = local != null && !local.formula;
-      final spec = InputSpec(name, "Any");
-      final control = FieldControl(ParameterHints(), true, true, null);
-      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
-    }
-    return result;
-  }
-
-  static function inspectVariant(assembly:EvaluatedAssembly,
-      variant:AssemblyVariant):Array<AssemblyParameterState> {
-    final useEntry = assembly.useByAlias(variant.alias);
-    final descriptor = useEntry?.descriptor;
-    if (descriptor == null) {
-      final sorted = ComponentAssemblyEdits.sortedKeys(variant.authoredInputs);
-      final result:Array<AssemblyParameterState> = [];
-      for (name in sorted) {
-        final local = variant.authoredInputs.get(name);
-        if (local == null) continue;
-        final spec = InputSpec(name, "Any");
-        final control = FieldControl(ParameterHints(), true, true, null);
-        result.push(AssemblyParameterState(spec, local.value, Authored, local.formula, local.expression,
-          !local.formula, control));
-      }
-      return result;
-    }
-
-    final resolvedInputs = Map<String, Value>();
-    for (spec in descriptor.inputs) {
-      final local = variant.authoredInputs.get(spec.name);
-      if (local != null) resolvedInputs.set(spec.name, local.value);
-      else if (spec.defaultValue != null) resolvedInputs.set(spec.name, spec.defaultValue);
-    }
-    final state = descriptor.describe(resolvedInputs, Map());
-    final result:Array<AssemblyParameterState> = [];
-    for (spec in descriptor.inputs) {
-      final local = variant.authoredInputs.get(spec.name);
-      final source:ParameterSource = local != null ? Authored : SchemaDefault;
-      final value = resolvedInputs.get(spec.name) ?? spec.defaultValue ?? Value.Nil;
-      final formula = local != null && local.formula;
-      final expr = local?.expression;
-      final resettable = spec.defaultValue != null || !spec.required;
-      final canReset = local != null && !local.formula && resettable;
-      final control = state.controls.get(spec.name) ?? FieldControl(spec.hints, true, true, spec.defaultValue);
-      result.push(AssemblyParameterState(spec, value, source, formula, expr, canReset, control));
-    }
-    return result;
+    return ComponentAssemblyInspector.inspectParam(assembly, targetId, paramName);
   }
 
   /** Encode any evaluated HXON Value (scalars, quantities, null, lists, records) as valid HXON source text. */
   public static function encodeValue(value:Value):Result<String, String> {
-    return ComponentAssemblyEdits.encodeValue(value);
+    return ComponentAssemblyEditHelpers.encodeValue(value);
   }
 }

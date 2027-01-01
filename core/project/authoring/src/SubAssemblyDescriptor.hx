@@ -72,7 +72,7 @@ internal class SubAssemblyDescriptor extends ComponentDescriptor {
     if (doc.roots.length != 1 || doc.roots[0].kind != "assembly")
       return Err('Sub-assembly "$trimmedId": expected one assembly root block');
     final root = doc.roots[0];
-    final pathFn = ComponentAssemblyEdits.blockPaths();
+    final pathFn = ComponentAssemblyEditHelpers.blockPaths();
     final bound = try Hxon.bindDocument<AssemblySchemaInput>(doc, ComponentAssembly.schema(),
       ComponentAssembly.context(), pathFn);
 
@@ -167,7 +167,7 @@ internal class SubAssemblyDescriptor extends ComponentDescriptor {
 
       final nextStack = activeSubAssemblies.concat([stackKey]);
 
-      final effectiveSource = switch ComponentAssemblyEdits.applyParamsWithDimensions(source, inputs,
+      final effectiveSource = switch ComponentAssemblyComponentEdits.applyParamsWithDimensions(source, inputs,
         dimensionsByParam) {
           case Ok(s): s;
           case Err(reason):
@@ -197,7 +197,8 @@ internal class SubAssemblyDescriptor extends ComponentDescriptor {
 
       final nextStack = activeSubAssemblies.concat([stackKey]);
 
-      final effectiveSource = try ComponentAssemblyEdits.applyParamsWithDimensions(source, inputs, dimensionsByParam);
+      final effectiveSource = try ComponentAssemblyComponentEdits.applyParamsWithDimensions(source, inputs,
+        dimensionsByParam);
       var evaluated = try ComponentAssemblyEval.open(effectiveSource, registry, nextStack);
       for (diag in evaluated.diagnostics) {
         if (diag.code == "assembly.circularReference" || diag.message.contains("Circular sub-assembly")) {

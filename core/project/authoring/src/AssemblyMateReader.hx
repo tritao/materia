@@ -213,7 +213,7 @@ internal class AssemblyMateReader {
         final uy = nums[1] / len;
         final uz = nums[2] / len;
         {
-          text: '[${ComponentAssemblyEdits.formatNumber(ux)}, ${ComponentAssemblyEdits.formatNumber(uy)}, ${ComponentAssemblyEdits.formatNumber(uz)}]',
+          text: '[${ComponentAssemblyEditHelpers.formatNumber(ux)}, ${ComponentAssemblyEditHelpers.formatNumber(uy)}, ${ComponentAssemblyEditHelpers.formatNumber(uz)}]',
           x: ux,
           y: uy,
           z: uz

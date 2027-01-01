@@ -783,7 +783,7 @@ class ComponentLockfile {
         final used = Map<String, Bool>();
         for (child in block.children) {
           final seg = child.labels.length > 0
-            ? ComponentAssemblyEdits.sanitizeIdent(child.labels[0]) : ("at_" + child.start);
+            ? ComponentAssemblyEditHelpers.sanitizeIdent(child.labels[0]) : ("at_" + child.start);
           var prefix = child.kind + "." + seg;
           if (used.exists(prefix)) prefix = prefix + "_dup_" + child.start;
           used.set(prefix, true);
