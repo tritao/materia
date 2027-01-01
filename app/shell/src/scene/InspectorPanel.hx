@@ -76,13 +76,14 @@ class InspectorPanel {
   static function appendKindCommands(app:EditorApp, selected:EditorSceneObject, rows:Array<Keyed>):Void {
     final kindProvider = app.scene.objectKinds.find(selected.kind);
     if (kindProvider == null) return;
+    final ungrouped:Array<Keyed> = [];
     final grouped = Map<String, Array<Keyed>>();
     final groupOrder:Array<String> = [];
     for (action in kindProvider.commandActions(app.scene, selected.id)) {
       final button = Keyed(action.key, app.sceneAction(action.commandId, action.label, action.icon));
       final group = action.group;
       if (group == null) {
-        rows.push(button);
+        ungrouped.push(button);
       } else {
         var bucket = grouped.get(group);
         if (bucket == null) {
@@ -92,6 +93,14 @@ class InspectorPanel {
         }
         bucket.push(button);
       }
+    }
+    if (ungrouped.length == 1) {
+      rows.push(ungrouped[0]);
+    } else if (ungrouped.length > 1) {
+      final rowStyle = EditorStyles.actionRowStyle();
+      rowStyle.childGap = 6.0;
+      rowStyle.rowGap = 6.0;
+      rows.push(Keyed("kind-actions", Row(ungrouped, rowStyle)));
     }
     for (group in groupOrder) {
       final bucket = grouped.get(group);

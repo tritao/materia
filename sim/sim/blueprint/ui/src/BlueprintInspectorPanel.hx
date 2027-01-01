@@ -151,7 +151,7 @@ class BlueprintInspectorPanel {
       final hostErr = session.parameterError(resolved.id, "host:" + hostSpec.name);
       final hostChildren:Array<Keyed> = [Keyed("label", Row([
         Keyed("name", Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
-        Keyed("badge", badge(if (locked) "fx · Locked" else if (hostAuthored != null) "Host" else "Unset",
+        Keyed("badge", StudioPanel.badge(if (locked) "fx · Locked" else if (hostAuthored != null) "Host" else "Unset",
           locked ? tokens.warning : tokens.info, tokens))
       ], rowStyle(6.0))),
         Keyed("input", TextField(display, nextText -> {
@@ -278,7 +278,7 @@ class BlueprintInspectorPanel {
     rows.push(Keyed("params-heading", StudioPanel.sectionBar("Parameters", tokens)));
     if (session.fastPreviewActive) {
       rows.push(Keyed("fast-preview",
-        Row([Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
     }
     var visibleCount = 0;
     for (param in params) {
@@ -344,7 +344,7 @@ class BlueprintInspectorPanel {
     rows.push(Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
     if (session.fastPreviewActive) {
       rows.push(Keyed("fast-preview-bar",
-        Row([Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
     }
     rows.push(Keyed("display-units",
       BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
@@ -451,7 +451,7 @@ class BlueprintInspectorPanel {
 
     final sectionRows:Array<Keyed> = [
       Keyed("lock-header", StudioPanel.sectionBar("Lockfile", tokens)),
-      Keyed("lock-status", Row([Keyed("badge", badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
+      Keyed("lock-status", Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
     ];
 
     if (!hasLock) {
@@ -550,7 +550,7 @@ class BlueprintInspectorPanel {
     return Column([
       Keyed("title-row", Row([
         Keyed("title", Text(title, null, tokens.textPrimary)),
-        Keyed("kind", badge(kindText, badgeColor, tokens))
+        Keyed("kind", StudioPanel.badge(kindText, badgeColor, tokens))
       ], rowStyle(6.0))),
       Keyed("subtitle", Text(subtitle, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0))))
     ], compactColumnStyle(3.0));
@@ -598,16 +598,16 @@ class BlueprintInspectorPanel {
     final unitBadge = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final metaItems:Array<Keyed> = [
       Keyed("name", Text(param.spec.name, null, tokens.textPrimary)),
-      Keyed("origin", badge(originLabel(param.source), originColor, tokens))
+      Keyed("origin", StudioPanel.badge(originLabel(param.source), originColor, tokens))
     ];
     if (unitBadge != "") {
-      metaItems.push(Keyed("unit", badge(unitBadge, tokens.border, tokens)));
+      metaItems.push(Keyed("unit", StudioPanel.badge(unitBadge, tokens.border, tokens)));
     }
     if (param.formula) {
-      metaItems.push(Keyed("formula-lock", badge("fx · Locked", tokens.warning, tokens)));
+      metaItems.push(Keyed("formula-lock", StudioPanel.badge("fx · Locked", tokens.warning, tokens)));
     }
     if (param.control.hints.catalog) {
-      metaItems.push(Keyed("catalog", badge("Catalog", tokens.info, tokens)));
+      metaItems.push(Keyed("catalog", StudioPanel.badge("Catalog", tokens.info, tokens)));
     }
 
     final rowChildren:Array<Keyed> = [
@@ -658,14 +658,7 @@ class BlueprintInspectorPanel {
       rowChildren.push(Keyed("doc", Text(param.spec.description, null, tokens.textSecondary, wrap)));
     }
 
-    return Column(rowChildren, LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      padding = Insets(6.0, 6.0, 6.0, 6.0),
-      childGap = 4.0,
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
+    return StudioPanel.card(rowChildren, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function buildValueControl(session:BlueprintAssemblySession, targetId:String, param:AssemblyParameterState,
@@ -712,31 +705,10 @@ class BlueprintInspectorPanel {
       final v = facet.fields.get(k);
       '$k = ${v == null ? "null" : formatValue(v)}';
     }];
-    return Column([
+    return StudioPanel.card([
       Keyed("kind", Text(facet.kind, null, tokens.textPrimary, caption)),
       Keyed("fields", Text(pairs.join(" · "), null, tokens.textSecondary, wrap))
-    ], LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      padding = Insets(6.0, 6.0, 6.0, 6.0),
-      childGap = 2.0,
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
-  }
-
-  static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return Row([
-      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], LayoutStyle {
-      width = LayoutAxis.fit(),
-      height = LayoutAxis.fit(),
-      padding = Insets(5.0, 2.0, 5.0, 2.0),
-      childGap = 4.0,
-      background = tokens.surfaceSunken,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
+    ], tokens, Insets(8.0, 6.0, 8.0, 6.0), 2.0);
   }
 
   static function divider(tokens:ThemeTokens):View {

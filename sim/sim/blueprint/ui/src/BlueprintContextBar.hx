@@ -145,7 +145,7 @@ class BlueprintContextBar {
     final pattern = BlueprintPatternDraft.active(scene, blueprint);
     final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
-      childGap = 4.0,
+      childGap = 3.0,
       rowGap = 4.0,
       childAlignY = LayoutAlignmentY.Center,
       wrapMode = LayoutWrapMode.Wrap
@@ -155,20 +155,25 @@ class BlueprintContextBar {
     if (banner != null)
       return barLayer(host, [Keyed("bp-in-context", buildInContextRow(host, blueprint, banner, rowStyle))]);
 
-    final clashLabel = if (!info.checked) "Check Clashes" else if (info.clashCount == 0 && info.floatingMateCount == 0)
+    final clashLabel = if (!info.checked) "Clashes" else if (info.clashCount == 0 && info.floatingMateCount == 0)
       "Clashes: 0" else 'Clashes: ${info.clashCount}';
     final mateLabel = info.snapActive ? "Mate (Active)" : "Mate";
 
-    final iconSize = Length.px(14.0);
+    final iconSize = Length.px(13.0);
+    final compactBtn = () -> LayoutStyle {
+      height = LayoutAxis.fixed(26.0),
+      padding = Insets(6.0, 0.0, 6.0, 0.0),
+      childGap = 4.0
+    };
     final items:Array<Keyed> = [Keyed("bp-ctx-title",
       Text("Assembly", null, tokens.textSecondary, null, TextRole.Caption)),
-      Keyed("bp-snap", Button(mateLabel, null, () -> {
+      Keyed("bp-snap", Button(mateLabel, compactBtn(), () -> {
         _ = blueprint.bindViewportTools(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
       }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Magnet,
         iconSize:)),
-        Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
+        Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", compactBtn(), () -> {
       final tools = blueprint.bindViewportTools(scene);
       if (pattern != null) {
         // The draft of a copy gesture belongs to the Copy tool, which is put away with it.
@@ -180,47 +185,49 @@ class BlueprintContextBar {
     }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
       pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Pattern,
       iconSize:)),
-      Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
+      Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", compactBtn(), () -> {
       final tools = blueprint.bindViewportTools(scene);
       if (!tools.deactivateIf(BlueprintCopyMode.ID)) BlueprintCopyMode.enable(scene);
       host.invalidateView();
     }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Copy,
       iconSize:)),
-      Keyed("bp-paint", Button(info.paintMode ? "Paint (Active)" : "Paint", null, () -> {
+      Keyed("bp-paint", Button(info.paintMode ? "Paint (Active)" : "Paint", compactBtn(), () -> {
       _ = BlueprintPaintMode.toggle(scene, blueprint);
       host.invalidateView();
     }, true, info.paintMode ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Edit,
       iconSize:)),
-      Keyed("bp-clash", Button(clashLabel, null, () -> {
+      Keyed("bp-clash", Button(clashLabel, compactBtn(), () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
       BlueprintScene.applySessionHighlights(host.sceneSurface, blueprint);
       host.invalidateView();
     }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary,
-      leadingIcon: info.clashCount > 0 ? IconName.AlertTriangle : IconName.Check, iconSize:)),
-      Keyed("bp-exp-0", Button("0%", null, () -> {
+      leadingIcon: info.clashCount > 0 ? IconName.AlertTriangle : IconName.Check, iconSize:,
+      accessibilityLabel: info.checked ? clashLabel : "Check Clashes")),
+      Keyed("bp-exp-0", Button("0%", compactBtn(), () -> {
       blueprint.setExplodeFactor(0.0);
       host.invalidateView();
     }, true, info.explodePercent == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      Keyed("bp-exp-50", Button("Explode 50%", null, () -> {
+      Keyed("bp-exp-50", Button("50%", compactBtn(), () -> {
       blueprint.setExplodeFactor(0.5);
       host.invalidateView();
-    }, true, info.explodePercent == 50 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      Keyed("bp-exp-100", Button("100%", null, () -> {
+    }, true, info.explodePercent == 50 ? ButtonVariant.Primary : ButtonVariant.Secondary,
+      accessibilityLabel: "Explode 50%")),
+      Keyed("bp-exp-100", Button("100%", compactBtn(), () -> {
       blueprint.setExplodeFactor(1.0);
       host.invalidateView();
     }, true, info.explodePercent == 100 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
-      Keyed("bp-section", Button("Section", null, () -> {
+      Keyed("bp-section", Button("Section", compactBtn(), () -> {
       _ = host.commands.execute("view.toggle-section-plane");
       host.invalidateView();
     }, true, ButtonVariant.Secondary, leadingIcon: IconName.Slice, iconSize:)),
-      Keyed("bp-drawing", Button("2D Drawing", null, () -> {
+      Keyed("bp-drawing", Button("2D Drawing", compactBtn(), () -> {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();
     }, true, ButtonVariant.Secondary, leadingIcon: IconName.Drawing, iconSize:))];
 
     if (info.canEditInContext) {
-      items.push(Keyed("bp-edit-in-context", Button("Edit in Context", null,
+      items.push(Keyed("bp-edit-in-context", Button("Edit in Context", compactBtn(),
         () -> BlueprintAssemblyCommands.editInContext(host, blueprint), true, ButtonVariant.Secondary,
         leadingIcon: IconName.Cube, iconSize:)));
     }

@@ -1,5 +1,6 @@
 package app.core.ui;
 
+import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -18,6 +19,7 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.CountBadge;
 import haxeon.ui.widgets.controls.IconButton;
+import haxeon.ui.widgets.layout.Box;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Spacer;
@@ -122,30 +124,36 @@ class StudioPanel {
   }
 
   /**
-   * Framed 1 px bordered studio card for dock inspector sections, machine axes, and mission details.
-   * Uses `tokens.accent` / `tokens.selection` when `selected` is true, and `tokens.border` / `tokens.surfaceRaised`
-   * otherwise so cards stay crisp in both Light and Dark themes.
+   * Single-node 1 px bordered studio card for dock inspector sections, machine axes, and mission details.
+   * Styled via `EditorStyles.StudioCardId` / `StudioCardSelectedId` so borders and fills stay crisp in both themes
+   * without nested wrapper nodes.
    */
   public static function card(rows:Array<Keyed>, tokens:ThemeTokens, ?padding:Insets, childGap:Float = 6.0,
       selected:Bool = false):View {
-    final outerRadius = tokens.radiusMedium;
-    final innerRadius = Math.max(2.0, outerRadius - 1.0);
-    final borderStyle = LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      padding = Insets(1.0, 1.0, 1.0, 1.0),
-      background = selected ? tokens.accent : tokens.border,
-      radius = CornerRadii.all(outerRadius)
-    };
-    final innerStyle = LayoutStyle {
+    _ = tokens;
+    final style = LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       padding = padding ?? Insets(10.0, 8.0, 10.0, 8.0),
-      childGap,
-      background = selected ? tokens.selection : tokens.surfaceRaised,
-      radius = CornerRadii.all(innerRadius)
+      childGap
     };
-    return Column([Keyed("card-body", Column(rows, innerStyle))], borderStyle);
+    return Column(rows, style, selected ? EditorStyles.StudioCardSelectedId : EditorStyles.StudioCardId);
+  }
+
+  /** Compact status / metadata pill with a 6 px accent dot and 11 px caption text. */
+  public static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
+    return Row([
+      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
+      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
+    ], LayoutStyle {
+      width = LayoutAxis.fit(),
+      height = LayoutAxis.fit(),
+      padding = Insets(5.0, 2.0, 5.0, 2.0),
+      childGap = 4.0,
+      childAlignY = LayoutAlignmentY.Center,
+      background = tokens.surfaceSunken,
+      radius = CornerRadii.all(tokens.radiusSmall)
+    });
   }
 
   /**

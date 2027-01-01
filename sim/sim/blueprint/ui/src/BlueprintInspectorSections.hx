@@ -3,11 +3,8 @@ package materia.sim.blueprint.ui;
 import app.core.ui.StudioPanel;
 import app.core.ui.StudioPanel.ToolTileOptions;
 import haxeon.ui.icons.IconName;
-import haxeon.ui.widgets.layout.Box;
 import materia.component.Blueprint.BlueprintPatternKind;
 import materia.component.MassBudget.AssemblyMassSummary;
-import haxeon.ui.Color;
-import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -128,14 +125,15 @@ class BlueprintInspectorSections {
     final lenUnit = BlueprintQuantityInput.displayUnit("length", unitSystem, "mm");
     final actionLabel = resolved.hasExplicitPose ? "Auto-Solve Pose" : "Pin Pose";
 
-    return Column([Keyed("pose-header", Row([Keyed("label", Text("Pose", null, tokens.textPrimary)),
-      Keyed("badge", badge(statusText, statusColor, tokens)),
+    return StudioPanel.card([Keyed("pose-header", Row([Keyed("label", Text("Pose", null, tokens.textPrimary)),
+      Keyed("badge", StudioPanel.badge(statusText, statusColor, tokens)),
       Keyed("action", Button(actionLabel, null, () -> {
         if (resolved.hasExplicitPose) _ = session.clearPose(resolved.id);
         else _ = session.pinPose(resolved.id);
       }, enabled, ButtonVariant.Secondary, accessibilityLabel: '$actionLabel for ${resolved.label}'))], rowStyle(6.0))),
         Keyed("pose-coords",
-        Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))], cardStyle(tokens));
+        Text('($xStr, $yStr, $zStr) $lenUnit', null, tokens.textSecondary, caption))], tokens,
+        Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   /**
@@ -155,15 +153,15 @@ class BlueprintInspectorSections {
     final hasLiveClash = session.liveJointClashCheck && clashPairs.length > 0;
     final headerItems:Array<Keyed> = [
       Keyed("heading", Text("Joints", null, tokens.textPrimary)),
-      Keyed("count", badge('${joints.length + flexJoints.length} DOF', tokens.accent, tokens))
+      Keyed("count", StudioPanel.badge('${joints.length + flexJoints.length} DOF', tokens.accent, tokens))
     ];
     if (hasLiveClash) {
       final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
       final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
       headerItems.push(Keyed("live-clash-badge",
-        badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger, tokens)));
+        StudioPanel.badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger, tokens)));
     } else if (session.liveJointClashCheck && hasDirty && session.liveJointCheckActive) {
-      headerItems.push(Keyed("live-clear-badge", badge("Clear", tokens.success, tokens)));
+      headerItems.push(Keyed("live-clear-badge", StudioPanel.badge("Clear", tokens.success, tokens)));
     }
 
     final rows:Array<Keyed> = [Keyed("joints-header", Row(headerItems, rowStyle(6.0))),
@@ -193,9 +191,9 @@ class BlueprintInspectorSections {
       final step = Math.max(0.1, range >= 20.0 ? 1.0 : range / 100.0);
       final occId = fj.occurrenceId;
       final jId = fj.jointId;
-      rows.push(Keyed('flex-joint-$i-${fj.key}', Column([Keyed("head", Row([
+      rows.push(Keyed('flex-joint-$i-${fj.key}', StudioPanel.card([Keyed("head", Row([
         Keyed("label", Text(fj.label, null, tokens.textPrimary)),
-        Keyed("kind", badge('flexible · ${fj.kind}', tokens.accent, tokens)),
+        Keyed("kind", StudioPanel.badge('flexible · ${fj.kind}', tokens.accent, tokens)),
         Keyed("value", Text(liveText, null, fj.isPreviewDirty ? tokens.accent : tokens.textPrimary))
       ], rowStyle(6.0))),
         Keyed("slider", Slider(fj.label, fj.previewValue, fj.sliderMin, fj.sliderMax, step, next -> {
@@ -203,7 +201,8 @@ class BlueprintInspectorSections {
         }, LayoutStyle {width = LayoutAxis.grow()}, enabled)),
           Keyed("foot", Row([Keyed("apply", Button("Apply Instance", null, () -> {
             _ = session.commitFlexibleJointOverrides(occId);
-          }, enabled && fj.isPreviewDirty, ButtonVariant.Secondary))], rowStyle(6.0)))], cardStyle(tokens))));
+          }, enabled && fj.isPreviewDirty, ButtonVariant.Secondary))], rowStyle(6.0)))], tokens,
+            Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
 
     if (joints.length > 0) {
@@ -223,10 +222,7 @@ class BlueprintInspectorSections {
       enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Null<View> {
     if (assembly.patterns.length == 0) return null;
     final rows:Array<Keyed> = [
-      Keyed("patterns-header", Row([
-        Keyed("heading", Text("Patterns", null, tokens.textPrimary)),
-        Keyed("count", badge('${assembly.patterns.length}', tokens.info, tokens))
-      ], rowStyle(6.0)))
+      Keyed("patterns-header", StudioPanel.sectionBar("Patterns", tokens, assembly.patterns.length))
     ];
     for (i in 0...assembly.patterns.length) {
       final pat = assembly.patterns[i];
@@ -248,15 +244,15 @@ class BlueprintInspectorSections {
       };
       final skipNote = pat.skip.length > 0 ? ' · skip [${[for (s in pat.skip) '$s'].join(", ")}]' : "";
       final title = pat.label.trim() != "" ? pat.label.trim() : patId;
-      rows.push(Keyed('pattern-$i-$patId', Column([Keyed("top", Row([
+      rows.push(Keyed('pattern-$i-$patId', StudioPanel.card([Keyed("top", Row([
         Keyed("title", Text(title, null, tokens.textPrimary)),
-        Keyed("kind", badge(kindLabel, tokens.accent, tokens))
+        Keyed("kind", StudioPanel.badge(kindLabel, tokens.accent, tokens))
       ], rowStyle(4.0))),
         Keyed("detail", Text(detail + skipNote, null, tokens.textSecondary, wrap)),
         Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
           _ = session.removePattern(patId);
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Remove pattern $title'))], rowStyle(4.0)))],
-          cardStyle(tokens))));
+          tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
     _ = caption;
     return Column(rows, compactColumnStyle(5.0));
@@ -280,9 +276,9 @@ class BlueprintInspectorSections {
         final toOcc = toOccId == null ? null : assembly.occurrence(toOccId);
         final poseTag = if (toOcc == null) "" else if (toOcc.hasExplicitPose) " · Pinned Pose" else " · Auto-Posed";
         final kindColor = mate.isKinematic() ? tokens.accent : tokens.info;
-        rows.push(Keyed('mate-$i', Column([Keyed("top", Row([
+        rows.push(Keyed('mate-$i', StudioPanel.card([Keyed("top", Row([
           Keyed("title", Text(title, null, tokens.textPrimary)),
-          Keyed("kind", badge(mate.kind, kindColor, tokens))
+          Keyed("kind", StudioPanel.badge(mate.kind, kindColor, tokens))
         ], rowStyle(4.0))),
           Keyed("endpoints",
           Text('${mate.from} -> ${mate.to}$poseTag', null, tokens.textSecondary, wrap)),
@@ -290,7 +286,7 @@ class BlueprintInspectorSections {
             _ = session.removeMate(mateIndex);
           }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Trash, iconSize: Length.px(13.0),
             accessibilityLabel: 'Remove mate $title'))], rowStyle(4.0)))],
-            cardStyle(tokens))));
+            tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
       }
     }
 
@@ -305,7 +301,7 @@ class BlueprintInspectorSections {
       final canSnap = enabled && splitPortRef(fromRef)?.occId != splitPortRef(toRef)?.occId;
 
       rows.push(Keyed("snap-card",
-        Column([Keyed("snap-title", Text("Snap Fixed Mate (Auto-Pose)", null, tokens.textPrimary)),
+        StudioPanel.card([Keyed("snap-title", Text("Snap Fixed Mate (Auto-Pose)", null, tokens.textPrimary)),
         Keyed("snap-from-label", Text("From port", null, tokens.textSecondary, caption)),
         Keyed("snap-from", Select<String>(options, fromRef, next -> {
           session.setSnapFromPort(next);
@@ -321,7 +317,7 @@ class BlueprintInspectorSections {
           _ = session.snapMate(fromParsed.occId, fromParsed.portName, toParsed.occId, toParsed.portName);
         }
       }, canSnap, ButtonVariant.Primary, leadingIcon: IconName.Magnet, iconSize: Length.px(14.0)))],
-        cardStyle(tokens))));
+        tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0)));
     }
 
     return Column(rows, compactColumnStyle(5.0));
@@ -337,7 +333,8 @@ class BlueprintInspectorSections {
 
     final sectionRows:Array<Keyed> = [
       Keyed("integrity-header", StudioPanel.sectionBar("Physical Integrity", tokens)),
-      Keyed("integrity-status", Row([Keyed("badge", badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
+      Keyed("integrity-status",
+        Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
     ];
 
     if (report == null) {
@@ -414,7 +411,7 @@ class BlueprintInspectorSections {
     final rows:Array<Keyed> = [
       Keyed("mass-header", Row([
         Keyed("heading", Text("Mass & Inertia", null, tokens.textPrimary)),
-        Keyed("badge", badge(BlueprintMassOverlay.formatMass(summary.totalMassKg), tokens.accent, tokens))
+        Keyed("badge", StudioPanel.badge(BlueprintMassOverlay.formatMass(summary.totalMassKg), tokens.accent, tokens))
       ], rowStyle(6.0))),
       Keyed("mass-cog", Text('CoG (${BlueprintQuantityInput.formatNumber(cog.x, 2)}, '
         + '${BlueprintQuantityInput.formatNumber(cog.y, 2)}, ${BlueprintQuantityInput.formatNumber(cog.z, 2)}) mm',
@@ -434,7 +431,7 @@ class BlueprintInspectorSections {
     rows.push(Keyed("mass-reticle", Checkbox("Show CoG in 3D", session.massOverlayVisible, next -> {
       if (enabled) session.setMassOverlayVisible(next);
     }, enabled:)));
-    return Column(rows, cardStyle(tokens));
+    return StudioPanel.card(rows, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   /**
@@ -505,7 +502,7 @@ class BlueprintInspectorSections {
     final snapRows:Array<Keyed> = [Keyed("snap3d-head", Row([
       Keyed("title", Text("3D Click-to-Mate", null, tokens.textPrimary)),
       Keyed("state",
-        badge(tool.active ? activeKind : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
+        StudioPanel.badge(tool.active ? activeKind : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
     ], rowStyle(6.0))),
       Keyed("snap3d-toggle", Row([Keyed("mode", Button(tool.active ? "Cancel 3D Mate" : "Mate in 3D", null, () -> {
         _ = session.toggleMateMode();
@@ -538,7 +535,7 @@ class BlueprintInspectorSections {
       snapRows.push(Keyed("snap3d-empty",
         Text("Add at least two components to mate in 3D.", null, tokens.textSecondary, caption)));
     }
-    return Column(snapRows, cardStyle(tokens));
+    return StudioPanel.card(snapRows, tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function buildJointCard(session:BlueprintAssemblySession, joint:KinematicJointState,
@@ -553,9 +550,9 @@ class BlueprintInspectorSections {
     final sliderStyle = LayoutStyle {width = LayoutAxis.grow()};
     final valueColor = joint.isPreviewDirty ? tokens.accent : tokens.textPrimary;
 
-    return Column([Keyed("head", Row([
+    return StudioPanel.card([Keyed("head", Row([
       Keyed("label", Text(joint.label, null, tokens.textPrimary)),
-      Keyed("kind", badge('${joint.kind} · ${joint.axis}', tokens.info, tokens)),
+      Keyed("kind", StudioPanel.badge('${joint.kind} · ${joint.axis}', tokens.info, tokens)),
       Keyed("value", Text(liveText, null, valueColor))
     ], rowStyle(6.0))),
       Keyed("slider", Slider(joint.label, joint.previewValue, joint.sliderMin, joint.sliderMax, step, next -> {
@@ -566,7 +563,7 @@ class BlueprintInspectorSections {
         Keyed("home", Button("Home", null, () -> {
           _ = session.resetJointToHome(joint.key);
         }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Home ${joint.label}'))], rowStyle(6.0)))],
-          cardStyle(tokens));
+          tokens, Insets(8.0, 6.0, 8.0, 6.0), 4.0);
   }
 
   static function resolveDefaultSnapPair(session:BlueprintAssemblySession,
@@ -598,20 +595,6 @@ class BlueprintInspectorSections {
     return {occId: pair.before.trim(), portName: pair.after.trim()};
   }
 
-  static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return Row([
-      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], LayoutStyle {
-      width = LayoutAxis.fit(),
-      height = LayoutAxis.fit(),
-      padding = Insets(5.0, 2.0, 5.0, 2.0),
-      childGap = 4.0,
-      background = tokens.surfaceSunken,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
-  }
-
   static function rowStyle(gap:Float):LayoutStyle {
     return LayoutStyle {
       width = LayoutAxis.stretch(),
@@ -625,17 +608,6 @@ class BlueprintInspectorSections {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       childGap = gap
-    };
-  }
-
-  static function cardStyle(tokens:ThemeTokens):LayoutStyle {
-    return LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      padding = Insets(6.0, 6.0, 6.0, 6.0),
-      childGap = 4.0,
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
     };
   }
 

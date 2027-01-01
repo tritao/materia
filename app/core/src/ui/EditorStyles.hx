@@ -65,6 +65,12 @@ class EditorStyles {
   /** Collapsible studio section header bar matching `PropertyInspector.SectionHeaderClass`. */
   public static final SectionHeader = StyleClass("studio-section-header");
 
+  /** Single-node 1 px bordered studio card (`Column` style ID). */
+  public static inline final StudioCardId = "studio-card";
+
+  /** Single-node 1 px accent-bordered selected studio card (`Column` style ID). */
+  public static inline final StudioCardSelectedId = "studio-card-selected";
+
   /** Standard growing fill container layout used by editor dock panels. */
   public static function fillStyle():LayoutStyle {
     final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
@@ -368,6 +374,20 @@ class EditorStyles {
     sheet.rule(ThemeRules.select(Button.Kind, EntityRow, StyleState.FocusVisible), [
       StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
       StyleValue.borderWidth(1.0)
+    ]);
+
+    // Single-node 1 px bordered studio cards for dock inspectors, machine axes, and mission details.
+    sheet.rule(StyleSelector.id(StudioCardId), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.border),
+      StyleValue.borderWidth(1.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusMedium)
+    ]);
+    sheet.rule(StyleSelector.id(StudioCardSelectedId), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent),
+      StyleValue.borderWidth(1.0),
+      StyleValue.radiusToken(\ThemeTokens.radiusMedium)
     ]);
     built = sheet;
     return sheet;
