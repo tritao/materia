@@ -791,15 +791,17 @@ private class MockHeadlessDomainHandler implements MockHeadlessDomainService {
   Expect.equal(listed.extensions[2].id, "acme.three-dual");
   Expect.equal(listed.extensions[2].targets.join(","), "editor,headless");
 
-  // 2. validate() passes across all valid extensions and compiles headless targets.
+  // 2. validate() passes across all valid extensions and compiles BOTH editor (including EditorHost) and headless targets.
   final validReport = SourceExtensionInspector.validate(validDir);
   Expect.equal(validReport.ok, true);
   Expect.equal(validReport.checkedCount, 3);
   Expect.equal(validReport.diagnostics.length, 0);
+  Expect.equal(validReport.entries[0].compiledTargets.contains("editor"), true);
   Expect.equal(validReport.entries[1].compiledTargets.contains("headless"), true);
   Expect.equal(validReport.entries[2].compiledTargets.contains("headless"), true);
+  Expect.equal(validReport.entries[2].compiledTargets.contains("editor"), true);
 
-  // 3. Broken .hx headless extension fails compilation cleanly.
+  // 3. Broken .hx headless AND EditorHost-importing editor extensions both fail real compilation cleanly.
   final brokenDir = root.join("broken-headless");
   _ = Files.createDirectory(brokenDir);
   _ = Files.writeText(brokenDir.join("plugin.toml"), [
@@ -814,6 +816,33 @@ private class MockHeadlessDomainHandler implements MockHeadlessDomainService {
   Expect.equal(brokenReport.checkedCount, 1);
   Expect.equal(brokenReport.entries[0].ok, false);
   Expect.equal(brokenReport.entries[0].errors.length > 0, true);
+
+  final brokenEditorDir = root.join("broken-editor-host");
+  _ = Files.createDirectory(brokenEditorDir);
+  _ = Files.writeText(brokenEditorDir.join("plugin.toml"), [
+    'id = "acme.broken-editor"',
+    'apiVersion = 1',
+    'source = "BrokenEditor.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "acme.broken.run"',
+    'label = "Run"',
+    'handler = "runBroken"'
+  ].join("\n"));
+  _ = Files.writeText(brokenEditorDir.join("BrokenEditor.hx"), [
+    'import materia.EditorHost;',
+    'function runBroken():String {',
+    '  final bad:Int = EditorHost.noSuchMethodOnEditorHost();',
+    '  return "" + bad;',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+  final brokenEditorReport = SourceExtensionInspector.validate(brokenEditorDir);
+  Expect.equal(brokenEditorReport.ok, false);
+  Expect.equal(brokenEditorReport.checkedCount, 1);
+  Expect.equal(brokenEditorReport.entries[0].ok, false);
+  Expect.equal(brokenEditorReport.entries[0].compiledTargets.length, 0);
+  Expect.equal(brokenEditorReport.entries[0].errors.length > 0, true);
 
   // 4. Missing handler, bad apiVersion, and unknown capability warning are surfaced clearly.
   final lintDir = root.join("lint-cases");

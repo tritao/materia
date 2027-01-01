@@ -4,6 +4,7 @@ import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.PluginOrder;
 import haxeon.plugins.SourcePlugin.VirtualSource;
+import materia.extensions.contract.EditorExtensionContract;
 import std.Comparison;
 import std.Exception;
 import std.Int64;
@@ -76,16 +77,6 @@ private typedef DiscoveryResult = {
  * manifests, and standalone `.hx` source files for author tooling (`materia-mcp extension list` / `validate`).
  */
 class SourceExtensionInspector {
-  static final CORE_CAPABILITIES:ReadonlyArray<String> = [
-    "part.read",
-    "scene.read",
-    "scene.write",
-    "scene.overlay",
-    "scene.pick",
-    "commands.execute",
-    "clipboard.write"
-  ];
-
   /** Discovers all runtime `.hx` extensions in `directory` (or the default per-user extensions directory). */
   public static function list(?directory:Path):ExtensionListReport {
     final targetDir = directory ?? SourceExtensionLoader.defaultUserDirectory();
@@ -113,7 +104,8 @@ class SourceExtensionInspector {
   /**
    * Validates a single extension directory, manifest file, standalone `.hx` file, or parent directory of extensions.
    * Performs manifest, API-version, target, dependency-graph, capability, TOML declaration, and real compile/handler
-   * checks for `"headless"` (and pure non-`EditorHost` `"editor"`) targets.
+   * verification for both `"headless"` and `"editor"` targets (including `materia.EditorHost`, `materia.Host`,
+   * `haxeon.ui`, and `materia.domains.*`).
    */
   public static function validate(path:Path, targetFilter:String = "all", ?stdlibPath:String,
       ?domainServices:ReadonlyArray<ServiceMethodInfo>):ExtensionValidationReport {
@@ -224,14 +216,11 @@ class SourceExtensionInspector {
       }
     }
 
-    final combinedSourceParts:Array<String> = [];
     for (src in manifest.sources) {
-      switch Files.readText(src) {
-        case Ok(content): combinedSourceParts.push(content);
-        case Err(err): errors.push('Cannot read source file "$src": ${err.describe()}');
+      if (Files.readText(src) is Err(err)) {
+        errors.push('Cannot read source file "$src": ${err.describe()}');
       }
     }
-    final combinedSource = combinedSourceParts.join("\n");
 
     final checkHeadless = (targetFilter == "all" || targetFilter == "headless") && manifest.matchesTarget("headless");
     final checkEditor = (targetFilter == "all" || targetFilter == "editor") && manifest.matchesTarget("editor");
@@ -248,16 +237,7 @@ class SourceExtensionInspector {
     }
 
     if (checkEditor && errors.length == 0) {
-      final referencesEditorHost = combinedSource.contains("materia.EditorHost");
-      if (!referencesEditorHost && !compiledTargets.contains("headless")) {
-        compileEditorWithoutEditorHost(manifest, editorHandlers, stdlibPath, domainServices, errors, compiledTargets);
-      } else {
-        for (handler in editorHandlers) {
-          if (!sourceDeclaresFunction(combinedSource, handler)) {
-            errors.push('Editor extension "${manifest.id}" is missing declared handler export "$handler"');
-          }
-        }
-      }
+      compileEditorTarget(manifest, editorHandlers, stdlibPath, domainServices, errors, compiledTargets);
     }
 
     final fallbackPath = manifest.sources.length > 0 ? manifest.sources[0] : manifest.directory;
@@ -348,11 +328,12 @@ class SourceExtensionInspector {
     return editorHandlers;
   }
 
-  static function compileEditorWithoutEditorHost(manifest:PluginManifest, handlers:Array<String>,
-      stdlibPath:Null<String>, domainServices:Null<ReadonlyArray<ServiceMethodInfo>>, errors:Array<String>,
+  static function compileEditorTarget(manifest:PluginManifest, handlers:Array<String>, stdlibPath:Null<String>,
+      domainServices:Null<ReadonlyArray<ServiceMethodInfo>>, errors:Array<String>,
       compiledTargets:Array<String>):Void {
     final virtualSources:Array<VirtualSource> = [
-      {path: SourceExtensionHost.COMMON_SDK_PATH, content: SourceExtensionHost.generateCommonSdkSource()}
+      {path: EditorExtensionContract.EDITOR_SDK_PATH, content: EditorExtensionContract.generateEditorSdkSource()},
+      {path: EditorExtensionContract.COMMON_SDK_PATH, content: EditorExtensionContract.generateCommonSdkSource()}
     ];
     if (domainServices != null && domainServices.length > 0) {
       for (file in SourceExtensionHost.generateDomainSdkFiles(domainServices)) {
@@ -467,17 +448,8 @@ class SourceExtensionInspector {
   static function isRecognizedCapability(capability:String):Bool {
     final trimmed = capability.trim();
     if (trimmed.isEmpty()) return false;
-    if (CORE_CAPABILITIES.contains(trimmed)) return true;
+    if (EditorExtensionContract.CORE_CAPABILITIES.contains(trimmed)) return true;
     return trimmed.endsWith(".service") && trimmed.byteLength() > ".service".byteLength();
-  }
-
-  static function sourceDeclaresFunction(source:String, name:String):Bool {
-    final marker = 'function $name';
-    final hit = source.find(marker);
-    if (hit == null) return false;
-    final after = source.slice(hit, source.endIndex()).removePrefix(marker);
-    if (after.isEmpty()) return false;
-    return after.startsWith("(") || after.startsWith("<") || after.startsWith(" ") || after.startsWith("\t");
   }
 
   static function listEntryToJson(entry:ExtensionListEntry):JsonValue {

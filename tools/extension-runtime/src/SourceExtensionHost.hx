@@ -5,6 +5,7 @@ import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
 import haxeon.plugins.SourcePlugin.VirtualSource;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
+import materia.extensions.contract.EditorExtensionContract;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
@@ -77,26 +78,24 @@ class SourceExtensionInstanceHost implements MateriaExtensionHostService {
  */
 class SourceExtensionHost {
   /** Supported Materia runtime extension API version. */
-  public static inline final API_VERSION = 1;
+  public static inline final API_VERSION = EditorExtensionContract.API_VERSION;
 
   /** Virtual module path injected into every runtime `.hx` Materia extension. */
   public static final SDK_PATH = "materia/ExtensionHost.hx";
 
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
-  public static final COMMON_SDK_PATH = "materia/Host.hx";
+  public static final COMMON_SDK_PATH = EditorExtensionContract.COMMON_SDK_PATH;
 
   /** Virtual package name for generated per-domain typed RPC SDK modules (e.g. `materia.domains.Cad`). */
-  public static inline final DOMAIN_SDK_PACKAGE = "materia.domains";
+  public static inline final DOMAIN_SDK_PACKAGE = EditorExtensionContract.DOMAIN_SDK_PACKAGE;
 
   static final CACHED_SDK_SOURCE:String = buildSdkSource();
-
-  static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
 
   /** Generates the typed `materia.ExtensionHost` virtual SDK source from `MateriaExtensionHostService`. */
   public static function generateSdkSource():String return CACHED_SDK_SOURCE;
 
   /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
-  public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+  public static function generateCommonSdkSource():String return EditorExtensionContract.generateCommonSdkSource();
 
   /** Generates typed `materia.domains.*` virtual SDK files from registered host domain `ServiceMethodInfo`s. */
   public static function generateDomainSdkFiles(methods:ReadonlyArray<ServiceMethodInfo>):Array<VirtualSource> {
@@ -114,18 +113,6 @@ class SourceExtensionHost {
       apiVersion: API_VERSION,
       includeGenericCall: true
     }, methods);
-  }
-
-  static function buildCommonSdkSource():String {
-    final template = SourceExtensionInstanceHost("", []);
-    final all = ServiceDispatch.of<MateriaExtensionHostService>(template);
-    final common = [for (m in all) if (m.name == "extensionId" || m.name == "log") m];
-    return PluginSdkGenerator.generate({
-      packageName: "materia",
-      className: "Host",
-      apiVersion: API_VERSION,
-      includeGenericCall: true
-    }, common);
   }
 
   /** Builds the capability policy enforced for every extension instance (fail-closed when `granted` is empty). */

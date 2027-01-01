@@ -19,9 +19,6 @@ import app.core.workbench.HostServices;
 import app.core.workbench.HostServices.DomainServicesHost;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchDescriptor;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayColor;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayVec3;
 import app.extensions.SourceEditorExtensionHost;
 import app.extensions.SourceEditorExtensionHost.SourceEditorInstanceHost;
 import app.extensions.SourceEditorExtensionLoader;
@@ -37,6 +34,9 @@ import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayColor;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayPrimitive;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayVec3;
 import materia.project.scene.SceneObjectData;
 import materia.scene.ChangeSet;
 import materia.scene.GeometryData;
@@ -1928,6 +1928,181 @@ private class MockBuiltinExtension implements EditorExtension {
   Expect.equal(tool?.isActive() ?? true, false);
 }
 
+@:test function pointPickSupportsChainedTwoStepPicksAndSameSceneReplacement():Void {
+  final root = Files.workingDirectory().join("build/tmp-point-pick-chain");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final extDir = root.join("chained-pick");
+  _ = Files.createDirectory(extDir);
+  _ = Files.writeText(extDir.join("plugin.toml"), [
+    'id = "test.pick.chain"',
+    'apiVersion = 1',
+    'source = "ChainPick.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.pick", "scene.overlay"]',
+    '[[commands]]',
+    'id = "test.pick.chain.start"',
+    'label = "Start Two-Step Pick"',
+    'handler = "startTwoStep"',
+    '[[commands]]',
+    'id = "test.pick.chain.replace"',
+    'label = "Replace Same-Scene Pick"',
+    'handler = "startAndReplace"',
+    '[[commands]]',
+    'id = "test.pick.chain.check"',
+    'label = "Check Active"',
+    'handler = "checkActive"'
+  ].join("\n"));
+  _ = Files.writeText(extDir.join("ChainPick.hx"), [
+    'import materia.EditorHost;',
+    'import materia.EditorHost.EditorOverlayPrimitive;',
+    'import materia.EditorHost.EditorPickedPoint;',
+    'class ChainState {',
+    '  public static var firstX:Float = 0.0;',
+    '  public static var firstY:Float = 0.0;',
+    '  public static var firstZ:Float = 0.0;',
+    '  public static var secondRan:Bool = false;',
+    '  public static var cancelFirstCount:Int = 0;',
+    '  public static var cancelSecondCount:Int = 0;',
+    '  public static var cancelACount:Int = 0;',
+    '  public static var pickBRan:Bool = false;',
+    '}',
+    'function startTwoStep():String {',
+    '  _ = EditorHost.beginPointPick("Pick first", "onFirst", "onCancelFirst", false);',
+    '  return "ok";',
+    '}',
+    'function onFirst():String {',
+    '  final pt:Null<EditorPickedPoint> = EditorHost.lastPickedPoint();',
+    '  if (pt != null) {',
+    '    ChainState.firstX = pt.x;',
+    '    ChainState.firstY = pt.y;',
+    '    ChainState.firstZ = pt.z;',
+    '  }',
+    '  _ = EditorHost.beginPointPick("Pick second", "onSecond", "onCancelSecond", false);',
+    '  return "ok";',
+    '}',
+    'function onCancelFirst():String {',
+    '  ChainState.cancelFirstCount++;',
+    '  _ = EditorHost.log("cancelFirst:" + ChainState.cancelFirstCount);',
+    '  return "ok";',
+    '}',
+    'function onSecond():String {',
+    '  ChainState.secondRan = true;',
+    '  final pt:Null<EditorPickedPoint> = EditorHost.lastPickedPoint();',
+    '  if (pt != null) {',
+    '    _ = EditorHost.setViewportOverlays([',
+    '      Line({x: ChainState.firstX, y: ChainState.firstY, z: ChainState.firstZ},',
+    '        {x: pt.x, y: pt.y, z: pt.z}, "Span", null, 2.0)',
+    '    ]);',
+    '    _ = EditorHost.log("second:" + pt.x + "," + pt.y + "," + pt.z);',
+    '  }',
+    '  return "ok";',
+    '}',
+    'function onCancelSecond():String {',
+    '  ChainState.cancelSecondCount++;',
+    '  _ = EditorHost.log("cancelSecond:" + ChainState.cancelSecondCount);',
+    '  return "ok";',
+    '}',
+    'function startAndReplace():String {',
+    '  _ = EditorHost.beginPointPick("Pick A", "onPickA", "onCancelA", false);',
+    '  _ = EditorHost.beginPointPick("Pick B", "onPickB", "onCancelB", false);',
+    '  return "ok";',
+    '}',
+    'function onPickA():String {',
+    '  _ = EditorHost.log("pickA");',
+    '  return "ok";',
+    '}',
+    'function onCancelA():String {',
+    '  ChainState.cancelACount++;',
+    '  _ = EditorHost.log("cancelA:" + ChainState.cancelACount);',
+    '  return "ok";',
+    '}',
+    'function onPickB():String {',
+    '  ChainState.pickBRan = true;',
+    '  final pt:Null<EditorPickedPoint> = EditorHost.lastPickedPoint();',
+    '  _ = EditorHost.log("pickB:" + (pt == null ? "none" : pt.objectId));',
+    '  return "ok";',
+    '}',
+    'function onCancelB():String {',
+    '  _ = EditorHost.log("cancelB");',
+    '  return "ok";',
+    '}',
+    'function checkActive():String {',
+    '  _ = EditorHost.log("active=" + EditorHost.isPointPickActive() + "|cf=" + ChainState.cancelFirstCount',
+    '    + "|cs=" + ChainState.cancelSecondCount + "|sr=" + ChainState.secondRan + "|pb=" + ChainState.pickBRan);',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n"));
+
+  final loaded = switch SourceEditorExtensionLoader.loadPath(extDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(chained-pick) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in loaded) ext.dispose();
+  }
+
+  final scene = MockSceneSurface([MockSceneItem("frame-1", "Frame 1", "cad-part")]);
+  defer scene.extensions.dispose();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+
+  // 1. Two-step chained pick: onFirst immediately begins "Pick second".
+  Expect.equal(loaded[0].executeCommand("test.pick.chain.start", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  final tool = ModalPointPickTool.existing(scene);
+  Expect.equal(tool != null && tool.isActive(), true);
+  Expect.equal(tool?.statusSummary() ?? "", "Pick first");
+
+  // Deliver first hit: tool must stay active with "Pick second" and onCancelFirst must NOT run.
+  tool?.handlePick("frame-1", [1.0, 2.0, 3.0]);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(tool?.isActive() ?? false, true);
+  Expect.equal(tool?.statusSummary() ?? "", "Pick second");
+  Expect.equal(loaded[0].logs().any(line -> line.startsWith("cancelFirst:")), false);
+
+  // Deliver second hit: onSecond draws Line between points, tool deactivates, neither cancel runs.
+  tool?.handlePick("frame-1", [4.0, 5.0, 6.0]);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(tool?.isActive() ?? true, false);
+  Expect.equal(loaded[0].logs().any(line -> line == "second:4,5,6"), true);
+  Expect.equal(loaded[0].logs().any(line -> line.startsWith("cancelFirst:")), false);
+  Expect.equal(loaded[0].logs().any(line -> line.startsWith("cancelSecond:")), false);
+  Expect.equal(loaded[0].viewportOverlayLayer().count(), 1);
+  switch loaded[0].viewportOverlayLayer().snapshot()[0] {
+    case Line(start, end, label, _, _):
+      Expect.equal(start.x, 1.0);
+      Expect.equal(start.y, 2.0);
+      Expect.equal(start.z, 3.0);
+      Expect.equal(end.x, 4.0);
+      Expect.equal(end.y, 5.0);
+      Expect.equal(end.z, 6.0);
+      Expect.equal(label ?? "", "Span");
+    default:
+      Expect.fail("expected Line overlay drawn between first and second picked points");
+  }
+
+  // 2. Same-scene replacement: "Pick A" immediately replaced by "Pick B" keeps "Pick B" active and dispatches cleanly.
+  Expect.equal(loaded[0].executeCommand("test.pick.chain.replace", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(tool?.isActive() ?? false, true);
+  Expect.equal(tool?.statusSummary() ?? "", "Pick B");
+  Expect.equal(loaded[0].executeCommand("test.pick.chain.check", host), true);
+  Expect.equal(loaded[0].logs()[loaded[0].logs().length - 1], "active=true|cf=0|cs=0|sr=true|pb=false");
+
+  tool?.handlePick("frame-1", [7.0, 8.0, 9.0]);
+  Expect.equal(tool?.isActive() ?? true, false);
+  Expect.equal(loaded[0].logs().any(line -> line == "pickB:frame-1"), true);
+  Expect.equal(loaded[0].logs().any(line -> line == "pickA"), false);
+  Expect.equal(loaded[0].logs().any(line -> line == "cancelB"), false);
+}
+
 @:service
 private interface MockTypedDomainService {
   @:readOnly
@@ -2054,4 +2229,13 @@ private class MockTypedDomainHandler implements MockTypedDomainService {
   Expect.equal(host.commands.execute("test.domains.rescanned.run"), true);
   Expect.equal(host.lastFailureMessage() == null, true);
   Expect.equal(manager.extensions[0].logs().join("|"), "typed:4:echo:flange");
+
+  // Startup SourceEditorExtensionManager.open(...) automatically collects bundle domain service schemas.
+  final bundleWithSchemas = EditorPluginBundle.empty().withDomainServiceSchemas(() -> domainMethods.copy());
+  final startupManager = SourceEditorExtensionManager.open([grantedDir], bundleWithSchemas, false);
+  defer startupManager.dispose();
+  Expect.equal(startupManager.extensions.length, 1);
+  Expect.equal(startupManager.extensions[0].executeCommand("test.domains.granted.run", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(startupManager.extensions[0].logs().join("|"), "typed:4:echo:flange");
 }

@@ -1,5 +1,9 @@
 import ProjectCamCommandHandler;
+import ProjectCamCommandHandler.ExportCamRequest;
+import ProjectCamCommandHandler.ExportCamResult;
+import ProjectCamCommandHandler.ProjectCamCommandService;
 import ProjectCamCommandHandler.projectCamCommands;
+import haxeon.mcp.CommandError;
 import materia.arch.Plan;
 import materia.arch.commands.ArchCommandHandler;
 import materia.arch.commands.ArchCommandService.archCommands;
@@ -34,6 +38,7 @@ import materia.spatial.Vec3;
 import materia.scene.HeadlessSceneRenderer;
 import std.collections.ReadonlyArray;
 import std.document.DocumentVariant;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import materia.stock.commands.StockCommandHandler;
 import materia.stock.commands.StockCommandService.stockCommands;
 import materia.toolpath.path.ToolpathProgram;
@@ -108,6 +113,56 @@ class McpSession extends McpServerSession implements std.Disposable {
     "stock",
     "simulation"
   ];
+
+  /**
+   * Collects the built-in headless domain `ServiceMethodInfo` schemas (`project`, `arch`, `aec`, `blueprint`,
+   * `cad`, `cam`, `cnc`, `stock`, `simulation`, plus `catalog` command domains) without creating a
+   * `HeadlessSceneRenderer` or GPU resources. Used to generate typed `materia.domains.*` SDKs at load/validate time.
+   */
+  public static function builtinDomainMethods(?catalog:ExtensionCatalog):Array<ServiceMethodInfo> {
+    final activeCatalog = catalog ?? MateriaExtensions.createBuiltin();
+    final cad = CadCommandHandler(null, null, activeCatalog.partExtensions(), null);
+    defer cad.dispose();
+    final cnc = CncCommandHandler();
+    final stock = StockCommandHandler(StockDocuments(cad, cnc));
+    defer stock.dispose();
+    final simulation = SimulationCommandHandler();
+    defer simulation.dispose();
+    final arch = ArchCommandHandler(null, null,
+      BuildingExtensionCapability.extensionsIn(activeCatalog.capabilities()));
+    final project = ProjectCommandHandler(null, OpenDocuments(cad, arch, cnc));
+    final verifier = ProjectVerificationGate(activeCatalog);
+    final blueprint = BlueprintCommandHandler(activeCatalog, null);
+    final cam = CamCommandHandler(activeCatalog.partExtensions());
+    final drawing = DrawingCommandHandler(CadDrawingSourceProvider(cad, project));
+
+    final methods:Array<ServiceMethodInfo> = [];
+    final seen = Map<String, Bool>();
+    function appendAll(items:ReadonlyArray<ServiceMethodInfo>):Void {
+      for (item in items) {
+        if (!seen.exists(item.name)) {
+          seen.set(item.name, true);
+          methods.push(item);
+        }
+      }
+    }
+    appendAll(projectCommands(project));
+    appendAll(projectVerifyCommands(verifier));
+    appendAll(projectCamCommands(ProjectCamSchemaStub()));
+    appendAll(archCommands(arch));
+    appendAll(blueprintCommands(blueprint));
+    appendAll(cadCommands(cad));
+    appendAll(drawingCommands(drawing));
+    appendAll(camCommands(cam));
+    appendAll(cncCommands(cnc));
+    appendAll(stockCommands(stock));
+    appendAll(simulationCommands(simulation));
+    for (domain in activeCatalog.commandDomains()) appendAll(domain.build());
+    for (domain in activeCatalog.sessionCommandDomains({currentPartHxon: () -> null, renderBackend: null})) {
+      appendAll(domain.build());
+    }
+    return methods;
+  }
 
   public function dispose():Void {
     simulation.dispose();
@@ -184,4 +239,11 @@ private class StockDocuments implements StockSurroundings {
       [for (index in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(8 * index) * metres],
       [for (index in 0...mesh.indexCount) mesh.indices.getInt32(4 * index)]);
   }
+}
+
+private class ProjectCamSchemaStub implements ProjectCamCommandService {
+  public function new() {}
+
+  public function exportCam(_request:ExportCamRequest):Result<ExportCamResult, CommandError>
+    return Err(CommandError("unavailable", "Schema stub cannot execute commands"));
 }

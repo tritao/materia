@@ -4,7 +4,7 @@ import app.core.ui.SceneEditSurface;
 import app.core.ui.SceneSurface;
 import app.core.ui.SceneSurface.SceneItemView;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.extensions.SourceEditorExtensionHost.EditorSceneObjectSummary;
+import materia.extensions.contract.EditorExtensionContract.EditorSceneObjectSummary;
 import materia.project.scene.SceneObjectData;
 import std.Exception;
 

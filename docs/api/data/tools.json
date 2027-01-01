@@ -20,6 +20,532 @@
      ]
     }
    ]
+  },
+  {
+   "name": "materia.extensions.contract",
+   "types": [
+    {
+     "name": "EditorExtensionContract",
+     "kind": "class",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "Shared leaf contract for Materia runtime `.hx` extensions used by both the desktop host (`app-extensions`)\nand headless/CLI tooling (`materia-extensions-runtime`).",
+     "fields": [
+      {
+       "name": "API_VERSION",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Supported Materia runtime extension API version."
+      },
+      {
+       "name": "EDITOR_SDK_PATH",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Virtual module path for the generated `materia.EditorHost` RPC SDK."
+      },
+      {
+       "name": "COMMON_SDK_PATH",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Virtual module path for the shared dual-target `materia.Host` RPC SDK."
+      },
+      {
+       "name": "DOMAIN_SDK_PACKAGE",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true,
+       "doc": "Virtual package name for generated per-domain typed RPC SDK modules (e.g. `materia.domains.Cad`)."
+      },
+      {
+       "name": "CORE_CAPABILITIES",
+       "kind": "var",
+       "signature": ":ReadonlyArray<String>",
+       "static": true,
+       "final": true,
+       "doc": "Canonical built-in core capabilities recognized by Materia desktop and headless extension hosts."
+      },
+      {
+       "name": "generateEditorSdkSource",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`."
+      },
+      {
+       "name": "generateCommonSdkSource",
+       "kind": "method",
+       "signature": "():String",
+       "static": true,
+       "doc": "Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`)."
+      }
+     ]
+    },
+    {
+     "name": "EditorExtensionHostService",
+     "kind": "interface",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "Typed desktop editor host RPC contract exposed to runtime `.hx` `EditorExtension` plugins.",
+     "fields": [
+      {
+       "name": "log",
+       "kind": "method",
+       "signature": "(message:String):Result<Bool, String>",
+       "doc": "Writes a diagnostic message to the editor console (and this extension's log buffer)."
+      },
+      {
+       "name": "reportFailure",
+       "kind": "method",
+       "signature": "(message:String):Result<Bool, String>",
+       "doc": "Logs a failure and displays it in the editor status bar."
+      },
+      {
+       "name": "clearFailure",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Clears the active failure banner in the editor status bar."
+      },
+      {
+       "name": "executeCommand",
+       "kind": "method",
+       "signature": "(commandId:String):Result<Bool, String>",
+       "doc": "Executes a registered editor command by ID on the active `WorkbenchHost`."
+      },
+      {
+       "name": "selectedObjectId",
+       "kind": "method",
+       "signature": "():Result<String, String>",
+       "doc": "Returns the currently selected scene-tree key, or `\"\"` when nothing is selected."
+      },
+      {
+       "name": "sceneObjectCount",
+       "kind": "method",
+       "signature": "():Result<Int, String>",
+       "doc": "Returns the number of objects in the active scene, or `0` when no scene is attached."
+      },
+      {
+       "name": "listSceneObjects",
+       "kind": "method",
+       "signature": "():Result<Array<EditorSceneObjectSummary>, String>",
+       "doc": "Returns typed summaries of all objects in the active scene."
+      },
+      {
+       "name": "sceneObject",
+       "kind": "method",
+       "signature": "(id:String):Result<Null<EditorSceneObjectSummary>, String>",
+       "doc": "Returns the typed summary for scene object `id`, or `null` if not found."
+      },
+      {
+       "name": "objectMetadata",
+       "kind": "method",
+       "signature": "(id:String, key:String):Result<Null<String>, String>",
+       "doc": "Reads one namespaced custom metadata entry on scene object `id`, or `null` when absent."
+      },
+      {
+       "name": "selectObject",
+       "kind": "method",
+       "signature": "(id:String):Result<Bool, String>",
+       "doc": "Selects scene object `id` in the active scene and requests a redraw."
+      },
+      {
+       "name": "highlightObjects",
+       "kind": "method",
+       "signature": "(ids:Array<String>):Result<Bool, String>",
+       "doc": "Highlights the specified scene object IDs in the 3D viewport and requests a redraw."
+      },
+      {
+       "name": "clearHighlights",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Clears active viewport object highlights and requests a redraw."
+      },
+      {
+       "name": "setViewportOverlays",
+       "kind": "method",
+       "signature": "(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String>",
+       "doc": "Replaces this extension's declarative 3D viewport overlays (`Line`, `Box`, `Point`, `Label`)."
+      },
+      {
+       "name": "clearViewportOverlays",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Clears this extension's declarative 3D viewport overlays and requests a redraw."
+      },
+      {
+       "name": "beginPointPick",
+       "kind": "method",
+       "signature": "(prompt:String, onPickHandler:String, ?onCancelHandler:String, ?continuous:Bool):Result<Bool, String>",
+       "doc": "Starts an interactive modal 3D viewport point pick, invoking `onPickHandler` on each surface hit."
+      },
+      {
+       "name": "cancelPointPick",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Cancels any active 3D viewport point pick started by this extension."
+      },
+      {
+       "name": "isPointPickActive",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Returns whether a 3D viewport point pick started by this extension is currently active."
+      },
+      {
+       "name": "lastPickedPoint",
+       "kind": "method",
+       "signature": "():Result<Null<EditorPickedPoint>, String>",
+       "doc": "Returns the most recent surface hit delivered to this extension's point pick session, or `null`."
+      },
+      {
+       "name": "beginSceneEditBatch",
+       "kind": "method",
+       "signature": "(label:String):Result<Bool, String>",
+       "doc": "Begins staging subsequent scene mutations in memory to commit as one undoable edit under `label`."
+      },
+      {
+       "name": "commitSceneEditBatch",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Commits the active scene edit batch as a single undoable scene edit; returns `false` if nothing changed."
+      },
+      {
+       "name": "cancelSceneEditBatch",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Discards the active scene edit batch without modifying the scene or undo history."
+      },
+      {
+       "name": "createObject",
+       "kind": "method",
+       "signature": "(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String>",
+       "doc": "Creates a new object of registered `kind` at `(x, y, z)` inside an undoable scene edit and returns its ID."
+      },
+      {
+       "name": "duplicateObject",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Duplicates scene object `id` inside an undoable scene edit and returns the new object's ID."
+      },
+      {
+       "name": "renameObject",
+       "kind": "method",
+       "signature": "(id:String, label:String):Result<Bool, String>",
+       "doc": "Renames scene object `id` to `label` inside an undoable scene edit."
+      },
+      {
+       "name": "setObjectTransform",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float, z:Float):Result<Bool, String>",
+       "doc": "Moves scene object `id` to world position `(x, y, z)` inside an undoable scene edit."
+      },
+      {
+       "name": "setObjectDimensions",
+       "kind": "method",
+       "signature": "(id:String, width:Float, height:Float, depth:Float):Result<Bool, String>",
+       "doc": "Sets scene object `id` dimensions `(width, height, depth)` inside an undoable scene edit."
+      },
+      {
+       "name": "setObjectVisibility",
+       "kind": "method",
+       "signature": "(id:String, visible:Bool):Result<Bool, String>",
+       "doc": "Sets scene object `id` visibility inside an undoable scene edit."
+      },
+      {
+       "name": "setObjectColor",
+       "kind": "method",
+       "signature": "(id:String, red:Float, green:Float, blue:Float):Result<Bool, String>",
+       "doc": "Sets scene object `id` RGB color (`0.0` to `1.0`) inside an undoable scene edit."
+      },
+      {
+       "name": "setObjectMetadata",
+       "kind": "method",
+       "signature": "(id:String, key:String, value:Null<String>):Result<Bool, String>",
+       "doc": "Sets (or removes when `value` is `null`) one namespaced metadata entry on `id` inside an undoable scene edit."
+      },
+      {
+       "name": "deleteObject",
+       "kind": "method",
+       "signature": "(id:String):Result<Bool, String>",
+       "doc": "Deletes scene object `id` inside an undoable scene edit."
+      },
+      {
+       "name": "availableDomainServices",
+       "kind": "method",
+       "signature": "():Result<Array<String>, String>",
+       "doc": "Returns sorted names of typed domain RPC service methods registered on this host (e.g. `cad.*`, `aec.*`)."
+      },
+      {
+       "name": "documentLabel",
+       "kind": "method",
+       "signature": "():Result<String, String>",
+       "doc": "Returns the active document label, or `\"\"` when no document is attached."
+      },
+      {
+       "name": "isDocumentBlocked",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Returns whether modal dialogs or I/O currently block document edits."
+      },
+      {
+       "name": "invalidateView",
+       "kind": "method",
+       "signature": "():Result<Bool, String>",
+       "doc": "Requests a UI redraw on the active `WorkbenchHost`."
+      },
+      {
+       "name": "copyToClipboard",
+       "kind": "method",
+       "signature": "(text:String):Result<Bool, String>",
+       "doc": "Copies plain text to the host clipboard."
+      },
+      {
+       "name": "extensionId",
+       "kind": "method",
+       "signature": "():Result<String, String>",
+       "doc": "Returns this extension's identifier."
+      }
+     ]
+    },
+    {
+     "name": "EditorOverlayColor",
+     "kind": "class",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "RGB+alpha color for declarative 3D viewport overlays.",
+     "fields": [
+      {
+       "name": "red",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Red channel in `[0.0, 1.0]`."
+      },
+      {
+       "name": "green",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Green channel in `[0.0, 1.0]`."
+      },
+      {
+       "name": "blue",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Blue channel in `[0.0, 1.0]`."
+      },
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Opacity channel in `[0.0, 1.0]` (defaults to `1.0`)."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(red:Float, green:Float, blue:Float, alpha:Float = 1.0)",
+       "doc": "RGB+alpha color for declarative 3D viewport overlays."
+      }
+     ]
+    },
+    {
+     "name": "EditorOverlayPrimitive",
+     "kind": "enum",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "Declarative 3D viewport overlay primitive submitted by a runtime desktop `.hx` extension.",
+     "fields": [
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "(start:EditorOverlayVec3, end:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>, thickness:Null<Float>)",
+       "doc": "3D segment from `start` to `end` with optional midpoint `label`."
+      },
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(center:EditorOverlayVec3, size:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>, thickness:Null<Float>)",
+       "doc": "Axis-aligned 3D wireframe box centered at `center` with `size` (`width`, `height`, `depth`) and optional top `label`."
+      },
+      {
+       "name": "Point",
+       "kind": "case",
+       "signature": "(position:EditorOverlayVec3, radius:Null<Float>, label:Null<String>, color:Null<EditorOverlayColor>)",
+       "doc": "3D marker dot at `position` with optional `radius` and `label`."
+      },
+      {
+       "name": "Label",
+       "kind": "case",
+       "signature": "(position:EditorOverlayVec3, text:String, color:Null<EditorOverlayColor>)",
+       "doc": "Screen-space readout pill anchored at 3D world `position`."
+      }
+     ]
+    },
+    {
+     "name": "EditorOverlayVec3",
+     "kind": "class",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "3D world-space point or dimension vector for declarative viewport overlays.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space X coordinate or width."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Y coordinate or height."
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Z coordinate or depth."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)",
+       "doc": "3D world-space point or dimension vector for declarative viewport overlays."
+      }
+     ]
+    },
+    {
+     "name": "EditorPickedPoint",
+     "kind": "class",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "Surface hit delivered to a runtime desktop `.hx` extension during a modal 3D viewport point pick.",
+     "fields": [
+      {
+       "name": "objectId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Identifier of the picked scene object, or `\"\"` when hitting ground/background geometry."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space X coordinate of the picked point."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Y coordinate of the picked point."
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Z coordinate of the picked point."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(objectId:String, x:Float, y:Float, z:Float)",
+       "doc": "Surface hit delivered to a runtime desktop `.hx` extension during a modal 3D viewport point pick."
+      }
+     ]
+    },
+    {
+     "name": "EditorSceneObjectSummary",
+     "kind": "class",
+     "file": "tools/extension-contract/src/EditorExtensionContract.hx",
+     "doc": "Typed summary of one scene item exposed to desktop `.hx` extensions via `materia.EditorHost`.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Unique scene object identifier."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "User-visible display label."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Registered scene object kind (e.g. `\"rectangle\"`, `\"cad-part\"`)."
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space X coordinate."
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Y coordinate."
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "World-space Z coordinate."
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bounding width along X."
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bounding height along Y."
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Bounding depth along Z."
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the object is currently visible in the viewport."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, kind:String, x:Float, y:Float, z:Float, width:Float, height:Float, depth:Float, visible:Bool)",
+       "doc": "Typed summary of one scene item exposed to desktop `.hx` extensions via `materia.EditorHost`."
+      }
+     ]
+    }
+   ]
   }
  ]
 }

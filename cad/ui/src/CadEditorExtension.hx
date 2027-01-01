@@ -13,6 +13,7 @@ import app.core.workbench.EditorPluginBundle;
 import app.core.workbench.EditorPluginBundle.ThumbnailMeshProvider;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
+import materia.cad.commands.CadCommandHandler;
 import materia.cad.commands.CadCommandService.cadCommands;
 import materia.cad.ui.CadHostService.CadHostServices;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
@@ -57,7 +58,12 @@ class CadEditorExtension implements EditorExtension {
       .withViewportInputHandler(() -> ModelessFaceSketchInput())
       .withViewportInputHandler(() -> PartTapeMeasureInput())
       .withViewportInputHandler(() -> PartProtractorInput())
-      .withViewportInputHandler(() -> PartMaterialDropperInput());
+      .withViewportInputHandler(() -> PartMaterialDropperInput())
+      .withDomainServiceSchemas(() -> {
+        final handler = CadCommandHandler();
+        defer handler.dispose();
+        return cadCommands(handler);
+      });
     for (validator in CadSceneObjectValidators.all()) result = result.withObjectValidator(validator);
     return result;
   }

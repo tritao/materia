@@ -86,7 +86,7 @@ layers = [
   # L0: Core leaf primitives
   ["core/*"],
   # L1: Core shared data, 2D drawing/DXF, scene & pure domain leaves
-  ["materia-terrain", "materia-cad-ir", "materia-drawing", "materia-project", "materia-project-authoring", "materia-gear", "materia-toolpath", "materia-trajectory", "materia-scene", "materia-scene-gizmo", "materia-sensor-laser"],
+  ["materia-terrain", "materia-cad-ir", "materia-drawing", "materia-extension-contract", "materia-project", "materia-project-authoring", "materia-gear", "materia-toolpath", "materia-trajectory", "materia-scene", "materia-scene-gizmo", "materia-sensor-laser"],
   # L2: OCCT-free engines, semantic cores & presentation/drawing adapters
   ["manufacturing/*", "materia-sheet", "robotics/*", "materia-sensor-wire", "sim/*", "materia-bim-core", "materia-collision", "materia-component-extensions", "materia-cad-authoring", "materia-cad-sheetmetal-ir", "materia-kinematics-native", "materia-sensor-render", "materia-project-drawing", "materia-project-presentation", "materia-project-scene", "materia-process-moonraker"],
   # L3: Solid CAD kernel, native collision, runtime cores, GUI core primitives, headless AEC peers & L2 command packages

@@ -4,168 +4,22 @@ import app.core.editor.viewport.ModalPointPickInput.ModalPointPickTool;
 import app.core.ui.SceneSurface;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayColor;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayPrimitive;
-import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayVec3;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
 import haxeon.plugins.SourcePlugin.VirtualSource;
+import materia.extensions.contract.EditorExtensionContract;
+import materia.extensions.contract.EditorExtensionContract.EditorExtensionHostService;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayColor;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayPrimitive;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayVec3;
+import materia.extensions.contract.EditorExtensionContract.EditorPickedPoint;
+import materia.extensions.contract.EditorExtensionContract.EditorSceneObjectSummary;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
-
-/** Surface hit delivered to a runtime desktop `.hx` extension during a modal 3D viewport point pick. */
-struct EditorPickedPoint {
-  public final objectId:String;
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
-}
-
-/** Typed summary of one scene item exposed to desktop `.hx` extensions via `materia.EditorHost`. */
-struct EditorSceneObjectSummary {
-  public final id:String;
-  public final label:String;
-  public final kind:String;
-  public final x:Float;
-  public final y:Float;
-  public final z:Float;
-  public final width:Float;
-  public final height:Float;
-  public final depth:Float;
-  public final visible:Bool;
-}
-
-/** Typed desktop editor host RPC contract exposed to runtime `.hx` `EditorExtension` plugins. */
-@:service
-interface EditorExtensionHostService {
-  /** Writes a diagnostic message to the editor console (and this extension's log buffer). */
-  @:readOnly
-  function log(message:String):Result<Bool, String>;
-
-  /** Logs a failure and displays it in the editor status bar. */
-  @:readOnly
-  function reportFailure(message:String):Result<Bool, String>;
-
-  /** Clears the active failure banner in the editor status bar. */
-  @:readOnly
-  function clearFailure():Result<Bool, String>;
-
-  /** Executes a registered editor command by ID on the active `WorkbenchHost`. */
-  function executeCommand(commandId:String):Result<Bool, String>;
-
-  /** Returns the currently selected scene-tree key, or `""` when nothing is selected. */
-  @:readOnly
-  function selectedObjectId():Result<String, String>;
-
-  /** Returns the number of objects in the active scene, or `0` when no scene is attached. */
-  @:readOnly
-  function sceneObjectCount():Result<Int, String>;
-
-  /** Returns typed summaries of all objects in the active scene. */
-  @:readOnly
-  function listSceneObjects():Result<Array<EditorSceneObjectSummary>, String>;
-
-  /** Returns the typed summary for scene object `id`, or `null` if not found. */
-  @:readOnly
-  function sceneObject(id:String):Result<Null<EditorSceneObjectSummary>, String>;
-
-  /** Reads one namespaced custom metadata entry on scene object `id`, or `null` when absent. */
-  @:readOnly
-  function objectMetadata(id:String, key:String):Result<Null<String>, String>;
-
-  /** Selects scene object `id` in the active scene and requests a redraw. */
-  function selectObject(id:String):Result<Bool, String>;
-
-  /** Highlights the specified scene object IDs in the 3D viewport and requests a redraw. */
-  function highlightObjects(ids:Array<String>):Result<Bool, String>;
-
-  /** Clears active viewport object highlights and requests a redraw. */
-  function clearHighlights():Result<Bool, String>;
-
-  /** Replaces this extension's declarative 3D viewport overlays (`Line`, `Box`, `Point`, `Label`). */
-  function setViewportOverlays(primitives:Array<EditorOverlayPrimitive>):Result<Bool, String>;
-
-  /** Clears this extension's declarative 3D viewport overlays and requests a redraw. */
-  function clearViewportOverlays():Result<Bool, String>;
-
-  /** Starts an interactive modal 3D viewport point pick, invoking `onPickHandler` on each surface hit. */
-  function beginPointPick(prompt:String, onPickHandler:String, ?onCancelHandler:String,
-      ?continuous:Bool):Result<Bool, String>;
-
-  /** Cancels any active 3D viewport point pick started by this extension. */
-  function cancelPointPick():Result<Bool, String>;
-
-  /** Returns whether a 3D viewport point pick started by this extension is currently active. */
-  @:readOnly
-  function isPointPickActive():Result<Bool, String>;
-
-  /** Returns the most recent surface hit delivered to this extension's point pick session, or `null`. */
-  @:readOnly
-  function lastPickedPoint():Result<Null<EditorPickedPoint>, String>;
-
-  /** Begins staging subsequent scene mutations in memory to commit as one undoable edit under `label`. */
-  function beginSceneEditBatch(label:String):Result<Bool, String>;
-
-  /** Commits the active scene edit batch as a single undoable scene edit; returns `false` if nothing changed. */
-  function commitSceneEditBatch():Result<Bool, String>;
-
-  /** Discards the active scene edit batch without modifying the scene or undo history. */
-  function cancelSceneEditBatch():Result<Bool, String>;
-
-  /** Creates a new object of registered `kind` at `(x, y, z)` inside an undoable scene edit and returns its ID. */
-  function createObject(kind:String, label:String, x:Float, y:Float, z:Float):Result<String, String>;
-
-  /** Duplicates scene object `id` inside an undoable scene edit and returns the new object's ID. */
-  function duplicateObject(id:String):Result<String, String>;
-
-  /** Renames scene object `id` to `label` inside an undoable scene edit. */
-  function renameObject(id:String, label:String):Result<Bool, String>;
-
-  /** Moves scene object `id` to world position `(x, y, z)` inside an undoable scene edit. */
-  function setObjectTransform(id:String, x:Float, y:Float, z:Float):Result<Bool, String>;
-
-  /** Sets scene object `id` dimensions `(width, height, depth)` inside an undoable scene edit. */
-  function setObjectDimensions(id:String, width:Float, height:Float, depth:Float):Result<Bool, String>;
-
-  /** Sets scene object `id` visibility inside an undoable scene edit. */
-  function setObjectVisibility(id:String, visible:Bool):Result<Bool, String>;
-
-  /** Sets scene object `id` RGB color (`0.0` to `1.0`) inside an undoable scene edit. */
-  function setObjectColor(id:String, red:Float, green:Float, blue:Float):Result<Bool, String>;
-
-  /** Sets (or removes when `value` is `null`) one namespaced metadata entry on `id` inside an undoable scene edit. */
-  function setObjectMetadata(id:String, key:String, value:Null<String>):Result<Bool, String>;
-
-  /** Deletes scene object `id` inside an undoable scene edit. */
-  function deleteObject(id:String):Result<Bool, String>;
-
-  /** Returns sorted names of typed domain RPC service methods registered on this host (e.g. `cad.*`, `aec.*`). */
-  @:readOnly
-  function availableDomainServices():Result<Array<String>, String>;
-
-  /** Returns the active document label, or `""` when no document is attached. */
-  @:readOnly
-  function documentLabel():Result<String, String>;
-
-  /** Returns whether modal dialogs or I/O currently block document edits. */
-  @:readOnly
-  function isDocumentBlocked():Result<Bool, String>;
-
-  /** Requests a UI redraw on the active `WorkbenchHost`. */
-  @:readOnly
-  function invalidateView():Result<Bool, String>;
-
-  /** Copies plain text to the host clipboard. */
-  function copyToClipboard(text:String):Result<Bool, String>;
-
-  /** Returns this extension's identifier. */
-  @:readOnly
-  function extensionId():Result<String, String>;
-}
 
 /**
  * Per-extension isolated editor host state routed strictly via its unique `PluginHostRouter` token.
@@ -194,6 +48,8 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
   final capabilityPolicy:PluginCapabilityPolicy;
   var ownedPickScene:Null<SceneSurface> = null;
   var pickSessionActive:Bool = false;
+  var nextPickSessionId:Int = 0;
+  var activePickSessionId:Int = 0;
   var lastPick:Null<EditorPickedPoint> = null;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
@@ -210,20 +66,17 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
 
   /** Cancels any active modal 3D point pick owned by this extension without disturbing other workbenches. */
   public function cancelOwnedPointPick():Bool {
+    if (!pickSessionActive) return false;
+    final sessionId = activePickSessionId;
     final scene = ownedPickScene;
-    if (!pickSessionActive || scene == null) {
+    final tool = scene == null ? null : ModalPointPickTool.existing(scene);
+    final cancelled = tool != null && tool.isActive() && tool.cancel();
+    if (activePickSessionId == sessionId) {
+      activePickSessionId = 0;
       ownedPickScene = null;
       pickSessionActive = false;
-      return false;
     }
-    final tool = ModalPointPickTool.existing(scene);
-    if (tool != null && tool.isActive()) {
-      _ = tool.cancel();
-      return true;
-    }
-    ownedPickScene = null;
-    pickSessionActive = false;
-    return false;
+    return cancelled;
   }
 
   /** Releases this host's viewport overlay layer resources and cancels any owned point pick. */
@@ -328,12 +181,14 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     if (capturedHost == null) return Err("No active editor host is bound");
     final scene = sceneBridge.activeScene();
     if (scene == null) return Err("No active scene is attached");
-    if (ownedPickScene != null && ownedPickScene != scene) _ = cancelOwnedPointPick();
+    if (pickSessionActive) _ = cancelOwnedPointPick();
 
     final resolvedPrompt = prompt.trim().isEmpty() ? "Click a point in the viewport" : prompt.trim();
     final stayActive = continuous == true;
     final tool = ModalPointPickTool.of(scene);
+    final sessionId = ++nextPickSessionId;
     var completedNormally = false;
+    activePickSessionId = sessionId;
     ownedPickScene = scene;
     pickSessionActive = true;
     tool.begin(resolvedPrompt, (objectId, point) -> {
@@ -345,20 +200,21 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
       final shouldComplete = !stayActive;
       if (shouldComplete) {
         completedNormally = true;
-        if (ownedPickScene == scene) {
+        if (activePickSessionId == sessionId) {
+          activePickSessionId = 0;
           pickSessionActive = false;
           ownedPickScene = null;
         }
       }
       final invoke = invokePickCallback;
       if (invoke != null) invoke(pickHandler, capturedHost);
-      return shouldComplete;
+      final chainedNewPick = activePickSessionId != 0 && activePickSessionId != sessionId;
+      return shouldComplete && !chainedNewPick;
     }, () -> {
-      if (!completedNormally) {
-        if (ownedPickScene == scene) {
-          pickSessionActive = false;
-          ownedPickScene = null;
-        }
+      if (!completedNormally && activePickSessionId == sessionId) {
+        activePickSessionId = 0;
+        pickSessionActive = false;
+        ownedPickScene = null;
         if (!cancelHandler.isEmpty()) {
           final invoke = invokePickCallback;
           if (invoke != null) invoke(cancelHandler, capturedHost);
@@ -379,11 +235,13 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     if (!pickSessionActive) return Ok(false);
     final scene = ownedPickScene;
     if (scene == null) {
+      activePickSessionId = 0;
       pickSessionActive = false;
       return Ok(false);
     }
     final active = ModalPointPickTool.existing(scene)?.isActive() == true;
     if (!active) {
+      activePickSessionId = 0;
       pickSessionActive = false;
       ownedPickScene = null;
     }
@@ -491,57 +349,28 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
  */
 class SourceEditorExtensionHost {
   /** Supported Materia desktop editor extension API version. */
-  public static inline final API_VERSION = 1;
+  public static inline final API_VERSION = EditorExtensionContract.API_VERSION;
 
   /** Virtual module path for the generated `materia.EditorHost` RPC SDK. */
-  public static final SDK_PATH = "materia/EditorHost.hx";
+  public static final SDK_PATH = EditorExtensionContract.EDITOR_SDK_PATH;
 
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
-  public static final COMMON_SDK_PATH = "materia/Host.hx";
+  public static final COMMON_SDK_PATH = EditorExtensionContract.COMMON_SDK_PATH;
 
   /** Virtual package name for generated per-domain typed RPC SDK modules (e.g. `materia.domains.Cad`). */
-  public static inline final DOMAIN_SDK_PACKAGE = "materia.domains";
-
-  static final CACHED_SDK_SOURCE:String = buildSdkSource();
-
-  static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
+  public static inline final DOMAIN_SDK_PACKAGE = EditorExtensionContract.DOMAIN_SDK_PACKAGE;
 
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
-  public static function generateSdkSource():String return CACHED_SDK_SOURCE;
+  public static function generateSdkSource():String return EditorExtensionContract.generateEditorSdkSource();
 
   /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
-  public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+  public static function generateCommonSdkSource():String return EditorExtensionContract.generateCommonSdkSource();
 
   /** Generates typed `materia.domains.*` virtual SDK files from registered host domain `ServiceMethodInfo`s. */
   public static function generateDomainSdkFiles(methods:ReadonlyArray<ServiceMethodInfo>):Array<VirtualSource> {
     if (methods.length == 0) return [];
     final modules = PluginSdkGenerator.generateDomainModules(DOMAIN_SDK_PACKAGE, methods, API_VERSION);
     return [for (module in modules) {path: module.virtualPath, content: module.source}];
-  }
-
-  static function buildSdkSource():String {
-    final template = SourceEditorInstanceHost("", []);
-    defer template.dispose();
-    final methods = ServiceDispatch.of<EditorExtensionHostService>(template);
-    return PluginSdkGenerator.generate({
-      packageName: "materia",
-      className: "EditorHost",
-      apiVersion: API_VERSION,
-      includeGenericCall: true
-    }, methods);
-  }
-
-  static function buildCommonSdkSource():String {
-    final template = SourceEditorInstanceHost("", []);
-    defer template.dispose();
-    final all = ServiceDispatch.of<EditorExtensionHostService>(template);
-    final common = [for (m in all) if (m.name == "extensionId" || m.name == "log") m];
-    return PluginSdkGenerator.generate({
-      packageName: "materia",
-      className: "Host",
-      apiVersion: API_VERSION,
-      includeGenericCall: true
-    }, common);
   }
 
   /** Builds the capability policy mapping desktop host and domain RPC methods to declarative `manifest.capabilities`. */

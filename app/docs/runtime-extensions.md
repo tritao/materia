@@ -97,11 +97,11 @@ materia-mcp extension list [--dir=<path>]
 materia-mcp extension validate [<path>] [--target=all|headless|editor]
 ```
 
-Pass `--dir=<path>` to scaffold or list a custom folder, or `--force` to overwrite existing files. `extension validate` checks manifest parsing, `apiVersion`, targets, dependency cycles/external deps, capability names, TOML command/panel/workbench declarations, and compiles/verifies handlers for headless (and pure non-`EditorHost` editor) extensions, exiting non-zero with a structured JSON report when any check fails.
+Pass `--dir=<path>` to scaffold or list a custom folder, or `--force` to overwrite existing files. `extension validate` checks manifest parsing, `apiVersion`, targets, dependency cycles/external deps, capability names, TOML command/panel/workbench declarations, and compiles/verifies handlers for both `"headless"` and `"editor"` extensions (including `materia.EditorHost`, `materia.Host`, `haxeon.ui`, and built-in `materia.domains.*`), exiting non-zero with a structured JSON report when any check fails.
 
 ### Typed Domain SDK Modules (`materia.domains.*`)
 
-When host domain `ServiceMethodInfo` entries are supplied to `SourceEditorExtensionLoader` / `SourceEditorExtensionManager` (including live `rescanUserDirectory` from `HostServices.DOMAIN_SERVICES`) or headless `SourceExtensionLoader`, Haxeon's `PluginSdkGenerator.generateDomainModules` generates one typed virtual module per dotted domain prefix under `materia.domains.*`:
+Built-in domain `ServiceMethodInfo` schemas are wired automatically into both desktop launches (`EditorPluginBundle.withDomainServiceSchemas(...)` -> `SourceEditorExtensionManager`, providing `materia.domains.Cad` and `materia.domains.Aec` out of the box) and headless MCP / `extension validate` launches (`McpSession.builtinDomainMethods()`, providing `materia.domains.Cad`, `materia.domains.Aec`, `materia.domains.Project`, `materia.domains.Blueprint`, `materia.domains.Arch`, `materia.domains.Cam`, `materia.domains.Cnc`, `materia.domains.Stock`, and `materia.domains.Simulation`), and Haxeon's `PluginSdkGenerator.generateDomainModules` generates one typed virtual module per dotted domain prefix under `materia.domains.*`:
 
 ```haxe
 import materia.domains.Cad;

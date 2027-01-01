@@ -1,0 +1,7 @@
+rootPackage = "materia.extensions.contract"
+dependencies = [
+  "haxeon-plugin-core",
+]
+
+[package]
+name = "materia-extension-contract"

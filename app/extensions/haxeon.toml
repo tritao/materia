@@ -5,6 +5,7 @@ dependencies = [
   "haxeon-plugin-host",
   "haxeon-plugins",
   "haxeon-ui",
+  "materia-extension-contract",
   "materia-project-scene",
 ]
 

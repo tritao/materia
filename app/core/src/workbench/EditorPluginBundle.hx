@@ -28,6 +28,7 @@ import materia.component.extensions.ExtensionOrder;
 import materia.image.ShadedMeshRenderer.ShadedMeshItem;
 import materia.project.scene.SceneObjectValidator;
 import std.collections.ReadonlyArray;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Optional domain-specific provider turning an unopened document path into shaded meshes. */
 typedef ThumbnailMeshProvider = (path:String) -> Null<Array<ShadedMeshItem>>;
@@ -65,6 +66,7 @@ private struct BundleData {
   public final sessionInitHooks:Array<(DocumentSessionSurface) -> Void> = [];
   public final sceneInitHooks:Array<(SceneSurface) -> Void> = [];
   public final thumbnailMeshProviders:Array<ThumbnailMeshProvider> = [];
+  public final domainServiceSchemaProviders:Array<() -> Array<ServiceMethodInfo>> = [];
 }
 
 /**
@@ -227,6 +229,26 @@ class EditorPluginBundle {
 
   /** Thumbnail mesh providers contributed by registered extensions, in composition order. */
   public function thumbnailMeshProviders():Array<ThumbnailMeshProvider> return data.thumbnailMeshProviders.copy();
+
+  /** Return a copy with a provider contributing typed domain RPC `ServiceMethodInfo` schemas for extension SDKs. */
+  public function withDomainServiceSchemas(escaping provider:() -> Array<ServiceMethodInfo>):EditorPluginBundle
+    return EditorPluginBundle(data.with(domainServiceSchemaProviders: data.domainServiceSchemaProviders
+      .concat([provider])));
+
+  /** Collects all domain RPC `ServiceMethodInfo` schemas contributed by extensions in this bundle (deduplicated by name). */
+  public function collectDomainServiceSchemas():Array<ServiceMethodInfo> {
+    final out:Array<ServiceMethodInfo> = [];
+    final seen = Map<String, Bool>();
+    for (provider in data.domainServiceSchemaProviders) {
+      for (method in provider()) {
+        if (!seen.exists(method.name)) {
+          seen.set(method.name, true);
+          out.push(method);
+        }
+      }
+    }
+    return out;
+  }
 
   /** Invoke all registered host initialization hooks in composition order. */
   public function notifyHostInit(host:WorkbenchHost):Void {

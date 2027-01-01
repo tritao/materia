@@ -146,9 +146,11 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
   public static function open(explicitPaths:ReadonlyArray<Path>, ?existingBundle:EditorPluginBundle,
       includeUserDirectory:Bool = true, ?userDirectoryOverride:Path, ?stdlibPath:String,
       ?domainServices:ReadonlyArray<ServiceMethodInfo>):SourceEditorExtensionManager {
+    final resolvedDomainServices:Null<ReadonlyArray<ServiceMethodInfo>> = domainServices
+      ?? existingBundle?.collectDomainServiceSchemas();
     final loaded:Array<SourceEditorExtension> = [];
     if (explicitPaths.length > 0) {
-      switch SourceEditorExtensionLoader.loadPaths(explicitPaths, stdlibPath, existingBundle, domainServices) {
+      switch SourceEditorExtensionLoader.loadPaths(explicitPaths, stdlibPath, existingBundle, resolvedDomainServices) {
         case Ok(batch):
           for (ext in batch) loaded.push(ext);
         case Err(err):
@@ -160,13 +162,14 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
     if (includeUserDirectory) {
       final alreadyIds = [for (ext in loaded) ext.manifest().id];
       final userResult = SourceEditorExtensionLoader.loadUserDirectory(resolvedUserDir, stdlibPath, existingBundle,
-        alreadyIds, domainServices);
+        alreadyIds, resolvedDomainServices);
       for (ext in userResult.extensions) loaded.push(ext);
       for (diag in userResult.diagnostics) diagnostics.push(diag);
     }
     final baselineIds:Array<String> = existingBundle == null
       ? [] : [for (ext in existingBundle.extensions()) ext.id];
-    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics, baselineIds, stdlibPath, domainServices);
+    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics, baselineIds, stdlibPath,
+      resolvedDomainServices);
   }
 
   /** Composes this manager (panel + commands) and all loaded runtime `.hx` extensions into `bundle`. */

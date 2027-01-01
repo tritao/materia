@@ -105,17 +105,18 @@ function run():Result<Void, String> {
     }
   }
   final builtinCatalog = MateriaExtensions.createBuiltin();
+  final domainMethods = McpSession.builtinDomainMethods(builtinCatalog);
   final loadedExtensions:Array<SourceMateriaExtension> = [];
   defer {
     for (ext in loadedExtensions) ext.dispose();
   }
   if (extPaths.length > 0) {
-    final explicit = try SourceExtensionLoader.loadPaths(extPaths, null, builtinCatalog);
+    final explicit = try SourceExtensionLoader.loadPaths(extPaths, null, builtinCatalog, domainMethods);
     for (ext in explicit) loadedExtensions.push(ext);
   }
   if (!given.has("no-user-extensions")) {
     final alreadyIds = [for (ext in loadedExtensions) ext.id()];
-    final userResult = SourceExtensionLoader.loadUserDirectory(null, null, builtinCatalog, alreadyIds);
+    final userResult = SourceExtensionLoader.loadUserDirectory(null, null, builtinCatalog, alreadyIds, domainMethods);
     for (ext in userResult.extensions) loadedExtensions.push(ext);
     for (diag in userResult.diagnostics) {
       _ = Stdio.stderr().writeText('materia-mcp: user extension warning: $diag\n');

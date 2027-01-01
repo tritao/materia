@@ -25471,7 +25471,7 @@
       "View",
       "Equatable"
      ],
-     "doc": "A filled rectangle, empty or around one child: a divider, a status dot, a highlight, a card. Style rules select it by its\n`styleId`, which is how it gets a border or a shadow.",
+     "doc": "A filled rectangle, empty or around one child: a divider, a status dot, a highlight, a card. Style rules select it by its\n`styleId` or `classes`, which is how it gets a border or a shadow.",
      "fields": [
       {
        "name": "Kind",
@@ -25491,7 +25491,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(width:LayoutAxis, height:LayoutAxis, background:Color, radius:Float = 0.0, ?child:View, ?options:BoxOptions, ?styleId:String)",
+       "signature": "(width:LayoutAxis, height:LayoutAxis, background:Color, radius:Float = 0.0, ?child:View, ?options:BoxOptions, ?styleId:String, ?classes:Array<StyleClass>)",
        "doc": "A `width` by `height` box filled with `background`, its corners rounded by `radius`, around `child` if there is one."
       },
       {
@@ -25562,8 +25562,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String)",
-       "doc": "A column of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by.\nThe column keeps `children` as its own: change the array after and a body holding an earlier column would compare equal\nto it, keeping what it built. Pass a new array for new children."
+       "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String, ?classes:Array<StyleClass>)",
+       "doc": "A column of `children`, each keyed so its state survives reordering; `styleId` and `classes` are what style rules select it by.\nThe column keeps `children` as its own: change the array after and a body holding an earlier column would compare equal\nto it, keeping what it built. Pass a new array for new children."
       },
       {
        "name": "build",
@@ -25748,8 +25748,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String)",
-       "doc": "A row of `children`, each keyed so its state survives reordering; `styleId` is the ID style rules select it by.\nThe row keeps `children` as its own: change the array after and a body holding an earlier row would compare equal\nto it, keeping what it built. Pass a new array for new children."
+       "signature": "(children:Array<Keyed>, ?style:LayoutStyle, ?styleId:String, ?classes:Array<StyleClass>)",
+       "doc": "A row of `children`, each keyed so its state survives reordering; `styleId` and `classes` are what style rules select it by.\nThe row keeps `children` as its own: change the array after and a body holding an earlier row would compare equal\nto it, keeping what it built. Pass a new array for new children."
       },
       {
        "name": "build",
@@ -29193,6 +29193,112 @@
        "kind": "method",
        "signature": "(start:Int, end:Int, top:Float, bottom:Float)",
        "doc": "Creates a segment-local visual row record."
+      }
+     ]
+    },
+    {
+     "name": "SelectionArea",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/SelectionArea.hx",
+     "implements": [
+      "Stateful<SelectionAreaState>",
+      "Equatable"
+     ],
+     "doc": "Container enabling unified text selection and copy across descendant `Text` views.\n\nDescendant `Text` nodes inside a `SelectionArea` automatically participate in selection in tree order\nwithout needing `selectable: true`. Dragging across multiple `Text` widgets highlights every spanned\nnode (forward or backward), `Ctrl+C` / `Cmd+C` copies the combined selection joined with `\"\\n\"`,\n`Ctrl+A` / `Cmd+A` selects all participating text inside the focused area, and `Escape`, blur, or\nclicking outside clears the selection. Wrap any subtree in `SelectionArea.disabled(...)` to opt it out.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The kind of component it is, \"selection-area\"."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":LayoutStyle",
+       "final": true,
+       "doc": "The container's box style; defaults to an unstyled wrapping box when omitted."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(child:View, ?style:LayoutStyle)",
+       "doc": "Creates a selection area around `child`."
+      },
+      {
+       "name": "disabled",
+       "kind": "method",
+       "signature": "(child:View):SelectionDisabled",
+       "static": true,
+       "doc": "Opts `child`'s subtree out of an enclosing `SelectionArea`."
+      },
+      {
+       "name": "kind",
+       "kind": "method",
+       "signature": "():StyleType",
+       "doc": "The component's kind, its static `Kind`: the component is placed at its parent's slot plus the kind's name, and its\nstate lives as long as each build places it there. Two components of one kind side by side need slots of their own\n(`Keyed`, `BuildContext.buildKeyed`)."
+      },
+      {
+       "name": "createState",
+       "kind": "method",
+       "signature": "(context:BuildContext):SelectionAreaState",
+       "doc": "The state of a new mount, from this description and the context it mounts in. Its reads are not tracked."
+      },
+      {
+       "name": "body",
+       "kind": "method",
+       "signature": "(context:BuildContext, state:SelectionAreaState):ViewRoot",
+       "doc": "Describes the component as a render node, with its mount's state; it runs inside the component's scope."
+      }
+     ]
+    },
+    {
+     "name": "SelectionAreaState",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/SelectionArea.hx",
+     "implements": [
+      "Disposable",
+      "BuildCallbacks"
+     ],
+     "doc": "Retained state for one `SelectionArea` mount, coordinating multi-node selection across participating `Text` nodes.",
+     "fields": [
+      {
+       "name": "releaseBuild",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases references to the current build's render nodes and drag callbacks."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Disposes drag animations and clears registered participants when the selection area unmounts."
+      }
+     ]
+    },
+    {
+     "name": "SelectionDisabled",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/text/SelectionArea.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "Opts a subtree out of an enclosing `SelectionArea` so descendant `Text` stays non-selectable by default.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(child:View)",
+       "doc": "Creates a non-selectable boundary around `child`."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
       }
      ]
     },

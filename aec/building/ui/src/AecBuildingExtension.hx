@@ -23,7 +23,8 @@ class AecBuildingExtension implements EditorExtension {
 
   public function contribute(bundle:EditorPluginBundle):EditorPluginBundle
     return bundle.withWorkbenchContribution("bim",
-      () -> WorkbenchContribution(capabilities: [PortugueseCodesCapability()]));
+      () -> WorkbenchContribution(capabilities: [PortugueseCodesCapability()]))
+      .withDomainServiceSchemas(() -> aecCommands(AecCommandHandler()));
 
   public function onHostInit(host:WorkbenchHost):Void {
     final domainServices = host.extensions.get(HostServices.DOMAIN_SERVICES);

@@ -9,57 +9,11 @@ import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
 import haxeon.ui.Path.PathBuilder;
 import haxeon.ui.Rect;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayColor;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayPrimitive;
+import materia.extensions.contract.EditorExtensionContract.EditorOverlayVec3;
 import std.Disposable;
 import std.collections.ReadonlyArray;
-
-/** RGB+alpha color for declarative 3D viewport overlays. */
-struct EditorOverlayColor {
-  /** Red channel in `[0.0, 1.0]`. */
-  public final red:Float;
-
-  /** Green channel in `[0.0, 1.0]`. */
-  public final green:Float;
-
-  /** Blue channel in `[0.0, 1.0]`. */
-  public final blue:Float;
-
-  /** Opacity channel in `[0.0, 1.0]` (defaults to `1.0`). */
-  public final alpha:Float = 1.0;
-}
-
-/** 3D world-space point or dimension vector for declarative viewport overlays. */
-struct EditorOverlayVec3 {
-  /** World-space X coordinate or width. */
-  public final x:Float;
-
-  /** World-space Y coordinate or height. */
-  public final y:Float;
-
-  /** World-space Z coordinate or depth. */
-  public final z:Float;
-}
-
-/** Declarative 3D viewport overlay primitive submitted by a runtime desktop `.hx` extension. */
-@:wire(tag = "kind")
-enum EditorOverlayPrimitive {
-  /** 3D segment from `start` to `end` with optional midpoint `label`. */
-  @:name("line")
-  Line(start:EditorOverlayVec3, end:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>,
-    thickness:Null<Float>);
-
-  /** Axis-aligned 3D wireframe box centered at `center` with `size` (`width`, `height`, `depth`) and optional top `label`. */
-  @:name("box")
-  Box(center:EditorOverlayVec3, size:EditorOverlayVec3, label:Null<String>, color:Null<EditorOverlayColor>,
-    thickness:Null<Float>);
-
-  /** 3D marker dot at `position` with optional `radius` and `label`. */
-  @:name("point")
-  Point(position:EditorOverlayVec3, radius:Null<Float>, label:Null<String>, color:Null<EditorOverlayColor>);
-
-  /** Screen-space readout pill anchored at 3D world `position`. */
-  @:name("label")
-  Label(position:EditorOverlayVec3, text:String, color:Null<EditorOverlayColor>);
-}
 
 private struct OverlayPaintContext {
   public final canvas:Canvas;

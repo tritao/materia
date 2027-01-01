@@ -173,7 +173,8 @@ class MateriaCli {
           return Err("extension validate requires a path (or set MATERIA_EXTENSIONS_DIR)");
         }
         final targetFilter = parsed.flags.get("target") ?? "all";
-        final report = SourceExtensionInspector.validate(targetPath, targetFilter);
+        final report = SourceExtensionInspector.validate(targetPath, targetFilter, null,
+          McpSession.builtinDomainMethods());
         final json = Json.print(SourceExtensionInspector.validationReportToJson(report));
         report.ok ? Ok(json) : Err(json);
       case "new":

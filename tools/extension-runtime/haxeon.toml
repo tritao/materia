@@ -5,6 +5,7 @@ dependencies = [
   "haxeon-plugins",
   "materia-cad-blueprint-commands",
   "materia-component-extensions",
+  "materia-extension-contract",
 ]
 
 [package]
