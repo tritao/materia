@@ -47,8 +47,12 @@ from visual_gallery.gallery import (  # noqa: E402
     write_lab_gallery,
 )
 from visual_gallery.narrate import (  # noqa: E402
+    NarrationPlan,
+    build_narration_plan,
     default_tts_voice,
+    mux_narrated_video,
     narrate_capture_dir,
+    narrate_capture_dirs,
     narrate_journey,
     parse_vtt,
     synthesize_mock_wav,

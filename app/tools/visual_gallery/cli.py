@@ -7,7 +7,7 @@ from .audit import cmd_audit
 from .config import DEFAULT_OUT, DEFAULT_TTS_CACHE, ROOT
 from .export_docs import cmd_export_docs
 from .gallery import write_gallery, write_lab_gallery
-from .narrate import _maybe_reexec_tts_venv, narrate_capture_dir
+from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
 from .runner import cmd_run
 from .server import cmd_serve
 
@@ -16,24 +16,16 @@ def cmd_narrate(args) -> int:
     _maybe_reexec_tts_venv(args.tts_engine)
     only = {name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()} or None
     capture_dir = args.capture_dir.resolve()
-    narrate_capture_dir(
+    dark_dir = args.dark_dir.resolve() if args.dark_dir else None
+    narrate_capture_dirs(
         capture_dir,
+        dark_dir=dark_dir,
         engine=args.tts_engine,
         voice=args.tts_voice,
         cache_dir=args.cache_dir.resolve(),
         only=only,
         jobs=args.jobs,
     )
-    dark_dir = args.dark_dir.resolve() if args.dark_dir else None
-    if dark_dir and (dark_dir / "manifest.json").is_file():
-        narrate_capture_dir(
-            dark_dir,
-            engine=args.tts_engine,
-            voice=args.tts_voice,
-            cache_dir=args.cache_dir.resolve(),
-            only=only,
-            jobs=args.jobs,
-        )
     if not args.no_gallery:
         gallery = write_gallery(capture_dir, dark_dir=dark_dir)
         print(f"Gallery: file://{gallery}")

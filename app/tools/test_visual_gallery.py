@@ -570,6 +570,145 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertIn("Responsive audit snapshots", html)
             self.assertIn("responsive-drawer", html)
 
+    def _make_video_capture(self, root: Path, color: str, theme: str, duration: float,
+                            events: list, steps: list = None):
+        import subprocess
+        write_capture(root, (240, 240, 240) if theme == "light" else (24, 26, 31), theme=theme)
+        jdir = root / "basicSceneEditing"
+        src_mp4 = jdir / "journey.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", f"color=c={color}:s=160x100:r=15:d={duration:.2f}",
+                "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                str(src_mp4),
+            ],
+            check=True,
+        )
+        (jdir / "events.json").write_text(json.dumps(events), encoding="utf-8")
+        manifest_path = root / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["journeys"][0]["video"] = "basicSceneEditing/journey.mp4"
+        if steps is not None:
+            manifest["journeys"][0]["steps"] = steps
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        return jdir, manifest_path
+
+    def test_narrate_capture_dirs_reuses_plan_for_matching_light_and_dark(self):
+        from unittest import mock
+        from visual_gallery import narrate as narrate_mod
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            light = base / "light"
+            dark = base / "dark"
+            cache = base / "tts-cache"
+            events = [
+                {"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Open the scene and add a basic block."},
+                {"startSeconds": 1.0, "endSeconds": 2.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Inspect the transform and save cleanly."},
+            ]
+            steps = [
+                {
+                    "index": 0, "name": "launch", "slug": "launch",
+                    "image": "basicSceneEditing/00-launch.png", "meta": "basicSceneEditing/00-launch.json",
+                    "width": 160, "height": 100, "findings": 0, "videoTimeSeconds": 0.0,
+                },
+                {
+                    "index": 1, "name": "save", "slug": "save",
+                    "image": "basicSceneEditing/00-launch.png", "meta": "basicSceneEditing/00-launch.json",
+                    "width": 160, "height": 100, "findings": 0, "videoTimeSeconds": 1.0,
+                },
+            ]
+            # Slight sub-tolerance drift on Dark timestamps (0.02s <= 0.05s) and duration (0.04s <= 0.10s).
+            dark_events = [
+                {**events[0], "startSeconds": 0.02},
+                {**events[1], "startSeconds": 1.02},
+            ]
+            light_jdir, light_manifest = self._make_video_capture(light, "#e8edf2", "light", 2.0, events, steps)
+            dark_jdir, dark_manifest = self._make_video_capture(dark, "#1c2028", "dark", 2.04, dark_events, steps)
+
+            with mock.patch.object(
+                narrate_mod, "synthesize_tts_clip", wraps=narrate_mod.synthesize_tts_clip
+            ) as spy_synth, mock.patch.object(
+                narrate_mod, "_build_master_narration_wav", wraps=narrate_mod._build_master_narration_wav
+            ) as spy_mix:
+                res = vg.narrate_capture_dirs(
+                    light, dark_dir=dark, engine="mock", voice="mock-v1", cache_dir=cache, jobs=2
+                )
+
+            self.assertEqual(res["narrated"], 2)
+            self.assertEqual(res["plansBuilt"], 1)
+            self.assertEqual(res["reusedPlans"], 1)
+            self.assertEqual(spy_synth.call_count, 2)  # 2 cues synthesized once (not 4!)
+            self.assertEqual(spy_mix.call_count, 1)    # master WAV mixed once (not 2!)
+
+            light_mp4 = light_jdir / "journey-narrated.mp4"
+            dark_mp4 = dark_jdir / "journey-narrated.mp4"
+            light_vtt = light_jdir / "journey-narrated.vtt"
+            dark_vtt = dark_jdir / "journey-narrated.vtt"
+            self.assertTrue(light_mp4.is_file() and dark_mp4.is_file())
+            self.assertEqual(light_vtt.read_text(encoding="utf-8"), dark_vtt.read_text(encoding="utf-8"))
+
+            lm = json.loads(light_manifest.read_text(encoding="utf-8"))["journeys"][0]
+            dm = json.loads(dark_manifest.read_text(encoding="utf-8"))["journeys"][0]
+            self.assertEqual(lm["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+            self.assertEqual(dm["narratedVideo"], "basicSceneEditing/journey-narrated.mp4")
+            self.assertEqual(
+                [s["narratedVideoTimeSeconds"] for s in lm["steps"]],
+                [s["narratedVideoTimeSeconds"] for s in dm["steps"]],
+            )
+            self.assertGreater(lm["steps"][1]["narratedVideoTimeSeconds"], 1.0)
+
+    def test_narrate_capture_dirs_falls_back_when_dark_diverges(self):
+        from unittest import mock
+        from visual_gallery import narrate as narrate_mod
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            light_t = base / "light-text"
+            dark_t = base / "dark-text"
+            light_d = base / "light-dur"
+            dark_d = base / "dark-dur"
+            cache = base / "tts-cache"
+
+            base_events = [
+                {"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Preview waiting, light"},
+            ]
+            dark_text_events = [
+                {"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Preview waiting, dark"},
+            ]
+            self._make_video_capture(light_t, "#e8edf2", "light", 2.0, base_events)
+            self._make_video_capture(dark_t, "#1c2028", "dark", 2.0, dark_text_events)
+
+            with mock.patch.object(
+                narrate_mod, "_build_master_narration_wav", wraps=narrate_mod._build_master_narration_wav
+            ) as spy_mix:
+                res_text = vg.narrate_capture_dirs(
+                    light_t, dark_dir=dark_t, engine="mock", voice="mock-v1", cache_dir=cache, jobs=2
+                )
+            self.assertEqual(res_text["plansBuilt"], 2)
+            self.assertEqual(res_text["reusedPlans"], 0)
+            self.assertEqual(spy_mix.call_count, 2)
+            self.assertIn("Preview waiting, light", (light_t / "basicSceneEditing/journey-narrated.vtt").read_text())
+            self.assertIn("Preview waiting, dark", (dark_t / "basicSceneEditing/journey-narrated.vtt").read_text())
+
+            # Same text, but Dark duration diverges beyond 0.10s tolerance.
+            self._make_video_capture(light_d, "#e8edf2", "light", 2.0, base_events)
+            self._make_video_capture(dark_d, "#1c2028", "dark", 2.5, base_events)
+            with mock.patch.object(
+                narrate_mod, "_build_master_narration_wav", wraps=narrate_mod._build_master_narration_wav
+            ) as spy_mix_dur:
+                res_dur = vg.narrate_capture_dirs(
+                    light_d, dark_dir=dark_d, engine="mock", voice="mock-v1", cache_dir=cache, jobs=2
+                )
+            self.assertEqual(res_dur["plansBuilt"], 2)
+            self.assertEqual(res_dur["reusedPlans"], 0)
+            self.assertEqual(spy_mix_dur.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

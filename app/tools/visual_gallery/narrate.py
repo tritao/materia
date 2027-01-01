@@ -1,6 +1,7 @@
 """Offline hash-cached TTS narration (Kokoro-82M / Edge-TTS / mock) and ffmpeg freeze-pad muxing."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -268,31 +269,96 @@ def _build_master_narration_wav(clips: list, total_duration: float, out_wav: Pat
         wf.writeframes(struct.pack(f"<{len(buf)}h", *buf))
 
 
-def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, voice: str, cache_dir: Path,
-                    breath_seconds: float = NARRATION_BREATH_SECONDS) -> dict:
-    """Synthesizes milestone TTS clips, freeze-pads video segments so narration never overlaps, muxes audio into
-    `journey-narrated.mp4`, and writes time-shifted `journey-narrated.vtt`."""
-    raw_events = load_json(events_path)
-    cues = [e for e in raw_events if e.get("kind") == "step" and str(e.get("text", "")).strip()]
-    if not cues:
-        return {"skipped": True, "reason": "no milestone cues"}
-    cues.sort(key=lambda e: float(e.get("startSeconds", 0.0)))
+@dataclass
+class NarrationPlan:
+    """Precomputed narration timeline, VTT cues, freeze-pad schedule, and mixed master WAV."""
 
-    orig_dur = _probe_duration(src_mp4)
+    cues: list
+    segments: list
+    pad_points: list
+    vtt_text: str
+    master_wav: Path
+    original_duration: float
+    narrated_duration: float
+    pad_added: float
+    cache_hits: int
+    synthesized: int
+    signature: tuple
+    engine: str
+    voice: str
+
+    def matches(self, other_cues: list, other_orig_dur: float,
+                time_tol: float = 0.05, dur_tol: float = 0.10) -> bool:
+        """Returns True if `other_cues` and `other_orig_dur` match this plan within tolerance."""
+        if len(other_cues) != len(self.signature):
+            return False
+        if abs(other_orig_dur - self.original_duration) > dur_tol:
+            return False
+        for cue, (text, phase, start_s, hold_s) in zip(other_cues, self.signature):
+            if cue["text"] != text or cue["phase"] != phase:
+                return False
+            if abs(cue["startSeconds"] - start_s) > time_tol:
+                return False
+            if abs(cue["holdSeconds"] - hold_s) > time_tol:
+                return False
+        return True
+
+    def cleanup(self) -> None:
+        if self.master_wav:
+            self.master_wav.unlink(missing_ok=True)
+
+
+def _load_normalized_cues(events_path: Path) -> list:
+    raw_events = load_json(events_path)
+    cues = [
+        {
+            "startSeconds": max(0.0, float(e.get("startSeconds", 0.0))),
+            "phase": str(e.get("phase", "after")),
+            "holdSeconds": max(0.0, float(e.get("holdSeconds", 0.0))),
+            "text": str(e.get("text", "")).strip(),
+        }
+        for e in raw_events
+        if e.get("kind") == "step" and str(e.get("text", "")).strip()
+    ]
+    cues.sort(key=lambda c: c["startSeconds"])
+    return cues
+
+
+def build_narration_plan(
+    events_path: Path,
+    orig_dur: float,
+    engine: str,
+    voice: str,
+    cache_dir: Path,
+    out_wav: Path = None,
+    breath_seconds: float = NARRATION_BREATH_SECONDS,
+    normalized_cues: list = None,
+):
+    """Synthesizes milestone TTS clips, computes the freeze-pad schedule & VTT text, and mixes one master WAV.
+    Returns `None` when `events_path` contains no milestone step cues."""
+    cues = _load_normalized_cues(events_path) if normalized_cues is None else normalized_cues
+    if not cues:
+        return None
+
+    signature = tuple(
+        (cue["text"], cue["phase"], cue["startSeconds"], cue["holdSeconds"])
+        for cue in cues
+    )
+
     cache_hits = 0
     synthesized = 0
     clip_info = []
     for cue in cues:
-        text = str(cue["text"]).strip()
+        text = cue["text"]
         wav_path, hit = synthesize_tts_clip(engine, voice, text, cache_dir)
         if hit:
             cache_hits += 1
         else:
             synthesized += 1
         clip_info.append({
-            "origStart": max(0.0, min(orig_dur, float(cue.get("startSeconds", 0.0)))),
-            "phase": str(cue.get("phase", "after")),
-            "holdSeconds": max(0.0, float(cue.get("holdSeconds", 0.0))),
+            "origStart": max(0.0, min(orig_dur, cue["startSeconds"])),
+            "phase": cue["phase"],
+            "holdSeconds": cue["holdSeconds"],
             "text": text,
             "wav": wav_path,
             "clipDur": _wav_duration(wav_path),
@@ -339,6 +405,8 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
 
     if cursor < orig_dur - 0.005:
         segments.append((cursor, orig_dur, 0.0))
+    if not segments:
+        segments = [(0.0, orig_dur, 0.0)]
 
     total_dur = orig_dur + cum_pad
     for i, item in enumerate(clip_info):
@@ -350,85 +418,133 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
             "wav": item["wav"],
         })
 
-    out_mp4 = jdir / "journey-narrated.mp4"
-    out_vtt = jdir / "journey-narrated.vtt"
+    if out_wav is None:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
+            master_wav = Path(tmp_wav.name)
+    else:
+        master_wav = Path(out_wav)
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
-        master_wav = Path(tmp_wav.name)
     try:
         _build_master_narration_wav(
             [(c["startSeconds"], c["wav"]) for c in shifted_cues],
             total_duration=total_dur,
             out_wav=master_wav,
         )
-        if not segments:
-            segments = [(0.0, orig_dur, 0.0)]
-        fc_parts = []
-        concat_inputs = []
-        for idx, (s0, s1, pad) in enumerate(segments):
-            label = f"v{idx}"
-            chain = f"[0:v]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS"
-            if pad > 0.01:
-                chain += f",tpad=stop_mode=clone:stop_duration={pad:.3f}"
-            chain += f"[{label}]"
-            fc_parts.append(chain)
-            concat_inputs.append(f"[{label}]")
-        fc_parts.append(f"{''.join(concat_inputs)}concat=n={len(segments)}:v=1:a=0[vout]")
-        filter_complex = ";".join(fc_parts)
-
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                "-i", str(src_mp4),
-                "-i", str(master_wav),
-                "-filter_complex", filter_complex,
-                "-map", "[vout]",
-                "-map", "1:a",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "22",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "128k",
-                "-movflags", "+faststart",
-                "-shortest",
-                str(out_mp4),
-            ],
-            check=True,
-        )
-    finally:
-        master_wav.unlink(missing_ok=True)
+    except Exception:
+        if out_wav is None:
+            master_wav.unlink(missing_ok=True)
+        raise
 
     vtt_lines = ["WEBVTT", ""]
     for cue in shifted_cues:
         vtt_lines.append(f"{_format_vtt_time(cue['startSeconds'])} --> {_format_vtt_time(cue['endSeconds'])}")
         vtt_lines.append(cue["text"])
         vtt_lines.append("")
-    out_vtt.write_text("\n".join(vtt_lines), encoding="utf-8")
 
+    return NarrationPlan(
+        cues=shifted_cues,
+        segments=segments,
+        pad_points=[(item["padAnchor"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
+        vtt_text="\n".join(vtt_lines),
+        master_wav=master_wav,
+        original_duration=orig_dur,
+        narrated_duration=total_dur,
+        pad_added=cum_pad,
+        cache_hits=cache_hits,
+        synthesized=synthesized,
+        signature=signature,
+        engine=engine,
+        voice=voice,
+    )
+
+
+def mux_narrated_video(src_mp4: Path, plan: NarrationPlan, dst_mp4: Path) -> None:
+    """Applies `plan`'s freeze-pad video filter and muxes its pre-mixed master WAV onto `src_mp4`."""
+    segments = plan.segments or [(0.0, plan.original_duration, 0.0)]
+    fc_parts = []
+    concat_inputs = []
+    for idx, (s0, s1, pad) in enumerate(segments):
+        label = f"v{idx}"
+        chain = f"[0:v]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS"
+        if pad > 0.01:
+            chain += f",tpad=stop_mode=clone:stop_duration={pad:.3f}"
+        chain += f"[{label}]"
+        fc_parts.append(chain)
+        concat_inputs.append(f"[{label}]")
+    fc_parts.append(f"{''.join(concat_inputs)}concat=n={len(segments)}:v=1:a=0[vout]")
+    filter_complex = ";".join(fc_parts)
+
+    dst_mp4.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(src_mp4),
+            "-i", str(plan.master_wav),
+            "-filter_complex", filter_complex,
+            "-map", "[vout]",
+            "-map", "1:a",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart",
+            "-shortest",
+            str(dst_mp4),
+        ],
+        check=True,
+    )
+
+
+def _plan_stats(jdir: Path, plan: NarrationPlan, reused: bool = False) -> dict:
     return {
         "skipped": False,
-        "cues": len(shifted_cues),
-        "cacheHits": cache_hits,
-        "synthesized": synthesized,
-        "originalDuration": round(orig_dur, 3),
-        "narratedDuration": round(total_dur, 3),
-        "padAdded": round(cum_pad, 3),
-        "padPoints": [(item["padAnchor"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
+        "reusedPlan": reused,
+        "cues": len(plan.cues),
+        "cacheHits": 0 if reused else plan.cache_hits,
+        "synthesized": 0 if reused else plan.synthesized,
+        "originalDuration": round(plan.original_duration, 3),
+        "narratedDuration": round(plan.narrated_duration, 3),
+        "padAdded": round(plan.pad_added, 3),
+        "padPoints": list(plan.pad_points),
         "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
         "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
     }
 
 
+def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, voice: str, cache_dir: Path,
+                    breath_seconds: float = NARRATION_BREATH_SECONDS,
+                    plan: NarrationPlan = None) -> dict:
+    """Synthesizes milestone TTS clips (or reuses a prebuilt `NarrationPlan`), freeze-pads video segments
+    so narration never overlaps, muxes audio into `journey-narrated.mp4`, and writes time-shifted
+    `journey-narrated.vtt`."""
+    owns_plan = plan is None
+    if owns_plan:
+        orig_dur = _probe_duration(src_mp4)
+        plan = build_narration_plan(
+            events_path=events_path,
+            orig_dur=orig_dur,
+            engine=engine,
+            voice=voice,
+            cache_dir=cache_dir,
+            breath_seconds=breath_seconds,
+        )
+        if plan is None:
+            return {"skipped": True, "reason": "no milestone cues"}
+    try:
+        out_mp4 = jdir / "journey-narrated.mp4"
+        out_vtt = jdir / "journey-narrated.vtt"
+        mux_narrated_video(src_mp4, plan, out_mp4)
+        out_vtt.write_text(plan.vtt_text, encoding="utf-8")
+        return _plan_stats(jdir, plan, reused=not owns_plan)
+    finally:
+        if owns_plan:
+            plan.cleanup()
 
-def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
-                        cache_dir: Path = DEFAULT_TTS_CACHE, only: set = None,
-                        jobs: int = 4) -> dict:
-    if engine == "none":
-        return {"narrated": 0, "skipped": 0}
-    chosen_voice = voice or default_tts_voice(engine)
+
+def _collect_narrate_work(capture_dir: Path, only: set = None) -> tuple:
     manifest_path = capture_dir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"No manifest.json in {capture_dir}")
     manifest = load_json(manifest_path)
-
     work = []
     skipped = 0
     for j in manifest.get("journeys", []):
@@ -444,60 +560,147 @@ def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
             skipped += 1
             continue
         work.append((j, jdir, src_mp4, events_path))
+    return manifest_path, manifest, work, skipped
 
-    # Phase 1: pre-warm TTS WAV clips sequentially so Kokoro ONNX stays thread-safe and single-instance.
-    synth_counts = {}
-    for j, jdir, _src_mp4, events_path in work:
-        raw_events = load_json(events_path)
-        hits = 0
-        synths = 0
-        for e in raw_events:
-            if e.get("kind") == "step" and str(e.get("text", "")).strip():
-                _, hit = synthesize_tts_clip(engine, chosen_voice, str(e["text"]).strip(), cache_dir)
-                if hit:
-                    hits += 1
+
+def narrate_capture_dirs(
+    capture_dir: Path,
+    dark_dir: Path = None,
+    engine: str = "kokoro",
+    voice: str = None,
+    cache_dir: Path = DEFAULT_TTS_CACHE,
+    only: set = None,
+    jobs: int = 4,
+    breath_seconds: float = NARRATION_BREATH_SECONDS,
+    time_tol: float = 0.05,
+    dur_tol: float = 0.10,
+) -> dict:
+    """Narrates a primary capture dir and optional paired dark capture dir, reusing each journey's
+    `NarrationPlan` (TTS clips, mixed WAV, freeze-pad schedule, and VTT cues) whenever Light and Dark
+    match within `time_tol`/`dur_tol`, then muxes all Light + Dark videos in one parallel pool."""
+    if engine == "none":
+        return {"narrated": 0, "skipped": 0, "plansBuilt": 0, "reusedPlans": 0}
+    chosen_voice = voice or default_tts_voice(engine)
+
+    targets = [("light", capture_dir)]
+    if dark_dir is not None and (dark_dir / "manifest.json").is_file():
+        targets.append(("dark", dark_dir))
+
+    with tempfile.TemporaryDirectory(prefix="materia-narrate-plans-") as tmp_dir:
+        plan_dir = Path(tmp_dir)
+        primary_plans = {}
+        dir_states = {}
+        mux_jobs = []
+        plans_built = 0
+        reused_plans = 0
+        total_skipped = 0
+
+        # Phase 1: build unique NarrationPlans sequentially so Kokoro ONNX stays thread-safe and single-instance,
+        # and reuse matching Light plans for Dark so TTS synthesis + PCM mixing run once per identical journey.
+        for label, cdir in targets:
+            manifest_path, manifest, work, skipped = _collect_narrate_work(cdir, only=only)
+            total_skipped += skipped
+            dir_states[label] = {
+                "manifest_path": manifest_path,
+                "manifest": manifest,
+                "changed": False,
+            }
+            for j, jdir, src_mp4, events_path in work:
+                jname = j["name"]
+                cues = _load_normalized_cues(events_path)
+                if not cues:
+                    total_skipped += 1
+                    continue
+                orig_dur = _probe_duration(src_mp4)
+                candidate = primary_plans.get(jname) if label != "light" else None
+                if candidate is not None and candidate.matches(cues, orig_dur, time_tol=time_tol, dur_tol=dur_tol):
+                    plan = candidate
+                    reused = True
+                    reused_plans += 1
                 else:
-                    synths += 1
-        synth_counts[j["name"]] = (hits, synths)
+                    out_wav = plan_dir / f"{plans_built:04d}-{label}-{jname}.wav"
+                    plan = build_narration_plan(
+                        events_path=events_path,
+                        orig_dur=orig_dur,
+                        engine=engine,
+                        voice=chosen_voice,
+                        cache_dir=cache_dir,
+                        out_wav=out_wav,
+                        breath_seconds=breath_seconds,
+                        normalized_cues=cues,
+                    )
+                    reused = False
+                    plans_built += 1
+                    if jname not in primary_plans:
+                        primary_plans[jname] = plan
+                mux_jobs.append((label, j, jdir, src_mp4, plan, reused))
 
-    # Phase 2: mux freeze-padded narrated MP4s in parallel across CPU cores.
-    def _mux_one(item):
-        j, jdir, src_mp4, events_path = item
-        stats = narrate_journey(jdir, src_mp4, events_path, engine=engine, voice=chosen_voice, cache_dir=cache_dir)
-        return j, stats
+        # Phase 2: mux freeze-padded narrated MP4s in parallel across all Light + Dark video jobs.
+        def _mux_one(item):
+            label, j, jdir, src_mp4, plan, reused = item
+            out_mp4 = jdir / "journey-narrated.mp4"
+            out_vtt = jdir / "journey-narrated.vtt"
+            mux_narrated_video(src_mp4, plan, out_mp4)
+            out_vtt.write_text(plan.vtt_text, encoding="utf-8")
+            return label, j, _plan_stats(jdir, plan, reused=reused)
 
-    workers = max(1, min(int(jobs or 1), len(work))) if work else 1
-    results = []
-    if workers > 1:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(_mux_one, work))
-    else:
-        results = [_mux_one(item) for item in work]
+        workers = max(1, min(int(jobs or 1), len(mux_jobs))) if mux_jobs else 1
+        if workers > 1:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(_mux_one, mux_jobs))
+        else:
+            results = [_mux_one(item) for item in mux_jobs]
 
-    changed = False
     narrated = 0
-    for j, stats in results:
-        if stats.get("skipped"):
-            skipped += 1
-            continue
+    for label, j, stats in results:
+        state = dir_states[label]
         j["narratedVideo"] = stats["narratedVideo"]
         j["narratedCaptions"] = stats["narratedCaptions"]
         j["ttsEngine"] = engine
         j["ttsVoice"] = chosen_voice
-        pad_points = stats.get("padPoints", [])
+        pad_points = stats["padPoints"]
         for step in j.get("steps", []):
             orig_t = float(step.get("videoTimeSeconds", 0.0))
             shift = sum(pad for orig_s, pad in pad_points if orig_s < orig_t - 1e-3)
             step["narratedVideoTimeSeconds"] = round(orig_t + shift, 3)
-        changed = True
+        state["changed"] = True
         narrated += 1
-        pre_hits, pre_synths = synth_counts.get(j["name"], (stats["cacheHits"], stats["synthesized"]))
-        print(
-            f"narrate {j['name']}: {stats['cues']} cues "
-            f"({pre_hits} cached, {pre_synths} synth), "
-            f"{stats['originalDuration']:.2f}s -> {stats['narratedDuration']:.2f}s",
-            flush=True,
-        )
-    if changed:
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    return {"narrated": narrated, "skipped": skipped}
+        tag = f" ({label})" if label != "light" else ""
+        if stats["reusedPlan"]:
+            print(
+                f"narrate {j['name']}{tag}: reused plan ({stats['cues']} cues, "
+                f"{stats['originalDuration']:.2f}s -> {stats['narratedDuration']:.2f}s)",
+                flush=True,
+            )
+        else:
+            print(
+                f"narrate {j['name']}{tag}: {stats['cues']} cues "
+                f"({stats['cacheHits']} cached, {stats['synthesized']} synth), "
+                f"{stats['originalDuration']:.2f}s -> {stats['narratedDuration']:.2f}s",
+                flush=True,
+            )
+
+    for state in dir_states.values():
+        if state["changed"]:
+            state["manifest_path"].write_text(json.dumps(state["manifest"], indent=2) + "\n", encoding="utf-8")
+
+    return {
+        "narrated": narrated,
+        "skipped": total_skipped,
+        "plansBuilt": plans_built,
+        "reusedPlans": reused_plans,
+    }
+
+
+def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
+                        cache_dir: Path = DEFAULT_TTS_CACHE, only: set = None,
+                        jobs: int = 4) -> dict:
+    return narrate_capture_dirs(
+        capture_dir,
+        dark_dir=None,
+        engine=engine,
+        voice=voice,
+        cache_dir=cache_dir,
+        only=only,
+        jobs=jobs,
+    )

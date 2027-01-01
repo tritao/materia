@@ -10,7 +10,7 @@ import tempfile
 from .config import HAXEON, ROOT, USABILITY_PROJECT, load_json
 from .export_docs import burn_capture_videos, cmd_export_docs
 from .gallery import write_gallery
-from .narrate import _maybe_reexec_tts_venv, narrate_capture_dir
+from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
 
 
 def run_suite(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool, journeys: list,
@@ -102,11 +102,15 @@ def cmd_run(args) -> int:
 
     if (out_dir / "manifest.json").is_file():
         if args.narrate and args.video and args.tts_engine != "none":
-            narrate_capture_dir(out_dir, engine=args.tts_engine, voice=args.tts_voice,
-                                cache_dir=args.tts_cache.resolve(), only=narrate_only, jobs=args.jobs)
-            if dark_dir is not None and (dark_dir / "manifest.json").is_file():
-                narrate_capture_dir(dark_dir, engine=args.tts_engine, voice=args.tts_voice,
-                                    cache_dir=args.tts_cache.resolve(), only=narrate_only, jobs=args.jobs)
+            narrate_capture_dirs(
+                out_dir,
+                dark_dir=dark_dir,
+                engine=args.tts_engine,
+                voice=args.tts_voice,
+                cache_dir=args.tts_cache.resolve(),
+                only=narrate_only,
+                jobs=args.jobs,
+            )
         if args.burn_captions and args.video:
             burn_capture_videos(out_dir)
             if dark_dir is not None and (dark_dir / "manifest.json").is_file():
