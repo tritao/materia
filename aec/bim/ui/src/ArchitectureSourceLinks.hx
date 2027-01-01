@@ -1,8 +1,8 @@
 package materia.bim.ui;
 
+import app.core.project.DocumentSessionSurface;
 import std.schema.HxonSourceLinks;
 import std.schema.HxonSourceLinks.HxonSourceLocation;
-import app.core.project.DocumentSessionSurface;
 
 /** Internal bidirectional HXON `#id` / scene-record / source-line resolver for `ArchitectureSession`. */
 class ArchitectureSourceLinks {

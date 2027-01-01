@@ -141,7 +141,7 @@ class StudioPanel {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
       padding = padding ?? Insets(10.0, 8.0, 10.0, 8.0),
-      childGap = childGap,
+      childGap,
       background = selected ? tokens.selection : tokens.surfaceRaised,
       radius = CornerRadii.all(innerRadius)
     };

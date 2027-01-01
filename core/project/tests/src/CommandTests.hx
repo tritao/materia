@@ -208,7 +208,7 @@ class CommandTests {
     same(byName.get("project.set_occurrence_visibility")?.field("inputSchema")?.toString() ?? "",
       '{"type":"object","properties":{"occurrence":{"type":"string","minLength":1,"description":"An occurrence of the document\'s own '
       + 'assembly, not of one nested in it."},"visible":{"type":"boolean"}},"required":["occurrence","visible"],'
-      + '"additionalProperties":false}', "input schema");
+      + '"additionalProperties":false,"title":"SetOccurrenceVisibilityRequest"}', "input schema");
   }
 
   static function toolCalls():Void {

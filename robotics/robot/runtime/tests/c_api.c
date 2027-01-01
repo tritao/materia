@@ -157,17 +157,23 @@ int main(void) {
     command.targets[0].max_rate = 10.0;
     assert(rk_robot_runtime_submit(runtime, &command) == RK_OK);
 
-    /* Standalone runtimes advance through their worker lifecycle. */
+    /* Standalone runtimes advance through their worker lifecycle. Poll until the first cycle
+     * applies the command so slow timer ticks (e.g. Windows 15.6 ms) cannot race stop(). */
     assert(rk_robot_runtime_start(runtime) == RK_OK);
-    sleep_ms(5);
-    assert(rk_robot_runtime_stop(runtime) == RK_OK);
-
     rk_robot_state state = {0};
     state.struct_size = sizeof(state);
+    for (int attempt = 0; attempt < 500; ++attempt) {
+        assert(rk_robot_runtime_snapshot(runtime, &state) == RK_OK);
+        if (state.sequence >= 1 && state.position[0] > 0.0) {
+            break;
+        }
+        sleep_ms(1);
+    }
+    assert(rk_robot_runtime_stop(runtime) == RK_OK);
     assert(rk_robot_runtime_snapshot(runtime, &state) == RK_OK);
     assert(state.sequence == 1);
     assert(state.joint_count == 1);
-    assert(state.position[0] > 0.0 && state.position[0] < 1.0);
+    assert(state.position[0] > 0.0 && state.position[0] <= 1.0);
 
     rk_robot_capabilities capabilities = {0};
     capabilities.struct_size = sizeof(capabilities);
