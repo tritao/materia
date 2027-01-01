@@ -55,23 +55,24 @@ class CadMultiPartAssemblyJourney {
   }
 
   function insertPartsFromLibrary():Void {
+    suite.narrate("Open a starter motor assembly with the Component Library ready in the Inspector.");
     editor.click("Inspector", AccessibilityRole.Tab);
     check(editor.row("Motor") != null, "the starter assembly opens with Motor");
-    audit("starter assembly",
-      "Open a starter motor assembly with the Component Library ready in the Inspector.");
+    audit("starter assembly");
 
+    suite.narrate("Insert an Extrusion Frame and a Linear Stage from the library, then fit all three components in view.");
     press("Insert Extrusion Frame");
     editor.waitFor("Extrusion Frame to appear", _ -> editor.row("Extrusion Frame") != null);
     press("Insert Linear Stage");
     editor.waitFor("Linear Stage to appear", _ -> editor.row("Linear Stage") != null);
     check(editor.shows("3 components"), "status bar reports 3 components after inserting two parts");
     press("Fit");
-    audit("parts inserted",
-      "Insert an Extrusion Frame and Linear Stage from the library and fit all components in view.");
+    audit("parts inserted");
   }
 
   function editPartsInContext():Void {
     // Edit Extrusion Frame parameters + cross-brace checkbox + Undo/Redo + display units toggle.
+    suite.narrate("Select the Extrusion Frame, set its width to 600 millimeters, toggle the cross-brace with Undo and Redo, and switch display units.");
     editor.clickNode(editor.requireRow("Extrusion Frame"));
     editor.click("Inspector", AccessibilityRole.Tab);
     final widthField = "width (mm)";
@@ -99,10 +100,10 @@ class CadMultiPartAssemblyJourney {
     press("Toggle Display Unit System");
     check(editor.fieldValue(widthField) == "600",
       "switching back to Metric preserves width = 600 mm, got " + editor.fieldValue(widthField));
-    audit("frame edited",
-      "Update frame parameters, undo and redo cross-brace toggles, and switch between Metric and Imperial units.");
+    audit("frame edited");
 
-    // Edit Linear Stage travel dimension.
+    // Edit Linear Stage travel dimension & starter Motor rated power.
+    suite.narrate("Next, set the Linear Stage travel to 300 millimeters and the Motor power to 600 watts.");
     editor.clickNode(editor.requireRow("Linear Stage"));
     editor.click("Inspector", AccessibilityRole.Tab);
     final travelField = "travel (mm)";
@@ -112,7 +113,6 @@ class CadMultiPartAssemblyJourney {
     check(editor.fieldValue(travelField) == "300",
       "Linear Stage travel updates to 300 mm, got " + editor.fieldValue(travelField));
 
-    // Edit starter Motor rated power.
     editor.clickNode(editor.requireRow("Motor"));
     editor.click("Inspector", AccessibilityRole.Tab);
     final powerField = "power (W)";
@@ -121,10 +121,12 @@ class CadMultiPartAssemblyJourney {
     editor.pressKey(UiKey.Enter);
     check(editor.fieldValue(powerField) == "600",
       "Motor power updates to 600 W, got " + editor.fieldValue(powerField));
+    suite.step("stage and motor edited");
   }
 
   function mateCheckAndExplode():Void {
     // Exercise the floating 3D Mate quick bar pills (Planar, Flip, 90° Roll) and Cancel.
+    suite.narrate("Activate the floating 3D Mate quick bar to pick Planar alignment, flip face orientation, and roll by 90 degrees.");
     press("Mate");
     check(editor.visible("Mate (Active)", AccessibilityRole.Button), "Mate quick bar activates");
     check(editor.visible("Planar", AccessibilityRole.Button) && editor.visible("Coaxial", AccessibilityRole.Button),
@@ -136,12 +138,12 @@ class CadMultiPartAssemblyJourney {
       "Flip updates the Mate quick bar immediately without resizing");
     check(editor.visible("90° Roll (90°)", AccessibilityRole.Button),
       "90° Roll updates the Mate quick bar immediately without resizing");
-    audit("mate quick bar",
-      "Use the floating 3D Mate quick bar to flip face orientation and roll alignment by 90 degrees.");
+    audit("mate quick bar");
     press("Cancel");
     check(editor.visible("Mate", AccessibilityRole.Button), "Cancel exits Mate mode");
 
     // Author a real port-to-port fixed mate (Auto-Pose) in the Inspector.
+    suite.narrate("Now snap a port-to-port fixed mate with Auto-Pose in the Inspector to align the components.");
     editor.click("Inspector", AccessibilityRole.Tab);
     final fromPort = chooseOptionEndingWith("Snap mate from port", ".top_center");
     final toPort = chooseOptionEndingWith("Snap mate to port", ".base_mount");
@@ -149,20 +151,22 @@ class CadMultiPartAssemblyJourney {
       'selected ports for fixed mate (from="$fromPort", to="$toPort")');
     press("Snap Fixed Mate (Auto-Pose)");
     editor.waitFor("the new mate to appear", _ -> editor.shows(" -> ") && editor.shows("Auto-Posed"));
-    audit("parts mated",
-      "Snap a port-to-port fixed mate with Auto-Pose to align components accurately.");
+    audit("parts mated");
 
     // Check clashes and explode presets via the floating context bar.
+    suite.narrate("Run clash detection and preview the assembly in a 50 percent exploded view.");
     press("Check Clashes");
     check(editor.shows("Clashes:"), "Check Clashes updates the context bar summary");
     press("Explode 50%");
-    audit("exploded 50",
-      "Run clash detection and preview the assembly in a 50 percent exploded view.");
-    press("100%");
-    press("0%");
+    audit("exploded 50");
+    suite.withVideoPaused(() -> {
+      press("100%");
+      press("0%");
+    });
   }
 
   function saveAssembly(asmPath:String):String {
+    suite.narrate("Save the assembly with Ctrl+S and reopen it to verify every mate, BOM spec, and parameter persists.");
     editor.pressKey(UiKey.S, UiModifier.Control);
     editor.settle();
     check(!editor.showsUnsaved(), "Ctrl+S clears the unsaved indicator for the assembly");
@@ -187,20 +191,21 @@ class CadMultiPartAssemblyJourney {
       && editor.shows("MK-SRV-60-600W-IP65-NB"),
       "reopened assembly BOM reflects all edited part specs");
 
-    editor.clickNode(editor.requireRow("Extrusion Frame"));
-    editor.reveal("width (mm)", AccessibilityRole.TextField);
-    check(editor.fieldValue("width (mm)") == "600", "reopened Extrusion Frame preserves width = 600 mm");
-    editor.reveal("hasCrossBrace", AccessibilityRole.Checkbox);
-    check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox),
-      "reopened Extrusion Frame preserves hasCrossBrace = true");
+    suite.withVideoPaused(() -> {
+      editor.clickNode(editor.requireRow("Extrusion Frame"));
+      editor.reveal("width (mm)", AccessibilityRole.TextField);
+      check(editor.fieldValue("width (mm)") == "600", "reopened Extrusion Frame preserves width = 600 mm");
+      editor.reveal("hasCrossBrace", AccessibilityRole.Checkbox);
+      check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox),
+        "reopened Extrusion Frame preserves hasCrossBrace = true");
 
-    editor.clickNode(editor.requireRow("Linear Stage"));
-    editor.reveal("travel (mm)", AccessibilityRole.TextField);
-    check(editor.fieldValue("travel (mm)") == "300", "reopened Linear Stage preserves travel = 300 mm");
+      editor.clickNode(editor.requireRow("Linear Stage"));
+      editor.reveal("travel (mm)", AccessibilityRole.TextField);
+      check(editor.fieldValue("travel (mm)") == "300", "reopened Linear Stage preserves travel = 300 mm");
+    });
     check(Files.readText(editor.documentPath ?? "").unwrap() == expectedDisk,
       "reopened assembly matches saved source on disk");
-    audit("reopened assembly",
-      "Save with Ctrl+S and reopen the assembly to confirm mates, BOM specs, and parameters persist.");
+    audit("reopened assembly");
   }
 
   // Act 2: Scene Multi-Part CAD Layout (.materia)
@@ -223,6 +228,7 @@ class CadMultiPartAssemblyJourney {
   }
 
   function addAndEditSceneParts():Void {
+    suite.narrate("Now start a clean scene, add a Mounting plate and an L bracket, and fit them in view.");
     editor.click("Add", AccessibilityRole.Button);
     editor.click("Mounting plate", AccessibilityRole.MenuItem);
     editor.requireRow("Mounting plate");
@@ -231,36 +237,45 @@ class CadMultiPartAssemblyJourney {
     editor.click("L bracket", AccessibilityRole.MenuItem);
     editor.requireRow("L bracket");
     press("Fit");
-    audit("scene parts added",
-      "Now start an empty scene and add a Mounting plate and L bracket.");
+    audit("scene parts added");
 
     // Edit Mounting plate via inline Position X/Y and Size W/H/D rows + hole properties, then rename.
+    suite.narrate("Select the Mounting plate and position it at X 0.25 and Y 0.10 meters in the Inspector.");
     editor.clickNode(editor.requireRow("Mounting plate"));
     editor.click("Inspector", AccessibilityRole.Tab);
     editField("Position X (m)", "0.25");
     editField("Position Y (m)", "0.1");
+
+    suite.narrate("Set the plate's width, height, and depth inline using the W, H, and D size fields.");
     editField("Width (m)", "0.12");
     editField("Height (m)", "0.08");
     editField("Depth (m)", "0.01");
+    suite.step("plate dimensions edited");
+
+    suite.narrate("Adjust the plate's mounting hole diameter and offset, then rename it Base plate.");
     editField("Hole diameter (m)", "0.016");
     editField("Hole X (m)", "0.02");
     editField("Hole Y (m)", "0.015");
     editField("Name", "Base plate");
     check(editor.row("Base plate") != null, "renaming Mounting plate updates Hierarchy to Base plate");
+    suite.step("base plate renamed");
 
     // Edit L bracket inline position + bracket wall thickness, then rename.
+    suite.narrate("Select the L bracket and align its X and Y position to the base plate.");
     editor.clickNode(editor.requireRow("L bracket"));
     editor.click("Inspector", AccessibilityRole.Tab);
     editField("Position X (m)", "0.25");
     editField("Position Y (m)", "0.1");
+
+    suite.narrate("Thicken the bracket wall to 8 millimeters and rename it Corner bracket.");
     editField("Wall thickness (m)", "0.008");
     editField("Name", "Corner bracket");
     check(editor.row("Corner bracket") != null, "renaming L bracket updates Hierarchy to Corner bracket");
-    audit("scene parts edited",
-      "Adjust position, size, and hole dimensions inline and rename both parts.");
+    audit("scene parts edited");
   }
 
   function testHierarchyVisibility():Void {
+    suite.narrate("Hide and restore parts with Space, then isolate a single part from the Hierarchy context menu.");
     editor.clickNode(editor.requireRow("Base plate"));
     editor.click("Hide Base plate (Space)", AccessibilityRole.Button);
     check(editor.row("Base plate (hidden)") != null, "Hide marks Base plate as hidden");
@@ -276,9 +291,11 @@ class CadMultiPartAssemblyJourney {
     editor.click("Show all", AccessibilityRole.MenuItem);
     check(editor.row("Base plate") != null && editor.row("Corner bracket") != null,
       "Show all restores both parts");
+    suite.step("hierarchy visibility");
   }
 
   function saveSceneThroughDialog(savedPath:String):Void {
+    suite.narrate("Save and reopen the multi-part scene to confirm every renamed part and dimension round-trips.");
     final prevDialog = editor.app.documents.chooseSaveDialog;
     editor.app.documents.chooseSaveDialog = (_, _, _, complete) -> complete(savedPath, null);
     defer editor.app.documents.chooseSaveDialog = prevDialog;
@@ -292,20 +309,21 @@ class CadMultiPartAssemblyJourney {
   function verifyReopenedScene():Void {
     check(editor.row("Base plate") != null && editor.row("Corner bracket") != null,
       "reopened scene restores both renamed CAD parts");
-    editor.clickNode(editor.requireRow("Base plate"));
-    editor.click("Inspector", AccessibilityRole.Tab);
-    check(editor.fieldValue("Position X (m)") == "0.25", "reopened Base plate keeps Position X = 0.25");
-    check(editor.fieldValue("Width (m)") == "0.12", "reopened Base plate keeps Width = 0.12");
-    check(editor.fieldValue("Hole diameter (m)") == "0.016",
-      "reopened Base plate keeps Hole diameter = 0.016");
+    suite.withVideoPaused(() -> {
+      editor.clickNode(editor.requireRow("Base plate"));
+      editor.click("Inspector", AccessibilityRole.Tab);
+      check(editor.fieldValue("Position X (m)") == "0.25", "reopened Base plate keeps Position X = 0.25");
+      check(editor.fieldValue("Width (m)") == "0.12", "reopened Base plate keeps Width = 0.12");
+      check(editor.fieldValue("Hole diameter (m)") == "0.016",
+        "reopened Base plate keeps Hole diameter = 0.016");
 
-    editor.clickNode(editor.requireRow("Corner bracket"));
-    editor.click("Inspector", AccessibilityRole.Tab);
-    check(editor.fieldValue("Position X (m)") == "0.25", "reopened Corner bracket keeps Position X = 0.25");
-    check(editor.fieldValue("Wall thickness (m)") == "0.008",
-      "reopened Corner bracket keeps Wall thickness = 0.008");
-    audit("reopened scene",
-      "Save and reopen the multi-part scene to verify every renamed part and dimension round-trips.");
+      editor.clickNode(editor.requireRow("Corner bracket"));
+      editor.click("Inspector", AccessibilityRole.Tab);
+      check(editor.fieldValue("Position X (m)") == "0.25", "reopened Corner bracket keeps Position X = 0.25");
+      check(editor.fieldValue("Wall thickness (m)") == "0.008",
+        "reopened Corner bracket keeps Wall thickness = 0.008");
+    });
+    audit("reopened scene");
   }
 
   // Helpers

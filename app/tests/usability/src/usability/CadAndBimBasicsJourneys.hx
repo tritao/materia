@@ -41,10 +41,13 @@ class CadAndBimBasicsJourneys {
       final runSweep = () -> {
         final at = UsabilitySuite.resizePart(editor, size);
         UsabilitySuite.checkPartLeads(editor, "Pivot lug", at);
+        if (i == 0) suite.narrate("Open the Pivot lug part and inspect its authored 60 millimeter Reach length.");
         UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "60",
           "the Inspector shows the authored length" + at);
         suite.step("part" + at);
 
+        if (i == 0)
+          suite.narrate("Change the Reach length to 75 millimeters in the Inspector and press Enter to rebuild.");
         editor.editInspector("Reach", "Length (mm)", "75");
         UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75", "Enter commits the length" + at);
         UsabilitySuite.check(editor.partSource() == original.replace("length = 60mm", "length = 75mm"),
@@ -52,6 +55,7 @@ class CadAndBimBasicsJourneys {
         UsabilitySuite.check(editor.showsUnsaved(), "the file bar marks the edited part" + at);
         suite.step("length edited" + at);
 
+        if (i == 0) suite.narrate("Step back and forth with Undo and Redo to verify clean parametric history.");
         editor.click("Undo", AccessibilityRole.Button);
         UsabilitySuite.check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
           "one Undo restores the part" + at);
@@ -61,11 +65,13 @@ class CadAndBimBasicsJourneys {
         UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75",
           "Redo applies the length again" + at);
         editor.click("Undo", AccessibilityRole.Button);
+        if (i == 0) suite.step("history verified");
       };
       if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
     suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
 
+    suite.narrate("Now increase Body thickness to 15 millimeters and save the updated part with Ctrl+S.");
     editor.editInspector("Body", "Amount (mm)", "15");
     editor.pressKey(UiKey.S, UiModifier.Control);
     UsabilitySuite.check(!editor.showsUnsaved(), "Ctrl+S saves the part");
@@ -91,10 +97,13 @@ class CadAndBimBasicsJourneys {
       final runSweep = () -> {
         final at = UsabilitySuite.resizePart(editor, size);
         UsabilitySuite.checkPartLeads(editor, "Two-sketch lug", at);
+        if (i == 0) suite.narrate("Open the Two-sketch lug to inspect all five parametric features in timeline order.");
         UsabilitySuite.check(editor.timelineSteps().join("|") == features.join("|"),
           "the timeline names every feature in order" + at + ", got " + editor.timelineSteps().join(" | "));
         suite.step("timeline" + at);
 
+        if (i == 0)
+          suite.narrate("Click Previous feature to roll back into read-only history preview without modifying the part.");
         editor.click("Previous feature", AccessibilityRole.Button);
         UsabilitySuite.check(editor.visible("4 / 5") && editor.visible("History preview • read only"),
           "stepping back says so" + at);
@@ -105,6 +114,9 @@ class CadAndBimBasicsJourneys {
         UsabilitySuite.check(!editor.showsUnsaved() && editor.partSource() == original,
           "looking at history changes nothing" + at);
         suite.step("rolled back" + at);
+
+        if (i == 0)
+          suite.narrate("Return to the end of the timeline, then try suppressing Body; Materia refuses because Drilled lug depends on it.");
         editor.clickNode(editor.reveal("Return to end", AccessibilityRole.Button));
         UsabilitySuite.check(editor.visible("5 / 5") && !editor.visible("History preview • read only"),
           "the part is whole again" + at);
@@ -119,6 +131,8 @@ class CadAndBimBasicsJourneys {
           "a refused Suppress changes nothing" + at);
         suite.step("suppress refused" + at);
 
+        if (i == 0)
+          suite.narrate("Suppress the leaf Drilled lug feature, restore it, and step back cleanly with Undo.");
         editor.click(editor.timelineStep("Drilled lug"), AccessibilityRole.Button);
         editor.clickNode(editor.reveal("Suppress", AccessibilityRole.Button));
         UsabilitySuite.check(editor.timelineStep("Drilled lug").endsWith("Suppressed"),

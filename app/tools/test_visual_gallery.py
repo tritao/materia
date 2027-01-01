@@ -477,6 +477,39 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertEqual(len(stats["padPoints"]), 1)
             self.assertAlmostEqual(stats["padPoints"][0][0], 0.05, places=2)
 
+    def test_audit_capture_dir_flags_terse_cues_long_bursts_and_clean_walkthroughs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            jdir = cap / "basicSceneEditing"
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["journeys"][0]["video"] = "basicSceneEditing/journey.mp4"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            # Bad cues: boilerplate "Launch", terse cue, and a 25s un-narrated burst.
+            bad_events = [
+                {"startSeconds": 0.0, "endSeconds": 2.0, "kind": "step", "phase": "after", "holdSeconds": 1.8, "text": "Launch"},
+                {"startSeconds": 2.0, "endSeconds": 27.0, "kind": "step", "phase": "before", "holdSeconds": 0.0, "text": "Edit part"},
+            ]
+            (jdir / "events.json").write_text(json.dumps(bad_events), encoding="utf-8")
+            bad = vg.audit_capture_dir(cap)
+            warns = bad["basicSceneEditing"]
+            self.assertTrue(any("Launch" in w for w in warns), warns)
+            self.assertTrue(any("terse" in w for w in warns), warns)
+            self.assertTrue(any("long un-narrated burst" in w for w in warns), warns)
+
+            # Clean pre-action narration cues produce zero warnings.
+            good_events = [
+                {"startSeconds": 0.4, "endSeconds": 6.5, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Add a rectangle to the scene and inspect its transform properties."},
+                {"startSeconds": 6.5, "endSeconds": 12.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Rename the object to Table and verify Undo and Redo shortcuts."},
+            ]
+            (jdir / "events.json").write_text(json.dumps(good_events), encoding="utf-8")
+            good = vg.audit_capture_dir(cap)
+            self.assertEqual(good["basicSceneEditing"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

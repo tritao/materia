@@ -565,24 +565,31 @@ class UsabilitySuite {
   /** Finds the examples from a fresh editor, narrows them down, recovers from an empty search, and starts a scene. */
   function startPageDiscovery():Void {
     final editor = launch();
+    narrate("Open the More menu to reach editor actions, panels, and the Start page.");
     editor.click("More editor actions");
-    step("more menu", null, "Open the More menu to access editor actions, panels, and the Start page.");
+    step("more menu");
+
+    narrate("Choose Show Start page to browse new-file starters, recent files, and curated templates.");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     check(editor.visible("EXAMPLES", AccessibilityRole.Text), "the Start page shows its examples");
     check(editor.visible("Empty scene", AccessibilityRole.Button)
       && editor.visible("Open file...", AccessibilityRole.Button), "the Start page offers a new scene and a file");
-    step("start page", null, "The Start page gathers new-file starters, recent work, and curated templates.");
+    step("start page");
 
+    narrate("Filter examples by domain, such as CAD and design, to focus on mechanical starters.");
     editor.clickNode(editor.reveal("CAD & design", AccessibilityRole.Button));
     editor.reveal("Aluminium extrusion frame", AccessibilityRole.Text);
     check(editor.visible("Aluminium extrusion frame", AccessibilityRole.Text), "a category shows its own examples");
     check(editor.find("Open Robotic Bin-Picking Station") == null, "a category hides the others");
-    step("category", null, "Filter examples by domain to focus on CAD and mechanical design starters.");
+    step("category");
 
+    narrate("Search across templates; when nothing matches, one click clears all active filters.");
     editor.replaceText("Search examples...", "no such example");
     editor.reveal("Clear filters", AccessibilityRole.Button);
     check(editor.visible("Clear filters", AccessibilityRole.Button), "an empty search offers a way out");
-    step("empty search", null, "When a search matches nothing, one click clears active filters.");
+    step("empty search");
+
+    narrate("Clear filters, search for picking stations, and scroll through robotics and manufacturing templates.");
     editor.click("Clear filters");
     editor.reveal("Open Robotic Bin-Picking Station");
     check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Robotic Bin-Picking Station"),
@@ -600,24 +607,27 @@ class UsabilitySuite {
     editor.scroll("Open UR and FAIRINO reference arms", 300.0, AccessibilityRole.Button);
     check(!editor.visible("NEW FILE", AccessibilityRole.Text), "the wheel scrolls the page");
     editor.reveal("Open Gantry Picker", AccessibilityRole.Button);
-    step("scrolled examples", null, "Browse through robotics, BIM, and manufacturing example stations.");
+    step("scrolled examples");
+
+    narrate("Finally, choose Empty scene to jump straight into a clean 3D workspace.");
     editor.reveal("Empty scene", AccessibilityRole.Button);
     editor.click("Empty scene", AccessibilityRole.Button);
     observe(!editor.visible("EXAMPLES"),
       "choosing \"Empty scene\" leaves the Start page over the 3D view; the new scene is behind it");
     check(editor.enabled("Add", AccessibilityRole.Button), "a new scene can be built on");
-    step("empty scene", null, "Choose Empty scene to jump straight into a clean workspace.");
+    step("empty scene");
   }
 
   /** Adds an object, selects and edits it in the Inspector, undoes and redoes, and deletes it. */
   function basicSceneEditing():Void {
     final editor = launch();
     check(!editor.enabled("Undo", AccessibilityRole.Button), "a new scene has nothing to undo");
+    narrate("Add a Rectangle from the Scene panel; it appears selected in the Hierarchy and status bar.");
     addObject(editor, "Rectangle");
     check(editor.shows("Rectangle selected"), "the status bar names the new object");
-    step("object added", null,
-      "Add a Rectangle to the scene; it appears selected in both the Hierarchy and status bar.");
+    step("object added");
 
+    narrate("Double-click the row to frame it, then move its X position to 2.5 meters in the Inspector.");
     editor.clickNode(editor.requireRow("Rectangle"));
     check(editor.visible("Position X (m)", AccessibilityRole.TextField), "the Inspector shows the selected object");
     checkRowName(editor, "Rectangle");
@@ -630,13 +640,17 @@ class UsabilitySuite {
     editor.replaceText(field, "2.5");
     editor.pressKey(UiKey.Enter);
     check(editor.fieldValue(field) == "2.5", "Enter commits the typed position, got " + editor.fieldValue(field));
-    step("position edited", null, "Move the object along X in the Inspector and press Enter to commit.");
+    step("position edited");
+
+    narrate("Use Undo and Redo in the toolbar to step cleanly through the transform edit.");
     editor.click("Undo", AccessibilityRole.Button);
     check(editor.fieldValue(field) == before, 'Undo restores $before, got ' + editor.fieldValue(field));
     check(editor.enabled("Redo", AccessibilityRole.Button), "Redo becomes available");
     editor.click("Redo", AccessibilityRole.Button);
     check(editor.fieldValue(field) == "2.5", "Redo applies the position again, got " + editor.fieldValue(field));
+    step("transform history");
 
+    narrate("Rename the object to Table and verify Ctrl+Z and Ctrl+Shift+Z undo and redo the rename.");
     editor.replaceText("Name", "Table");
     editor.pressKey(UiKey.Enter);
     check(editor.row("Table") != null && editor.row("Rectangle") == null, "renaming updates the hierarchy");
@@ -647,13 +661,14 @@ class UsabilitySuite {
     check(editor.row("Rectangle") != null, "Ctrl+Z undoes the rename");
     editor.pressKey(UiKey.Z, UiModifier.Control | UiModifier.Shift);
     check(editor.row("Table") != null, "Ctrl+Shift+Z redoes it");
-    step("renamed", null, "Rename the object to Table, then verify Undo and Redo with keyboard shortcuts.");
+    step("renamed");
 
+    narrate("Delete removes the selected object from the scene, and Undo brings it right back.");
     editor.clickNode(editor.requireRow("Table"));
     editor.click("Delete", AccessibilityRole.Button);
     check(editor.row("Table") == null, "Delete removes the object");
     check(editor.visible("Select an object to edit its properties."), "the Inspector says what to do next");
-    step("deleted", null, "Delete removes the object and leaves the Inspector ready for the next selection.");
+    step("deleted");
     editor.click("Undo", AccessibilityRole.Button);
     check(editor.row("Table") != null, "Undo brings the deleted object back");
   }
@@ -851,6 +866,7 @@ class UsabilitySuite {
   /** Draws in a sketch, leaves for another tab and comes back to it, and steps through the sketch's own history. */
   function sketchPreservation():Void {
     final editor = launch();
+    narrate("Add a CAD part, start a new sketch, and draw a rectangle profile.");
     addEmptyCadPart(editor);
     editor.requireRow("Part");
     editor.clickNode(editor.reveal("Create sketch", AccessibilityRole.Button));
@@ -863,10 +879,13 @@ class UsabilitySuite {
     check(drawn != null, "the sketch says how far its rectangle is defined");
     step("rectangle drawn");
 
+    narrate("Open a second document tab; the active sketch stays isolated to its own tab.");
     openNewTab(editor);
     check(editor.row("Part") == null, "the new tab starts empty");
     check(!editor.visible("Sketch", AccessibilityRole.Tab), "the sketch stays with its own tab");
     step("other tab");
+
+    narrate("Switch back to the first tab to confirm your open sketch and rectangle are preserved intact.");
     editor.click("Untitled (unsaved)", AccessibilityRole.Button);
     editor.requireRow("Part");
     check(editor.visible("Sketch", AccessibilityRole.Tab), "the sketch is still open after switching tabs");
@@ -874,6 +893,7 @@ class UsabilitySuite {
     check(sketchStatus(editor) == drawn, "the rectangle is still in the sketch after switching tabs");
     step("back in the sketch");
 
+    narrate("Step through sketch Undo and Redo using both toolbar buttons and Ctrl+Z shortcuts without closing the sketch.");
     editor.click("Undo", AccessibilityRole.Button);
     checkEmptySketch(editor, "Undo");
     editor.click("Redo", AccessibilityRole.Button);
@@ -887,6 +907,7 @@ class UsabilitySuite {
     check(sketchStatus(editor) == drawn, "Ctrl+Shift+Z brings the rectangle back");
     step("sketch history");
 
+    narrate("Click Apply sketch to commit the preserved profile onto the part.");
     editor.clickNode(editor.reveal("Apply sketch", AccessibilityRole.Button));
     check(!editor.visible("Sketch", AccessibilityRole.Tab), "the sketch that was kept can still be applied");
     editor.requireRow("Part");

@@ -31,6 +31,7 @@ class ExtensionsManagerJourney {
     defer manager.dispose();
 
     final editor = suite.launchWithPlugins(manager.applyTo(baseBundle));
+    suite.narrate("Open the Extensions panel from the More menu to inspect watch folders and hot-reload settings.");
     UsabilitySuite.fromMore(editor, "Extensions");
     check(editor.visible("Extensions", AccessibilityRole.Tab), "More > Panels > Extensions opens the Extensions tab");
     check(editor.shows("Loaded Extensions: 0"), "empty Extensions panel shows 0 loaded extensions");
@@ -41,9 +42,9 @@ class ExtensionsManagerJourney {
     check(editor.enabled("Rescan Folder", AccessibilityRole.Button), "Rescan Folder is enabled");
     check(editor.enabled("Open Folder", AccessibilityRole.Button), "Open Folder is enabled");
     check(editor.isOn("Auto Hot-Reload", AccessibilityRole.Switch), "Auto Hot-Reload starts enabled");
-    suite.stepAtEverySize("empty extensions panel",
-      "Open the Extensions panel to browse loaded plugins, watch folders, and hot-reload settings.");
+    suite.stepAtEverySize("empty extensions panel");
 
+    suite.narrate("Toggle Auto Hot-Reload, drop a Live Note extension into the folder, and click Rescan Folder to load it live.");
     editor.click("Auto Hot-Reload", AccessibilityRole.Switch);
     check(!editor.isOn("Auto Hot-Reload", AccessibilityRole.Switch), "clicking Auto Hot-Reload turns it off");
     UsabilitySuite.runFromPalette(editor, SourceEditorExtensionManager.CMD_TOGGLE_AUTO_RELOAD);
@@ -78,13 +79,16 @@ class ExtensionsManagerJourney {
     check(editor.shows("Loaded Extensions: 1") && editor.shows("Live Note"),
       "Rescan Folder discovers and attaches a newly added extension live");
     check(editor.enabled("Reload All", AccessibilityRole.Button), "Reload All enables after rescan finds an extension");
+    suite.step("live extension rescanned");
 
-    editor.click("Extensions", AccessibilityRole.Tab);
-    UsabilitySuite.runFromPalette(editor, "Close panel");
-    check(!editor.visible("Extensions", AccessibilityRole.Tab), "Close panel closes the Extensions tab");
-    UsabilitySuite.runFromPalette(editor, "workspace.show.extensions-manager");
-    check(editor.visible("Extensions", AccessibilityRole.Tab) && editor.shows("Loaded Extensions: 1"),
-      "command palette reopens the Extensions panel with its live state");
+    suite.withVideoPaused(() -> {
+      editor.click("Extensions", AccessibilityRole.Tab);
+      UsabilitySuite.runFromPalette(editor, "Close panel");
+      check(!editor.visible("Extensions", AccessibilityRole.Tab), "Close panel closes the Extensions tab");
+      UsabilitySuite.runFromPalette(editor, "workspace.show.extensions-manager");
+      check(editor.visible("Extensions", AccessibilityRole.Tab) && editor.shows("Loaded Extensions: 1"),
+        "command palette reopens the Extensions panel with its live state");
+    });
   }
 
   /**
@@ -147,19 +151,22 @@ class ExtensionsManagerJourney {
     check(manager.diagnostics().length == 1, 'expected 1 startup diagnostic, got ${manager.diagnostics().length}');
 
     final editor = suite.launchWithPlugins(manager.applyTo(baseBundle));
-    suite.addObject(editor, "Rectangle");
-    suite.addObject(editor, "Mounting plate");
+    suite.withVideoPaused(() -> {
+      suite.addObject(editor, "Rectangle");
+      suite.addObject(editor, "Mounting plate");
+    });
 
+    suite.narrate("Now open a workspace with two live extensions while isolating a broken plugin into non-blocking diagnostics.");
     UsabilitySuite.fromMore(editor, "Extensions");
     check(editor.shows("Loaded Extensions: 2"), "Extensions panel shows both discovered extensions");
     check(editor.shows("Scene Inspector"), "Extensions panel lists Scene Inspector");
     check(editor.shows("Quick Tag"), "Extensions panel lists Quick Tag");
     check(editor.shows("DIAGNOSTICS (1)"), "Extensions panel shows isolated startup diagnostic");
     check(editor.enabled("Reload All", AccessibilityRole.Button), "Reload All is enabled with loaded extensions");
-    suite.stepAtEverySize("discovered extensions and diagnostics",
-      "Discover two live extensions while isolating a broken plugin into non-blocking diagnostics.");
+    suite.stepAtEverySize("discovered extensions and diagnostics");
 
     // Disable Quick Tag via its switch, verify Reload disables and status reflects disabled, then re-enable.
+    suite.narrate("Toggle Quick Tag off and back on, edit its source on disk, and click Reload All to hot-patch it live.");
     editor.clickNode(editor.reveal("Enable Quick Tag", AccessibilityRole.Switch));
     check(!editor.isOn("Enable Quick Tag", AccessibilityRole.Switch), "Quick Tag switch turns off");
     check(!editor.enabled("Reload Quick Tag", AccessibilityRole.Button),
@@ -186,10 +193,10 @@ class ExtensionsManagerJourney {
     UsabilitySuite.runFromPalette(editor, SourceEditorExtensionManager.CMD_SHOW_DIAGNOSTICS);
     check(editor.consoleText().contains("Extension diagnostic:"),
       "Show Diagnostics writes diagnostics to Console");
-    suite.step("diagnostics reported", null,
-      "Edit Quick Tag on disk, hot-reload it live, and inspect diagnostics in the Console log.");
+    suite.step("diagnostics reported");
 
     // Switch to the PluginUiHydrator-rendered Scene Inspector panel and interact with its widgets.
+    suite.narrate("Open the Scene Inspector runtime extension panel to filter, highlight, and cycle through matching scene objects live.");
     UsabilitySuite.fromMore(editor, "Scene Inspector");
     check(editor.visible("Scene Inspector", AccessibilityRole.Tab), "Scene Inspector runtime panel opens");
     editor.replaceText("Filter objects", "Mount");
@@ -200,19 +207,18 @@ class ExtensionsManagerJourney {
     editor.clickNode(editor.reveal("Select Next", AccessibilityRole.Button));
     check(editor.shows("Matching Objects:") && editor.shows("Label:"),
       "Scene Inspector panel renders live selected object info");
-    suite.stepAtEverySize("runtime extension panel",
-      "Interact with a live extension panel rendered through PluginUiHydrator to filter and highlight objects.");
-    editor.clickNode(editor.reveal("Clear Highlights", AccessibilityRole.Button));
+    suite.stepAtEverySize("runtime extension panel");
 
     // Close the Extensions panel and return cleanly to the workspace.
+    suite.narrate("Clear highlights and close the Extensions tab to return cleanly to the main workspace.");
+    editor.clickNode(editor.reveal("Clear Highlights", AccessibilityRole.Button));
     UsabilitySuite.fromMore(editor, "Extensions");
     editor.click("Extensions", AccessibilityRole.Tab);
     UsabilitySuite.runFromPalette(editor, "Close panel");
     check(!editor.visible("Extensions", AccessibilityRole.Tab), "Extensions panel closes cleanly");
     check(editor.visible("Inspector", AccessibilityRole.Tab) && editor.visible("Hierarchy", AccessibilityRole.Tab),
       "closing Extensions returns cleanly to the workspace");
-    suite.step("closed cleanly", null,
-      "Close the Extensions tab to return cleanly to the main workspace.");
+    suite.step("closed cleanly");
   }
 
   static function check(value:Bool, message:String):Void UsabilitySuite.check(value, message);
