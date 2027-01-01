@@ -75,6 +75,42 @@ jobs:
       - name: Check project-source dependencies
         run: python3 -B app/tools/check-project-source-dependencies.py
 
+  visual-gallery:
+    name: Visual gallery & docs media checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ensure Pillow and ffmpeg are installed
+        run: |
+          set -euo pipefail
+          missing=""
+          python3 -c "import PIL" >/dev/null 2>&1 || missing="$missing python3-pil"
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            missing="$missing ffmpeg"
+          fi
+          if [ -n "$missing" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends $missing
+          fi
+      - name: Run visual gallery unit tests
+        run: python3 -B -W error -m unittest app/tools/test_visual_gallery.py -v
+      - name: Check gallery and docs site JavaScript syntax
+        run: |
+          set -euo pipefail
+          for file in \
+            app/tools/visual_gallery/templates/gallery.js \
+            docs/site/scripts/media.mjs \
+            docs/site/scripts/sync.mjs \
+            docs/site/astro.config.mjs; do
+            node --check "$file"
+          done
+      - name: Check docs media manifest and manual references
+        run: python3 -B app/tools/visual-gallery.py export-docs --check --manifest docs/shots.json
+
   rust:
     name: Host Rust crates
     runs-on: ubuntu-latest
@@ -1134,7 +1170,7 @@ jobs:
       - name: Install native dependencies and fonts
         run: |
           sudo apt-get update && sudo apt-get install -y build-essential ninja-build ccache pkg-config \
-            libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
+            libgtk-3-dev libgl-dev libegl1 libgl1-mesa-dri libfontconfig-dev libcurl4-openssl-dev libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
           fc-match sans-serif
           fc-match monospace
       - name: Locate the prebuilt libraries
@@ -1201,7 +1237,62 @@ jobs:
       # --strict also fails on the audit's findings and observations, not only on a journey a user could not finish.
       - name: Run the usability journeys
         id: journeys
-        run: haxeon/scripts/haxeon run --project app/tests/usability/haxeon.toml -- --strict
+        run: |
+          set -euo pipefail
+          haxeon/scripts/haxeon run --project app/tests/usability/haxeon.toml -- --strict 2>&1 | tee "$RUNNER_TEMP/usability.log"
+      # On failure, capture offscreen screenshots and an HTML gallery for up to 5 failing/flagged journeys using Mesa llvmpipe.
+      - name: Capture visual report for failing journeys
+        if: failure() && steps.journeys.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          failed=$(python3 -B - "$RUNNER_TEMP/usability.log" <<'PY'
+          import pathlib, re, sys
+          log_path = pathlib.Path(sys.argv[1])
+          if not log_path.is_file():
+              raise SystemExit(0)
+          suite_src = pathlib.Path("app/tests/usability/src/usability/UsabilitySuite.hx").read_text(encoding="utf-8")
+          known = set(re.findall(r'name:\s*"([A-Za-z0-9_]+)"', suite_src))
+          found = []
+          def add(name):
+              if name in known and name not in found:
+                  found.append(name)
+          in_obs = False
+          for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+              if line.startswith("Observations:"):
+                  in_obs = True
+                  continue
+              if m := re.match(r"^FAIL ([A-Za-z0-9_]+):", line):
+                  add(m.group(1))
+              elif m := re.match(r"^\s+seen in ([A-Za-z0-9_]+)/", line):
+                  add(m.group(1))
+              elif in_obs and (m := re.match(r"^\s+-\s+([A-Za-z0-9_]+):", line)):
+                  add(m.group(1))
+          print(" ".join(found[:5]))
+          PY
+          )
+          if [ -z "$failed" ]; then
+            echo "No recorded failing journeys detected in usability.log; skipping visual capture."
+            exit 0
+          fi
+          echo "Capturing visual report for: $failed"
+          out="$RUNNER_TEMP/usability-visual"
+          haxeon/scripts/haxeon run --project app/tests/usability/haxeon.toml -- --visual="$out" --strict $failed || true
+          if [ -f "$out/manifest.json" ]; then
+            python3 -B app/tools/visual-gallery.py gallery "$out" || true
+          fi
+      - name: Upload usability failure report
+        if: failure() && steps.journeys.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-usability-failure
+          path: |
+            ${{ runner.temp }}/usability.log
+            ${{ runner.temp }}/usability-visual
+          if-no-files-found: ignore
       # Machines opened, planned and driven to the end of their programs in the physics simulation, as the editor does it.
       # They run here because this job has the native libraries, and whether or not the journeys passed.
       - name: Run the CoreXY plotter's and the gantry pickers' programs
