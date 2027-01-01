@@ -13,6 +13,7 @@ if _TOOLS_DIR not in sys.path:
 
 from visual_gallery.audit import audit_capture_dir, audit_journey, cmd_audit  # noqa: E402
 from visual_gallery.cli import cmd_gallery, cmd_lab, cmd_narrate, main  # noqa: E402
+from visual_gallery.export_video import cmd_export_video, export_burned_video  # noqa: E402
 from visual_gallery.config import (  # noqa: E402
     DEFAULT_OUT,
     DEFAULT_TTS_CACHE,
@@ -56,11 +57,13 @@ from visual_gallery.narrate import (  # noqa: E402
     NarrationPlan,
     build_narration_plan,
     default_tts_voice,
+    language_label,
     mux_narrated_video,
     narrate_capture_dir,
     narrate_capture_dirs,
     narrate_journey,
     parse_vtt,
+    shift_input_events,
     synthesize_mock_wav,
     synthesize_tts_clip,
     tts_cache_wav,

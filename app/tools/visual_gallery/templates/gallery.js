@@ -9,7 +9,9 @@ const state = {
   expandedDomains: new Set(DOMAINS.length <= 2 ? DOMAINS : [DOMAINS[0]]),
   showVideo: true,
   preferAudio: true,
-  showOverlayCaptions: false,
+  showOverlayCaptions: true,
+  selectedLang: "en",
+  initialSeekTime: null,
   showQa: false,
   playbackRate: 1.0,
   pauseAtSteps: false,
@@ -116,8 +118,21 @@ function syncHash(replace = false) {
   }
 }
 
+function parseQuerySeekTime() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("t");
+    if (raw !== null && raw !== "") {
+      const val = Number(raw);
+      if (Number.isFinite(val) && val >= 0) return val;
+    }
+  } catch (_) {}
+  return null;
+}
+
 function applyHash() {
   const h = location.hash || "";
+  state.initialSeekTime = parseQuerySeekTime();
   if (h.startsWith("#step=")) {
     const raw = h.slice(6);
     const slash = raw.lastIndexOf("/");
@@ -141,7 +156,28 @@ function applyHash() {
       }
     }
   } else if (h.startsWith("#journey=")) {
-    const jName = decodeURIComponent(h.slice(9));
+    const raw = h.slice(9);
+    let jPart = raw;
+    let seekVal = state.initialSeekTime;
+    const amp = raw.indexOf("&");
+    if (amp >= 0) {
+      jPart = raw.slice(0, amp);
+      const qParams = new URLSearchParams(raw.slice(amp + 1));
+      if (qParams.has("t")) {
+        const parsed = Number(qParams.get("t"));
+        if (Number.isFinite(parsed) && parsed >= 0) seekVal = parsed;
+      }
+    } else {
+      const atIdx = raw.lastIndexOf("@");
+      if (atIdx > 0) {
+        const parsed = Number(raw.slice(atIdx + 1));
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          jPart = raw.slice(0, atIdx);
+          seekVal = parsed;
+        }
+      }
+    }
+    const jName = decodeURIComponent(jPart);
     const j = JOURNEY_MAP.get(jName);
     if (j) {
       closeModal(false);
@@ -149,6 +185,7 @@ function applyHash() {
         state.showQa = true;
         qaToggleBtn.classList.add("active");
       }
+      state.initialSeekTime = seekVal;
       state.view = "journey";
       state.selectedDomain = j.domain;
       state.selectedJourney = j.name;
@@ -613,13 +650,32 @@ function renderJourney(app) {
   const silentCues = (state.preferDark && j.darkCues && j.darkCues.length) ? j.darkCues : (j.cues || []);
   const narratedCues = (state.preferDark && j.darkNarratedCues && j.darkNarratedCues.length)
     ? j.darkNarratedCues : (j.narratedCues || []);
+  const silentInputs = (state.preferDark && j.darkInputs && j.darkInputs.length) ? j.darkInputs : (j.inputs || []);
+  const narratedInputs = (state.preferDark && j.darkNarratedInputs && j.darkNarratedInputs.length)
+    ? j.darkNarratedInputs : (j.narratedInputs || []);
+  const rawTracks = (state.preferDark && j.darkCaptionTracks && Object.keys(j.darkCaptionTracks).length)
+    ? j.darkCaptionTracks : (j.captionTracks || {});
   const hasNarrated = Boolean(narratedVideo);
   const usingNarrated = hasNarrated && state.preferAudio;
   const videoSrc = usingNarrated ? narratedVideo : (silentVideo || narratedVideo);
   const captionSrc = usingNarrated ? (narratedCaps || silentCaps) : (silentCaps || narratedCaps);
-  const activeCues = usingNarrated
+  const fallbackCues = usingNarrated
     ? (narratedCues.length ? narratedCues : silentCues)
     : (silentCues.length ? silentCues : narratedCues);
+  const activeInputs = usingNarrated
+    ? (narratedInputs.length ? narratedInputs : silentInputs)
+    : (silentInputs.length ? silentInputs : narratedInputs);
+  const captionTracks = Object.keys(rawTracks).length
+    ? rawTracks
+    : (fallbackCues.length ? { en: { label: "English", cues: fallbackCues } } : {});
+  const langKeys = Object.keys(captionTracks);
+  if (langKeys.length && !captionTracks[state.selectedLang]) {
+    state.selectedLang = captionTracks.en ? "en" : langKeys[0];
+  }
+  const activeLangTrack = captionTracks[state.selectedLang] || null;
+  const activeCues = (activeLangTrack && Array.isArray(activeLangTrack.cues) && activeLangTrack.cues.length)
+    ? activeLangTrack.cues : fallbackCues;
+  const hasSubtitles = Boolean(activeCues.length || captionSrc || langKeys.length);
   if (videoSrc) {
     const vCard = document.createElement("div");
     vCard.className = "video-card";
@@ -640,6 +696,8 @@ function renderJourney(app) {
     }
 
     let vidRef = null;
+    let stageRef = null;
+    let syncOverlaysRef = null;
     const speedGroup = document.createElement("div");
     speedGroup.className = "speed-group";
     speedGroup.setAttribute("role", "group");
@@ -670,20 +728,53 @@ function renderJourney(app) {
     };
     vControls.appendChild(pauseStepBtn);
 
-    if (captionSrc) {
+    if (langKeys.length > 0) {
+      const langSelect = document.createElement("select");
+      langSelect.className = "lang-select";
+      langSelect.setAttribute("aria-label", "Caption language");
+      langSelect.title = "Switch subtitle and audio language";
+      for (const code of langKeys) {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${code.toUpperCase()} · ${captionTracks[code].label || code.toUpperCase()}`;
+        if (code === state.selectedLang) opt.selected = true;
+        langSelect.appendChild(opt);
+      }
+      langSelect.onchange = (e) => {
+        state.selectedLang = e.target.value;
+        const curT = vidRef ? vidRef.currentTime : 0;
+        state.initialSeekTime = curT > 0 ? curT : null;
+        render(false);
+      };
+      vControls.appendChild(langSelect);
+    }
+
+    if (hasSubtitles) {
       const ccBtn = document.createElement("button");
       ccBtn.className = state.showOverlayCaptions ? "active" : "";
       ccBtn.textContent = "CC";
-      ccBtn.title = "Toggle subtitles directly over the video frame (useful in fullscreen)";
+      ccBtn.title = "Toggle rich subtitle card overlay (works in fullscreen)";
       ccBtn.onclick = () => {
         state.showOverlayCaptions = !state.showOverlayCaptions;
         ccBtn.classList.toggle("active", state.showOverlayCaptions);
-        if (vidRef && vidRef.textTracks && vidRef.textTracks.length > 0) {
-          vidRef.textTracks[0].mode = state.showOverlayCaptions ? "showing" : "hidden";
-        }
+        if (stageRef) stageRef.classList.toggle("subtitles-hidden", !state.showOverlayCaptions);
+        if (syncOverlaysRef) syncOverlaysRef();
       };
       vControls.appendChild(ccBtn);
     }
+
+    const fsBtn = document.createElement("button");
+    fsBtn.textContent = "⛶ Fullscreen";
+    fsBtn.title = "Open video with Retina keycap and subtitle overlays in fullscreen";
+    fsBtn.onclick = () => {
+      if (!stageRef) return;
+      if (document.fullscreenElement === stageRef) {
+        document.exitFullscreen().catch(() => {});
+      } else if (stageRef.requestFullscreen) {
+        stageRef.requestFullscreen().catch(() => {});
+      }
+    };
+    vControls.appendChild(fsBtn);
 
     const toggleBtn = document.createElement("button");
     toggleBtn.textContent = state.showVideo ? "Collapse video" : "Show video";
@@ -697,59 +788,135 @@ function renderJourney(app) {
       vp.className = "video-panel";
       const vidCol = document.createElement("div");
       vidCol.className = "video-col";
+      const stage = document.createElement("div");
+      stage.className = "video-stage" + (state.showOverlayCaptions ? "" : " subtitles-hidden");
+      stageRef = stage;
       const vid = document.createElement("video");
       vidRef = vid;
       vid.controls = true; vid.preload = "metadata"; vid.src = videoSrc;
       vid.playbackRate = state.playbackRate;
+
+      const extAudioSrc = (activeLangTrack && activeLangTrack.audio) ? activeLangTrack.audio : null;
+      let extAudio = null;
+      if (extAudioSrc) {
+        extAudio = document.createElement("audio");
+        extAudio.src = extAudioSrc;
+        extAudio.preload = "metadata";
+        extAudio.playbackRate = state.playbackRate;
+        vid.muted = true;
+      }
+
+      const overlayStack = document.createElement("div");
+      overlayStack.className = "video-overlay-stack";
+      const keysOverlay = document.createElement("div");
+      keysOverlay.className = "overlay-keys";
+      keysOverlay.setAttribute("aria-hidden", "true");
+      const subOverlay = document.createElement("div");
+      subOverlay.className = "overlay-subtitles";
+      subOverlay.setAttribute("aria-live", "polite");
+      overlayStack.appendChild(keysOverlay);
+      overlayStack.appendChild(subOverlay);
+
       const narrationBar = document.createElement("div");
       narrationBar.className = "video-narration empty";
       narrationBar.setAttribute("aria-live", "polite");
-      narrationBar.textContent = (activeCues.length || captionSrc) ? "Press play to follow milestone narration." : "";
+      narrationBar.textContent = hasSubtitles ? "Press play to follow milestone narration." : "";
+
       let activeTrack = null;
+      let lastRenderedKeySig = "";
+      let lastRenderedSub = null;
       const cueForTime = (cues, t) => {
         if (!cues || !cues.length) return null;
         for (const c of cues) {
           if (t >= c.start - 0.05 && t < c.end) return c;
         }
-        let last = cues[0];
-        for (const c of cues) {
-          if (c.start <= t + 0.05) last = c;
-        }
-        return last;
+        return null;
       };
-      const syncNarration = () => {
+      const inputForTime = (inputs, t) => {
+        if (!inputs || !inputs.length) return null;
+        for (const ev of inputs) {
+          if (t >= ev.startSeconds && t < ev.endSeconds) return ev;
+        }
+        return null;
+      };
+      const renderKeyOverlayHtml = (ev) => {
+        if (!ev) return "";
+        if (ev.kind === "type") {
+          const text = ev.text || ev.label || "";
+          return `<span class="type-pill"><span class="type-dot"></span><span class="type-tag">TYPE</span><span class="type-text">${esc(text)}</span></span>`;
+        }
+        const keys = (Array.isArray(ev.keys) && ev.keys.length) ? ev.keys : (ev.label ? [ev.label] : []);
+        return keys.map(k => `<kbd class="keycap">${esc(k)}</kbd>`).join(`<span class="keycap-plus">+</span>`);
+      };
+      const syncOverlays = (overrideTime) => {
+        const t = (typeof overrideTime === "number" && Number.isFinite(overrideTime))
+          ? overrideTime : (vid.currentTime || 0);
+        // Subtitle text
+        let subText = "";
         if (activeCues.length > 0) {
-          const cue = cueForTime(activeCues, vid.currentTime || 0);
-          if (cue) {
-            narrationBar.textContent = cue.text;
-            narrationBar.classList.remove("empty");
-            return;
+          const cue = cueForTime(activeCues, t) || (t < 0.05 ? activeCues[0] : null);
+          if (cue) subText = cue.text || "";
+        } else if (activeTrack) {
+          const cues = activeTrack.activeCues;
+          if (cues && cues.length > 0) subText = cues[0].text || "";
+          else if (t < 0.05 && activeTrack.cues && activeTrack.cues.length > 0) subText = activeTrack.cues[0].text || "";
+        }
+        if (subText) {
+          narrationBar.textContent = subText;
+          narrationBar.classList.remove("empty");
+        }
+        const showSub = Boolean(state.showOverlayCaptions && subText);
+        const subKey = showSub ? subText : "";
+        if (subKey !== lastRenderedSub) {
+          lastRenderedSub = subKey;
+          subOverlay.textContent = subText;
+          subOverlay.classList.toggle("visible", showSub);
+        }
+        // Keycap / typing overlay
+        const activeInput = inputForTime(activeInputs, t);
+        const keySig = activeInput
+          ? `${activeInput.kind}|${(activeInput.keys || []).join("+")}|${activeInput.text || ""}|${activeInput.label || ""}`
+          : "";
+        if (keySig !== lastRenderedKeySig) {
+          lastRenderedKeySig = keySig;
+          if (activeInput) {
+            keysOverlay.innerHTML = renderKeyOverlayHtml(activeInput);
+            keysOverlay.classList.add("visible");
+          } else {
+            keysOverlay.classList.remove("visible");
           }
         }
-        if (!activeTrack) return;
-        const cues = activeTrack.activeCues;
-        if (cues && cues.length > 0) {
-          narrationBar.textContent = cues[0].text;
-          narrationBar.classList.remove("empty");
-        } else if (vid.currentTime < 0.05 && activeTrack.cues && activeTrack.cues.length > 0) {
-          narrationBar.textContent = activeTrack.cues[0].text;
-          narrationBar.classList.remove("empty");
-        }
       };
+      syncOverlaysRef = syncOverlays;
+
       if (captionSrc) {
         const track = document.createElement("track");
         track.kind = "captions"; track.label = "Narration"; track.srclang = "en";
-        track.src = captionSrc; track.default = true;
+        track.src = captionSrc; track.default = false;
         vid.appendChild(track);
         track.addEventListener("load", () => {
-          if (state.showOverlayCaptions) track.track.mode = "showing";
-          else track.track.mode = "hidden";
+          track.track.mode = "hidden";
           activeTrack = track.track;
-          track.track.oncuechange = syncNarration;
-          syncNarration();
+          track.track.oncuechange = () => syncOverlays();
+          syncOverlays();
         });
       }
-      syncNarration();
+      syncOverlays(state.initialSeekTime !== null ? state.initialSeekTime : 0);
+
+      // Frame-accurate overlay sync via requestVideoFrameCallback (with timeupdate fallback).
+      let rvfcStarted = false;
+      const startFrameLoop = () => {
+        if (rvfcStarted || typeof vid.requestVideoFrameCallback !== "function") return;
+        rvfcStarted = true;
+        const onFrame = (_now, metadata) => {
+          if (!vid.isConnected) return;
+          syncOverlays(metadata && typeof metadata.mediaTime === "number" ? metadata.mediaTime : vid.currentTime);
+          vid.requestVideoFrameCallback(onFrame);
+        };
+        vid.requestVideoFrameCallback(onFrame);
+      };
+      startFrameLoop();
+
       const chapters = document.createElement("div");
       chapters.className = "chapters";
       const chapterBtns = [];
@@ -784,7 +951,8 @@ function renderJourney(app) {
           lastStepIdx = i;
           vid.currentTime = tSec;
           vid.playbackRate = state.playbackRate;
-          syncNarration();
+          if (extAudio) { extAudio.currentTime = tSec; extAudio.playbackRate = state.playbackRate; }
+          syncOverlays(tSec);
           vid.play().catch(() => {});
         };
         chapters.appendChild(btn);
@@ -793,35 +961,63 @@ function renderJourney(app) {
       vid.onloadedmetadata = () => {
         vid.playbackRate = state.playbackRate;
         if (vid.textTracks && vid.textTracks.length > 0) {
-          vid.textTracks[0].mode = state.showOverlayCaptions ? "showing" : "hidden";
+          vid.textTracks[0].mode = "hidden";
           activeTrack = vid.textTracks[0];
-          activeTrack.oncuechange = syncNarration;
+          activeTrack.oncuechange = () => syncOverlays();
         }
-        syncNarration();
+        if (state.initialSeekTime !== null) {
+          const target = Math.max(0, Math.min(vid.duration || state.initialSeekTime, state.initialSeekTime));
+          state.initialSeekTime = null;
+          vid.currentTime = target;
+          if (extAudio) extAudio.currentTime = target;
+          syncOverlays(target);
+        } else {
+          syncOverlays();
+        }
       };
       vid.onplay = () => {
         vid.playbackRate = state.playbackRate;
         lastStepIdx = findChapterIdx(vid.currentTime);
-        syncNarration();
+        if (extAudio) {
+          extAudio.currentTime = vid.currentTime;
+          extAudio.playbackRate = state.playbackRate;
+          extAudio.play().catch(() => {});
+        }
+        syncOverlays();
+      };
+      vid.onpause = () => {
+        if (extAudio) extAudio.pause();
+        syncOverlays();
+      };
+      vid.onratechange = () => {
+        if (extAudio) extAudio.playbackRate = vid.playbackRate;
       };
       vid.onseeked = () => {
         lastStepIdx = findChapterIdx(vid.currentTime);
-        syncNarration();
+        if (extAudio) extAudio.currentTime = vid.currentTime;
+        syncOverlays();
       };
       vid.ontimeupdate = () => {
-        syncNarration();
+        syncOverlays();
+        if (extAudio && !vid.paused && Math.abs(extAudio.currentTime - vid.currentTime) > 0.25) {
+          extAudio.currentTime = vid.currentTime;
+        }
         const activeIdx = findChapterIdx(vid.currentTime);
         chapterBtns.forEach((c, i) => c.btn.classList.toggle("current", i === activeIdx));
         if (state.pauseAtSteps && !vid.paused && activeIdx > lastStepIdx) {
           vid.pause();
           vid.currentTime = chapterBtns[activeIdx].time;
+          if (extAudio) extAudio.currentTime = chapterBtns[activeIdx].time;
           lastStepIdx = activeIdx;
         } else if (!vid.paused) {
           lastStepIdx = activeIdx;
         }
       };
-      vidCol.appendChild(vid);
-      if (activeCues.length || captionSrc) vidCol.appendChild(narrationBar);
+      stage.appendChild(vid);
+      stage.appendChild(overlayStack);
+      if (extAudio) stage.appendChild(extAudio);
+      vidCol.appendChild(stage);
+      if (hasSubtitles) vidCol.appendChild(narrationBar);
       vp.appendChild(vidCol);
       vp.appendChild(chapters);
       vCard.appendChild(vp);

@@ -6,6 +6,7 @@ from pathlib import Path
 from .audit import cmd_audit
 from .config import DEFAULT_OUT, DEFAULT_TTS_CACHE, ROOT, load_json, resolve_flagship_journeys
 from .export_docs import cmd_export_docs
+from .export_video import cmd_export_video
 from .gallery import write_gallery, write_lab_gallery
 from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
 from .runner import cmd_run
@@ -31,6 +32,8 @@ def cmd_narrate(args) -> int:
         cache_dir=args.cache_dir.resolve(),
         only=only,
         jobs=args.jobs,
+        lang=getattr(args, "lang", "en"),
+        audio_only=getattr(args, "audio_only", False),
     )
     if not args.no_gallery:
         gallery = write_gallery(capture_dir, dark_dir=dark_dir)
@@ -128,8 +131,23 @@ def main() -> int:
     p_nar.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to narrate (repeatable)")
     p_nar.add_argument("--flagships", action="store_true",
                        help="narrate only flagship walkthrough journeys (from manifest.json or fallback list)")
+    p_nar.add_argument("--lang", default="en",
+                       help="language code for captions.<lang>.json and optional audio.<lang>.m4a (default: en)")
+    p_nar.add_argument("--audio-only", action="store_true",
+                       help="export lightweight audio.<lang>.m4a + captions.<lang>.json without re-encoding MP4")
     p_nar.add_argument("--no-gallery", action="store_true", help="skip regenerating index.html")
     p_nar.set_defaults(func=cmd_narrate)
+
+    p_expv = sub.add_parser("export-video",
+                            help="burn crisp TrueType subtitle cards and keycap/typing badges into an MP4")
+    p_expv.add_argument("capture_dir", type=Path)
+    p_expv.add_argument("--journey", required=True, help="journey name to export")
+    p_expv.add_argument("--lang", default="en", help="caption language code (default: en)")
+    p_expv.add_argument("--out", type=Path, required=True, help="output MP4 path")
+    p_expv.add_argument("--no-keys", action="store_true", help="omit keycap and typing pill overlays")
+    p_expv.add_argument("--no-subtitles", action="store_true", help="omit subtitle card overlays")
+    p_expv.add_argument("--silent", action="store_true", help="use silent journey.mp4 instead of narrated MP4")
+    p_expv.set_defaults(func=cmd_export_video)
 
     p_srv = sub.add_parser("serve", help="serve a gallery directory over HTTP/1.1 with byte-range video seeking")
     p_srv.add_argument("--dir", dest="directory", type=Path, default=ROOT / "app/build",

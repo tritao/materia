@@ -16,6 +16,96 @@ import wave
 
 from .config import DEFAULT_TTS_CACHE, NARRATION_BREATH_SECONDS, ROOT, load_json
 
+LANGUAGE_LABELS = {
+    "en": "English",
+    "pt": "Português",
+    "pt-br": "Português (BR)",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "it": "Italiano",
+    "ja": "日本語",
+    "ko": "한국어",
+    "zh": "中文",
+}
+
+
+def language_label(lang: str) -> str:
+    code = (lang or "en").strip().lower()
+    return LANGUAGE_LABELS.get(code, code.upper())
+
+
+def shift_input_events(inputs: list, pad_points: list) -> list:
+    """Remaps structured `inputs.json` timestamps through the narration freeze-pad schedule."""
+    shifted = []
+    for ev in inputs or []:
+        if not isinstance(ev, dict):
+            continue
+        orig_s = max(0.0, float(ev.get("startSeconds", 0.0)))
+        orig_e = max(orig_s, float(ev.get("endSeconds", orig_s)))
+        shift_s = sum(pad for anchor, pad in pad_points if anchor < orig_s - 1e-3)
+        shift_e = sum(pad for anchor, pad in pad_points if anchor < orig_e - 1e-3)
+        new_s = round(orig_s + shift_s, 3)
+        new_e = max(round(new_s + 0.1, 3), round(orig_e + shift_e, 3))
+        shifted.append({
+            "startSeconds": new_s,
+            "endSeconds": new_e,
+            "kind": str(ev.get("kind", "key")),
+            "keys": list(ev.get("keys", [])),
+            "text": str(ev.get("text", "")),
+            "label": str(ev.get("label", "")),
+        })
+    return shifted
+
+
+def _build_captions_payload(cues: list, lang: str) -> dict:
+    return {
+        "lang": lang,
+        "label": language_label(lang),
+        "cues": [
+            {
+                "start": round(float(c["startSeconds"]), 3),
+                "end": round(float(c["endSeconds"]), 3),
+                "text": str(c["text"]),
+            }
+            for c in cues
+        ],
+    }
+
+
+def _export_audio_m4a(src_wav: Path, dst_m4a: Path) -> None:
+    dst_m4a.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(src_wav),
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart",
+            str(dst_m4a),
+        ],
+        check=True,
+    )
+
+
+def _write_narration_sidecars(jdir: Path, plan: "NarrationPlan", lang: str, audio_only: bool) -> dict:
+    """Writes per-language `captions.<lang>.json` and shifted `inputs-narrated.json` (when `inputs.json` exists)."""
+    captions_path = jdir / f"captions.{lang}.json"
+    captions_path.write_text(
+        json.dumps(_build_captions_payload(plan.cues, lang), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    extra = {"captionFile": f"{jdir.name}/captions.{lang}.json", "lang": lang}
+    if not audio_only:
+        inputs_path = jdir / "inputs.json"
+        if inputs_path.is_file():
+            raw_inputs = load_json(inputs_path)
+            shifted = shift_input_events(raw_inputs, plan.pad_points)
+            out_inputs = jdir / "inputs-narrated.json"
+            out_inputs.write_text(json.dumps(shifted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            extra["narratedInputs"] = f"{jdir.name}/inputs-narrated.json"
+    return extra
+
+
 def default_tts_voice(engine: str) -> str:
     if engine == "kokoro":
         return "af_heart"
@@ -494,8 +584,9 @@ def mux_narrated_video(src_mp4: Path, plan: NarrationPlan, dst_mp4: Path) -> Non
     )
 
 
-def _plan_stats(jdir: Path, plan: NarrationPlan, reused: bool = False) -> dict:
-    return {
+def _plan_stats(jdir: Path, plan: NarrationPlan, reused: bool = False,
+                lang: str = "en", audio_only: bool = False, sidecars: dict = None) -> dict:
+    stats = {
         "skipped": False,
         "reusedPlan": reused,
         "cues": len(plan.cues),
@@ -505,17 +596,29 @@ def _plan_stats(jdir: Path, plan: NarrationPlan, reused: bool = False) -> dict:
         "narratedDuration": round(plan.narrated_duration, 3),
         "padAdded": round(plan.pad_added, 3),
         "padPoints": list(plan.pad_points),
-        "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
-        "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
+        "lang": lang,
+        "audioOnly": audio_only,
     }
+    if audio_only:
+        stats["audioFile"] = f"{jdir.name}/audio.{lang}.m4a"
+    else:
+        stats["narratedVideo"] = f"{jdir.name}/journey-narrated.mp4"
+        stats["narratedCaptions"] = f"{jdir.name}/journey-narrated.vtt"
+    if sidecars:
+        stats.update(sidecars)
+    return stats
 
 
 def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, voice: str, cache_dir: Path,
                     breath_seconds: float = NARRATION_BREATH_SECONDS,
-                    plan: NarrationPlan = None) -> dict:
+                    plan: NarrationPlan = None,
+                    lang: str = "en",
+                    audio_only: bool = False) -> dict:
     """Synthesizes milestone TTS clips (or reuses a prebuilt `NarrationPlan`), freeze-pads video segments
-    so narration never overlaps, muxes audio into `journey-narrated.mp4`, and writes time-shifted
-    `journey-narrated.vtt`."""
+    so narration never overlaps, muxes audio into `journey-narrated.mp4` (or exports `audio.<lang>.m4a`
+    when `audio_only=True`), and writes time-shifted `journey-narrated.vtt`, `captions.<lang>.json`,
+    and `inputs-narrated.json` (when `inputs.json` exists)."""
+    clean_lang = (lang or "en").strip().lower()
     owns_plan = plan is None
     if owns_plan:
         orig_dur = _probe_duration(src_mp4)
@@ -530,11 +633,17 @@ def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, v
         if plan is None:
             return {"skipped": True, "reason": "no milestone cues"}
     try:
-        out_mp4 = jdir / "journey-narrated.mp4"
-        out_vtt = jdir / "journey-narrated.vtt"
-        mux_narrated_video(src_mp4, plan, out_mp4)
-        out_vtt.write_text(plan.vtt_text, encoding="utf-8")
-        return _plan_stats(jdir, plan, reused=not owns_plan)
+        if audio_only:
+            out_m4a = jdir / f"audio.{clean_lang}.m4a"
+            _export_audio_m4a(plan.master_wav, out_m4a)
+        else:
+            out_mp4 = jdir / "journey-narrated.mp4"
+            out_vtt = jdir / "journey-narrated.vtt"
+            mux_narrated_video(src_mp4, plan, out_mp4)
+            out_vtt.write_text(plan.vtt_text, encoding="utf-8")
+        sidecars = _write_narration_sidecars(jdir, plan, clean_lang, audio_only=audio_only)
+        return _plan_stats(jdir, plan, reused=not owns_plan, lang=clean_lang,
+                           audio_only=audio_only, sidecars=sidecars)
     finally:
         if owns_plan:
             plan.cleanup()
@@ -574,12 +683,15 @@ def narrate_capture_dirs(
     breath_seconds: float = NARRATION_BREATH_SECONDS,
     time_tol: float = 0.05,
     dur_tol: float = 0.10,
+    lang: str = "en",
+    audio_only: bool = False,
 ) -> dict:
     """Narrates a primary capture dir and optional paired dark capture dir, reusing each journey's
     `NarrationPlan` (TTS clips, mixed WAV, freeze-pad schedule, and VTT cues) whenever Light and Dark
     match within `time_tol`/`dur_tol`, then muxes all Light + Dark videos in one parallel pool."""
     if engine == "none":
         return {"narrated": 0, "skipped": 0, "plansBuilt": 0, "reusedPlans": 0}
+    clean_lang = (lang or "en").strip().lower()
     chosen_voice = voice or default_tts_voice(engine)
 
     targets = [("light", capture_dir)]
@@ -635,14 +747,20 @@ def narrate_capture_dirs(
                         primary_plans[jname] = plan
                 mux_jobs.append((label, j, jdir, src_mp4, plan, reused))
 
-        # Phase 2: mux freeze-padded narrated MP4s in parallel across all Light + Dark video jobs.
+        # Phase 2: mux freeze-padded narrated MP4s (or export lightweight audio.<lang>.m4a) in parallel.
         def _mux_one(item):
             label, j, jdir, src_mp4, plan, reused = item
-            out_mp4 = jdir / "journey-narrated.mp4"
-            out_vtt = jdir / "journey-narrated.vtt"
-            mux_narrated_video(src_mp4, plan, out_mp4)
-            out_vtt.write_text(plan.vtt_text, encoding="utf-8")
-            return label, j, _plan_stats(jdir, plan, reused=reused)
+            if audio_only:
+                out_m4a = jdir / f"audio.{clean_lang}.m4a"
+                _export_audio_m4a(plan.master_wav, out_m4a)
+            else:
+                out_mp4 = jdir / "journey-narrated.mp4"
+                out_vtt = jdir / "journey-narrated.vtt"
+                mux_narrated_video(src_mp4, plan, out_mp4)
+                out_vtt.write_text(plan.vtt_text, encoding="utf-8")
+            sidecars = _write_narration_sidecars(jdir, plan, clean_lang, audio_only=audio_only)
+            return label, j, _plan_stats(jdir, plan, reused=reused, lang=clean_lang,
+                                           audio_only=audio_only, sidecars=sidecars)
 
         workers = max(1, min(int(jobs or 1), len(mux_jobs))) if mux_jobs else 1
         if workers > 1:
@@ -654,15 +772,25 @@ def narrate_capture_dirs(
     narrated = 0
     for label, j, stats in results:
         state = dir_states[label]
-        j["narratedVideo"] = stats["narratedVideo"]
-        j["narratedCaptions"] = stats["narratedCaptions"]
-        j["ttsEngine"] = engine
-        j["ttsVoice"] = chosen_voice
-        pad_points = stats["padPoints"]
-        for step in j.get("steps", []):
-            orig_t = float(step.get("videoTimeSeconds", 0.0))
-            shift = sum(pad for orig_s, pad in pad_points if orig_s < orig_t - 1e-3)
-            step["narratedVideoTimeSeconds"] = round(orig_t + shift, 3)
+        caption_tracks = dict(j.get("captionTracks") or {})
+        caption_tracks[clean_lang] = stats["captionFile"]
+        j["captionTracks"] = caption_tracks
+        if audio_only:
+            audio_tracks = dict(j.get("audioTracks") or {})
+            audio_tracks[clean_lang] = stats["audioFile"]
+            j["audioTracks"] = audio_tracks
+        else:
+            j["narratedVideo"] = stats["narratedVideo"]
+            j["narratedCaptions"] = stats["narratedCaptions"]
+            j["ttsEngine"] = engine
+            j["ttsVoice"] = chosen_voice
+            if stats.get("narratedInputs"):
+                j["narratedInputs"] = stats["narratedInputs"]
+            pad_points = stats["padPoints"]
+            for step in j.get("steps", []):
+                orig_t = float(step.get("videoTimeSeconds", 0.0))
+                shift = sum(pad for orig_s, pad in pad_points if orig_s < orig_t - 1e-3)
+                step["narratedVideoTimeSeconds"] = round(orig_t + shift, 3)
         state["changed"] = True
         narrated += 1
         tag = f" ({label})" if label != "light" else ""
@@ -694,7 +822,7 @@ def narrate_capture_dirs(
 
 def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
                         cache_dir: Path = DEFAULT_TTS_CACHE, only: set = None,
-                        jobs: int = 4) -> dict:
+                        jobs: int = 4, lang: str = "en", audio_only: bool = False) -> dict:
     return narrate_capture_dirs(
         capture_dir,
         dark_dir=None,
@@ -703,4 +831,6 @@ def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
         cache_dir=cache_dir,
         only=only,
         jobs=jobs,
+        lang=lang,
+        audio_only=audio_only,
     )

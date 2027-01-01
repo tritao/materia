@@ -1094,6 +1094,180 @@ class VisualGalleryTests(unittest.TestCase):
             mock_narrate.assert_called_once()
             self.assertEqual(mock_narrate.call_args.kwargs["only"], {"customFlagship"})
 
+    def test_shift_input_events_across_freeze_pads(self):
+        inputs = [
+            {"startSeconds": 0.5, "endSeconds": 1.65, "kind": "key", "keys": ["Ctrl", "Z"], "text": "", "label": "Ctrl+Z"},
+            {"startSeconds": 2.0, "endSeconds": 3.2, "kind": "type", "keys": [], "text": "Table", "label": "Table"},
+            {"startSeconds": 5.0, "endSeconds": 6.15, "kind": "key", "keys": ["Ctrl", "Shift", "Z"], "text": "", "label": "Ctrl+Shift+Z"},
+        ]
+        # Pad of +2.5s at t=1.2s (splits first event), and +1.0s at t=4.0s (shifts third event).
+        shifted = vg.shift_input_events(inputs, [(1.2, 2.5), (4.0, 1.0)])
+        self.assertEqual(len(shifted), 3)
+        self.assertAlmostEqual(shifted[0]["startSeconds"], 0.5, places=3)
+        self.assertAlmostEqual(shifted[0]["endSeconds"], 4.15, places=3)
+        self.assertEqual(shifted[0]["keys"], ["Ctrl", "Z"])
+        self.assertAlmostEqual(shifted[1]["startSeconds"], 4.5, places=3)
+        self.assertAlmostEqual(shifted[1]["endSeconds"], 5.7, places=3)
+        self.assertEqual(shifted[1]["text"], "Table")
+        self.assertAlmostEqual(shifted[2]["startSeconds"], 8.5, places=3)
+        self.assertAlmostEqual(shifted[2]["endSeconds"], 9.65, places=3)
+
+    def test_narrate_emits_captions_json_inputs_narrated_and_audio_only_multilang(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            cap = base / "cap"
+            cache = base / "tts-cache"
+            events = [
+                {"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Rename the object to Table and confirm."},
+                {"startSeconds": 1.0, "endSeconds": 2.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Undo and redo using keyboard shortcuts."},
+            ]
+            jdir, manifest_path = self._make_video_capture(cap, "#1e2430", "dark", 2.0, events)
+            inputs = [
+                {"startSeconds": 0.4, "endSeconds": 1.55, "kind": "type", "keys": [], "text": "Table", "label": "Table"},
+                {"startSeconds": 1.6, "endSeconds": 1.95, "kind": "key", "keys": ["Ctrl", "Z"], "text": "", "label": "Ctrl+Z"},
+            ]
+            (jdir / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")
+            m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            m["journeys"][0]["inputs"] = "basicSceneEditing/inputs.json"
+            manifest_path.write_text(json.dumps(m), encoding="utf-8")
+
+            res = vg.narrate_capture_dir(cap, engine="mock", voice="mock-v1", cache_dir=cache, lang="en")
+            self.assertEqual(res["narrated"], 1)
+            self.assertTrue((jdir / "captions.en.json").is_file())
+            self.assertTrue((jdir / "inputs-narrated.json").is_file())
+
+            en_caps = json.loads((jdir / "captions.en.json").read_text(encoding="utf-8"))
+            self.assertEqual(en_caps["lang"], "en")
+            self.assertEqual(en_caps["label"], "English")
+            self.assertEqual(len(en_caps["cues"]), 2)
+
+            shifted_inputs = json.loads((jdir / "inputs-narrated.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(shifted_inputs), 2)
+            self.assertGreater(shifted_inputs[1]["startSeconds"], inputs[1]["startSeconds"])
+
+            # Add Portuguese audio-only track without re-encoding MP4.
+            res_pt = vg.narrate_capture_dir(
+                cap, engine="mock", voice="mock-v1", cache_dir=cache, lang="pt", audio_only=True
+            )
+            self.assertEqual(res_pt["narrated"], 1)
+            self.assertTrue((jdir / "captions.pt.json").is_file())
+            self.assertTrue((jdir / "audio.pt.m4a").is_file())
+
+            updated = json.loads(manifest_path.read_text(encoding="utf-8"))
+            uj = updated["journeys"][0]
+            self.assertEqual(uj["narratedInputs"], "basicSceneEditing/inputs-narrated.json")
+            self.assertEqual(uj["captionTracks"]["en"], "basicSceneEditing/captions.en.json")
+            self.assertEqual(uj["captionTracks"]["pt"], "basicSceneEditing/captions.pt.json")
+            self.assertEqual(uj["audioTracks"]["pt"], "basicSceneEditing/audio.pt.m4a")
+
+            # Verify gallery embeds both languages, audio link, and inputs.
+            gdata = vg.build_gallery_data(cap)
+            gj = gdata["journeys"][0]
+            self.assertEqual(list(gj["captionTracks"].keys()), ["en", "pt"])
+            self.assertEqual(gj["captionTracks"]["pt"]["label"], "Português")
+            self.assertEqual(gj["captionTracks"]["pt"]["audio"], "basicSceneEditing/audio.pt.m4a")
+            self.assertEqual(len(gj["inputs"]), 2)
+            self.assertEqual(len(gj["narratedInputs"]), 2)
+
+            html_text = vg.write_gallery(cap).read_text(encoding="utf-8")
+            self.assertIn("video-stage", html_text)
+            self.assertIn("overlay-keys", html_text)
+            self.assertIn("overlay-subtitles", html_text)
+            self.assertIn("requestVideoFrameCallback", html_text)
+            self.assertIn("requestFullscreen", html_text)
+            self.assertIn("lang-select", html_text)
+
+    def test_export_burned_video_renders_keycaps_and_subtitle_card(self):
+        import subprocess
+        from PIL import ImageChops
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            cap = base / "cap"
+            write_capture(cap, (30, 36, 48), theme="dark")
+            jdir = cap / "basicSceneEditing"
+            src_mp4 = jdir / "journey.mp4"
+            w, h = 800, 500
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"color=c=#222834:s={w}x{h}:r=15:d=3.0",
+                    "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
+                    "-t", "3.0",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac",
+                    str(src_mp4),
+                ],
+                check=True,
+            )
+            (jdir / "captions.en.json").write_text(
+                json.dumps({
+                    "lang": "en",
+                    "label": "English",
+                    "cues": [
+                        {"start": 0.0, "end": 3.0, "text": "Use Ctrl+Shift+Z to redo the rename cleanly."}
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            (jdir / "inputs.json").write_text(
+                json.dumps([
+                    {"startSeconds": 0.5, "endSeconds": 2.5, "kind": "key",
+                     "keys": ["Ctrl", "Shift", "Z"], "text": "", "label": "Ctrl+Shift+Z"}
+                ]),
+                encoding="utf-8",
+            )
+            manifest_path = cap / "manifest.json"
+            m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            m["journeys"][0]["video"] = "basicSceneEditing/journey.mp4"
+            m["journeys"][0]["inputs"] = "basicSceneEditing/inputs.json"
+            m["journeys"][0]["captionTracks"] = {"en": "basicSceneEditing/captions.en.json"}
+            manifest_path.write_text(json.dumps(m), encoding="utf-8")
+
+            out_mp4 = base / "burned-en.mp4"
+            stats = vg.export_burned_video(cap, "basicSceneEditing", out_mp4, lang="en", narrated=False)
+            self.assertTrue(out_mp4.is_file())
+            self.assertEqual(stats["size"], (w, h))
+            self.assertGreaterEqual(stats["intervals"], 2)
+            self.assertGreaterEqual(stats["uniqueOverlays"], 2)
+
+            # Compare plain frame vs burned frame at t=1.5s (both keycap and subtitle card visible).
+            plain_png = base / "plain.png"
+            burned_png = base / "burned.png"
+            for inp_vid, out_img in [(src_mp4, plain_png), (out_mp4, burned_png)]:
+                subprocess.run(
+                    ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                     "-ss", "1.5", "-i", str(inp_vid), "-frames:v", "1", str(out_img)],
+                    check=True,
+                )
+            with Image.open(plain_png) as p_img, Image.open(burned_png) as b_img:
+                plain_rgb = p_img.convert("RGB")
+                burned_rgb = b_img.convert("RGB")
+                # Subtitle zone near bottom (y: 410..480)
+                sub_diff = ImageChops.difference(
+                    plain_rgb.crop((120, 410, 680, 480)),
+                    burned_rgb.crop((120, 410, 680, 480)),
+                ).convert("L")
+                sub_changed = sum(1 for v in sub_diff.getdata() if v > 10)
+                self.assertGreater(sub_changed, 500, "subtitle card should visibly render")
+
+                # Keycap zone above subtitle (y: 350..420)
+                key_diff = ImageChops.difference(
+                    plain_rgb.crop((200, 350, 600, 420)),
+                    burned_rgb.crop((200, 350, 600, 420)),
+                ).convert("L")
+                key_changed = sum(1 for v in key_diff.getdata() if v > 10)
+                self.assertGreater(key_changed, 300, "keycap badge should visibly render")
+
+            # Verify audio stream preserved via ffprobe.
+            probe = json.loads(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(out_mp4)],
+                text=True,
+            ))
+            self.assertIn("audio", {s["codec_type"] for s in probe["streams"]})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,7 @@ class ScreencastHud {
     final text = truncate(asciiSanitize(rawText), MAX_TEXT_CHARS);
     if (text == "") return;
 
-    final scale = Math.max(1.0, Math.round(2.0 * pixelScale)).toInt();
+    final scale = Math.max(1.0, Math.round(3.0 * pixelScale)).toInt();
     final charStep = (GLYPH_W + 1) * scale;
     final glyphH = GLYPH_H * scale;
     final dotRadius = Math.max(2.0, Math.round(3.0 * pixelScale)).toInt();
@@ -53,7 +53,7 @@ class ScreencastHud {
     final pillW = padX * 2 + dotRadius * 2 + dotGap + textW;
     final pillH = padY * 2 + glyphH;
     final radius = Math.floor(pillH * 0.45);
-    final bottomMargin = Math.round(44.0 * pixelScale);
+    final bottomMargin = Math.round(112.0 * pixelScale);
 
     final x0 = Math.floor((width - pillW) * 0.5);
     final y0 = height - bottomMargin - pillH;

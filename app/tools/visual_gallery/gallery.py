@@ -14,9 +14,83 @@ from .config import (
     classify_journey,
     load_json,
 )
-from .narrate import parse_vtt
+from .narrate import language_label, parse_vtt
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+
+def _load_json_list(path: Path) -> list:
+    if not path or not path.is_file():
+        return []
+    data = load_json(path)
+    return data if isinstance(data, list) else []
+
+
+def _load_inputs(base_dir: Path, journey: dict, key: str, fallback_rel: str) -> list:
+    rel = journey.get(key)
+    if rel:
+        loaded = _load_json_list(base_dir / rel)
+        if loaded:
+            return loaded
+    return _load_json_list(base_dir / fallback_rel)
+
+
+def _load_caption_tracks(base_dir: Path, journey: dict, fallback_cues: list,
+                         rel_prefix: str = "") -> dict:
+    """Discovers per-language `captions.<lang>.json` tracks (and optional `audio.<lang>.m4a`),
+    falling back to VTT-derived cues as `"en"` when no JSON track exists."""
+    jname = journey["name"]
+    jdir = base_dir / jname
+    tracks = {}
+    manifest_tracks = journey.get("captionTracks") or {}
+    audio_tracks = journey.get("audioTracks") or {}
+
+    candidate_files = {}
+    if isinstance(manifest_tracks, dict):
+        for lang, rel in manifest_tracks.items():
+            p = base_dir / rel
+            if p.is_file():
+                candidate_files[str(lang).strip().lower()] = p
+    if jdir.is_dir():
+        for p in sorted(jdir.glob("captions.*.json")):
+            stem = p.name[len("captions."):-len(".json")].strip().lower()
+            if stem and stem not in candidate_files:
+                candidate_files[stem] = p
+
+    for lang, p in candidate_files.items():
+        raw = load_json(p)
+        if isinstance(raw, dict):
+            cues = raw.get("cues", [])
+            label = raw.get("label") or language_label(lang)
+        elif isinstance(raw, list):
+            cues = raw
+            label = language_label(lang)
+        else:
+            continue
+        entry = {"label": str(label), "cues": cues}
+        audio_rel = audio_tracks.get(lang) if isinstance(audio_tracks, dict) else None
+        if audio_rel and (base_dir / audio_rel).is_file():
+            entry["audio"] = f"{rel_prefix}{audio_rel}"
+        else:
+            auto_audio = jdir / f"audio.{lang}.m4a"
+            if auto_audio.is_file():
+                entry["audio"] = f"{rel_prefix}{jname}/audio.{lang}.m4a"
+        tracks[lang] = entry
+
+    if "en" not in tracks and fallback_cues:
+        entry = {"label": language_label("en"), "cues": fallback_cues}
+        audio_rel = audio_tracks.get("en") if isinstance(audio_tracks, dict) else None
+        if audio_rel and (base_dir / audio_rel).is_file():
+            entry["audio"] = f"{rel_prefix}{audio_rel}"
+        tracks["en"] = entry
+
+    ordered = {}
+    if "en" in tracks:
+        ordered["en"] = tracks["en"]
+    for lang in sorted(tracks.keys()):
+        if lang != "en":
+            ordered[lang] = tracks[lang]
+    return ordered
 
 
 def compute_diff(current_png: Path, baseline_png: Path, diff_out: Path):
@@ -65,6 +139,9 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     dark_narrated_captions = {}
     dark_cues = {}
     dark_narrated_cues = {}
+    dark_inputs = {}
+    dark_narrated_inputs = {}
+    dark_caption_tracks = {}
     if dark_dir and (dark_dir / "manifest.json").is_file():
         dark_manifest = load_json(dark_dir / "manifest.json")
         rel_dark = os.path.relpath(dark_dir, capture_dir).replace("\\", "/")
@@ -80,6 +157,14 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             if journey.get("narratedCaptions"):
                 dark_narrated_captions[jname] = f"{rel_dark}/{journey['narratedCaptions']}"
                 dark_narrated_cues[jname] = parse_vtt(dark_dir / journey["narratedCaptions"])
+            dark_inputs[jname] = _load_inputs(dark_dir, journey, "inputs", f"{jname}/inputs.json")
+            dark_narrated_inputs[jname] = _load_inputs(
+                dark_dir, journey, "narratedInputs", f"{jname}/inputs-narrated.json"
+            )
+            dark_fallback_cues = dark_narrated_cues.get(jname) or dark_cues.get(jname, [])
+            dark_caption_tracks[jname] = _load_caption_tracks(
+                dark_dir, journey, dark_fallback_cues, rel_prefix=f"{rel_dark}/"
+            )
             for step in journey.get("steps", []):
                 dark_steps[(jname, step["name"])] = f"{rel_dark}/{step['image']}"
                 if "videoTimeSeconds" in step:
@@ -176,6 +261,9 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
         narrated_cues = (
             parse_vtt(capture_dir / journey["narratedCaptions"]) if journey.get("narratedCaptions") else []
         )
+        inputs = _load_inputs(capture_dir, journey, "inputs", f"{jname}/inputs.json")
+        narrated_inputs = _load_inputs(capture_dir, journey, "narratedInputs", f"{jname}/inputs-narrated.json")
+        caption_tracks = _load_caption_tracks(capture_dir, journey, narrated_cues or cues)
 
         enriched_journeys.append({
             "name": jname,
@@ -189,15 +277,21 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             "video": journey.get("video"),
             "captions": journey.get("captions"),
             "cues": cues,
+            "inputs": inputs,
             "narratedVideo": journey.get("narratedVideo"),
             "narratedCaptions": journey.get("narratedCaptions"),
             "narratedCues": narrated_cues,
+            "narratedInputs": narrated_inputs,
+            "captionTracks": caption_tracks,
             "darkVideo": dark_videos.get(jname),
             "darkCaptions": dark_captions.get(jname),
             "darkCues": dark_cues.get(jname, []),
+            "darkInputs": dark_inputs.get(jname, []),
             "darkNarratedVideo": dark_narrated_videos.get(jname),
             "darkNarratedCaptions": dark_narrated_captions.get(jname),
             "darkNarratedCues": dark_narrated_cues.get(jname, []),
+            "darkNarratedInputs": dark_narrated_inputs.get(jname, []),
+            "darkCaptionTracks": dark_caption_tracks.get(jname, {}),
             "coverImage": cover_step["image"] if cover_step else None,
             "coverDarkImage": cover_step["darkImage"] if cover_step else None,
             "findingCount": total_findings,

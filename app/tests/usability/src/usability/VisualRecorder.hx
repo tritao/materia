@@ -30,6 +30,7 @@ typedef VisualOptions = {
   final fps:Int;
   final pace:Float;
   final cleanOverlay:Bool;
+  final burnHud:Bool;
 }
 
 private typedef RgbaImage = {
@@ -74,6 +75,15 @@ private typedef RecordedCue = {
   final text:String;
 }
 
+private typedef RecordedInputEvent = {
+  final startSeconds:Float;
+  final endSeconds:Float;
+  final kind:String;
+  final keys:Array<String>;
+  final text:String;
+  final label:String;
+}
+
 private typedef RecordedStep = {
   final index:Int;
   final name:String;
@@ -99,6 +109,7 @@ private typedef RecordedJourney = {
   final durationMs:Int;
   final video:Null<String>;
   final captions:Null<String>;
+  final inputs:Null<String>;
   final steps:Array<RecordedStep>;
 }
 
@@ -152,8 +163,10 @@ class VisualRecorder implements std.Disposable {
   var currentFlagship:Bool = false;
   var currentSteps:Array<RecordedStep> = [];
   var currentCues:Array<RecordedCue> = [];
+  var currentInputs:Array<RecordedInputEvent> = [];
   var currentVideoRel:Null<String> = null;
   var currentCaptionsRel:Null<String> = null;
+  var currentInputsRel:Null<String> = null;
   var ffmpeg:Null<Child> = null;
   var videoWidth:Int = 0;
   var videoHeight:Int = 0;
@@ -195,8 +208,10 @@ class VisualRecorder implements std.Disposable {
     currentFlagship = flagship;
     currentSteps = [];
     currentCues = [];
+    currentInputs = [];
     currentVideoRel = null;
     currentCaptionsRel = null;
+    currentInputsRel = null;
     videoFramesWritten = 0;
     videoFailed = false;
     videoPaused = false;
@@ -218,8 +233,8 @@ class VisualRecorder implements std.Disposable {
       writeRepeated(lastRgba, lastWidth, lastHeight, framesFor(END_HOLD_SECONDS), -1.0, 0);
     }
     // Extend the last milestone cue cleanly to the end of the video.
+    final endT = currentVideoTime();
     if (currentCues.length > 0) {
-      final endT = currentVideoTime();
       final last = currentCues[currentCues.length - 1];
       if (endT > last.endSeconds) {
         currentCues[currentCues.length - 1] = {
@@ -232,8 +247,22 @@ class VisualRecorder implements std.Disposable {
         };
       }
     }
+    if (currentInputs.length > 0 && endT > 0.0) {
+      final lastInput = currentInputs[currentInputs.length - 1];
+      if (lastInput.endSeconds > endT) {
+        currentInputs[currentInputs.length - 1] = {
+          startSeconds: lastInput.startSeconds,
+          endSeconds: Math.max(lastInput.startSeconds + 0.1, endT),
+          kind: lastInput.kind,
+          keys: lastInput.keys,
+          text: lastInput.text,
+          label: lastInput.label
+        };
+      }
+    }
     stopVideo();
     if (options.recordVideo && currentCues.length > 0) writeCaptions(currentJourney);
+    if (options.recordVideo && currentInputs.length > 0) writeInputs(currentJourney);
     // Drain any stray frame steps left behind by the closing editor.
     host.runFrameSteps();
     journeys.push({
@@ -248,6 +277,7 @@ class VisualRecorder implements std.Disposable {
       durationMs: durationMs,
       video: currentVideoRel,
       captions: currentCaptionsRel,
+      inputs: currentInputsRel,
       steps: currentSteps
     });
     writeJourneyManifest(journeys[journeys.length - 1]);
@@ -470,29 +500,35 @@ class VisualRecorder implements std.Disposable {
 
   /**
    * Captures the resulting frame after a keyboard, typing, scroll, or resize action in video mode.
-   * Raw keyboard shortcuts and typing are rendered visually via the Screencast Keys HUD pill rather than
-   * emitted as subtitle cues.
+   * Records structured input events into `inputs.json` for Retina HTML/CSS overlays and optional burned exports.
+   * Legacy burned-in bottom-edge keycaps via `ScreencastHud` only draw when `--burn-hud` is explicitly enabled.
    */
   public function onActionComplete(driver:UiDriver, actionLabel:String = "", kind:String = "action"):Void {
     if (!options.recordVideo || videoPaused) return;
     final isHudAction = (kind == "key" || kind == "type") && actionLabel != "";
     final prevKind = activeHudKind;
     final prevText = activeHudText;
+    final formattedHud = isHudAction ? formatHudLabel(kind, actionLabel) : null;
     if (isHudAction) {
       activeHudKind = kind;
-      activeHudText = formatHudLabel(kind, actionLabel);
+      activeHudText = formattedHud;
     } else {
       activeHudKind = null;
       activeHudText = null;
     }
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
+    final inputStart = currentVideoTime();
     if (!pausePacing && driver.cameraAnimating()) finishCameraTransition(driver);
     final settledRgba = (hasLastFrame ? lastRgba : null) ?? rendered.rgba;
     final settledW = hasLastFrame && lastRgba != null ? lastWidth : rendered.width;
     final settledH = hasLastFrame && lastRgba != null ? lastHeight : rendered.height;
     final hold = pausePacing ? 1 : framesFor(ACTION_HOLD_SECONDS);
     writeRepeated(settledRgba, settledW, settledH, hold, -1.0, 0);
+    if (isHudAction && formattedHud != null) {
+      final endAfterHold = currentVideoTime();
+      recordInputEvent(inputStart, Math.max(endAfterHold, inputStart + 1.15), kind, formattedHud);
+    }
     if (!isHudAction) {
       activeHudKind = prevKind;
       activeHudText = prevText;
@@ -648,10 +684,12 @@ class VisualRecorder implements std.Disposable {
       {bytes: rgba, width: width, height: height}, offsetX, offsetY, letterboxBg);
 
     if (!options.cleanOverlay) {
-      final hudKind = activeHudKind;
-      final hudText = activeHudText;
-      if (hudKind != null && hudText != null) {
-        ScreencastHud.draw(canvas, videoWidth, videoHeight, options.pixelScale, hudKind, hudText);
+      if (options.burnHud) {
+        final hudKind = activeHudKind;
+        final hudText = activeHudText;
+        if (hudKind != null && hudText != null) {
+          ScreencastHud.draw(canvas, videoWidth, videoHeight, options.pixelScale, hudKind, hudText);
+        }
       }
       if (hasPointer) {
         final px = offsetX + Math.round(pointerX * options.pixelScale);
@@ -885,6 +923,7 @@ class VisualRecorder implements std.Disposable {
     fields.push(JsonField("durationMs", JsonValue.Integer(entry.durationMs)));
     fields.push(JsonField("video", entry.video == null ? JsonValue.Null : JsonValue.Text(entry.video)));
     fields.push(JsonField("captions", entry.captions == null ? JsonValue.Null : JsonValue.Text(entry.captions)));
+    fields.push(JsonField("inputs", entry.inputs == null ? JsonValue.Null : JsonValue.Text(entry.inputs)));
     fields.push(JsonField("steps", JsonValue.List([for (step in entry.steps) JsonValue.Object(JsonObject.of([
       JsonField("index", JsonValue.Integer(step.index)),
       JsonField("name", JsonValue.Text(step.name)),
@@ -932,6 +971,85 @@ class VisualRecorder implements std.Disposable {
     if (kind == "key" && actionLabel.startsWith("Key: ")) return actionLabel.removePrefix("Key: ");
     if (kind == "type" && actionLabel.startsWith("Type ")) return actionLabel.removePrefix("Type ");
     return actionLabel;
+  }
+
+  static function stripSurroundingQuotes(text:String):String {
+    final s = text.trim();
+    if (s.startsWith("\"") && s.endsWith("\"") && s.byteLength() >= 2) {
+      return s.removePrefix("\"").removeSuffix("\"");
+    }
+    if (s.startsWith("'") && s.endsWith("'") && s.byteLength() >= 2) {
+      return s.removePrefix("'").removeSuffix("'");
+    }
+    return s;
+  }
+
+  static function parseKeyTokens(formatted:String):Array<String> {
+    final s = formatted.trim();
+    if (s == "") return [];
+    if (s == "+") return ["+"];
+    final out:Array<String> = [];
+    for (part in s.split("+")) {
+      final token = part.trim();
+      if (token != "") out.push(token);
+    }
+    return out.length > 0 ? out : [s];
+  }
+
+  function recordInputEvent(startSec:Float, endSec:Float, kind:String, formatted:String):Void {
+    final trimmed = formatted.trim();
+    if (trimmed == "") return;
+    final s = Math.max(0.0, startSec);
+    final e = Math.max(s + 0.1, endSec);
+    // Clamp the preceding input event cleanly if a new shortcut or typing event starts early.
+    if (currentInputs.length > 0) {
+      final prev = currentInputs[currentInputs.length - 1];
+      if (prev.endSeconds > s) {
+        currentInputs[currentInputs.length - 1] = {
+          startSeconds: prev.startSeconds,
+          endSeconds: Math.max(prev.startSeconds + 0.1, s),
+          kind: prev.kind,
+          keys: prev.keys,
+          text: prev.text,
+          label: prev.label
+        };
+      }
+    }
+    if (kind == "key") {
+      currentInputs.push({
+        startSeconds: s,
+        endSeconds: e,
+        kind: "key",
+        keys: parseKeyTokens(trimmed),
+        text: "",
+        label: trimmed
+      });
+    } else {
+      final stripped = stripSurroundingQuotes(trimmed);
+      if (stripped == "") return;
+      currentInputs.push({
+        startSeconds: s,
+        endSeconds: e,
+        kind: "type",
+        keys: [],
+        text: stripped,
+        label: stripped
+      });
+    }
+  }
+
+  function writeInputs(name:String):Void {
+    final rel = name + "/inputs.json";
+    final items = JsonValue.List([for (ev in currentInputs) JsonValue.Object(JsonObject.of([
+      JsonField("startSeconds", JsonValue.Number(ev.startSeconds)),
+      JsonField("endSeconds", JsonValue.Number(ev.endSeconds)),
+      JsonField("kind", JsonValue.Text(ev.kind)),
+      JsonField("keys", JsonValue.List([for (k in ev.keys) JsonValue.Text(k)])),
+      JsonField("text", JsonValue.Text(ev.text)),
+      JsonField("label", JsonValue.Text(ev.label))
+    ]))]);
+    Files.writeText(options.outputDir + "/" + rel, Json.print(items, "  ") + "\n").unwrap();
+    currentInputsRel = rel;
   }
 
   static function deriveStepTitle(stepName:String):String {

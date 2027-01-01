@@ -456,6 +456,7 @@ class UsabilitySuite {
     var recordVideo = false;
     var darkTheme = false;
     var cleanOverlay = false;
+    var burnHud = false;
     var pixelScale = 1.0;
     var fps = 30;
     var pace = 1.0;
@@ -465,6 +466,7 @@ class UsabilitySuite {
         return 0;
       } else if (argument == "--strict") strict = true;
       else if (argument == "--clean") cleanOverlay = true;
+      else if (argument == "--burn-hud") burnHud = true;
       else if (argument == "--dark" || argument == "--theme=dark") darkTheme = true;
       else if (argument == "--light" || argument == "--theme=light") darkTheme = false;
       else if (argument.startsWith("--visual=")) visualDir = argument.removePrefix("--visual=");
@@ -502,7 +504,7 @@ class UsabilitySuite {
       } else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
         wanted.push(argument);
       } else {
-        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --scale=N --fps=N --pace=N; journeys: '
+        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --burn-hud --clean --scale=N --fps=N --pace=N; journeys: '
           + [for (journey in journeys) journey.name].join(", "));
         return 2;
       }
@@ -520,7 +522,8 @@ class UsabilitySuite {
       pixelScale: pixelScale,
       fps: fps,
       pace: pace,
-      cleanOverlay: cleanOverlay
+      cleanOverlay: cleanOverlay,
+      burnHud: burnHud
     });
     final suite = UsabilitySuite(fonts, runtime.events, directory, recorder, darkTheme);
     final failures = suite.run(wanted);
