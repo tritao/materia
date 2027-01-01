@@ -1,5 +1,6 @@
 package materia.machine.extrusion.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
 import app.core.ui.CatalogBrowser.CatalogSource;
 import app.core.ui.EditorStyles;
@@ -47,7 +48,7 @@ class MotedisCatalogPanel {
   public static function build(host:ExtrusionPanelHost, state:MotedisCatalogState, _context:BuildContext):View {
     final tokens = host.themeTokens();
     final style = CatalogBrowserWidgets.panelStyle();
-    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("MOTEDIS PRODUCTS", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MOTEDIS PRODUCTS", tokens))];
     function note(key:String, text:String):Void
       rows.push(Keyed(key, CatalogBrowserWidgets.note(text, tokens.textSecondary)));
     /** An action whose reason for being off is its tooltip, and whose failure shows right below it. */
@@ -102,14 +103,17 @@ class MotedisCatalogPanel {
     } else {
       action("results", "Back to product results", () -> state.selected = "");
       final product = MotedisCatalog.product(state.selected);
+      final details:Array<Keyed> = [];
       // Some products have no article number of their own.
-      rows.push(Keyed("selected", CatalogBrowserWidgets.note(product.name + "\nSKU: " + product.sku
+      details.push(Keyed("selected", CatalogBrowserWidgets.note(product.name + "\nSKU: " + product.sku
         + (product.articleNumber == "" ? "" : "\nArticle: " + product.articleNumber)
         + (product.mpn == "" ? "" : "\nMPN: " + product.mpn), tokens.textPrimary)));
       for (property in product.properties) {
-        note("fact:" + property.name + ":" + property.value,
-          property.name + ": " + property.value);
+        final key = "fact:" + property.name + ":" + property.value;
+        details.push(Keyed(key,
+          CatalogBrowserWidgets.note(property.name + ": " + property.value, tokens.textSecondary)));
       }
+      rows.push(Keyed("product-card", StudioPanel.card(details)));
       action("shop", "Open product page", () -> openLink(host, state, "shop", product.productUrl), null,
         ButtonVariant.Secondary, "Open official product page");
       final names = [for (download in product.downloads) downloadName(download)];

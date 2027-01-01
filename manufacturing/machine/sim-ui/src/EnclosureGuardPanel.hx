@@ -1,5 +1,6 @@
 package materia.machine.sim.ui;
 
+import app.core.ui.StudioPanel;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -10,7 +11,6 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
@@ -21,14 +21,9 @@ import materia.spatial.Metres;
 
 /** Commands are queued to the playback owner; feedback is a coherent published image. */
 class EnclosureGuardPanel {
-  static function columnStyle():LayoutStyle {
-    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 6};
-    return style;
-  }
-
   /** Buttons side by side, on more lines where the panel is narrow. */
   static function actionStyle():LayoutStyle {
-    final style = columnStyle();
+    final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 6};
     style.rowGap = 6;
     style.wrapMode = LayoutWrapMode.Wrap;
     return style;
@@ -55,7 +50,7 @@ class EnclosureGuardPanel {
     final open = Button("Open door", null, () -> set(config.doorJoint, strokeMm), editable && !opened);
     final close = Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
     final doorLabel = if (opened) "open" else if (closed) "closed" else "partly open";
-    return Column([
+    return StudioPanel.card([
       Keyed("heading", Text("ENCLOSURE · DESIGN PREVIEW")),
       Keyed("status", Text('Door $doorLabel')),
       Keyed("actions",
@@ -64,8 +59,7 @@ class EnclosureGuardPanel {
         paragraph(if (editable) "Preview geometry only. Press Play for guarded operation."
         else if (session.hasScriptOwnership()) "The project's script controls the doors."
         else "The doors are locked until the open dialog or file operation finishes."))
-    ],
-      columnStyle());
+    ]);
   }
 
   public static function build(simulation:MachineSimulationSurface, context:BuildContext):Null<View> {
@@ -92,7 +86,7 @@ class EnclosureGuardPanel {
       !s.fault ? "There is no guard fault to clear."
       : "The simulation must run with the door closed and locked, and the spindle and axes stopped.");
     final rows:Array<Keyed> = [
-      Keyed("heading", Text("ENCLOSURE · SIMULATION")),
+      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · SIMULATION", tokens)),
       Keyed("status", paragraph(s.message, s.fault ? tokens.danger : tokens.textPrimary)),
       Keyed("door-feedback", paragraph(s.doorMessage)),
       Keyed("motion-feedback", paragraph(s.motionMessage)),
@@ -110,7 +104,7 @@ class EnclosureGuardPanel {
       });
       rows.push(Keyed("reset-simulation", reset));
     }
-    return Column(rows, columnStyle());
+    return StudioPanel.card(rows);
   }
 }
 

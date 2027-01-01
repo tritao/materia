@@ -1,5 +1,6 @@
 package materia.machine.extrusion.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.ui.CatalogBrowser;
 import app.core.ui.CatalogBrowser.CatalogBrowserWidgets;
@@ -128,7 +129,7 @@ class ExtrusionLibraryPanel {
 
   static function buildBrowseRows(host:ExtrusionPanelHost, browser:ExtrusionBrowser,
       tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
-    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("EXTRUSION LIBRARY", tokens)),
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("EXTRUSION LIBRARY", tokens)),
       Keyed("motedis", actionButton("Motedis catalog…", () -> {
         _ = host.catalogBrowser.select("motedis");
         browser.error = null;
@@ -309,7 +310,7 @@ class ExtrusionLibraryPanel {
     final browser = host.extrusionBrowser;
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("CUT LIST & BOM", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("CUT LIST & BOM", tokens))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.scheduleEnabled = false;
       browser.error = null;
@@ -318,14 +319,16 @@ class ExtrusionLibraryPanel {
     try {
       final current = ExtrusionProjectSchedule(host.extrusionScene, host.extrusionRecipeDocument());
       final schedule = current.schedule;
-      rows.push(Keyed("totals",
+      final summary:Array<Keyed> = [];
+      summary.push(Keyed("totals",
         Text(counted(schedule.memberCount, "cut profile") + " · " + schedule.totalLength + " mm total\n"
         + counted(schedule.componentCount, "itemized component"))));
       for (line in schedule.cutList()) {
-        rows.push(Keyed(line.profile + ":" + line.length,
+        summary.push(Keyed(line.profile + ":" + line.length,
           Text(line.quantity + " × " + line.profile + " · " + line.length + " mm", null, tokens.textSecondary,
           TextStyleOverride.text(Length.px(12)))));
       }
+      rows.push(Keyed("summary-card", StudioPanel.card(summary)));
       if (current.unitemized > 0) {
         rows.push(Keyed("unitemized",
           Text(current.unitemized + " scene objects have no component recipe and are excluded.", null,
@@ -354,7 +357,7 @@ class ExtrusionLibraryPanel {
       }
       exportButton(true);
       exportButton(false);
-      rows.push(Keyed("stock-heading", EditorStyles.sectionHeading("STOCK CUTTING PLAN", tokens)));
+      rows.push(Keyed("stock-heading", StudioPanel.sectionBar("STOCK CUTTING PLAN", tokens)));
       function stockInput(key:String, label:String, value:String, change:(String) -> Void, ?placeholder:String):Void {
         rows.push(Keyed(key + "-label", Text(label)));
         rows.push(Keyed(key + "-input", inputField(value, text -> {
@@ -372,14 +375,16 @@ class ExtrusionLibraryPanel {
         text -> browser.stockOffcuts = text, "None");
       try {
         final plan = stockPlan(browser, schedule);
+        final totals:Array<Keyed> = [];
         for (purchase in plan.purchases()) {
-          rows.push(Keyed("purchase-" + purchase.profile + ":" + purchase.length,
+          totals.push(Keyed("purchase-" + purchase.profile + ":" + purchase.length,
             Text("Buy " + purchase.quantity + " × " + purchase.profile + " · " + purchase.length + " mm")));
         }
-        rows.push(Keyed("stock-totals", plan.bars.length == 0
+        totals.push(Keyed("stock-totals", plan.bars.length == 0
           ? note("There are no profiles to cut. Insert one from the library first.", tokens.textSecondary)
           : Text("Purchased: " + plan.purchasedLength + " mm\nKerf: " + plan.kerfLoss + " mm · scrap: "
           + plan.scrapLength + " mm\nReusable offcuts: " + plan.reusableLength + " mm")));
+        rows.push(Keyed("stock-result", StudioPanel.card(totals)));
         for (i in 0...Math.min(100, plan.bars.length).toInt()) {
           final bar = plan.bars[i];
           rows.push(Keyed("stock-bar-" + i,
@@ -457,7 +462,7 @@ class ExtrusionLibraryPanel {
     final browser = host.extrusionBrowser;
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("RECTANGULAR FRAME", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("RECTANGULAR FRAME", tokens))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.frameEnabled = false;
       browser.error = null;
@@ -466,13 +471,15 @@ class ExtrusionLibraryPanel {
     final current = host.extrusionFrameSession.extrusionFrameSettings();
     if (current != null) {
       final currentFrame = current;
-      rows.push(Keyed("current-settings",
+      final currentRows:Array<Keyed> = [];
+      currentRows.push(Keyed("current-settings",
         Text("Current: " + currentFrame.width + " × " + currentFrame.depth + " × " + currentFrame.height
         + " mm · " + currentFrame.profile)));
-      rows.push(Keyed("load", actionButton("Load dimensions", () -> {
+      currentRows.push(Keyed("load", actionButton("Load dimensions", () -> {
         browser.loadFrame(currentFrame);
         host.invalidateView();
       }, accessibilityLabel: "Load current frame dimensions")));
+      rows.push(Keyed("current-frame", StudioPanel.card(currentRows)));
     }
     final options = [for (id in ExtrusionCatalog.seriesIds())
       SelectOption<String>(id, id + " · fully open single cell", id + "-1x1")];
@@ -601,7 +608,7 @@ class ExtrusionLibraryPanel {
     final cap = browser.mountExistingId != "" ? browser.accessory().kind == "cap" : selected != null
       && selected.kind == "cap";
     final rows:Array<Keyed> = [
-      Keyed("heading", EditorStyles.sectionHeading(cap ? "MOUNT TO END" : "MOUNT TO SLOT", tokens))
+      Keyed("heading", StudioPanel.sectionBar(cap ? "MOUNT TO END" : "MOUNT TO SLOT", tokens))
     ];
     rows.push(Keyed("part", Text(if (browser.mountExistingId != "") browser.accessory().description
       else if (selected == null) "Choose a slot accessory" else ExtrusionBrowser.label(selected))));

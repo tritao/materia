@@ -1,5 +1,6 @@
 package materia.machine.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.ui.EqualInputs;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import haxeon.ui.Insets;
@@ -7,7 +8,6 @@ import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
@@ -195,7 +195,7 @@ class CncPanel implements Observable {
     final heading = Keyed("heading", TrackedScope("heading", () -> {
       final props = headingState;
       return EqualInputs<CncHeading>("label", props,
-        value -> sectionTitle(value.title ?? "CNC PROGRAM", tokens));
+        value -> StudioPanel.sectionBar(value.title ?? "CNC PROGRAM", tokens));
     }));
     final printer = printerSection?.view(headingState.printing, tokens);
     final link = printer == null ? null : Keyed("printer", printer);
@@ -293,7 +293,8 @@ class CncPanel implements Observable {
         Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
     if (problem != null) {
-      items.push(Keyed("recovery",
+      final recovery:Array<Keyed> = [];
+      recovery.push(Keyed("recovery",
         Text(problem.recovery, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       final reset = Button("Reset program", null, () -> {
         simulation.reset();
@@ -303,23 +304,19 @@ class CncPanel implements Observable {
         () -> {
           errorDetails = !errorDetails;
         });
-      items.push(Keyed("recovery-actions",
+      recovery.push(Keyed("recovery-actions",
         Row([Keyed("reset", reset), Keyed("details", details)], buttonsStyle)));
       if (errorDetails && failure != null) {
-        items.push(Keyed("error-details",
+        recovery.push(Keyed("error-details",
           Text(failure, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       }
+      items.push(Keyed("recovery-card", StudioPanel.card(recovery)));
     }
     items.push(buttons);
     items.push(speedRow);
     items.push(gcode);
     return Column(items, style);
   }
-
-  /** The panel's section headings. */
-  public static function sectionTitle(text:String, tokens:ThemeTokens):View return Text(text, null,
-    tokens.textSecondary,
-    TextStyleOverride.text(Length.px(11.0), Length.px(0.8)));
 
   /** `anchor` with `text` shown on hover. */
   public static function explained(anchor:View, text:String):View

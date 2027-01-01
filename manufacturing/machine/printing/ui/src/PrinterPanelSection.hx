@@ -1,5 +1,6 @@
 package materia.machine.printing.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -10,7 +11,6 @@ import haxeon.ui.core.View;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.Text;
 import materia.machine.ui.CncCapabilities.CncPrinterSection;
@@ -34,7 +34,7 @@ class PrinterPanelSection implements CncPrinterSection {
     // A project with a print job can always reach its printer from here; a link outlives the project it was opened for.
     if (summary == null && printerError == null && !printing) return null;
     final rows = [
-      Keyed("title", CncPanel.sectionTitle("REAL PRINTER", tokens)),
+      Keyed("title", StudioPanel.sectionBar("REAL PRINTER", tokens)),
       Keyed("summary",
         Text("Printer: " + (summary ?? "Not connected"), null, null,
         TextStyleOverride.paragraph(TextWrap.WordCharacter)))
@@ -96,8 +96,6 @@ class PrinterPanelSection implements CncPrinterSection {
       rowStyle.wrapMode = LayoutWrapMode.Wrap;
       rows.push(Keyed("actions", Row(actions, rowStyle)));
     }
-    final blockStyle = LayoutStyle {width = LayoutAxis.grow()};
-    blockStyle.childGap = 4.0;
-    return Column(rows, blockStyle);
+    return StudioPanel.card(rows);
   }
 }

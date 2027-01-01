@@ -1,5 +1,7 @@
 package materia.machine.sim.ui;
 
+import app.core.ui.StudioPanel.ToolTileOptions;
+import app.core.ui.StudioPanel;
 import materia.sim.ui.FidelityPanel;
 import materia.machine.sim.ui.MachineSimulationSurface;
 import materia.machine.sim.ui.MachineSimulationHostService.MachineSimulationServices;
@@ -115,11 +117,9 @@ class SensorPanel {
     return LayoutStyle {width = LayoutAxis.grow(), childGap = 6.0};
   }
 
-  // A section heading needs air above it to read as the start of a new group.
-  static function spacedHeading(host:SensorPanelHost, label:String):View {
-    final headingStyle = LayoutStyle {padding = Insets(0.0, 12.0, 0.0, 0.0)};
-    return EditorStyles.sectionHeading(label, host.themeTokens(), headingStyle);
-  }
+  // A section bar needs air above it to read as the start of a new group.
+  static function spacedHeading(host:SensorPanelHost, label:String):View
+    return StudioPanel.sectionBar(label, host.themeTokens(), topSpace: 6.0);
 
   static function buildRobotRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       ownership:Null<ScriptOwnershipSurface>, machineIds:Array<String>):Array<Keyed> {
@@ -199,6 +199,10 @@ class SensorPanel {
     return rows;
   }
 
+  /** The devices on a card; no card while there are none, which would draw an empty box. */
+  static function deviceList(rows:Array<Keyed>):View
+    return rows.length == 0 ? Column(rows, listStyle()) : StudioPanel.card(rows);
+
   static function buildDeviceActions(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       ownership:Null<ScriptOwnershipSurface>, editableSensors:Bool, machineNote:String):View {
     final sensors = SensorConfiguration.of(host.documentSession);
@@ -207,17 +211,17 @@ class SensorPanel {
       "Sensors of this scene are defined by its script" else if (!editableSensors)
       "Remote robot configuration is read-only" else help;
     function addButton(key:String, label:String, kind:String, help:String):Keyed {
-      final btn = Button(label, null, () -> sensors.add(kind), canAdd, null, null, null, IconName.Plus);
-      return Keyed(key, Tooltip(btn, Text(addHelp(help)), placement: TooltipPlacement.Below));
+      return Keyed(key, StudioPanel.toolTile(label, IconName.Plus, () -> sensors.add(kind),
+        ToolTileOptions(enabled: canAdd, tooltip: addHelp(help))));
     }
-    return Row([
+    return StudioPanel.toolGrid("sensor-actions", [
       addButton("add-lidar", "LiDAR", "lidar", "Add a LiDAR to the selected robot"),
       addButton("add-imu", "IMU", "imu", "Add an IMU to the selected robot"),
       addButton("add-camera", "Camera mount", "camera",
         "Mark where a camera is mounted. It gives no image: only cameras a project declares do"),
-      Keyed("remove", Button("Remove", null, () -> sensors.removeSelected(),
-        ownership == null && editableSensors && sensors.selected() != null, null, null, null, IconName.Trash))
-    ], actionRowStyle());
+      Keyed("remove", StudioPanel.toolTile("Remove", IconName.Trash, () -> sensors.removeSelected(),
+        ToolTileOptions(enabled: ownership == null && editableSensors && sensors.selected() != null, danger: true)))
+    ]);
   }
 
   static function buildRuntimeActions(host:SensorPanelHost, context:BuildContext,
@@ -294,7 +298,7 @@ class SensorPanel {
       content:Array<Keyed>):Void {
     final overrideLabel = ownership.overridesEnabled ? "Disable overrides" : "Enable overrides";
     content.insert(4, Keyed("script-actions",
-      Column([Keyed("source", Row([Keyed("reload", Button("Reload script", null, () -> host.reloadScript())),
+      StudioPanel.card([Keyed("source", Row([Keyed("reload", Button("Reload script", null, () -> host.reloadScript())),
       Keyed("overrides", Button(overrideLabel, null, () -> {
         ownership.setOverridesEnabled(!ownership.overridesEnabled);
         host.refreshScriptMaterialization(ownership.overridesEnabled ? "Overrides enabled" : "Overrides disabled");
@@ -305,7 +309,7 @@ class SensorPanel {
     })),
       Keyed("remove-stale", Button("Remove stale", null, () -> {
       if (ownership.removeStaleOverrides()) host.refreshScriptMaterialization("Stale overrides removed");
-    }))], actionRowStyle()))], actionColumnStyle())));
+    }))], actionRowStyle()))], childGap: 8.0)));
     content.insert(5, Keyed("simulation-origins",
       EditorStyles.textLines(ownership.propertyOrigins(SIMULATION_TARGET, ["backend", "timestep"]))));
     content.insert(6, Keyed("robot-origins",
@@ -396,10 +400,11 @@ class SensorPanel {
     final outdated = pending && simulation.isActive();
 
     final content:Array<Keyed> = [
-      Keyed("heading", EditorStyles.sectionHeading("SENSORS", tokens)),
-      Keyed("apply-state", Text(if (outdated) "Pending changes · rebuild required" else if (simulation.isActive())
-        "Configuration applied" else "No active simulation · Play builds one", null,
-        tokens.textSecondary, TextStyleOverride.text(Length.px(12.0)))),
+      Keyed("heading", StudioPanel.sectionBar("SENSORS", tokens)),
+      Keyed("apply-state",
+        StudioPanel.badge(if (outdated) "Pending changes · rebuild required" else if (simulation.isActive())
+        "Configuration applied" else "No active simulation · Play builds one",
+        if (outdated) tokens.accent else if (simulation.isActive()) tokens.success else tokens.textSecondary, tokens)),
       Keyed("simulation-mode",
         Text("Mode: "
         + (if (simulation.isActive())(if (simulation.isRunning()) "Running" else "Paused") else "Design"))),
@@ -409,12 +414,12 @@ class SensorPanel {
         'configuration v${ownership.configurationVersion}'
       ])),
       Keyed("robots-heading", spacedHeading(host, "ROBOTS")),
-      Keyed("robots", Column(buildRobotRows(host, assembly, ownership, machineIds), listStyle())),
+      Keyed("robots", StudioPanel.card(buildRobotRows(host, assembly, ownership, machineIds))),
       Keyed("backend-heading", spacedHeading(host, "PHYSICS · " + backend.toUpperCase())),
       Keyed("backend-actions", buildBackendActions(host, ownership)),
       Keyed("devices-heading", spacedHeading(host, "DEVICES")),
       Keyed("actions", buildDeviceActions(host, assembly, ownership, editableSensors, machineNote)),
-      Keyed("list", Column(buildDeviceRows(host, assembly, machineNote), listStyle()))
+      Keyed("list", deviceList(buildDeviceRows(host, assembly, machineNote)))
     ];
     if (ownership != null) insertScriptOwnershipControls(host, ownership, content);
     if (!editableSensors) {
