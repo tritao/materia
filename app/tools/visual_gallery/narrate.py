@@ -1,0 +1,503 @@
+"""Offline hash-cached TTS narration (Kokoro-82M / Edge-TTS / mock) and ffmpeg freeze-pad muxing."""
+
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+
+from .config import DEFAULT_TTS_CACHE, NARRATION_BREATH_SECONDS, ROOT, load_json
+
+def default_tts_voice(engine: str) -> str:
+    if engine == "kokoro":
+        return "af_heart"
+    if engine == "edge":
+        return "en-US-AndrewMultilingualNeural"
+    if engine in ("mock", "silent"):
+        return "mock-v1"
+    return ""
+
+
+def _write_pcm_wav(path: Path, samples: list, sample_rate: int = 24000):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        raw = bytearray()
+        for s in samples:
+            v = max(-32767, min(32767, int(round(s * 32767.0))))
+            raw.extend(struct.pack("<h", v))
+        wf.writeframes(bytes(raw))
+
+
+def _wav_duration(path: Path) -> float:
+    with wave.open(str(path), "rb") as wf:
+        rate = wf.getframerate()
+        return wf.getnframes() / float(rate) if rate > 0 else 0.0
+
+
+def _read_wav_mono_pcm(path: Path, target_rate: int = 24000):
+    """Reads a mono 16-bit PCM WAV, resampling simply if its rate differs from target_rate."""
+    with wave.open(str(path), "rb") as wf:
+        channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        rate = wf.getframerate()
+        frames = wf.readframes(wf.getnframes())
+    if sampwidth != 2:
+        raise ValueError(f"Expected 16-bit PCM WAV at {path}, got sampwidth={sampwidth}")
+    total_shorts = len(frames) // 2
+    raw = struct.unpack(f"<{total_shorts}h", frames)
+    if channels > 1:
+        mono = [raw[i] for i in range(0, len(raw), channels)]
+    else:
+        mono = list(raw)
+    if rate == target_rate or not mono:
+        return mono
+    ratio = rate / float(target_rate)
+    out_len = max(1, int(round(len(mono) / ratio)))
+    return [mono[min(len(mono) - 1, int(i * ratio))] for i in range(out_len)]
+
+
+def synthesize_mock_wav(text: str, out_wav: Path, silent: bool = False, sample_rate: int = 24000):
+    """Deterministic offline TTS stub: duration scales with word count (used for fast unit tests)."""
+    words = max(1, len(text.split()))
+    duration = max(0.6, min(6.0, 0.35 + words * 0.28))
+    count = int(round(duration * sample_rate))
+    if silent:
+        samples = [0.0] * count
+    else:
+        freq = 330.0 + (hashlib.sha256(text.encode("utf-8")).digest()[0] % 180)
+        fade = max(1, int(sample_rate * 0.03))
+        samples = []
+        for i in range(count):
+            env = 1.0
+            if i < fade:
+                env = i / float(fade)
+            elif i > count - fade:
+                env = (count - i) / float(fade)
+            samples.append(0.18 * env * math.sin(2.0 * math.pi * freq * (i / float(sample_rate))))
+    _write_pcm_wav(out_wav, samples, sample_rate=sample_rate)
+
+
+_KOKORO_CACHE = {}
+DEFAULT_TTS_VENV = Path.home() / ".local/share/materia/tts-venv/bin/python"
+DEFAULT_TTS_MODEL_DIRS = [
+    Path.home() / ".local/share/materia/tts-models",
+    ROOT / "app/build/tts-models",
+    Path.cwd(),
+]
+
+
+def _resolve_kokoro_paths() -> tuple:
+    model_env = os.environ.get("KOKORO_MODEL_PATH")
+    voices_env = os.environ.get("KOKORO_VOICES_PATH")
+    model_path = Path(model_env) if model_env else None
+    voices_path = Path(voices_env) if voices_env else None
+    if model_path is None:
+        for d in DEFAULT_TTS_MODEL_DIRS:
+            cand = d / "kokoro-v1.0.onnx"
+            if cand.is_file():
+                model_path = cand
+                break
+    if voices_path is None:
+        for d in DEFAULT_TTS_MODEL_DIRS:
+            cand = d / "voices-v1.0.bin"
+            if cand.is_file():
+                voices_path = cand
+                break
+    return str(model_path or "kokoro-v1.0.onnx"), str(voices_path or "voices-v1.0.bin")
+
+
+def _get_kokoro(model_path: str, voices_path: str):
+    key = (model_path, voices_path)
+    inst = _KOKORO_CACHE.get(key)
+    if inst is None:
+        from kokoro_onnx import Kokoro
+        inst = Kokoro(model_path, voices_path)
+        _KOKORO_CACHE[key] = inst
+    return inst
+
+
+def _maybe_reexec_tts_venv(engine: str) -> None:
+    """If the requested TTS engine isn't in this Python, transparently re-exec into the local TTS venv."""
+    if engine not in ("kokoro", "edge") or os.environ.get("MATERIA_TTS_REEXEC"):
+        return
+    mod = "kokoro_onnx" if engine == "kokoro" else "edge_tts"
+    try:
+        __import__(mod)
+        return
+    except ImportError:
+        pass
+    venv_py = Path(os.environ.get("MATERIA_TTS_PYTHON", str(DEFAULT_TTS_VENV)))
+    if venv_py.is_file() and os.access(venv_py, os.X_OK):
+        env = dict(os.environ)
+        env["MATERIA_TTS_REEXEC"] = "1"
+        os.execve(str(venv_py), [str(venv_py), *sys.argv], env)
+
+
+def tts_cache_wav(cache_dir: Path, engine: str, voice: str, text: str) -> Path:
+    digest = hashlib.sha256(f"{engine}|{voice}|{text}".encode("utf-8")).hexdigest()
+    return cache_dir / f"{digest}.wav"
+
+
+def synthesize_tts_clip(engine: str, voice: str, text: str, cache_dir: Path) -> tuple:
+    """Synthesizes (or reuses from SHA-256 cache) a WAV narration clip. Returns (wav_path, cache_hit)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    wav_path = tts_cache_wav(cache_dir, engine, voice, text)
+    if wav_path.is_file() and wav_path.stat().st_size > 44:
+        return wav_path, True
+
+    if engine == "mock":
+        synthesize_mock_wav(text, wav_path, silent=False)
+    elif engine == "silent":
+        synthesize_mock_wav(text, wav_path, silent=True)
+    elif engine == "kokoro":
+        try:
+            import soundfile as sf
+            model_path, voices_path = _resolve_kokoro_paths()
+            kokoro = _get_kokoro(model_path, voices_path)
+        except ImportError as exc:
+            raise RuntimeError(
+                "TTS engine 'kokoro' requires 'kokoro-onnx' and 'soundfile' packages installed."
+            ) from exc
+        samples, sample_rate = kokoro.create(text, voice=voice, speed=1.0, lang="en-us")
+        sf.write(str(wav_path), samples, sample_rate, subtype="PCM_16")
+    elif engine == "edge":
+        try:
+            import asyncio
+            import edge_tts
+        except ImportError as exc:
+            raise RuntimeError("TTS engine 'edge' requires the 'edge-tts' package installed.") from exc
+        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+            mp3_path = Path(tmp.name)
+        try:
+            async def _gen():
+                communicate = edge_tts.Communicate(text, voice)
+                await communicate.save(str(mp3_path))
+            asyncio.run(_gen())
+            subprocess.run(
+                ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                 "-i", str(mp3_path), "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)],
+                check=True,
+            )
+        finally:
+            mp3_path.unlink(missing_ok=True)
+    else:
+        raise ValueError(f"Unsupported TTS engine: {engine!r}")
+    return wav_path, False
+
+
+def _probe_duration(video_path: Path) -> float:
+    out = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)],
+        text=True,
+    ).strip()
+    return float(out)
+
+
+_VTT_TIME_RE = re.compile(
+    r"^(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})"
+)
+
+
+def _parse_vtt_seconds(hr, mn, sec, ms) -> float:
+    return (int(hr or 0) * 3600) + (int(mn) * 60) + int(sec) + (int(ms) / 1000.0)
+
+
+def parse_vtt(vtt_path: Path) -> list:
+    """Parses a WebVTT file into JSON-serializable `[{start, end, text}]` cues for reliable browser playback."""
+    if not vtt_path or not vtt_path.is_file():
+        return []
+    cues = []
+    lines = vtt_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    i = 0
+    while i < len(lines):
+        m = _VTT_TIME_RE.match(lines[i].strip())
+        if m:
+            start = _parse_vtt_seconds(m.group(1), m.group(2), m.group(3), m.group(4))
+            end = _parse_vtt_seconds(m.group(5), m.group(6), m.group(7), m.group(8))
+            i += 1
+            text_lines = []
+            while i < len(lines) and lines[i].strip() != "":
+                text_lines.append(lines[i].strip())
+                i += 1
+            text = " ".join(text_lines).strip()
+            if text:
+                cues.append({"start": round(start, 3), "end": round(end, 3), "text": text})
+        else:
+            i += 1
+    return cues
+
+
+def _format_vtt_time(seconds: float) -> str:
+    total_ms = max(0, int(round(seconds * 1000.0)))
+    ms = total_ms % 1000
+    total_sec = total_ms // 1000
+    sec = total_sec % 60
+    total_min = total_sec // 60
+    minute = total_min % 60
+    hr = total_min // 60
+    return f"{hr:02d}:{minute:02d}:{sec:02d}.{ms:03d}"
+
+
+def _build_master_narration_wav(clips: list, total_duration: float, out_wav: Path, sample_rate: int = 24000):
+    """Mixes `(start_sec, wav_path)` clips into one sample-exact mono 16-bit PCM WAV track."""
+    total_samples = max(1, int(math.ceil(total_duration * sample_rate)))
+    buf = [0] * total_samples
+    for start_sec, wav_path in clips:
+        pcm = _read_wav_mono_pcm(wav_path, target_rate=sample_rate)
+        offset = max(0, int(round(start_sec * sample_rate)))
+        end = min(total_samples, offset + len(pcm))
+        for i in range(offset, end):
+            mixed = buf[i] + pcm[i - offset]
+            buf[i] = -32767 if mixed < -32767 else (32767 if mixed > 32767 else mixed)
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(struct.pack(f"<{len(buf)}h", *buf))
+
+
+def narrate_journey(jdir: Path, src_mp4: Path, events_path: Path, engine: str, voice: str, cache_dir: Path,
+                    breath_seconds: float = NARRATION_BREATH_SECONDS) -> dict:
+    """Synthesizes milestone TTS clips, freeze-pads video segments so narration never overlaps, muxes audio into
+    `journey-narrated.mp4`, and writes time-shifted `journey-narrated.vtt`."""
+    raw_events = load_json(events_path)
+    cues = [e for e in raw_events if e.get("kind") == "step" and str(e.get("text", "")).strip()]
+    if not cues:
+        return {"skipped": True, "reason": "no milestone cues"}
+    cues.sort(key=lambda e: float(e.get("startSeconds", 0.0)))
+
+    orig_dur = _probe_duration(src_mp4)
+    cache_hits = 0
+    synthesized = 0
+    clip_info = []
+    for cue in cues:
+        text = str(cue["text"]).strip()
+        wav_path, hit = synthesize_tts_clip(engine, voice, text, cache_dir)
+        if hit:
+            cache_hits += 1
+        else:
+            synthesized += 1
+        clip_info.append({
+            "origStart": max(0.0, min(orig_dur, float(cue.get("startSeconds", 0.0)))),
+            "phase": str(cue.get("phase", "after")),
+            "holdSeconds": max(0.0, float(cue.get("holdSeconds", 0.0))),
+            "text": text,
+            "wav": wav_path,
+            "clipDur": _wav_duration(wav_path),
+        })
+
+    # Compute freeze-pad duration needed so spoken audio + breathing room never overlaps or bleeds across steps:
+    # - "after" cues with a known holdSeconds pad their settled hold frame before the next step's actions begin.
+    # - "before" cues speak naturally over the actions they introduce, padding at the end of their step if needed.
+    cum_pad = 0.0
+    shifted_cues = []
+    segments = []
+    cursor = 0.0
+    for i, item in enumerate(clip_info):
+        next_start = clip_info[i + 1]["origStart"] if i + 1 < len(clip_info) else orig_dur
+        full_gap = max(0.0, next_start - item["origStart"])
+        if item["phase"] == "after" and item["holdSeconds"] > 0.05:
+            available_gap = min(full_gap, item["holdSeconds"])
+        else:
+            available_gap = full_gap
+        needed_gap = item["clipDur"] + breath_seconds
+        pad_dur = max(0.0, needed_gap - available_gap)
+        item["pad"] = pad_dur
+        item["newStart"] = item["origStart"] + cum_pad
+
+        if pad_dur > 0.01:
+            if item["phase"] == "before":
+                anchor = min(orig_dur, max(item["origStart"] + 0.05, next_start - 0.05))
+            else:
+                anchor = min(orig_dur, item["origStart"] + 0.05)
+        else:
+            anchor = next_start
+        item["padAnchor"] = anchor
+        if anchor > cursor + 0.005:
+            segments.append((cursor, anchor, 0.0))
+            cursor = anchor
+        if pad_dur > 0.01:
+            if not segments:
+                segments.append((0.0, min(orig_dur, max(0.05, anchor)), pad_dur))
+                cursor = min(orig_dur, max(0.05, anchor))
+            else:
+                s0, s1, prev_pad = segments[-1]
+                segments[-1] = (s0, s1, prev_pad + pad_dur)
+        cum_pad += pad_dur
+
+    if cursor < orig_dur - 0.005:
+        segments.append((cursor, orig_dur, 0.0))
+
+    total_dur = orig_dur + cum_pad
+    for i, item in enumerate(clip_info):
+        next_new_start = clip_info[i + 1]["newStart"] if i + 1 < len(clip_info) else total_dur
+        shifted_cues.append({
+            "startSeconds": item["newStart"],
+            "endSeconds": max(item["newStart"] + 0.2, next_new_start),
+            "text": item["text"],
+            "wav": item["wav"],
+        })
+
+    out_mp4 = jdir / "journey-narrated.mp4"
+    out_vtt = jdir / "journey-narrated.vtt"
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
+        master_wav = Path(tmp_wav.name)
+    try:
+        _build_master_narration_wav(
+            [(c["startSeconds"], c["wav"]) for c in shifted_cues],
+            total_duration=total_dur,
+            out_wav=master_wav,
+        )
+        if not segments:
+            segments = [(0.0, orig_dur, 0.0)]
+        fc_parts = []
+        concat_inputs = []
+        for idx, (s0, s1, pad) in enumerate(segments):
+            label = f"v{idx}"
+            chain = f"[0:v]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS"
+            if pad > 0.01:
+                chain += f",tpad=stop_mode=clone:stop_duration={pad:.3f}"
+            chain += f"[{label}]"
+            fc_parts.append(chain)
+            concat_inputs.append(f"[{label}]")
+        fc_parts.append(f"{''.join(concat_inputs)}concat=n={len(segments)}:v=1:a=0[vout]")
+        filter_complex = ";".join(fc_parts)
+
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(src_mp4),
+                "-i", str(master_wav),
+                "-filter_complex", filter_complex,
+                "-map", "[vout]",
+                "-map", "1:a",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+                "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "128k",
+                "-movflags", "+faststart",
+                "-shortest",
+                str(out_mp4),
+            ],
+            check=True,
+        )
+    finally:
+        master_wav.unlink(missing_ok=True)
+
+    vtt_lines = ["WEBVTT", ""]
+    for cue in shifted_cues:
+        vtt_lines.append(f"{_format_vtt_time(cue['startSeconds'])} --> {_format_vtt_time(cue['endSeconds'])}")
+        vtt_lines.append(cue["text"])
+        vtt_lines.append("")
+    out_vtt.write_text("\n".join(vtt_lines), encoding="utf-8")
+
+    return {
+        "skipped": False,
+        "cues": len(shifted_cues),
+        "cacheHits": cache_hits,
+        "synthesized": synthesized,
+        "originalDuration": round(orig_dur, 3),
+        "narratedDuration": round(total_dur, 3),
+        "padAdded": round(cum_pad, 3),
+        "padPoints": [(item["padAnchor"], item["pad"]) for item in clip_info if item["pad"] > 0.01],
+        "narratedVideo": f"{jdir.name}/journey-narrated.mp4",
+        "narratedCaptions": f"{jdir.name}/journey-narrated.vtt",
+    }
+
+
+
+def narrate_capture_dir(capture_dir: Path, engine: str, voice: str = None,
+                        cache_dir: Path = DEFAULT_TTS_CACHE, only: set = None,
+                        jobs: int = 4) -> dict:
+    if engine == "none":
+        return {"narrated": 0, "skipped": 0}
+    chosen_voice = voice or default_tts_voice(engine)
+    manifest_path = capture_dir / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"No manifest.json in {capture_dir}")
+    manifest = load_json(manifest_path)
+
+    work = []
+    skipped = 0
+    for j in manifest.get("journeys", []):
+        if only and j["name"] not in only:
+            continue
+        if not j.get("video"):
+            skipped += 1
+            continue
+        jdir = capture_dir / j["name"]
+        src_mp4 = capture_dir / j["video"]
+        events_path = jdir / "events.json"
+        if not src_mp4.is_file() or not events_path.is_file():
+            skipped += 1
+            continue
+        work.append((j, jdir, src_mp4, events_path))
+
+    # Phase 1: pre-warm TTS WAV clips sequentially so Kokoro ONNX stays thread-safe and single-instance.
+    synth_counts = {}
+    for j, jdir, _src_mp4, events_path in work:
+        raw_events = load_json(events_path)
+        hits = 0
+        synths = 0
+        for e in raw_events:
+            if e.get("kind") == "step" and str(e.get("text", "")).strip():
+                _, hit = synthesize_tts_clip(engine, chosen_voice, str(e["text"]).strip(), cache_dir)
+                if hit:
+                    hits += 1
+                else:
+                    synths += 1
+        synth_counts[j["name"]] = (hits, synths)
+
+    # Phase 2: mux freeze-padded narrated MP4s in parallel across CPU cores.
+    def _mux_one(item):
+        j, jdir, src_mp4, events_path = item
+        stats = narrate_journey(jdir, src_mp4, events_path, engine=engine, voice=chosen_voice, cache_dir=cache_dir)
+        return j, stats
+
+    workers = max(1, min(int(jobs or 1), len(work))) if work else 1
+    results = []
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(_mux_one, work))
+    else:
+        results = [_mux_one(item) for item in work]
+
+    changed = False
+    narrated = 0
+    for j, stats in results:
+        if stats.get("skipped"):
+            skipped += 1
+            continue
+        j["narratedVideo"] = stats["narratedVideo"]
+        j["narratedCaptions"] = stats["narratedCaptions"]
+        j["ttsEngine"] = engine
+        j["ttsVoice"] = chosen_voice
+        pad_points = stats.get("padPoints", [])
+        for step in j.get("steps", []):
+            orig_t = float(step.get("videoTimeSeconds", 0.0))
+            shift = sum(pad for orig_s, pad in pad_points if orig_s < orig_t - 1e-3)
+            step["narratedVideoTimeSeconds"] = round(orig_t + shift, 3)
+        changed = True
+        narrated += 1
+        pre_hits, pre_synths = synth_counts.get(j["name"], (stats["cacheHits"], stats["synthesized"]))
+        print(
+            f"narrate {j['name']}: {stats['cues']} cues "
+            f"({pre_hits} cached, {pre_synths} synth), "
+            f"{stats['originalDuration']:.2f}s -> {stats['narratedDuration']:.2f}s",
+            flush=True,
+        )
+    if changed:
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return {"narrated": narrated, "skipped": skipped}

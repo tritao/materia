@@ -510,6 +510,32 @@ class VisualGalleryTests(unittest.TestCase):
             good = vg.audit_capture_dir(cap)
             self.assertEqual(good["basicSceneEditing"], [])
 
+    def test_merge_capture_dir_preserves_existing_journeys_and_updates_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            dst = base / "dst"
+            src = base / "src"
+            write_capture(dst, (240, 240, 240), theme="light")
+            # Add a second journey to dst that should be preserved untouched.
+            dst_m = json.loads((dst / "manifest.json").read_text(encoding="utf-8"))
+            other_j = dict(dst_m["journeys"][0], name="startPageDiscovery", durationMs=100)
+            dst_m["journeys"].append(other_j)
+            (dst / "manifest.json").write_text(json.dumps(dst_m), encoding="utf-8")
+
+            # src updates only basicSceneEditing with new durationMs=999.
+            write_capture(src, (10, 20, 30), theme="light")
+            src_m = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
+            src_m["journeys"][0]["durationMs"] = 999
+            (src / "manifest.json").write_text(json.dumps(src_m), encoding="utf-8")
+
+            merged_names = vg.merge_capture_dir(src, dst)
+            self.assertEqual(merged_names, ["basicSceneEditing"])
+            after = json.loads((dst / "manifest.json").read_text(encoding="utf-8"))
+            by_name = {j["name"]: j for j in after["journeys"]}
+            self.assertEqual(set(by_name.keys()), {"basicSceneEditing", "startPageDiscovery"})
+            self.assertEqual(by_name["basicSceneEditing"]["durationMs"], 999)
+            self.assertEqual(by_name["startPageDiscovery"]["durationMs"], 100)
+
 
 if __name__ == "__main__":
     unittest.main()
