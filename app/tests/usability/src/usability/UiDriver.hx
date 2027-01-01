@@ -3,21 +3,18 @@ package usability;
 import app.EditorApp;
 import app.core.workbench.EditorPluginBundle;
 import app.viewport.EditorPerspectiveViewport;
-import haxeon.platform.app.PlatformClock;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.Rect;
 import haxeon.ui.core.RenderNode;
-import haxeon.ui.core.RenderNode.UiDirtyFlag;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
-import haxeon.ui.semantics.Semantics.AccessibilityAction;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import haxeon.ui.semantics.Semantics.AccessibilityState;
+import haxeon.ui.testing.UiTestDriver;
+import haxeon.ui.testing.UiTestDriver.UiDriverObserver;
 import haxeon.ui.theme.Theme;
 import materia.cad.ui.SceneCadAdapter;
 
@@ -39,19 +36,41 @@ typedef OpenPartOptions = {
   final ?recorder:VisualRecorder;
 }
 
+private class RecorderObserver implements UiDriverObserver {
+  public var driver:Null<UiDriver> = null;
+  final recorder:VisualRecorder;
+
+  public function new(recorder:VisualRecorder) this.recorder = recorder;
+
+  public function onPointerGlide(targetX:Float, targetY:Float):Void {
+    final target = driver;
+    if (target != null) recorder.onPointerGlide(target, targetX, targetY);
+  }
+
+  public function onClickComplete(x:Float, y:Float, actionLabel:String, clickStyle:Int):Void {
+    final target = driver;
+    if (target != null) recorder.onClickComplete(target, x, y, actionLabel, clickStyle);
+  }
+
+  public function onKeyPress(key:UiKey, modifiers:UiModifier, actionLabel:String):Void {
+    final target = driver;
+    if (target != null) recorder.onActionComplete(target, actionLabel, "key");
+  }
+
+  public function onActionComplete(actionLabel:String, kind:String):Void {
+    final target = driver;
+    if (target != null) recorder.onActionComplete(target, actionLabel, kind);
+  }
+}
+
 /**
- * Drives the editor the way a person at the desk does: it reads the submitted frame, finds a control by its visible
- * name, and sends pointer, wheel and keyboard input to the UI. It never runs a command or sets editor state itself, so
- * a journey written with it fails when a control is missing, disabled, hidden or covered. The one thing it reads from
- * the editor to aim is the 3D view's camera, since a sketch is drawn there and has no controls of its own.
+ * Drives the editor the way a person at the desk does: it delegates generic accessibility-driven interaction to
+ * `haxeon.ui.testing.UiTestDriver` and adds Materia-specific setup, Inspector, timeline, and 3D sketch helpers.
  */
 @:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
-  static inline final FRAME_SECONDS = 1.0 / 60.0;
+  static inline final FRAME_SECONDS = UiTestDriver.FRAME_SECONDS;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
-  static inline final CLICK_SPACING = 1.0;
-  static inline final MAX_SETTLE_FRAMES = 60;
-  /** How far one notch of the wheel scrolls; a long panel is scrolled by as many as it takes. */
-  static inline final WHEEL_NOTCH = 60.0;
+  static inline final CLICK_SPACING = UiTestDriver.CLICK_SPACING;
   /** The accessible name of the 3D view. */
   static inline final MODEL_VIEW = "Scene perspective GPU view";
   /** How the text over the 3D view that names the active sketch tool starts. */
@@ -64,13 +83,18 @@ typedef OpenPartOptions = {
   public final frame:LayoutFrame;
   /** The file the editor was opened with, or null when it started empty. */
   public final documentPath:Null<String>;
+  public var clock(get, set):Float;
   final app:EditorApp;
   /** The context of `app`, which disposes of it. */
   @:borrowed final ui:UiContext;
   final recorder:Null<VisualRecorder>;
-  var clock:Float;
+  var inner:UiTestDriver;
   var cameraClock:Float;
   var boundCameraViewport:Null<EditorPerspectiveViewport> = null;
+
+  function get_clock():Float return inner.clock;
+
+  function set_clock(value:Float):Float return inner.clock = value;
 
   /**
    * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
@@ -91,9 +115,10 @@ typedef OpenPartOptions = {
       plugins: options?.plugins
     });
     ui = app.context();
-    ui.buildContext.environment.reducedMotion = true;
-    clock = PlatformClock.now();
+    final observer:Null<RecorderObserver> = recorder == null ? null : RecorderObserver(recorder);
+    inner = UiTestDriver(ui, frame, fonts, () -> submit(), observer);
     cameraClock = std.time.Clock.unixTime();
+    if (observer != null) observer.driver = this;
     ensureCameraClock();
     settle();
   }
@@ -161,140 +186,42 @@ typedef OpenPartOptions = {
   }
 
   /** Resizes the window and lets the layout settle. */
-  public function resize(width:Float, height:Float):RenderNode {
-    final changed = Math.round(frame.width) != Math.round(width) || Math.round(frame.height) != Math.round(height);
-    frame.setViewport(width, height);
-    final root = settle();
-    if (changed) {
-      recorder?.onActionComplete(this, 'Resize window to ${Math.round(width)}x${Math.round(height)}', "resize");
-    }
-    return root;
-  }
+  public function resize(width:Float, height:Float):RenderNode return inner.resize(width, height);
 
   /** Submits frames until the UI asks for no further build or layout. */
-  public function settle():RenderNode {
-    // Two frames at least: the first shows the input, the second what that frame's own build changed.
-    var root = submit();
-    root = submit();
-    var frames = 2;
-    while (ui.dirtyFlags.contains(UiDirtyFlag.NeedsLayout) && frames < MAX_SETTLE_FRAMES) {
-      root = submit();
-      frames++;
-    }
-    return root;
-  }
+  public function settle():RenderNode return inner.settle();
 
   /** Keeps the editor running until `ready` accepts the shown tree; fails after `seconds` without it. */
-  public function waitFor(description:String, ready:(RenderNode) -> Bool, seconds:Float = 20.0):RenderNode {
-    final deadline = PlatformClock.now() + seconds;
-    var root = submit();
-    while (!ready(root)) {
-      if (PlatformClock.now() > deadline)
-        throw 'Waited $seconds s for $description; the window shows: ' + labels().join(" | ");
-      std.time.Clock.sleep(0.002);
-      root = submit();
-    }
-    return settle();
-  }
+  public function waitFor(description:String, ready:(RenderNode) -> Bool, seconds:Float = 20.0):RenderNode
+    return inner.waitFor(description, ready, seconds);
 
   /** The tree last submitted. */
-  public function tree():RenderNode {
-    final current = ui.root;
-    return current ?? submit();
-  }
+  public function tree():RenderNode return inner.tree();
 
   // Finding controls
 
-  /**
-   * The control or text named `label`, preferring what a user would aim for: a visible control, then visible text,
-   * then anything laid out out of sight. Null when the tree has none.
-   */
-  public function find(label:String, ?role:AccessibilityRole):Null<RenderNode>
-    return findIn(tree(), label, role);
+  public function find(label:String, ?role:AccessibilityRole):Null<RenderNode> return inner.find(label, role);
 
-  /** `find` within one part of the window, such as a row or a panel. */
-  public function findIn(scope:RenderNode, label:String, ?role:AccessibilityRole):Null<RenderNode> {
-    var best:Null<RenderNode> = null;
-    var bestRank = 0;
-    scope.walk(node -> {
-      final semantics = node.semantics;
-      if (semantics == null || semantics.label != label || (role != null && semantics.role != role)) return;
-      final rank = (onScreen(node) ? 2 : 0) + (isInteractive(node) ? 1 : 0) + 1;
-      if (rank > bestRank) {
-        best = node;
-        bestRank = rank;
-      }
-    });
-    return best;
-  }
+  public function findIn(scope:RenderNode, label:String, ?role:AccessibilityRole):Null<RenderNode>
+    return inner.findIn(scope, label, role);
 
-  /** Like `find`, but fails with the visible labels when there is no such control. */
-  public function require(label:String, ?role:AccessibilityRole):RenderNode {
-    final found = find(label, role);
-    if (found == null) throw 'No ' + wanted(label, role) + '; the window shows: ' + labels().join(" | ");
-    return found;
-  }
+  public function require(label:String, ?role:AccessibilityRole):RenderNode return inner.require(label, role);
 
-  /** Whether a control or text named `label` is on screen. */
-  public function visible(label:String, ?role:AccessibilityRole):Bool {
-    final found = find(label, role);
-    return found != null && onScreen(found);
-  }
+  public function visible(label:String, ?role:AccessibilityRole):Bool return inner.visible(label, role);
 
-  /** Whether some visible text or control name contains `fragment`. */
-  public function shows(fragment:String):Bool {
-    for (label in labels()) {
-      if (label.contains(fragment)) return true;
-    }
-    return false;
-  }
+  public function shows(fragment:String):Bool return inner.shows(fragment);
 
-  /** The names of everything on screen, in tree order, each once. */
-  public function labels(?role:AccessibilityRole):Array<String> {
-    final result:Array<String> = [];
-    tree().walk(node -> {
-      final semantics = node.semantics;
-      if (semantics == null || (role != null && semantics.role != role) || !onScreen(node)) return;
-      final label = semantics.label;
-      if (label != null && label != "" && !result.contains(label)) result.push(label);
-    });
-    return result;
-  }
+  public function labels(?role:AccessibilityRole):Array<String> return inner.labels(role);
 
-  /** Whether the checkbox, tab or toggle named `label` is on: checked or selected. */
-  public function isOn(label:String, ?role:AccessibilityRole):Bool {
-    final semantics = require(label, role).semantics;
-    return semantics != null && (semantics.states.contains(AccessibilityState.Checked)
-      || semantics.states.contains(AccessibilityState.Selected));
-  }
+  public function isOn(label:String, ?role:AccessibilityRole):Bool return inner.isOn(label, role);
 
-  /** What the field named `label` holds. */
-  public function fieldValue(label:String):String {
-    final value = require(label, AccessibilityRole.TextField).accessibleValue();
-    return value ?? "";
-  }
+  public function fieldValue(label:String):String return inner.fieldValue(label);
 
-  public function enabled(label:String, ?role:AccessibilityRole):Bool
-    return isEnabled(require(label, role));
+  public function enabled(label:String, ?role:AccessibilityRole):Bool return inner.enabled(label, role);
 
-  /** The row of the tree view that shows `label` as its text. */
-  public function row(label:String):Null<RenderNode> {
-    var result:Null<RenderNode> = null;
-    tree().walk(node -> {
-      final semantics = node.semantics;
-      if (result == null && semantics != null && semantics.role == AccessibilityRole.TreeItem && onScreen(node)
-        && findIn(node, label, AccessibilityRole.Text) != null) {
-        result = node;
-      }
-    });
-    return result;
-  }
+  public function row(label:String):Null<RenderNode> return inner.row(label);
 
-  public function requireRow(label:String):RenderNode {
-    final found = row(label);
-    if (found == null) throw 'No tree row shows "$label"; the window shows: ' + labels().join(" | ");
-    return found;
-  }
+  public function requireRow(label:String):RenderNode return inner.requireRow(label);
 
   // Part documents
 
@@ -340,7 +267,7 @@ typedef OpenPartOptions = {
 
   /** Types `text` over an Inspector field and presses Enter. */
   public function editInspector(section:String, label:String, text:String):RenderNode {
-    replaceIn(revealed(() -> inspectorField(section, label)), text);
+    inner.replaceIn(inner.revealed(() -> inspectorField(section, label)), text);
     return pressKey(UiKey.Enter);
   }
 
@@ -409,7 +336,7 @@ typedef OpenPartOptions = {
     tree().walk(node -> {
       final semantics = node.semantics;
       if (result == null && semantics != null && semantics.role == AccessibilityRole.Button && semantics.label == label
-        && onScreen(node) && scrollViewport(node) == null) {
+        && onScreen(node) && inner.scrollViewport(node) == null) {
         result = node;
       }
     });
@@ -502,10 +429,7 @@ typedef OpenPartOptions = {
 
   /**
    * Clicks the open sketch at `x`, `y` in its own units, routed through `VisualRecorder` pointer glide and ripple,
-   * where the 3D view shows that point. It works without a GPU: the view finds the point under the pointer from its
-   * camera. Dimension labels and constraint marks cannot be hit this way, because the view only learns where they are
-   * by painting them. Two clicks at one place in quick succession are a double click, which the view tells by the wall
-   * clock and not by `CLICK_SPACING`.
+   * where the 3D view shows that point.
    */
   public function clickSketch(x:Float, y:Float):RenderNode {
     final at = sketchPoint(x, y);
@@ -513,14 +437,8 @@ typedef OpenPartOptions = {
   }
 
   /** Glides the synthetic pointer to window coordinates `(x, y)`, clicks, settles, and notifies `VisualRecorder`. */
-  public function clickAt(x:Float, y:Float, actionLabel:String = "", clickStyle:Int = 0):RenderNode {
-    recorder?.onPointerGlide(this, x, y);
-    clock += CLICK_SPACING;
-    press({x: x, y: y}, 0, 0.0);
-    final root = settle();
-    recorder?.onClickComplete(this, x, y, actionLabel, clickStyle);
-    return root;
-  }
+  public function clickAt(x:Float, y:Float, actionLabel:String = "", clickStyle:Int = 0):RenderNode
+    return inner.clickAt(x, y, actionLabel, clickStyle);
 
   /** True while the 3D viewport camera is mid-transition. */
   public function cameraAnimating():Bool {
@@ -567,270 +485,56 @@ typedef OpenPartOptions = {
     return at;
   }
 
-  // Pointer
+  // Pointer (delegated to `UiTestDriver`)
 
-  /** Clicks the visible control named `label`. */
-  public function click(label:String, ?role:AccessibilityRole):RenderNode
-    return clickNode(require(label, role));
+  public function click(label:String, ?role:AccessibilityRole):RenderNode return inner.click(label, role);
 
-  public function doubleClick(label:String, ?role:AccessibilityRole):RenderNode {
-    final node = require(label, role);
-    final at = target(node);
-    recorder?.onPointerGlide(this, at.x, at.y);
-    clock += CLICK_SPACING;
-    press(at, 0, 0.0);
-    press(at, 0, 0.1);
-    final root = settle();
-    recorder?.onClickComplete(this, at.x, at.y, 'Double-click ${describe(node)}', 2);
-    return root;
-  }
+  public function doubleClick(label:String, ?role:AccessibilityRole):RenderNode return inner.doubleClick(label, role);
 
-  public function rightClick(label:String, ?role:AccessibilityRole):RenderNode
-    return rightClickNode(require(label, role));
+  public function rightClick(label:String, ?role:AccessibilityRole):RenderNode return inner.rightClick(label, role);
 
-  /** Rests the pointer over the control, as to read its tooltip. */
-  public function hover(label:String, ?role:AccessibilityRole):RenderNode {
-    final node = require(label, role);
-    final at = target(node);
-    recorder?.onPointerGlide(this, at.x, at.y);
-    ui.pointerMove(at.x, at.y);
-    final root = settle();
-    recorder?.onActionComplete(this, 'Hover ${describe(node)}', "hover");
-    return root;
-  }
+  public function hover(label:String, ?role:AccessibilityRole):RenderNode return inner.hover(label, role);
 
-  public function clickNode(node:RenderNode):RenderNode return pressOnce(node, 0);
+  public function clickNode(node:RenderNode):RenderNode return inner.clickNode(node);
 
-  public function rightClickNode(node:RenderNode):RenderNode return pressOnce(node, 1);
+  public function rightClickNode(node:RenderNode):RenderNode return inner.rightClickNode(node);
 
-  /** Turns the wheel over the control; positive `deltaY` moves its content up. */
-  public function scroll(label:String, deltaY:Float, ?role:AccessibilityRole):RenderNode {
-    final at = target(require(label, role));
-    return scrollAt(at.x, at.y, deltaY);
-  }
+  public function press(at:{x:Float, y:Float}, button:Int, after:Float):Void return inner.press(at, button, after);
 
-  public function scrollAt(x:Float, y:Float, deltaY:Float):RenderNode {
-    ui.pointerMove(x, y);
-    ui.scroll(x, y, 0.0, deltaY);
-    return settle();
-  }
+  public function drag(fromX:Float, fromY:Float, toX:Float, toY:Float, steps:Int = 8, button:Int = 0):RenderNode
+    return inner.drag(fromX, fromY, toX, toY, steps, button);
 
-  /** Scrolls the panel holding `label` with the wheel until the control is on screen, and returns it. */
-  public function reveal(label:String, ?role:AccessibilityRole):RenderNode
-    return revealed(() -> require(label, role));
+  public function scroll(label:String, deltaY:Float, ?role:AccessibilityRole):RenderNode
+    return inner.scroll(label, deltaY, role);
 
-  /** Scrolls to the control `locate` finds, which is looked up again after every turn of the wheel. */
-  function revealed(locate:() -> RenderNode):RenderNode {
-    var node = locate();
-    for (_ in 0...40) {
-      final clip = scrollViewport(node);
-      if (clip == null) return node;
-      final bounds = node.viewportBounds();
-      final above = bounds.y < clip.y;
-      final below = bounds.y + bounds.height > clip.y + clip.height;
-      if (!above && !below) return node;
-      if (above && below && onScreen(node)) return node;
-      final past = above ? clip.y - bounds.y : bounds.y + bounds.height - clip.y - clip.height;
-      final turn = Math.fceil(past / WHEEL_NOTCH) * WHEEL_NOTCH;
-      scrollAt(clip.x + clip.width / 2, clip.y + clip.height / 2, above ? -turn : turn);
-      node = locate();
-    }
-    throw "Scrolling does not bring " + describe(node) + " on screen";
-  }
+  public function scrollAt(x:Float, y:Float, deltaY:Float):RenderNode return inner.scrollAt(x, y, deltaY);
 
-  // Keyboard
+  public function reveal(label:String, ?role:AccessibilityRole):RenderNode return inner.reveal(label, role);
 
-  /** Presses and releases a key, sent to whatever holds the focus. */
-  public function pressKey(key:UiKey, ?modifiers:UiModifier):RenderNode {
-    final held:UiModifier = modifiers ?? UiModifier.empty();
-    ui.key(UiEventKind.KeyDown, key, held);
-    ui.key(UiEventKind.KeyUp, key, held);
-    final root = settle();
-    recorder?.onActionComplete(this, 'Key: ${formatShortcut(key, held)}', "key");
-    return root;
-  }
+  // Keyboard (delegated to `UiTestDriver`)
 
-  /** Types into the focused control. */
-  public function typeText(text:String):RenderNode {
-    if (ui.focus.focusedId == null) throw 'Typing "$text" goes nowhere: no control has the focus';
-    ui.text(UiEventKind.TextInput, text);
-    final root = settle();
-    recorder?.onActionComplete(this, 'Type "$text"', "type");
-    return root;
-  }
+  public function pressKey(key:UiKey, ?modifiers:UiModifier):RenderNode return inner.pressKey(key, modifiers);
 
-  static function formatShortcut(key:UiKey, modifiers:UiModifier):String {
-    final parts:Array<String> = [];
-    if (modifiers.contains(UiModifier.Control)) parts.push("Ctrl");
-    if (modifiers.contains(UiModifier.Shift)) parts.push("Shift");
-    if (modifiers.contains(UiModifier.Alt)) parts.push("Alt");
-    parts.push('$key');
-    return parts.join("+");
-  }
+  public function typeText(text:String):RenderNode return inner.typeText(text);
 
-  /** Clicks the field named `label` and types `text` over what it holds. */
-  public function replaceText(label:String, text:String):RenderNode
-    return replaceIn(reveal(label, AccessibilityRole.TextField), text);
+  public function replaceText(label:String, text:String):RenderNode return inner.replaceText(label, text);
 
-  function replaceIn(field:RenderNode, text:String):RenderNode {
-    clickNode(field);
-    pressKey(UiKey.A, UiModifier.Control);
-    return typeText(text);
-  }
+  public function replaceIn(field:RenderNode, text:String):RenderNode return inner.replaceIn(field, text);
 
-  // Reading nodes
+  public function scrollViewport(node:RenderNode):Null<Rect> return inner.scrollViewport(node);
 
-  /** Whether part of `node` is drawn inside the window and its clip. */
-  public function onScreen(node:RenderNode):Bool {
-    if (!node.isLaidOut() || !node.isDrawn()) return false;
-    final seen = shownBounds(node, frame);
-    return seen.width > 0.0 && seen.height > 0.0;
-  }
+  // Reading nodes (delegated to `UiTestDriver`)
 
-  /** The part of `node` inside its clip and the window. */
-  public static function shownBounds(node:RenderNode, frame:LayoutFrame):Rect {
-    final bounds = node.clippedViewportBounds();
-    final left = Math.max(0.0, bounds.x);
-    final top = Math.max(0.0, bounds.y);
-    final right = Math.min(frame.width, bounds.x + bounds.width);
-    final bottom = Math.min(frame.height, bounds.y + bounds.height);
-    return Rect(left, top, Math.max(0.0, right - left), Math.max(0.0, bottom - top));
-  }
+  public function onScreen(node:RenderNode):Bool return inner.onScreen(node);
 
-  /** Whether `node` is a control: it takes the keyboard focus or offers an action. Scroll areas are not controls. */
-  public static function isInteractive(node:RenderNode):Bool {
-    final semantics = node.semantics;
-    if (semantics == null) return node.focusable;
-    final role = semantics.role;
-    if (role == AccessibilityRole.ScrollArea || role == AccessibilityRole.Menu || role == AccessibilityRole.List
-      || role == AccessibilityRole.Dialog || role == AccessibilityRole.Tree || role == AccessibilityRole.TabList
-      || role == AccessibilityRole.Collection || role == AccessibilityRole.Grid) {
-      return false;
-    }
-    if (node.focusable) return true;
-    final actions = semantics.actions;
-    return actions.contains(AccessibilityAction.Activate) || actions.contains(AccessibilityAction.Toggle)
-      || actions.contains(AccessibilityAction.Select) || actions.contains(AccessibilityAction.SetValue)
-      || actions.contains(AccessibilityAction.Increment) || actions.contains(AccessibilityAction.Expand);
-  }
+  public static function shownBounds(node:RenderNode, frame:LayoutFrame):Rect
+    return UiTestDriver.shownBounds(node, frame);
 
-  /** Whether `node` and everything it is inside of accept input. */
-  public static function isEnabled(node:RenderNode):Bool {
-    var current:Null<RenderNode> = node;
-    while (current != null) {
-      final semantics = current.semantics;
-      if (!current.enabled || (semantics != null && semantics.states.contains(AccessibilityState.Disabled)))
-        return false;
-      current = current.parent;
-    }
-    return true;
-  }
+  public static function isInteractive(node:RenderNode):Bool return UiTestDriver.isInteractive(node);
 
-  public static function describe(node:RenderNode):String {
-    final semantics = node.semantics;
-    if (semantics == null) {
-      return node.text != "" ? 'text "${node.text}"'
-        : "unnamed " + (node.styleType ?? "node");
-    }
-    final label = semantics.label;
-    return roleName(semantics.role) + (label == null || label == "" ? " without a name" : ' "$label"');
-  }
+  public static function isEnabled(node:RenderNode):Bool return UiTestDriver.isEnabled(node);
 
-  public static function roleName(role:AccessibilityRole):String return switch role {
-    case AccessibilityRole.Text: "text";
-    case AccessibilityRole.Button: "button";
-    case AccessibilityRole.Checkbox: "checkbox";
-    case AccessibilityRole.Radio: "radio button";
-    case AccessibilityRole.Switch: "switch";
-    case AccessibilityRole.Slider: "slider";
-    case AccessibilityRole.TextField: "text field";
-    case AccessibilityRole.ComboBox: "combo box";
-    case AccessibilityRole.Link: "link";
-    case AccessibilityRole.Tab: "tab";
-    case AccessibilityRole.MenuItem: "menu item";
-    case AccessibilityRole.ListItem: "list item";
-    case AccessibilityRole.TreeItem: "tree item";
-    case AccessibilityRole.CollectionItem: "collection item";
-    case AccessibilityRole.Cell: "cell";
-    case AccessibilityRole.ColumnHeader: "column header";
-    case AccessibilityRole.Separator: "separator";
-    case AccessibilityRole.Dialog: "dialog";
-    case AccessibilityRole.ScrollArea: "scroll area";
-    case AccessibilityRole.Group: "group";
-    case AccessibilityRole.Image: "image";
-    case AccessibilityRole.TabList: "tab list";
-    case AccessibilityRole.TabPanel: "panel";
-    case AccessibilityRole.Menu: "menu";
-    case AccessibilityRole.Tree: "tree";
-    default: "control";
-  };
+  public static function describe(node:RenderNode):String return UiTestDriver.describe(node);
 
-  // Internals
-
-  function pressOnce(node:RenderNode, button:Int):RenderNode {
-    final at = target(node);
-    recorder?.onPointerGlide(this, at.x, at.y);
-    clock += CLICK_SPACING;
-    press(at, button, 0.0);
-    final root = settle();
-    final verb = button == 1 ? "Right-click" : "Click";
-    recorder?.onClickComplete(this, at.x, at.y, '$verb ${describe(node)}', button == 1 ? 1 : 0);
-    return root;
-  }
-
-  /** Moves to the point and presses there, with a frame between the press and the release as in real use. */
-  function press(at:{x:Float, y:Float}, button:Int, after:Float):Void {
-    ui.pointerMove(at.x, at.y);
-    submit();
-    ui.pointerDown(at.x, at.y, button, UiModifier.empty(), 0, null, clock + after);
-    submit();
-    ui.pointerUp(at.x, at.y, button, UiModifier.empty(), 0, null, clock + after + 0.05);
-  }
-
-  /** Where a user aims to hit `node`; fails when it is out of sight, disabled or under something else. */
-  function target(node:RenderNode):{x:Float, y:Float} {
-    if (!onScreen(node)) throw describe(node) + " is not on screen";
-    if (isInteractive(node) && !isEnabled(node)) throw describe(node) + " is disabled";
-    final bounds = shownBounds(node, frame);
-    final x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
-    final path = ui.events.hitTestPath(x, y);
-    for (hit in path) {
-      if (hit == node || inside(hit, node)) return {x: x, y: y};
-    }
-    // Text takes no pointer of its own: the control it labels does.
-    if (!isInteractive(node)) {
-      for (hit in path) {
-        if (isInteractive(hit) && inside(node, hit)) return {x: x, y: y};
-      }
-    }
-    var over:Null<RenderNode> = null;
-    for (hit in path) {
-      if (hit.semantics != null) over = hit;
-    }
-    throw describe(node) + ' cannot be clicked at $x, $y: the pointer is over '
-      + (over == null ? "nothing" : describe(over));
-  }
-
-  static function inside(node:RenderNode, container:RenderNode):Bool {
-    var current:Null<RenderNode> = node;
-    while (current != null) {
-      if (current == container) return true;
-      current = current.parent;
-    }
-    return false;
-  }
-
-  /** The window of the scroll area `node` moves in, or null when it does not scroll. */
-  function scrollViewport(node:RenderNode):Null<Rect> {
-    var current:Null<RenderNode> = node;
-    while (current != null) {
-      final parent = current.parent;
-      if (current.scroll != null && parent != null) return shownBounds(parent, frame);
-      current = parent;
-    }
-    return null;
-  }
-
-  static function wanted(label:String, role:Null<AccessibilityRole>):String
-    return (role == null ? "control or text" : roleName(role)) + ' named "$label"';
+  public static function roleName(role:AccessibilityRole):String return UiTestDriver.roleName(role);
 }
