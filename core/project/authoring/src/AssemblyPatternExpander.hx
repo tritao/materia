@@ -4,7 +4,7 @@ import materia.component.Blueprint;
 import materia.component.Blueprint.BlueprintPattern;
 import materia.component.Blueprint.BlueprintPatternKind;
 import materia.component.ComponentDiagnostic;
-import materia.project.authoring.ComponentAssembly.AssemblyPatternInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblyPatternInput;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.project.authoring.ComponentAssembly.UnresolvedOccurrence;
 import std.collections.ReadonlyArray;

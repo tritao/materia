@@ -8,7 +8,7 @@ import materia.component.ComponentRegistry;
 import materia.project.authoring.ComponentAssembly.AssemblyBomItem;
 import materia.project.authoring.ComponentAssembly.AssemblyConnection;
 import materia.project.authoring.ComponentAssembly.AssemblyParam;
-import materia.project.authoring.ComponentAssembly.AssemblySchemaInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblySchemaInput;
 import materia.project.authoring.ComponentAssembly.AssemblyUse;
 import materia.project.authoring.ComponentAssembly.AssemblyVariant;
 import materia.project.authoring.ComponentAssembly.AuthoredAssignment;

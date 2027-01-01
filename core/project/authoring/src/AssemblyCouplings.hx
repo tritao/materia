@@ -1,10 +1,10 @@
 package materia.project.authoring;
 
 import materia.component.ComponentDiagnostic;
-import materia.project.authoring.ComponentAssembly.AssemblyCoupleInput;
 import materia.project.authoring.ComponentAssembly.AssemblyCoupling;
 import materia.project.authoring.ComponentAssembly.AssemblyCouplingTerm;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblyCoupleInput;
 import std.collections.ReadonlyArray;
 import std.document.Block;
 

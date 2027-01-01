@@ -18,7 +18,7 @@ import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.IntegrityIssueKind;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthKind;
 import materia.sim.blueprint.ui.BlueprintIntegrityOverlay.MateHealthVisual;
 import materia.sim.blueprint.ui.BlueprintJointGizmo.JointGizmoHandle;
-import materia.sim.blueprint.ui.BlueprintMateTool.PortMarker3D;
+import materia.sim.blueprint.ui.BlueprintMateTypes.PortMarker3D;
 import materia.sim.blueprint.ui.BlueprintOccurrenceSolids.BoundsMm;
 import materia.sim.blueprint.ui.BlueprintViewportHandles.DimensionHandle3D;
 import materia.spatial.SpatialInference3D;

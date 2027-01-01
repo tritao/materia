@@ -2,7 +2,7 @@ package materia.project.authoring;
 
 import materia.component.ComponentDiagnostic;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
-import materia.project.authoring.ComponentAssembly.AssemblyMateInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblyMateInput;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.project.authoring.ComponentAssembly.UnresolvedOccurrence;
 import std.document.Block;

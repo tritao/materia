@@ -6,7 +6,7 @@ import materia.component.ComponentDescriptor;
 import materia.component.ComponentDescriptor.ComponentSourceKind;
 import materia.component.ComponentDiagnostic;
 import materia.component.ComponentRegistry;
-import materia.project.authoring.ComponentAssembly.AssemblySchemaInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblySchemaInput;
 import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.expression.Value;

@@ -10,7 +10,7 @@ import materia.kinematics.AssemblyMateInference.InferredMateJoint;
 import materia.project.authoring.AssemblyMateSolver.BuiltConstraintSystem;
 import materia.project.authoring.ComponentAssembly.AssemblyMate;
 import materia.project.authoring.ComponentAssembly.AssemblyPromotedPort;
-import materia.project.authoring.ComponentAssembly.AssemblySchemaInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblySchemaInput;
 import materia.project.authoring.ComponentAssembly.EvaluatedAssembly;
 import materia.project.authoring.ComponentAssembly.ResolvedOccurrence;
 import materia.project.authoring.ComponentAssembly.UnresolvedOccurrence;

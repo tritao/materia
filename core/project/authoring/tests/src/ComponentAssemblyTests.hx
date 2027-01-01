@@ -7,7 +7,7 @@ import materia.component.ComponentDiagnostic;
 import materia.component.ComponentRegistry;
 import materia.kinematics.AssemblyMateInference.InferredJointKind;
 import materia.project.authoring.ComponentAssembly;
-import materia.project.authoring.ComponentAssembly.AssemblySchemaInput;
+import materia.project.authoring.ComponentAssemblyInputs.AssemblySchemaInput;
 import materia.project.authoring.ComponentLockfile;
 import materia.spatial.Vec3;
 import std.expression.Value;
