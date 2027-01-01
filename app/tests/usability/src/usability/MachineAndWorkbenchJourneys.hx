@@ -110,9 +110,11 @@ class MachineAndWorkbenchJourneys {
 
   /** The slider follows the pointer and the keys, stops at its limits, and one Undo takes a click along it back. */
   function jogAxis(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the Machine tab to inspect the mill axes in their saved initial pose.");
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "the machine opens in its initial pose" + at);
     suite.step("machine controls" + at);
+    suite.narrate("Jog the X axis with the slider, Undo, and keyboard steps up to its upper travel limit.");
     final slider = "x position (mm)";
     editor.clickNode(editor.reveal(slider, AccessibilityRole.Slider));
     UsabilitySuite.check(editor.find("X · 50 mm", AccessibilityRole.Text) == null,
@@ -140,6 +142,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A typed position is applied by Apply or Enter; one outside the travel is refused with its reason in sight. */
   function typeAxisPosition(editor:UiDriver, at:String):Void {
+    suite.narrate("Apply a valid 120.5 millimeter position, then enter 250 to confirm out-of-range moves are refused.");
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Apply X"),
       "there is nothing to apply before typing" + at);
     typeAxis(editor, "X", "120.5");
@@ -162,6 +165,7 @@ class MachineAndWorkbenchJourneys {
 
   /** Reset goes where the saved initial pose says, and Undo brings the earlier initial pose back. */
   function changeInitialPose(editor:UiDriver, at:String):Void {
+    suite.narrate("Move X to Max, save it as the new initial pose, and test Reset after moving to Min.");
     UsabilitySuite.press(editor, "Max X");
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.TRAVEL, "Max goes to the upper limit" + at);
     UsabilitySuite.press(editor, "Save current pose as initial");
@@ -178,18 +182,21 @@ class MachineAndWorkbenchJourneys {
 
   /** The job is found from the scene card, which opens and folds on a click, and run from the CNC panel. */
   function runMachiningJob(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the Mission panel from the scene card to review the ready machining job.");
     editor.clickNode(editor.reveal("Show mission", AccessibilityRole.Button));
     UsabilitySuite.check(editor.visible("MISSION", AccessibilityRole.Text)
       && editor.visible(MachineFixture.JOB, AccessibilityRole.Text)
       && editor.visible("Ready · Play to start", AccessibilityRole.Text), "Mission names the job and is ready" + at);
     suite.step("mission" + at);
 
+    suite.narrate("Press Play to start the CNC job and unfold the scene card to check live status.");
     editor.click(UsabilitySuite.named(editor, ["Play", "Simulation: Play"], at), AccessibilityRole.Button);
     editor.waitFor("the job to run", _ -> editor.shows(MachineFixture.JOB + " · Running"));
     UsabilitySuite.check(editor.visible("Expand scene controls", AccessibilityRole.Button),
       "the scene card folds up and still says how the job goes" + at);
     toggleSceneCard(editor, "Expand scene controls", "Collapse scene controls", at);
     suite.step("scene card opened while running" + at);
+    suite.narrate("Collapse the scene card and return to Machine to confirm design axes are locked while running.");
     toggleSceneCard(editor, "Collapse scene controls", "Expand scene controls", at);
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Max X"),
@@ -198,6 +205,7 @@ class MachineAndWorkbenchJourneys {
       AccessibilityRole.Text);
     suite.step("running job" + at);
 
+    suite.narrate("Pause the simulation, single-step once, and jump back to the paused Mission panel.");
     editor.click(UsabilitySuite.named(editor, ["Pause", "Simulation: Pause"], at), AccessibilityRole.Button);
     editor.waitFor("the card to unfold", _ -> editor.shows(MachineFixture.JOB + " · Paused")
       && editor.visible("Collapse scene controls", AccessibilityRole.Button));
@@ -210,13 +218,16 @@ class MachineAndWorkbenchJourneys {
       "the card leads to Mission while simulating" + at);
     suite.step("paused mission" + at);
 
+    suite.narrate("Open the CNC program listing to inspect the exact line where execution paused.");
     editor.clickNode(editor.reveal("Open CNC program", AccessibilityRole.Button));
     UsabilitySuite.check(editor.visible("CNC PROGRAM", AccessibilityRole.Text), "Mission leads to the program" + at);
     suite.step("program paused" + at);
+    suite.narrate("Resume playback until line 5 so Hold and line-restart controls become active.");
     editor.click(UsabilitySuite.named(editor, ["Play", "Simulation: Play"], at), AccessibilityRole.Button);
     editor.waitFor("the first pass", _ -> editor.shows("Running · line 5"));
     holdAndRestart(editor, at);
 
+    suite.narrate("Stop the simulation to return to Design mode with the original machine pose unchanged.");
     editor.click(UsabilitySuite.named(editor, ["Stop", "Simulation: Stop and return to Design"], at),
       AccessibilityRole.Button);
     editor.waitFor("the simulation to stop", _ -> {
@@ -244,10 +255,12 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(!editor.enabled("Resume", AccessibilityRole.Button) && !editor.enabled("Restart at line",
       AccessibilityRole.Button), "a running program has nothing to resume, and no line is picked" + at);
     suite.step("program running" + at);
+    suite.narrate("Trigger Feed Hold to pause axis motion mid-pass and expose the Resume button.");
     editor.click("Hold", AccessibilityRole.Button);
     editor.waitFor("the feed to hold", _ -> editor.shows("Held · line"));
     suite.checkUsable(editor, ["Resume"], at);
     suite.step("feed held" + at);
+    suite.narrate("Resume, sweep the speed override to 5 percent, reset it, and pick non-moving line 13.");
     UsabilitySuite.check(!editor.enabled("Hold", AccessibilityRole.Button), "a held feed cannot be held again" + at);
     editor.click("Resume", AccessibilityRole.Button);
     editor.waitFor("the feed to resume", _ -> editor.shows("Running · line"));
@@ -263,10 +276,12 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(editor.shows("Nothing moves from line 13 on.") && !editor.enabled("Restart at line 13",
       AccessibilityRole.Button), "a restart that would do nothing says so" + at);
     suite.step("line that cannot restart" + at);
+    suite.narrate("Select cutting line 9 to enable restarting the running program from that exact block.");
     pickLine(editor, 9);
     suite.checkUsable(editor, ["Restart at line 9", "Follow current line"], at);
     suite.step("line picked" + at);
 
+    suite.narrate("Restart at line 9 while running so the program jumps immediately without pressing Play.");
     editor.click("Restart at line 9", AccessibilityRole.Button);
     editor.waitFor("the running program to restart at line 9", _ -> editor.shows("Restarted at line 9."));
     UsabilitySuite.check(!editor.shows("Press Play to run it."), "a restart while running needs no Play" + at);
@@ -274,6 +289,7 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(!editor.visible("Follow current line"), "a restart follows the program again" + at);
     suite.step("restarted while running" + at);
 
+    suite.narrate("Pause and restart at line 7, then press Play to confirm paused restarts wait for Play.");
     pickLine(editor, 7);
     editor.click(UsabilitySuite.named(editor, ["Pause", "Simulation: Pause"], at), AccessibilityRole.Button);
     editor.waitFor("the program to pause", _ -> editor.shows("Paused · line"));

@@ -83,6 +83,7 @@ class SheetMetalAndAssemblyJourney {
   // Sheet metal
 
   function startProfile():Void {
+    suite.narrate("Create a CAD part, sketch a closed rectangle, and apply it to open the sheet metal form.");
     UsabilitySuite.addEmptyCadPart(editor);
     press("Create sketch");
     editor.click("Inspector", AccessibilityRole.Tab);
@@ -93,6 +94,7 @@ class SheetMetalAndAssemblyJourney {
 
   /** The form refuses a sheet without a grade, and says so; one with a grade needs no K factor. */
   function createBase():Void {
+    suite.narrate("Try creating a sheet base without a material grade to confirm the inline validation error.");
     press(CREATE_BASE);
     check(editor.shows("Could not create sheet base: Choose a material identity"),
       "a sheet without a grade says what is missing");
@@ -100,6 +102,7 @@ class SheetMetalAndAssemblyJourney {
       "the list does not show a grade nobody chose");
     audit("sheet refused");
 
+    suite.narrate("Choose Mild steel sheet at 3 millimeters thickness so its default K factor applies automatically.");
     UsabilitySuite.choose(editor, GRADE, "Mild steel sheet");
     editor.replaceText(THICKNESS, "3");
     check(editor.fieldValue(K_FACTOR) == "", "the grade brings its own K factor");
@@ -112,18 +115,21 @@ class SheetMetalAndAssemblyJourney {
 
   /** The flange is bent from a side of the sheet, picked in the 3D view. */
   function createFlange():Void {
+    suite.narrate("Reset the camera and pick a vertical side face of the sheet to bend an edge flange from.");
     check(editor.find(CREATE_FLANGE, AccessibilityRole.Button) == null, "a flange waits for a side to bend it from");
     clickSheetSide();
     final picked = [for (label in editor.labels(AccessibilityRole.Text)) if (label.startsWith("Selected ")) label];
     check(editor.shows("Selected face "), "the Inspector names the picked side, got " + picked.join(" | "));
     audit("sheet side picked");
 
+    suite.narrate("Enter a non-numeric flange length to verify the form refuses invalid input clearly.");
     editor.replaceText(LENGTH, "forty");
     press(CREATE_FLANGE);
     check(editor.shows("Flange length requires a finite number"), "a length that is no number is refused by name");
     checkBends(0, "a refused flange");
     audit("flange refused");
 
+    suite.narrate("Now set a 25 millimeter, 90 degree flange with a 3 millimeter inner radius and create it.");
     editor.replaceText(LENGTH, "25");
     editor.replaceText(ANGLE, "90");
     editor.replaceText(RADIUS, "3");
@@ -136,6 +142,7 @@ class SheetMetalAndAssemblyJourney {
 
   /** The flat pattern replaces the folded part and takes no flange, and the same box folds it again. */
   function lookAtFlatPattern():Void {
+    suite.narrate("Toggle Flat pattern to unfold the part into its fabrication layout with bends listed.");
     press(FLAT, AccessibilityRole.Checkbox);
     check(editor.isOn(FLAT, AccessibilityRole.Checkbox), "the part is shown flat");
     checkBends(1, "the flat pattern");
@@ -149,10 +156,12 @@ class SheetMetalAndAssemblyJourney {
 
   function undoFlange():Void {
     final flanged = sheetSteps();
+    suite.narrate("Undo removes the edge flange cleanly while keeping the base sheet intact.");
     editor.click("Undo", AccessibilityRole.Button);
     check(sheetSteps() == flanged - 1, "one Undo takes the flange back");
     checkBends(0, "the part without its flange");
     audit("flange undone");
+    suite.narrate("Redo bends the edge flange back into place with the full bend count restored.");
     editor.click("Redo", AccessibilityRole.Button);
     check(sheetSteps() == flanged, "Redo bends it again");
     checkBends(1, "the part with its flange again");
@@ -289,7 +298,9 @@ class SheetMetalAndAssemblyJourney {
 
   /** The joint moves from the Machine panel and Undo returns it, and the Inspector of its part names it. */
   function moveJoint():Void {
+    suite.narrate("Open a guarded base assembly with a sliding cover, saved views, and a service procedure.");
     audit("assembly");
+    suite.narrate("Type 15 millimeters for the slide joint and apply it to move the cover along its guide.");
     final position = "slide position (mm)";
     editor.replaceText("Slide target (mm)", "15");
     press("Apply Slide");
@@ -303,9 +314,11 @@ class SheetMetalAndAssemblyJourney {
 
   /** The views, the explode slider and Reset each show at once what they did. */
   function explode():Void {
+    suite.narrate("Switch to the See inside view to make the cover transparent and inspect the mount.");
     UsabilitySuite.choose(editor, "Assembly view", "See inside");
     check(UsabilitySuite.comboValue(editor, "Assembly view") == "See inside", "the chosen view is named");
     audit("inside view");
+    suite.narrate("Open Explode and procedures, then drag the explode slider all the way to 100 percent.");
     press("Explode & procedures");
     check(editor.visible("Explode · 0%", AccessibilityRole.Text), "the assembly starts together");
     editor.clickNode(editor.reveal("Explode", AccessibilityRole.Slider));
@@ -313,6 +326,7 @@ class SheetMetalAndAssemblyJourney {
     editor.pressKey(UiKey.End);
     check(editor.visible("Explode · 100%", AccessibilityRole.Text), "End explodes it fully");
     audit("exploded");
+    suite.narrate("Fold the controls away and confirm the header still reports that the assembly is exploded.");
     press("Hide controls");
     check(editor.visible("Exploded 100%", AccessibilityRole.Text), "folded controls say that it is still exploded");
     audit("exploded, controls folded");
@@ -323,16 +337,19 @@ class SheetMetalAndAssemblyJourney {
 
   /** The procedure is followed to its end and started again, and each step says what to do. */
   function followProcedure():Void {
+    suite.narrate("Select the Cover service procedure to step through opening the cover from step one.");
     press("Explode & procedures");
     UsabilitySuite.choose(editor, "Procedure", PROCEDURE);
     editor.reveal("1 / 2 · Open the cover", AccessibilityRole.Text);
     check(!UsabilitySuite.isEnabledAfterReveal(editor, "Previous"), "nothing comes before the first step");
     audit("first step");
+    suite.narrate("Advance to step two to see the cover lift path and its illustrative evidence badge.");
     press("Next");
     editor.waitFor("the second step", _ -> editor.find("2 / 2 · Remove the cover", AccessibilityRole.Text) != null);
     check(editor.find("Illustrative", AccessibilityRole.Text) != null,
       "the step says how far its movement was checked");
     audit("second step");
+    suite.narrate("Finish the procedure to mark it complete, then rewind back to the first step.");
     press("Next");
     editor.waitFor("the end", _ -> editor.find("Procedure complete", AccessibilityRole.Text) != null);
     check(!UsabilitySuite.isEnabledAfterReveal(editor, "Next"), "nothing comes after the last step");
@@ -347,6 +364,7 @@ class SheetMetalAndAssemblyJourney {
 
   /** A wall assembly is made and changed from the keyboard, and a refused thickness says which ones are taken. */
   function editWallLayers():Void {
+    suite.narrate("Open a building model, add a wall assembly, and test a fractional thickness to see it rejected.");
     editor.click("Assemblies", AccessibilityRole.Button);
     press("New assembly");
     editor.replaceText("Assembly name", "Garden wall");
@@ -355,6 +373,7 @@ class SheetMetalAndAssemblyJourney {
     editor.pressKey(UiKey.Enter);
     check(editor.shows("Enter the thickness in whole millimetres, above 0."), "a part of a millimetre is refused");
     audit("wall layer refused");
+    suite.narrate("Enter 100 whole millimeters and press Enter to save the brick Garden wall layer.");
     editor.replaceText("Thickness in millimetres", "100");
     editor.pressKey(UiKey.Enter);
     check(editor.visible("1. Brick · 100 mm", AccessibilityRole.Text), "Enter creates the assembly");
@@ -370,13 +389,16 @@ class SheetMetalAndAssemblyJourney {
 
   /** The plan's own history is told from the document's, and Escape leaves its form without a sheet. */
   function registerSheet():Void {
+    suite.narrate("Open the assembly with an attached cutting plan to inspect its dedicated operation history.");
     editor.click("Inspector", AccessibilityRole.Tab);
     editor.reveal("Undo in the cutting plan", AccessibilityRole.Button);
     audit("cutting plan");
+    suite.narrate("Expand cutting operations, open Register sheet, and enter a measured 2438 millimeter width.");
     press("Show operations");
     press("Register sheet…");
     editor.replaceText("Measured width (mm)", "2438");
     audit("sheet measured");
+    suite.narrate("Cancel once with Escape, then reopen and press Enter to register the sheet and undo it.");
     editor.pressKey(UiKey.Escape);
     check(editor.find("Measured width (mm)", AccessibilityRole.TextField) == null, "Escape closes the form");
     check(editor.find("Undo in the cutting plan", AccessibilityRole.Button) != null, "Escape registers nothing");

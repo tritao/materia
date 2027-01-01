@@ -65,6 +65,7 @@ class RoboticsTendingVisionJourney {
   // Sensors
 
   function openSensorExample():Void {
+    suite.narrate("Open the two-robot sensors example and inspect the Sensors tab for both robots.");
     UsabilitySuite.fromMore(editor, "Show Start page");
     editor.clickNode(editor.reveal(SENSOR_EXAMPLE, AccessibilityRole.Button));
     editor.click("Sensors", AccessibilityRole.Tab);
@@ -80,11 +81,13 @@ class RoboticsTendingVisionJourney {
 
   /** The rate is changed over the script's and given back to it. */
   function changeSensorRate():Void {
+    suite.narrate("Select the LiDAR to see its script-locked 20 hertz rate and the hint to unlock overrides.");
     UsabilitySuite.press(editor, "lidar 1 · lidar");
     checkRate("20", "the script's rate is shown");
     check(!UsabilitySuite.isEnabledAfterReveal(editor, "Rate +1 Hz")
       && has("Enable overrides above to change the script's values."), "a locked rate says how to unlock it");
     audit("locked sensor rate");
+    suite.narrate("Enable overrides and bump the LiDAR rate to 21 hertz over the script default.");
     UsabilitySuite.press(editor, "Enable overrides");
     UsabilitySuite.press(editor, "Rate +1 Hz");
     checkRate("21", "the rate goes up over the script's");
@@ -95,6 +98,7 @@ class RoboticsTendingVisionJourney {
 
   /** The panel runs the simulation, and each sensor says what it last read. */
   function readSensors():Void {
+    suite.narrate("Run the simulation until LiDAR and IMU report live readings, then pause to inspect them.");
     UsabilitySuite.press(editor, "Run");
     editor.waitFor("the LiDAR to read", _ -> editor.find("No reading yet", AccessibilityRole.Text) == null
       && has(" rays"));
@@ -103,6 +107,7 @@ class RoboticsTendingVisionJourney {
     editor.waitFor("the simulation to pause", _ -> has("Mode: Paused"));
     audit("sensor readings");
     checkThemes("sensor readings");
+    suite.narrate("Stop the simulation to return the two-robot sensor scene back to Design mode.");
     UsabilitySuite.press(editor, "Sensors: Stop");
     editor.waitFor("the simulation to stop", _ -> has("Mode: Design"));
     audit("sensors after stop");
@@ -152,11 +157,13 @@ class RoboticsTendingVisionJourney {
 
   /** The scene card leads to the steps, and a picked step says where it goes. */
   function readMission():Void {
+    suite.narrate("Open the cobot cell mission panel to inspect every step before starting.");
     editor.click("Show steps", AccessibilityRole.Button);
     check(editor.visible("MISSION", AccessibilityRole.Text), "the scene card leads to the mission");
     check(editor.shows("Ready · Play to start"), "the mission is ready to start");
     for (index in 0...CobotCellFixture.STEPS) _ = stepRow(index);
     audit("mission steps");
+    suite.narrate("Select step two to review its move-joints type, target frame, and joint angles.");
     pickStep(1);
     check(has("Selected step 2 · Move joints · arm/toolFlange"), "the picked step is described");
     check(has("arm/j1: "), "its joint targets are given");
@@ -167,12 +174,14 @@ class RoboticsTendingVisionJourney {
 
   /** The cell stands at its first step, waiting for a part, while another step is looked at. */
   function followWaitingMission():Void {
+    suite.narrate("Start the mission, pause on the waiting step, and peek ahead at step two.");
     play();
     pause();
     check(currentStep() == 0, "the running step is marked as current");
     pickStep(1);
     check(has("Selected step 2"), "a coming step can be looked at");
     audit("coming step selected");
+    suite.narrate("Click Follow current step to snap the mission inspector back to the active waiting step.");
     editor.click(FOLLOW, AccessibilityRole.Button);
     check(has("Current step 1") && !editor.visible(FOLLOW), "following shows the running step again");
     audit("waiting mission");
@@ -214,6 +223,7 @@ class RoboticsTendingVisionJourney {
   }
 
   function stopMission():Void {
+    suite.narrate("Stop the mission to clear the current step indicator and return to ready state.");
     editor.click(UsabilitySuite.named(editor, ["Stop", "Simulation: Stop and return to Design"], ""),
       AccessibilityRole.Button);
     editor.waitFor("the simulation to stop", _ -> has("Ready · Play to start"));
@@ -248,10 +258,12 @@ class RoboticsTendingVisionJourney {
 
   /** The camera docks, zooms and resets, moves over the 3D view, and closes by its button and by Escape. */
   function lookThroughCamera():Void {
+    suite.narrate("Open the docked inspection camera panel beside the live 3D cell viewport.");
     editor.click("Open inspection camera", AccessibilityRole.Button);
     check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel");
     audit("docked camera");
     zoomAndReset("Reset view of inspection camera");
+    suite.narrate("Detach the camera into a floating picture-in-picture overlay over the 3D view.");
     UsabilitySuite.press(editor, "Picture in picture");
     check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
       && editor.visible(CLOSE_CAMERA, AccessibilityRole.Button), "the camera moves over the 3D view");
@@ -264,6 +276,7 @@ class RoboticsTendingVisionJourney {
     check(editor.visible("100%", AccessibilityRole.Text), "Reset takes a wheel zoom back");
     checkThemes("picture in picture");
 
+    suite.narrate("Verify zoom and Escape dismissal, then reopen and close the overlay to return to Mission.");
     editor.click("Zoom +", AccessibilityRole.Button);
     editor.pressKey(UiKey.Escape);
     checkCameraClosed("Escape");

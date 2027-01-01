@@ -394,12 +394,25 @@ class CadAndBimBasicsJourneys {
         UsabilitySuite.checkSimpleTools(editor, false, at);
         // The ribbon is on Model, and clicking the tab in front would collapse it.
         for (tab in ["Structure", "Modify", "Views", "Model"]) {
+          final cue = switch tab {
+            case "Structure": "Switch to All tools and open the Structure ribbon tab to reveal advanced framing commands.";
+            case "Modify": "Inspect the Modify tab, which is included when all tools are enabled.";
+            case "Views": "Open the Views tab to browse floor plans, sections, and drawing sheets.";
+            default: "Return to the Model tab with the full set of modeling tools shown.";
+          };
+          suite.narrate(cue);
           editor.click('Show $tab tools', AccessibilityRole.Button);
           suite.step("all tools " + tab + at);
         }
         editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
         UsabilitySuite.checkSimpleTools(editor, true, at);
         for (tab in ["Structure", "Views", "Model"]) {
+          final cue = switch tab {
+            case "Structure": "Switch back to Simple tools and verify the Structure tab keeps only core controls.";
+            case "Views": "Check the Views tab in simple mode to confirm sheet tools stay accessible.";
+            default: "Return to the Model tab in simple mode, hiding Modify for a focused beginner layout.";
+          };
+          suite.narrate(cue);
           editor.click('Show $tab tools', AccessibilityRole.Button);
           suite.step("simple tools " + tab + at);
         }
@@ -411,11 +424,13 @@ class CadAndBimBasicsJourneys {
 
   /** A stair offers the level it lacks. The copy is first shown over an underlay of the level below. */
   function addSecondLevel(editor:UiDriver):Void {
+    suite.narrate("Pick the Stair tool from Structure to see it prompt for an upper level.");
     editor.click("Show Structure tools", AccessibilityRole.Button);
     editor.click(UsabilitySuite.startingWith(editor, "Place a stair"), AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Stairs need a level above this one.", AccessibilityRole.Text),
       "Stair says what it needs");
     suite.stepAtEverySize("stair without a level");
+    suite.narrate("Duplicate the ground level upward so the stair has a second floor to reach.");
     editor.click("Duplicate level above", AccessibilityRole.Button);
     UsabilitySuite.check(!editor.visible("Duplicate level above"), "the stair has its level");
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Ground"),
@@ -423,6 +438,7 @@ class CadAndBimBasicsJourneys {
     UsabilitySuite.checkWarnings(editor, "2 warnings");
     suite.stepAtEverySize("stair with a level");
 
+    suite.narrate("Switch the active level to Level 2 to inspect the copied upper floor plan.");
     editor.click("Show Model tools", AccessibilityRole.Button);
     editor.click(UsabilitySuite.startingWith(editor, "Select and edit elements"), AccessibilityRole.Button);
     editor.clickNode(editor.reveal("Active level", AccessibilityRole.ComboBox));
@@ -433,6 +449,7 @@ class CadAndBimBasicsJourneys {
       "the plan shows the copied level");
     suite.stepAtEverySize("second level");
 
+    suite.narrate("Open plan display options to confirm Ground is selected automatically as the underlay reference.");
     editor.click("Plan display options", AccessibilityRole.Button);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Reference level") == "Ground",
       "the level below is the underlay by itself");
@@ -440,6 +457,7 @@ class CadAndBimBasicsJourneys {
     editor.click("Plan display options", AccessibilityRole.Button);
     UsabilitySuite.check(editor.find("Reference level") == null, "a second click closes the display options");
 
+    suite.narrate("Open Building Checks to verify each bedroom warning is scoped to its own level.");
     editor.click(UsabilitySuite.startingWith(editor, UsabilitySuite.CHECKS), AccessibilityRole.Button);
     for (level in ["Ground", "Level 2"]) {
       UsabilitySuite.check(editor.visible("Add door to Bedroom on " + level, AccessibilityRole.Button),
@@ -452,9 +470,11 @@ class CadAndBimBasicsJourneys {
 
   /** An empty sheet offers a drawing set, which takes its place with the plans on one sheet and the rest on another. */
   function makeDrawingSet(editor:UiDriver):Void {
+    suite.narrate("Switch to Views and open drawing sheets; the project starts with no sheets yet.");
     editor.click("Show Views tools", AccessibilityRole.Button);
     editor.click("View or edit drawing sheets", AccessibilityRole.Button);
     suite.stepAtEverySize("no sheets");
+    suite.narrate("Create a new drawing sheet to see the empty-sheet prompt offering a starter drawing set.");
     editor.click("New drawing sheet", AccessibilityRole.Button);
     for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
       final size = UsabilitySuite.PART_WINDOWS[i];
@@ -469,12 +489,15 @@ class CadAndBimBasicsJourneys {
     }
     suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
 
+    suite.narrate("Generate the full drawing set to populate sheet A101 with the floor plans.");
     editor.click("Create drawing set", AccessibilityRole.Button);
     UsabilitySuite.checkSheet(editor, "A101", "Floor plans");
     suite.stepAtEverySize("floor plans sheet");
+    suite.narrate("Switch to sheet A201 to review the automatically generated elevations and section.");
     UsabilitySuite.choose(editor, "Drawing sheet", "A201");
     UsabilitySuite.checkSheet(editor, "A201", "Elevations & section");
     suite.stepAtEverySize("elevations sheet");
+    suite.narrate("Return to the Plan document view to continue editing the building model.");
     UsabilitySuite.choose(editor, "Document view", "Plan");
     UsabilitySuite.check(editor.visible("2D floor plan", AccessibilityRole.Image), "Plan leads back to the building");
     suite.step("back to the plan");

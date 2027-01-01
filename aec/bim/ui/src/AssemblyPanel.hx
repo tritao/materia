@@ -129,7 +129,7 @@ class AssemblyPanel implements Observable {
       id:String, rows:Array<Keyed>):Void {
     final submit = (_:String) -> save(editor, id);
     rows.push(Keyed("heading", PanelSectionBar(switch mode {
-      case "new": "New assembly and first layer";
+      case "new": "Assembly & layer";
       case "rename": "Rename assembly";
       case "add": "Add layer";
       default: "Edit layer";

@@ -1118,6 +1118,7 @@ class UsabilitySuite {
 
   /** NEW BUILDING opens an untitled building at once, with the Room tool, its presets and the simple tools ready. */
   function startEmptyBuilding(editor:UiDriver):Void {
+    narrate("Open the Start page to inspect the available building starter templates.");
     editor.click("More editor actions");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     editor.reveal("NEW BUILDING", AccessibilityRole.Text);
@@ -1125,6 +1126,7 @@ class UsabilitySuite {
       check(editor.visible(name, AccessibilityRole.Button), 'the Start page offers the "$name" building');
     stepAtEverySize("building starters");
 
+    narrate("Start an empty untitled building; it opens directly on the 2D floor plan with the Room tool active.");
     editor.click("Empty", AccessibilityRole.Button);
     check(editor.labels(AccessibilityRole.Dialog).length == 0, "a new building asks nothing, not even where to save");
     check(editor.visible("2D floor plan", AccessibilityRole.Image), "a new building opens on its plan");
@@ -1155,16 +1157,19 @@ class UsabilitySuite {
 
   /** A click places a preset room, whose warning leads to the Door tool. */
   function placeWarnedRoom(editor:UiDriver):Void {
+    narrate("Choose the Bedroom preset to load its default 4000 by 3500 millimeter dimensions.");
     final preset = startingWith(editor, "Bedroom preset: ");
     editor.click(preset, AccessibilityRole.Button);
     check(editor.isOn(preset, AccessibilityRole.Button), "the clicked preset is the one in use");
     checkField(editor, "Width in mm or metres", "4000", " for a bedroom");
     checkField(editor, "Depth in mm or metres", "3500", " for a bedroom");
     stepAtEverySize("bedroom preset");
+    narrate("Click the floor plan to place the bedroom; the toolbar flags one building warning.");
     editor.click("2D floor plan", AccessibilityRole.Image);
     checkWarnings(editor, "1 warning");
     stepAtEverySize("first room");
 
+    narrate("Open Building Checks to see why the room warns about having no clear entrance.");
     editor.click(startingWith(editor, CHECKS), AccessibilityRole.Button);
     check(editor.visible("BUILDING CHECKS", AccessibilityRole.Text), "the warnings button lists the warnings");
     check(editor.visible("Go to Bedroom on Ground: No clear entrance", AccessibilityRole.Button),
@@ -1175,6 +1180,7 @@ class UsabilitySuite {
       "a room without an entrance offers a door");
     stepAtEverySize("building checks");
 
+    narrate("Follow the suggested fix to switch straight into the Door placement tool.");
     editor.click(fix, AccessibilityRole.Button);
     check(!editor.visible("BUILDING CHECKS"), "Add door closes the list");
     check(editor.isOn("Place a door", AccessibilityRole.Button)
