@@ -6,7 +6,9 @@ import materia.machine.sim.ui.EditorSimulationPanels.EditorMachineControlHost;
 import app.core.project.AssemblyDocumentSurface.JointEditHandle;
 import app.core.ui.AngleControl;
 import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import haxeon.ui.component.ReadScope;
+import haxeon.ui.icons.IconName;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.CornerRadii;
@@ -420,12 +422,7 @@ class MachineControlPanel implements Observable {
       tokens: tokens
     }, set, controls);
 
-    final axisStyle = LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = Insets(12, 12, 12, 12)};
-    if (carriesSelection) {
-      axisStyle.background = tokens.selection;
-      axisStyle.radius = CornerRadii.all(tokens.radiusMedium);
-    }
-    return Keyed(id, Column(controls, axisStyle));
+    return Keyed(id, StudioPanel.card(controls, tokens, Insets(10, 10, 10, 10), 8.0, carriesSelection));
   }
 
   function appendAxisDetents(host:MachineControlHost, axis:MachineControlAxis, id:String, editable:Bool,
@@ -487,18 +484,20 @@ class MachineControlPanel implements Observable {
       classes: [PropertyEditor.InputClass], onSubmit: _ -> applyPosition(),
       trailing: Text(rotary ? "°" : axis.unit, null, tokens.textSecondary));
     final pending = draft != null && differsFrom(draft, position);
-    final apply = Button("Apply", null, applyPosition, editable && pending, accessibilityLabel: "Apply " + title);
+    final apply = Button("Apply", LayoutStyle {width = LayoutAxis.fit()}, applyPosition, editable && pending,
+      accessibilityLabel: "Apply " + title);
     final valueStyle = LayoutStyle {
       width = LayoutAxis.grow(),
-      childGap = 8,
+      childGap = 6,
       childAlignY = LayoutAlignmentY.Center
     };
     controls.push(Keyed("value", Row([Keyed("field", field), Keyed("apply", apply)], valueStyle)));
     controls.push(Keyed("range", captionText(range, tokens)));
 
     final buttons:Array<Keyed> = [];
-    function button(key:String, label:String, value:Float, goes:String):Void {
-      final b = Button(label, null, () -> set(value), editable, accessibilityLabel: label + " " + title);
+    function button(key:String, label:String, value:Float, goes:String, ?icon:IconName):Void {
+      final b = Button(label, null, () -> set(value), editable, leadingIcon: icon, iconSize: Length.px(13.0),
+        accessibilityLabel: label + " " + title);
       buttons.push(Keyed(key, explained(b, goes + " " + number(value) + unit)));
     }
     if (host.hasViewport()) {
@@ -520,17 +519,20 @@ class MachineControlPanel implements Observable {
           error = '$failure';
           host.invalidateView();
         }
-      }, accessibilityLabel: "Inspect " + id);
+      }, leadingIcon: IconName.Inspect, iconSize: Length.px(13.0), accessibilityLabel: "Inspect " + id);
       buttons.push(Keyed("inspect", explained(inspect, "Frame this axis's part in a section view")));
     }
     if (axis.minimum != null) button("min", "Min", axis.minimum, "Go to the lower limit,");
-    button("initial", "Reset", axis.initial, "Return to the initial position,");
+    button("initial", "Reset", axis.initial, "Return to the initial position,", IconName.Reset);
     if (axis.initial != 0 && (axis.minimum == null || axis.minimum <= 0)
       && (axis.maximum == null || axis.maximum >= 0)) {
       button("zero", "Zero", 0, "Go to");
     }
     if (axis.maximum != null) button("max", "Max", axis.maximum, "Go to the upper limit,");
-    controls.push(Keyed("buttons", Row(buttons, EditorStyles.actionRowStyle())));
+    final btnRowStyle = EditorStyles.actionRowStyle();
+    btnRowStyle.childGap = 4;
+    btnRowStyle.rowGap = 4;
+    controls.push(Keyed("buttons", Row(buttons, btnRowStyle)));
   }
 
   public function build(host:MachineControlHost, context:BuildContext):View {
@@ -545,7 +547,7 @@ class MachineControlPanel implements Observable {
     final editable = !active && !owned && !host.isDocumentBlocked();
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = Insets(12, 12, 12, 12)};
-    final rows:Array<Keyed> = [Keyed("heading", EditorStyles.sectionHeading("MACHINE CONTROL", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MACHINE CONTROL", tokens))];
     final guardPanel = active
       ? guard?.build(simulation, context) : guard?.preview(session, editable, (id,
       value) -> {
@@ -588,7 +590,7 @@ class MachineControlPanel implements Observable {
             error = '$failure';
             host.invalidateView();
           }
-        }, accessibilityLabel: "Save current pose as initial");
+        }, leadingIcon: IconName.Save, iconSize: Length.px(13.0), accessibilityLabel: "Save current pose as initial");
         rows.push(Keyed("save-initial-pose",
           explained(savePose, "Makes the pose shown now the one Reset returns to. Undo restores the previous one.")));
         rows.push(Keyed("save-initial-hint", captionText("Changes where Reset returns every axis.", tokens)));

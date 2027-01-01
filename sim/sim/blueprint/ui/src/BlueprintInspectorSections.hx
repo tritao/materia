@@ -1,5 +1,8 @@
 package materia.sim.blueprint.ui;
 
+import app.core.ui.StudioPanel;
+import app.core.ui.StudioPanel.ToolTileOptions;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Box;
 import materia.component.Blueprint.BlueprintPatternKind;
 import materia.component.MassBudget.AssemblyMassSummary;
@@ -99,7 +102,8 @@ class BlueprintInspectorSections {
     })),
       Keyed("toggle-units", Button(nextLabel, null, () -> {
         _ = session.toggleDisplayUnitSystem();
-      }, enabled, ButtonVariant.Secondary, accessibilityLabel: "Toggle Display Unit System"))],
+      }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Sliders, iconSize: Length.px(13.0),
+        accessibilityLabel: "Toggle Display Unit System"))],
         LayoutStyle {
           width = LayoutAxis.stretch(),
           height = LayoutAxis.fit(),
@@ -262,10 +266,7 @@ class BlueprintInspectorSections {
   public static function buildMatesSection(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
       enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final rows:Array<Keyed> = [
-      Keyed("mates-header", Row([
-        Keyed("heading", Text("Mates", null, tokens.textPrimary)),
-        Keyed("count", badge('${assembly.mates.length}', tokens.info, tokens))
-      ], rowStyle(6.0)))
+      Keyed("mates-header", StudioPanel.sectionBar("Mates", tokens, assembly.mates.length))
     ];
 
     if (assembly.mates.length == 0) {
@@ -287,7 +288,8 @@ class BlueprintInspectorSections {
           Text('${mate.from} -> ${mate.to}$poseTag', null, tokens.textSecondary, wrap)),
           Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
             _ = session.removeMate(mateIndex);
-          }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Remove mate $title'))], rowStyle(4.0)))],
+          }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Trash, iconSize: Length.px(13.0),
+            accessibilityLabel: 'Remove mate $title'))], rowStyle(4.0)))],
             cardStyle(tokens))));
       }
     }
@@ -318,7 +320,8 @@ class BlueprintInspectorSections {
         if (fromParsed != null && toParsed != null) {
           _ = session.snapMate(fromParsed.occId, fromParsed.portName, toParsed.occId, toParsed.portName);
         }
-      }, canSnap, ButtonVariant.Secondary))], cardStyle(tokens))));
+      }, canSnap, ButtonVariant.Primary, leadingIcon: IconName.Magnet, iconSize: Length.px(14.0)))],
+        cardStyle(tokens))));
     }
 
     return Column(rows, compactColumnStyle(5.0));
@@ -333,10 +336,8 @@ class BlueprintInspectorSections {
     final statusColor = if (report == null) tokens.border else if (report.isOk()) tokens.success else tokens.danger;
 
     final sectionRows:Array<Keyed> = [
-      Keyed("integrity-header", Row([
-        Keyed("heading", Text("Physical Integrity", null, tokens.textPrimary)),
-        Keyed("badge", badge(statusLabel, statusColor, tokens))
-      ], rowStyle(6.0)))
+      Keyed("integrity-header", StudioPanel.sectionBar("Physical Integrity", tokens)),
+      Keyed("integrity-status", Row([Keyed("badge", badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
     ];
 
     if (report == null) {
@@ -381,11 +382,12 @@ class BlueprintInspectorSections {
     final highlightBtnLabel = highlightActive ? "Clear Highlights" : "Highlight Issues in 3D";
     final actions:Array<Keyed> = [Keyed("check", Button("Check Integrity", null, () -> {
       _ = session.runIntegrityCheck();
-    }, enabled, ButtonVariant.Secondary)),
+    }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Check, iconSize: Length.px(13.0))),
       Keyed("highlight-toggle", Button(highlightBtnLabel, null, () -> {
       if (highlightActive) session.clearIntegrityHighlights();
       else session.setIntegrityHighlightsEnabled(true);
-    }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary))];
+    }, enabled && (highlightActive || overlay.hasIssues() || !overlay.enabled), ButtonVariant.Secondary,
+      leadingIcon: highlightActive ? IconName.EyeOff : IconName.Eye, iconSize: Length.px(13.0)))];
     sectionRows.push(Keyed("integrity-action", Row(actions, LayoutStyle {
       width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
@@ -457,35 +459,30 @@ class BlueprintInspectorSections {
     }
 
     final status = session.lastExportStatus;
+    final exportTiles:Array<Keyed> = [
+      Keyed("export-step", StudioPanel.toolTile("STEP", IconName.Cube, () -> trigger(Step),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export assembly STEP"))),
+      Keyed("export-stl", StudioPanel.toolTile("STL", IconName.Cube, () -> trigger(Stl),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export assembly STL"))),
+      Keyed("export-mjcf", StudioPanel.toolTile("MJCF", IconName.Sliders, () -> trigger(Mjcf),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export MuJoCo MJCF"))),
+      Keyed("export-drawing-pdf", StudioPanel.toolTile("PDF", IconName.Drawing, () -> trigger(DrawingPdf),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export 2D drawing PDF"))),
+      Keyed("export-drawing-svg", StudioPanel.toolTile("SVG", IconName.Drawing, () -> trigger(DrawingSvg),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export 2D drawing SVG"))),
+      Keyed("export-drawing-dxf", StudioPanel.toolTile("DXF", IconName.Drawing, () -> trigger(DrawingDxf),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export 2D drawing DXF"))),
+      Keyed("export-bom-json", StudioPanel.toolTile("BOM JSON", IconName.Export, () -> trigger(BomJson),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export BOM JSON"))),
+      Keyed("export-bom-csv", StudioPanel.toolTile("BOM CSV", IconName.Export, () -> trigger(BomCsv),
+        ToolTileOptions(enabled: canExport, accessibilityLabel: "Export BOM CSV"))),
+      Keyed("export-bundle", StudioPanel.toolTile("Export All", IconName.Export, () -> trigger(Bundle),
+        ToolTileOptions(enabled: canExport, variant: ButtonVariant.Primary,
+        accessibilityLabel: "Export production bundle")))
+    ];
     final rows:Array<Keyed> = [
-      Keyed("export-header", Row([
-        Keyed("heading", Text("Production Export", null, tokens.textPrimary)),
-        Keyed("badge", badge("CAD · 2D · BOM · Sim", tokens.accent, tokens))
-      ], rowStyle(6.0))),
-      Keyed("export-cad-sim", Row([
-        Keyed("export-step", Button("STEP", null, () -> trigger(Step), canExport, ButtonVariant.Secondary,
-          accessibilityLabel: "Export assembly STEP")),
-        Keyed("export-stl", Button("STL", null, () -> trigger(Stl), canExport, ButtonVariant.Secondary,
-          accessibilityLabel: "Export assembly STL")),
-        Keyed("export-mjcf", Button("MJCF", null, () -> trigger(Mjcf), canExport, ButtonVariant.Secondary,
-          accessibilityLabel: "Export MuJoCo MJCF"))
-      ], rowStyle(4.0))),
-      Keyed("export-drawings", Row([
-        Keyed("export-drawing-pdf", Button("PDF", null, () -> trigger(DrawingPdf), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing PDF")),
-        Keyed("export-drawing-svg", Button("SVG", null, () -> trigger(DrawingSvg), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing SVG")),
-        Keyed("export-drawing-dxf", Button("DXF", null, () -> trigger(DrawingDxf), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export 2D drawing DXF"))
-      ], rowStyle(4.0))),
-      Keyed("export-bom-bundle", Row([
-        Keyed("export-bom-json", Button("BOM JSON", null, () -> trigger(BomJson), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export BOM JSON")),
-        Keyed("export-bom-csv", Button("BOM CSV", null, () -> trigger(BomCsv), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export BOM CSV")),
-        Keyed("export-bundle", Button("Export All", null, () -> trigger(Bundle), canExport,
-          ButtonVariant.Secondary, accessibilityLabel: "Export production bundle"))
-      ], rowStyle(4.0)))
+      Keyed("export-header", StudioPanel.sectionBar("Production Export", tokens)),
+      Keyed("export-grid", StudioPanel.toolGrid("bp-export", exportTiles, 3, 4.0, false))
     ];
 
     if (status != null && status.trim() != "") {
@@ -512,7 +509,9 @@ class BlueprintInspectorSections {
     ], rowStyle(6.0))),
       Keyed("snap3d-toggle", Row([Keyed("mode", Button(tool.active ? "Cancel 3D Mate" : "Mate in 3D", null, () -> {
         _ = session.toggleMateMode();
-      }, enabled && hasPorts && !session.inContextEdit.active, ButtonVariant.Secondary)),
+      }, enabled && hasPorts && !session.inContextEdit.active,
+        tool.active ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Magnet,
+        iconSize: Length.px(13.0))),
         Keyed("align", Button('Align: ${tool.alignModeLabel()}', null, () -> {
       _ = tool.cycleAlignMode();
     }, enabled && hasPorts, ButtonVariant.Secondary)),

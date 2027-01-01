@@ -13,7 +13,10 @@ import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.Length;
 import haxeon.ui.core.View;
+import haxeon.ui.icons.IconName;
+import haxeon.ui.theme.TextRole;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
@@ -142,7 +145,7 @@ class BlueprintContextBar {
     final pattern = BlueprintPatternDraft.active(scene, blueprint);
     final tokens = host.themeTokens();
     final rowStyle = LayoutStyle {
-      childGap = 6.0,
+      childGap = 4.0,
       rowGap = 4.0,
       childAlignY = LayoutAlignmentY.Center,
       wrapMode = LayoutWrapMode.Wrap
@@ -156,12 +159,15 @@ class BlueprintContextBar {
       "Clashes: 0" else 'Clashes: ${info.clashCount}';
     final mateLabel = info.snapActive ? "Mate (Active)" : "Mate";
 
-    final items:Array<Keyed> = [Keyed("bp-ctx-title", Text("Assembly", null, tokens.textSecondary)),
+    final iconSize = Length.px(14.0);
+    final items:Array<Keyed> = [Keyed("bp-ctx-title",
+      Text("Assembly", null, tokens.textSecondary, null, TextRole.Caption)),
       Keyed("bp-snap", Button(mateLabel, null, () -> {
         _ = blueprint.bindViewportTools(scene);
         _ = blueprint.toggleMateMode(true);
         host.invalidateView();
-      }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      }, true, info.snapActive ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Magnet,
+        iconSize: iconSize)),
         Keyed("bp-pattern", Button(pattern != null ? "Pattern (Active)" : "Pattern", null, () -> {
       final tools = blueprint.bindViewportTools(scene);
       if (pattern != null) {
@@ -172,22 +178,26 @@ class BlueprintContextBar {
       }
       host.invalidateView();
     }, pattern != null || BlueprintPatternDraft.patternSource(scene, blueprint).isOk(),
-      pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+      pattern != null ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Pattern,
+      iconSize: iconSize)),
       Keyed("bp-copy", Button(info.copyMode ? "Copy (Active)" : "Copy", null, () -> {
       final tools = blueprint.bindViewportTools(scene);
       if (!tools.deactivateIf(BlueprintCopyMode.ID)) BlueprintCopyMode.enable(scene);
       host.invalidateView();
-    }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+    }, true, info.copyMode ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Copy,
+      iconSize: iconSize)),
       Keyed("bp-paint", Button(info.paintMode ? "Paint (Active)" : "Paint", null, () -> {
       _ = BlueprintPaintMode.toggle(scene, blueprint);
       host.invalidateView();
-    }, true, info.paintMode ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+    }, true, info.paintMode ? ButtonVariant.Primary : ButtonVariant.Secondary, leadingIcon: IconName.Edit,
+      iconSize: iconSize)),
       Keyed("bp-clash", Button(clashLabel, null, () -> {
       _ = blueprint.runIntegrityCheck();
       blueprint.setIntegrityHighlightsEnabled(true);
       BlueprintScene.applySessionHighlights(host.sceneSurface, blueprint);
       host.invalidateView();
-    }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)),
+    }, true, info.clashCount > 0 ? ButtonVariant.Primary : ButtonVariant.Secondary,
+      leadingIcon: info.clashCount > 0 ? IconName.AlertTriangle : IconName.Check, iconSize: iconSize)),
       Keyed("bp-exp-0", Button("0%", null, () -> {
       blueprint.setExplodeFactor(0.0);
       host.invalidateView();
@@ -203,15 +213,16 @@ class BlueprintContextBar {
       Keyed("bp-section", Button("Section", null, () -> {
       _ = host.commands.execute("view.toggle-section-plane");
       host.invalidateView();
-    }, true, ButtonVariant.Secondary)),
+    }, true, ButtonVariant.Secondary, leadingIcon: IconName.Slice, iconSize: iconSize)),
       Keyed("bp-drawing", Button("2D Drawing", null, () -> {
       _ = host.commands.execute("workspace.show.drawing");
       host.invalidateView();
-    }, true, ButtonVariant.Secondary))];
+    }, true, ButtonVariant.Secondary, leadingIcon: IconName.Drawing, iconSize: iconSize))];
 
     if (info.canEditInContext) {
       items.push(Keyed("bp-edit-in-context", Button("Edit in Context", null,
-        () -> BlueprintAssemblyCommands.editInContext(host, blueprint), true, ButtonVariant.Secondary)));
+        () -> BlueprintAssemblyCommands.editInContext(host, blueprint), true, ButtonVariant.Secondary,
+        leadingIcon: IconName.Cube, iconSize: iconSize)));
     }
 
     if (info.constrainedDragActive) {
@@ -249,7 +260,7 @@ class BlueprintContextBar {
       childGap = 6.0
     };
     final card = ViewportOverlayCard.card([Keyed("bp-ctx-col", Column(rows, colStyle))], host.themeTokens(),
-      LayoutAxis.fit(0.0, 920.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
+      LayoutAxis.fit(0.0, 1060.0), Insets(10.0, 6.0, 10.0, 6.0), 8.0, 1.0, 1.0);
     return ViewportOverlayCard.cornerLayer("blueprint-context-bar", card, LayoutAlignmentX.Center,
       LayoutDistribution.End);
   }

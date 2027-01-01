@@ -122,6 +122,33 @@ class StudioPanel {
   }
 
   /**
+   * Framed 1 px bordered studio card for dock inspector sections, machine axes, and mission details.
+   * Uses `tokens.accent` / `tokens.selection` when `selected` is true, and `tokens.border` / `tokens.surfaceRaised`
+   * otherwise so cards stay crisp in both Light and Dark themes.
+   */
+  public static function card(rows:Array<Keyed>, tokens:ThemeTokens, ?padding:Insets, childGap:Float = 6.0,
+      selected:Bool = false):View {
+    final outerRadius = tokens.radiusMedium;
+    final innerRadius = Math.max(2.0, outerRadius - 1.0);
+    final borderStyle = LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      padding = Insets(1.0, 1.0, 1.0, 1.0),
+      background = selected ? tokens.accent : tokens.border,
+      radius = CornerRadii.all(outerRadius)
+    };
+    final innerStyle = LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      padding = padding ?? Insets(10.0, 8.0, 10.0, 8.0),
+      childGap = childGap,
+      background = selected ? tokens.selection : tokens.surfaceRaised,
+      radius = CornerRadii.all(innerRadius)
+    };
+    return Column([Keyed("card-body", Column(rows, innerStyle))], borderStyle);
+  }
+
+  /**
    * Equal-column tool grid using `LayoutAxis.grow(0, 0, 1, 0)` (zero flex-basis) so sibling cells share each row
    * mathematically equally regardless of label length, while still shrinking gracefully with ellipsis on narrow docks.
    * When `stretchLast` is true and a 2-column grid has an odd trailing item, that item spans the full row width.

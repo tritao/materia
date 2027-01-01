@@ -1,5 +1,7 @@
 package materia.sim.blueprint.ui;
 
+import app.core.ui.StudioPanel;
+import haxeon.ui.icons.IconName;
 import materia.sim.blueprint.ui.BlueprintAssemblyExporter.BlueprintExportKind;
 import materia.sim.blueprint.ui.BlueprintQuantityInput.DisplayUnitSystem;
 import haxeon.ui.widgets.layout.Box;
@@ -273,13 +275,11 @@ class BlueprintInspectorPanel {
         [];
     };
     rows.push(Keyed("params-divider", divider(tokens)));
-    final paramsHeaderItems:Array<Keyed> = [
-      Keyed("title", Text("Parameters", null, tokens.textPrimary))
-    ];
+    rows.push(Keyed("params-heading", StudioPanel.sectionBar("Parameters", tokens)));
     if (session.fastPreviewActive) {
-      paramsHeaderItems.push(Keyed("fast-preview", badge("Fast Preview (Manifold)", tokens.info, tokens)));
+      rows.push(Keyed("fast-preview",
+        Row([Keyed("badge", badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
     }
-    rows.push(Keyed("params-heading", Row(paramsHeaderItems, rowStyle(6.0))));
     var visibleCount = 0;
     for (param in params) {
       if (!param.control.visible) continue;
@@ -408,30 +408,28 @@ class BlueprintInspectorPanel {
   static function buildLibrarySection(session:BlueprintAssemblySession, descriptors:Array<ComponentDescriptor>,
       enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View {
     final sectionRows:Array<Keyed> = [
-      Keyed("lib-header", Row([
-        Keyed("heading", Text("Component Library", null, tokens.textPrimary)),
-        Keyed("count", badge('${descriptors.length}', tokens.info, tokens))
-      ], rowStyle(6.0)))
+      Keyed("lib-header", StudioPanel.sectionBar("Component Library", tokens, descriptors.length))
     ];
     for (i in 0...descriptors.length) {
       final desc = descriptors[i];
       final host = BlueprintAssemblySession.defaultHostInputs(desc);
-      sectionRows.push(Keyed('lib-$i-${desc.id}', Row([Keyed("info", Column([
-        Keyed("label", Text(desc.label, null, tokens.textPrimary)),
-        Keyed("id", Text('${desc.id}@${desc.version} · ${sourceKindLabel(desc.sourceKind)}', null,
-          tokens.textSecondary, caption))
-      ], LayoutStyle {
-        width = LayoutAxis.grow(),
-        height = LayoutAxis.fit(),
-        childGap = 1.0
-      })),
-        Keyed("insert", Button("Insert", null, () -> {
+      sectionRows.push(Keyed('lib-$i-${desc.id}', StudioPanel.card([Keyed("label",
+        Text(desc.label, LayoutStyle {width = LayoutAxis.stretch()}, tokens.textPrimary,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))),
+        Keyed("id", Text('${desc.id}@${desc.version} · ${sourceKindLabel(desc.sourceKind)}',
+        LayoutStyle {width = LayoutAxis.stretch()}, tokens.textSecondary,
+        TextStyleOverride.combine(caption, TextStyleOverride.paragraph(TextWrap.WordCharacter)))),
+        Keyed("actions", Row([Keyed("insert", Button("Insert", LayoutStyle {
+          width = LayoutAxis.fit(),
+          height = LayoutAxis.fit()
+        }, () -> {
           if (host != null) {
             _ = session.insertComponent(desc.id, desc.label, InsertComponentOptions(host:));
           } else {
             _ = session.insertComponent(desc.id, desc.label);
           }
-        }, enabled, ButtonVariant.Secondary, accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(6.0))));
+        }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Plus, iconSize: Length.px(13.0),
+          accessibilityLabel: 'Insert ${desc.label}'))], rowStyle(4.0)))], tokens, Insets(8.0, 6.0, 8.0, 6.0), 3.0)));
     }
     return Column(sectionRows, compactColumnStyle(4.0));
   }
@@ -452,10 +450,8 @@ class BlueprintInspectorPanel {
       else tokens.warning;
 
     final sectionRows:Array<Keyed> = [
-      Keyed("lock-header", Row([
-        Keyed("heading", Text("Lockfile", null, tokens.textPrimary)),
-        Keyed("badge", badge(statusLabel, statusColor, tokens))
-      ], rowStyle(6.0)))
+      Keyed("lock-header", StudioPanel.sectionBar("Lockfile", tokens)),
+      Keyed("lock-status", Row([Keyed("badge", badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
     ];
 
     if (!hasLock) {
@@ -464,14 +460,14 @@ class BlueprintInspectorPanel {
       sectionRows.push(Keyed("lock-actions",
         Row([Keyed("capture", Button("Capture Lockfile", null, () -> {
           _ = session.captureLockfile();
-        }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
+        }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Fix, iconSize: Length.px(13.0)))], rowStyle(6.0))));
     } else if (lockError != null || status == null) {
       sectionRows.push(Keyed("lock-error",
         Text(lockError ?? "Could not verify lockfile.", null, tokens.danger, wrap)));
       sectionRows.push(Keyed("lock-actions",
         Row([Keyed("capture", Button("Capture Lockfile", null, () -> {
           _ = session.captureLockfile();
-        }, enabled, ButtonVariant.Secondary))], rowStyle(6.0))));
+        }, enabled, ButtonVariant.Secondary, leadingIcon: IconName.Fix, iconSize: Length.px(13.0)))], rowStyle(6.0))));
     } else if (status.clean) {
       sectionRows.push(Keyed("lock-detail",
         Text('${status.lockfile.packages.length} packages · ${status.lockfile.occurrences.length} occurrences pinned',
@@ -512,10 +508,7 @@ class BlueprintInspectorPanel {
       caption:TextStyleOverride):View {
     final bomLines = assembly.billOfMaterials();
     final sectionRows:Array<Keyed> = [
-      Keyed("bom-header", Row([
-        Keyed("heading", Text("Bill of Materials", null, tokens.textPrimary)),
-        Keyed("count", badge('${bomLines.length} lines', tokens.info, tokens))
-      ], rowStyle(6.0))),
+      Keyed("bom-header", StudioPanel.sectionBar("Bill of Materials", tokens, bomLines.length)),
       Keyed("bom-summary",
         Text('${assembly.resolved.length} components · ${assembly.connections.length} connections · '
         + '${assembly.bomItems.length} consumables', null, tokens.textSecondary, caption))
@@ -528,19 +521,12 @@ class BlueprintInspectorPanel {
       for (i in 0...bomLines.length) {
         final line = bomLines[i];
         final mfg = (line.manufacturer != null && line.manufacturer != "") ? (' · ' + line.manufacturer) : "";
-        sectionRows.push(Keyed('bom-line-$i', Column([
+        sectionRows.push(Keyed('bom-line-$i', StudioPanel.card([
           Keyed("title", Text('${line.partNumber} · ${line.description}', null, tokens.textPrimary, wrap)),
           Keyed("meta",
             Text('${formatFloat(line.quantity)} ${line.unit} · ${line.category}$mfg', null, tokens.textSecondary,
             caption))
-        ], LayoutStyle {
-          width = LayoutAxis.stretch(),
-          height = LayoutAxis.fit(),
-          padding = Insets(6.0, 5.0, 6.0, 5.0),
-          childGap = 2.0,
-          background = tokens.surfaceRaised,
-          radius = CornerRadii.all(tokens.radiusSmall)
-        })));
+        ], tokens, Insets(8.0, 6.0, 8.0, 6.0), 2.0)));
       }
       if (assembly.connections.length > 0) {
         sectionRows.push(Keyed("bom-conn-heading",

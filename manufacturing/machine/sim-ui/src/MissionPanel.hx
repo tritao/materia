@@ -1,7 +1,10 @@
 package materia.machine.sim.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.workbench.ExtensionSlots.ExtensionKey;
 import app.core.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.Length;
+import haxeon.ui.icons.IconName;
 import std.Observable;
 
 import haxeon.ui.Insets;
@@ -136,11 +139,13 @@ class MissionPanel implements Observable {
     final actions:Array<Keyed> = [];
     if (retry) {
       actions.push(Keyed("retry",
-        explained(Button("Retry step", null, () -> retryStep(controller)),
+        explained(Button("Retry step", null, () -> retryStep(controller), leadingIcon: IconName.Play,
+        iconSize: Length.px(13.0)),
         "Run the failed step again and keep the finished ones")));
     }
     actions.push(Keyed("restart",
-      explained(Button("Restart mission", null, () -> restartMission(controller)),
+      explained(Button("Restart mission", null, () -> restartMission(controller), leadingIcon: IconName.Reset,
+      iconSize: Length.px(13.0)),
       "Run everything again from the start")));
     final rows = [Keyed("actions", Row(actions, actionStyle))];
     final notice = retryNotice;
@@ -186,7 +191,9 @@ class MissionPanel implements Observable {
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
     style.childGap = 8.0;
     style.background = tokens.surface;
-    final items = [Keyed("heading", Text("MISSION", null, tokens.textSecondary))];
+    final items = [
+      Keyed("heading", StudioPanel.sectionBar("MISSION", tokens, mission?.steps?.length))
+    ];
     items.push(Keyed("status", MissionStatusView.build(controller, tokens)));
     final stepFailed = state.progress != null && state.progress.phase == "failed";
     final machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
@@ -205,7 +212,7 @@ class MissionPanel implements Observable {
         paragraph(state.machiningStatus, machiningFailed ? tokens.danger : tokens.textPrimary)));
       if (showProgram != null) {
         items.push(Keyed("program",
-          Button("Open CNC program", null, showProgram)));
+          Button("Open CNC program", null, showProgram, leadingIcon: IconName.Terminal, iconSize: Length.px(13.0))));
       }
       items.push(Keyed("machining-task",
         paragraph("Run the CNC program to completion. Use the CNC panel for feed hold, resume and program details.",
@@ -229,7 +236,7 @@ class MissionPanel implements Observable {
           scroll.jumpTo(scroll.offsetX, scroll.offsetY);
           lastOffset = scroll.offsetY;
           controller.requestRefresh();
-        })));
+        }, leadingIcon: active >= 0 ? IconName.Play : IconName.Close, iconSize: Length.px(13.0))));
     }
     final listStyle = fill();
     listStyle.clipVertical = true;
@@ -248,25 +255,29 @@ class MissionPanel implements Observable {
     final detailIndex = selected >= 0 ? selected : active;
     if (detailIndex >= 0 && detailIndex < mission.steps.length) {
       final step = mission.steps[detailIndex];
-      items.push(Keyed("detail",
-        paragraph((selected
-        >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step,
-        stepLabels))));
-      if (step.at != null) items.push(Keyed("connector", paragraph("Connector: " + step.at.connector)));
+      final detailRows:Array<Keyed> = [
+        Keyed("detail",
+          paragraph((selected
+          >= 0 ? "Selected" : "Current") + " step " + (detailIndex + 1) + " · " + MissionStepPresentation.label(step,
+          stepLabels)))
+      ];
+      if (step.at != null) detailRows.push(Keyed("connector", paragraph("Connector: " + step.at.connector)));
       final pose = step.pose;
       if (pose != null) {
-        items.push(Keyed("pose",
+        detailRows.push(Keyed("pose",
           paragraph('Target: x ${rounded(pose.x, 1000)} m, y ${rounded(pose.y, 1000)} m · heading '
-          + '${Math.round(pose.yaw * 180 / Math.PI)}°')));
+          + '${Math.round(pose.yaw * 180 / Math.PI)}°', tokens.textSecondary)));
       }
       if (step.joints != null) {
-        items.push(Keyed("joints",
-          paragraph([for (joint in step.joints) jointTarget(controller, joint.joint, joint.position)].join("\n"))));
+        detailRows.push(Keyed("joints",
+          paragraph([for (joint in step.joints) jointTarget(controller, joint.joint, joint.position)].join("\n"),
+          tokens.textSecondary)));
       }
       if (selected >= 0 && MissionStepPresentation.targetOf(step) == null) {
-        items.push(Keyed("no-target",
+        detailRows.push(Keyed("no-target",
           paragraph("This step has no part of its own to show in the 3D view.", tokens.textSecondary)));
       }
+      items.push(Keyed("step-detail-card", StudioPanel.card(detailRows, tokens, Insets(10.0, 8.0, 10.0, 8.0), 4.0)));
     }
     return Column(items, style);
   }
