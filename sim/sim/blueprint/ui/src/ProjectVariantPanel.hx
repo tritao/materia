@@ -61,7 +61,7 @@ class ProjectVariantPanel {
 
     if (!snap.hasProject) {
       return Column([
-        Keyed("heading", StudioPanel.sectionBar("VARIANTS & JOBS", tokens)),
+        Keyed("heading", StudioPanel.sectionBar("VARIANTS & JOBS")),
         Keyed("empty",
           Text("No project variants available for this document. Open a materia.project.hxon project with declared variants to switch configurations and inspect attached jobs.",
           null, tokens.textSecondary, styles.wrap))
@@ -105,11 +105,11 @@ class ProjectVariantPanel {
     final activeBadgeText = snap.activeVariantId ?? "bare";
     final badgeColor = snap.hasRunnableJob ? tokens.accent : tokens.textSecondary;
     return Column([
-      Keyed("eyebrow", StudioPanel.sectionBar("PROJECT VARIANTS & JOBS", tokens)),
+      Keyed("eyebrow", StudioPanel.sectionBar("PROJECT VARIANTS & JOBS")),
       Keyed("title-row", Row([
         Keyed("project-name", Text(snap.projectName, null, tokens.textPrimary, styles.wrap)),
         Keyed("spacer", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-        Keyed("active-badge", StudioPanel.badge(activeBadgeText, badgeColor, tokens))
+        Keyed("active-badge", StudioPanel.badge(activeBadgeText, badgeColor))
       ], headerRow)),
       Keyed("active-label",
         Text('Active: ${snap.activeVariantLabel}', null, tokens.accent, styles.wrap))
@@ -120,7 +120,7 @@ class ProjectVariantPanel {
       styles:PanelStyles):View {
     final tokens = styles.tokens;
     final rows:Array<Keyed> = [
-      Keyed("variants-title", StudioPanel.sectionBar("CONFIGURATION", tokens))
+      Keyed("variants-title", StudioPanel.sectionBar("CONFIGURATION"))
     ];
     final itemStyle = LayoutStyle {
       width = LayoutAxis.grow(),
@@ -225,7 +225,7 @@ class ProjectVariantPanel {
   static function buildJobsSection(snap:ProjectVariantPanelSnapshot, styles:PanelStyles):View {
     final tokens = styles.tokens;
     final rows:Array<Keyed> = [
-      Keyed("jobs-heading", StudioPanel.sectionBar('ATTACHED JOBS (${snap.jobCards.length})', tokens))
+      Keyed("jobs-heading", StudioPanel.sectionBar('ATTACHED JOBS (${snap.jobCards.length})'))
     ];
     if (snap.jobCards.length == 0) {
       rows.push(Keyed("no-jobs",
@@ -252,7 +252,7 @@ class ProjectVariantPanel {
       Keyed("card-header", Row([
         Keyed("title", Text(card.title, null, tokens.textPrimary, styles.wrap)),
         Keyed("spacer", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-        Keyed("kind-badge", StudioPanel.badge(card.kindLabel, tokens.accent, tokens))
+        Keyed("kind-badge", StudioPanel.badge(card.kindLabel, tokens.accent))
       ], headerRow)),
       Keyed("subtitle", Text(card.subtitle, null, tokens.textSecondary, styles.wrap)),
       Keyed("card-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
@@ -268,7 +268,7 @@ class ProjectVariantPanel {
 
     if (card.items.length > 0) {
       children.push(Keyed("items-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
-      children.push(Keyed("items-heading", StudioPanel.sectionBar(card.itemsHeading, tokens)));
+      children.push(Keyed("items-heading", StudioPanel.sectionBar(card.itemsHeading)));
       for (idx in 0...card.items.length) {
         final item = card.items[idx];
         children.push(Keyed('item-${item.id}-$idx', Column([

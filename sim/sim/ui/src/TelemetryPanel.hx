@@ -103,7 +103,7 @@ class TelemetryPanel implements Observable {
     plotStyle.height = LayoutAxis.fixed(PLOT_HEIGHT);
     final plot = TrackedScope("frame-plot", () -> plotted ? PlotView(model, plotStyle, "Frame telemetry")
       : Column([]));
-    final header = Keyed("heading", StudioPanel.sectionBar("TELEMETRY", tokens));
+    final header = Keyed("heading", StudioPanel.sectionBar("TELEMETRY"));
     final caption = Keyed("caption",
       demo ? Text("Demo frame time · GPU submission") : TrackedScope("frame-caption", () -> {
         final running = simulation?.isRunning() ?? false;

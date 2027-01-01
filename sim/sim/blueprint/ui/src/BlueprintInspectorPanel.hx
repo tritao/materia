@@ -152,7 +152,7 @@ class BlueprintInspectorPanel {
       final hostChildren:Array<Keyed> = [Keyed("label", Row([
         Keyed("name", Text(hostSpec.name + (hostSpec.required ? " *" : ""), null, tokens.textPrimary)),
         Keyed("badge", StudioPanel.badge(if (locked) "fx · Locked" else if (hostAuthored != null) "Host" else "Unset",
-          locked ? tokens.warning : tokens.info, tokens))
+          locked ? tokens.warning : tokens.info))
       ], rowStyle(6.0))),
         Keyed("input", TextField(display, nextText -> {
           if (!enabled || locked) return;
@@ -275,10 +275,10 @@ class BlueprintInspectorPanel {
         [];
     };
     rows.push(Keyed("params-divider", divider(tokens)));
-    rows.push(Keyed("params-heading", StudioPanel.sectionBar("Parameters", tokens)));
+    rows.push(Keyed("params-heading", StudioPanel.sectionBar("Parameters")));
     if (session.fastPreviewActive) {
       rows.push(Keyed("fast-preview",
-        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info))], rowStyle(6.0))));
     }
     var visibleCount = 0;
     for (param in params) {
@@ -344,7 +344,7 @@ class BlueprintInspectorPanel {
     rows.push(Keyed("header", buildHeader(assembly.name, subtitle, "Assembly", tokens.accent, tokens)));
     if (session.fastPreviewActive) {
       rows.push(Keyed("fast-preview-bar",
-        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info, tokens))], rowStyle(6.0))));
+        Row([Keyed("badge", StudioPanel.badge("Fast Preview (Manifold)", tokens.info))], rowStyle(6.0))));
     }
     rows.push(Keyed("display-units",
       BlueprintInspectorSections.buildDisplayUnitBar(session, enabled, tokens, caption)));
@@ -408,7 +408,7 @@ class BlueprintInspectorPanel {
   static function buildLibrarySection(session:BlueprintAssemblySession, descriptors:Array<ComponentDescriptor>,
       enabled:Bool, tokens:ThemeTokens, caption:TextStyleOverride):View {
     final sectionRows:Array<Keyed> = [
-      Keyed("lib-header", StudioPanel.sectionBar("Component Library", tokens, descriptors.length))
+      Keyed("lib-header", StudioPanel.sectionBar("Component Library", descriptors.length))
     ];
     for (i in 0...descriptors.length) {
       final desc = descriptors[i];
@@ -450,8 +450,8 @@ class BlueprintInspectorPanel {
       else tokens.warning;
 
     final sectionRows:Array<Keyed> = [
-      Keyed("lock-header", StudioPanel.sectionBar("Lockfile", tokens)),
-      Keyed("lock-status", Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
+      Keyed("lock-header", StudioPanel.sectionBar("Lockfile")),
+      Keyed("lock-status", Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor))], rowStyle(6.0)))
     ];
 
     if (!hasLock) {
@@ -508,7 +508,7 @@ class BlueprintInspectorPanel {
       caption:TextStyleOverride):View {
     final bomLines = assembly.billOfMaterials();
     final sectionRows:Array<Keyed> = [
-      Keyed("bom-header", StudioPanel.sectionBar("Bill of Materials", tokens, bomLines.length)),
+      Keyed("bom-header", StudioPanel.sectionBar("Bill of Materials", bomLines.length)),
       Keyed("bom-summary",
         Text('${assembly.resolved.length} components · ${assembly.connections.length} connections · '
         + '${assembly.bomItems.length} consumables', null, tokens.textSecondary, caption))
@@ -550,7 +550,7 @@ class BlueprintInspectorPanel {
     return Column([
       Keyed("title-row", Row([
         Keyed("title", Text(title, null, tokens.textPrimary)),
-        Keyed("kind", StudioPanel.badge(kindText, badgeColor, tokens))
+        Keyed("kind", StudioPanel.badge(kindText, badgeColor))
       ], rowStyle(6.0))),
       Keyed("subtitle", Text(subtitle, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0))))
     ], compactColumnStyle(3.0));
@@ -598,16 +598,16 @@ class BlueprintInspectorPanel {
     final unitBadge = BlueprintQuantityInput.unitSuffix(param, unitSystem);
     final metaItems:Array<Keyed> = [
       Keyed("name", Text(param.spec.name, null, tokens.textPrimary)),
-      Keyed("origin", StudioPanel.badge(originLabel(param.source), originColor, tokens))
+      Keyed("origin", StudioPanel.badge(originLabel(param.source), originColor))
     ];
     if (unitBadge != "") {
-      metaItems.push(Keyed("unit", StudioPanel.badge(unitBadge, tokens.border, tokens)));
+      metaItems.push(Keyed("unit", StudioPanel.badge(unitBadge, tokens.border)));
     }
     if (param.formula) {
-      metaItems.push(Keyed("formula-lock", StudioPanel.badge("fx · Locked", tokens.warning, tokens)));
+      metaItems.push(Keyed("formula-lock", StudioPanel.badge("fx · Locked", tokens.warning)));
     }
     if (param.control.hints.catalog) {
-      metaItems.push(Keyed("catalog", StudioPanel.badge("Catalog", tokens.info, tokens)));
+      metaItems.push(Keyed("catalog", StudioPanel.badge("Catalog", tokens.info)));
     }
 
     final rowChildren:Array<Keyed> = [

@@ -126,7 +126,7 @@ class BlueprintInspectorSections {
     final actionLabel = resolved.hasExplicitPose ? "Auto-Solve Pose" : "Pin Pose";
 
     return StudioPanel.card([Keyed("pose-header", Row([Keyed("label", Text("Pose", null, tokens.textPrimary)),
-      Keyed("badge", StudioPanel.badge(statusText, statusColor, tokens)),
+      Keyed("badge", StudioPanel.badge(statusText, statusColor)),
       Keyed("action", Button(actionLabel, null, () -> {
         if (resolved.hasExplicitPose) _ = session.clearPose(resolved.id);
         else _ = session.pinPose(resolved.id);
@@ -153,15 +153,15 @@ class BlueprintInspectorSections {
     final hasLiveClash = session.liveJointClashCheck && clashPairs.length > 0;
     final headerItems:Array<Keyed> = [
       Keyed("heading", Text("Joints", null, tokens.textPrimary)),
-      Keyed("count", StudioPanel.badge('${joints.length + flexJoints.length} DOF', tokens.accent, tokens))
+      Keyed("count", StudioPanel.badge('${joints.length + flexJoints.length} DOF', tokens.accent))
     ];
     if (hasLiveClash) {
       final pairWord = clashPairs.length == 1 ? "pair" : "pairs";
       final volText = BlueprintQuantityInput.formatNumber(session.integrityOverlay.maxOverlapVolumeMm3(), 1);
       headerItems.push(Keyed("live-clash-badge",
-        StudioPanel.badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger, tokens)));
+        StudioPanel.badge('Clash (${clashPairs.length} $pairWord, $volText mm³)', tokens.danger)));
     } else if (session.liveJointClashCheck && hasDirty && session.liveJointCheckActive) {
-      headerItems.push(Keyed("live-clear-badge", StudioPanel.badge("Clear", tokens.success, tokens)));
+      headerItems.push(Keyed("live-clear-badge", StudioPanel.badge("Clear", tokens.success)));
     }
 
     final rows:Array<Keyed> = [Keyed("joints-header", Row(headerItems, rowStyle(6.0))),
@@ -193,7 +193,7 @@ class BlueprintInspectorSections {
       final jId = fj.jointId;
       rows.push(Keyed('flex-joint-$i-${fj.key}', StudioPanel.card([Keyed("head", Row([
         Keyed("label", Text(fj.label, null, tokens.textPrimary)),
-        Keyed("kind", StudioPanel.badge('flexible · ${fj.kind}', tokens.accent, tokens)),
+        Keyed("kind", StudioPanel.badge('flexible · ${fj.kind}', tokens.accent)),
         Keyed("value", Text(liveText, null, fj.isPreviewDirty ? tokens.accent : tokens.textPrimary))
       ], rowStyle(6.0))),
         Keyed("slider", Slider(fj.label, fj.previewValue, fj.sliderMin, fj.sliderMax, step, next -> {
@@ -222,7 +222,7 @@ class BlueprintInspectorSections {
       enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Null<View> {
     if (assembly.patterns.length == 0) return null;
     final rows:Array<Keyed> = [
-      Keyed("patterns-header", StudioPanel.sectionBar("Patterns", tokens, assembly.patterns.length))
+      Keyed("patterns-header", StudioPanel.sectionBar("Patterns", assembly.patterns.length))
     ];
     for (i in 0...assembly.patterns.length) {
       final pat = assembly.patterns[i];
@@ -246,7 +246,7 @@ class BlueprintInspectorSections {
       final title = pat.label.trim() != "" ? pat.label.trim() : patId;
       rows.push(Keyed('pattern-$i-$patId', StudioPanel.card([Keyed("top", Row([
         Keyed("title", Text(title, null, tokens.textPrimary)),
-        Keyed("kind", StudioPanel.badge(kindLabel, tokens.accent, tokens))
+        Keyed("kind", StudioPanel.badge(kindLabel, tokens.accent))
       ], rowStyle(4.0))),
         Keyed("detail", Text(detail + skipNote, null, tokens.textSecondary, wrap)),
         Keyed("actions", Row([Keyed("remove", Button("Remove", null, () -> {
@@ -262,7 +262,7 @@ class BlueprintInspectorSections {
   public static function buildMatesSection(session:BlueprintAssemblySession, assembly:EvaluatedAssembly,
       enabled:Bool, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):View {
     final rows:Array<Keyed> = [
-      Keyed("mates-header", StudioPanel.sectionBar("Mates", tokens, assembly.mates.length))
+      Keyed("mates-header", StudioPanel.sectionBar("Mates", assembly.mates.length))
     ];
 
     if (assembly.mates.length == 0) {
@@ -278,7 +278,7 @@ class BlueprintInspectorSections {
         final kindColor = mate.isKinematic() ? tokens.accent : tokens.info;
         rows.push(Keyed('mate-$i', StudioPanel.card([Keyed("top", Row([
           Keyed("title", Text(title, null, tokens.textPrimary)),
-          Keyed("kind", StudioPanel.badge(mate.kind, kindColor, tokens))
+          Keyed("kind", StudioPanel.badge(mate.kind, kindColor))
         ], rowStyle(4.0))),
           Keyed("endpoints",
           Text('${mate.from} -> ${mate.to}$poseTag', null, tokens.textSecondary, wrap)),
@@ -332,9 +332,9 @@ class BlueprintInspectorSections {
     final statusColor = if (report == null) tokens.border else if (report.isOk()) tokens.success else tokens.danger;
 
     final sectionRows:Array<Keyed> = [
-      Keyed("integrity-header", StudioPanel.sectionBar("Physical Integrity", tokens)),
+      Keyed("integrity-header", StudioPanel.sectionBar("Physical Integrity")),
       Keyed("integrity-status",
-        Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor, tokens))], rowStyle(6.0)))
+        Row([Keyed("badge", StudioPanel.badge(statusLabel, statusColor))], rowStyle(6.0)))
     ];
 
     if (report == null) {
@@ -411,7 +411,7 @@ class BlueprintInspectorSections {
     final rows:Array<Keyed> = [
       Keyed("mass-header", Row([
         Keyed("heading", Text("Mass & Inertia", null, tokens.textPrimary)),
-        Keyed("badge", StudioPanel.badge(BlueprintMassOverlay.formatMass(summary.totalMassKg), tokens.accent, tokens))
+        Keyed("badge", StudioPanel.badge(BlueprintMassOverlay.formatMass(summary.totalMassKg), tokens.accent))
       ], rowStyle(6.0))),
       Keyed("mass-cog", Text('CoG (${BlueprintQuantityInput.formatNumber(cog.x, 2)}, '
         + '${BlueprintQuantityInput.formatNumber(cog.y, 2)}, ${BlueprintQuantityInput.formatNumber(cog.z, 2)}) mm',
@@ -478,7 +478,7 @@ class BlueprintInspectorSections {
         accessibilityLabel: "Export production bundle")))
     ];
     final rows:Array<Keyed> = [
-      Keyed("export-header", StudioPanel.sectionBar("Production Export", tokens)),
+      Keyed("export-header", StudioPanel.sectionBar("Production Export")),
       Keyed("export-grid", StudioPanel.toolGrid("bp-export", exportTiles, 3, 4.0, false))
     ];
 
@@ -502,7 +502,7 @@ class BlueprintInspectorSections {
     final snapRows:Array<Keyed> = [Keyed("snap3d-head", Row([
       Keyed("title", Text("3D Click-to-Mate", null, tokens.textPrimary)),
       Keyed("state",
-        StudioPanel.badge(tool.active ? activeKind : "Idle", tool.active ? tokens.accent : tokens.border, tokens))
+        StudioPanel.badge(tool.active ? activeKind : "Idle", tool.active ? tokens.accent : tokens.border))
     ], rowStyle(6.0))),
       Keyed("snap3d-toggle", Row([Keyed("mode", Button(tool.active ? "Cancel 3D Mate" : "Mate in 3D", null, () -> {
         _ = session.toggleMateMode();
@@ -552,7 +552,7 @@ class BlueprintInspectorSections {
 
     return StudioPanel.card([Keyed("head", Row([
       Keyed("label", Text(joint.label, null, tokens.textPrimary)),
-      Keyed("kind", StudioPanel.badge('${joint.kind} · ${joint.axis}', tokens.info, tokens)),
+      Keyed("kind", StudioPanel.badge('${joint.kind} · ${joint.axis}', tokens.info)),
       Keyed("value", Text(liveText, null, valueColor))
     ], rowStyle(6.0))),
       Keyed("slider", Slider(joint.label, joint.previewValue, joint.sliderMin, joint.sliderMax, step, next -> {

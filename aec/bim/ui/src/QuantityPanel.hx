@@ -268,9 +268,9 @@ class QuantityPanel {
       + "   ·   " + counted(panels, "panel"));
     text("cabinetHint", "Select a run to show its wall on plan.");
     for (run in runs) rows.push(run);
-    rows.push(Keyed("boards", PanelSectionBar("Board area, without waste")));
+    rows.push(Keyed("boards", StudioPanel.sectionBar("Board area, without waste")));
     for (board in boards) text("board:" + board.label, board.label + "   ·   " + number(board.m2) + " m²");
-    rows.push(Keyed("cutList", PanelSectionBar("Panels to cut")));
+    rows.push(Keyed("cutList", StudioPanel.sectionBar("Panels to cut")));
     for (size in sizes) text("panel:" + size.label, size.count + " ×   " + size.label);
   }
 
@@ -461,7 +461,7 @@ class QuantityPanel {
       comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
       for (key in materia.building.HousingCost.summary)
         comparison(key, key.replace("_", " "), before.get(key), current.get(key));
-      rows.push(Keyed("quantities", PanelSectionBar("Measured quantities")));
+      rows.push(Keyed("quantities", StudioPanel.sectionBar("Measured quantities")));
       final keys = baseline.keys.copy();
       for (key in current.measures.keys) {
         if (!keys.contains(key)) keys.push(key);
@@ -813,7 +813,7 @@ class QuantityPanel {
       pushText(rows, "empty", "No elements match these filters.");
       return;
     }
-    rows.push(Keyed("title", PanelSectionBar("Material quantities   ·   " + total.elements.length
+    rows.push(Keyed("title", StudioPanel.sectionBar("Material quantities   ·   " + total.elements.length
       + (total.elements.length == 1 ? " element" : " elements"))));
     pushText(rows, "total", number(total.netLayerM2) + " m²   ·   " + number(total.volumeM3) + " m³   ·   "
       + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));

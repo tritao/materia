@@ -551,7 +551,7 @@ class SketchPanel {
   static function sectionHeader(host:WorkbenchHost, folded:Map<String, Bool>, onToggleFold:(String) -> Void,
       name:String, title:String, ?count:Int):Keyed {
     final expanded = !folded.exists(name);
-    final header = StudioPanel.collapsibleSection(title, expanded, host.themeTokens(), () -> {
+    final header = StudioPanel.collapsibleSection(title, expanded, () -> {
       onToggleFold(name);
       host.invalidateView();
     }, count);

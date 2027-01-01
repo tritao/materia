@@ -69,7 +69,7 @@ private class PartToolsBuilder {
 
   public function build(context:BuildContext, tree:View, treeStyle:LayoutStyle):View {
     final tokens = host.themeTokens();
-    rows.push(Keyed("tools-heading", StudioPanel.sectionBar("PART TOOLS", tokens)));
+    rows.push(Keyed("tools-heading", StudioPanel.sectionBar("PART TOOLS")));
     final focus = part.focusedStep;
     appendEdgeSelection();
     appendReferenceRepairs();
@@ -80,7 +80,7 @@ private class PartToolsBuilder {
     if (!part.editingFeature && !part.rolledBack) appendPartActions();
 
     final panel = [
-      Keyed("heading", StudioPanel.sectionBar("PART", tokens)),
+      Keyed("heading", StudioPanel.sectionBar("PART")),
       Keyed("tree", tree),
       Keyed("part-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
     ];
@@ -391,7 +391,7 @@ private class PartToolsBuilder {
           host.invalidateView();
       }
     }
-    rows.push(Keyed("feature", StudioPanel.sectionBar(step.label, host.themeTokens(), topSpace: 4.0)));
+    rows.push(Keyed("feature", StudioPanel.sectionBar(step.label, topSpace: 4.0)));
     // A sketch is edited by the one button under ACTIVE SKETCH.
     if (step.kind != "constrained" && part.canEditFeature(step)) {
       rows.push(keyedButton("edit-feature", "Edit feature", () -> {
@@ -458,7 +458,7 @@ private class PartToolsBuilder {
       rows.push(keyedText("new-face-sketch", hint));
     } else if (selectedSketch != null) {
       final options = [for (node in part.sketches()) SelectOption<String>(node.id, node.label, node.id)];
-      rows.push(Keyed("sketch-heading", StudioPanel.sectionBar("ACTIVE SKETCH", host.themeTokens(), topSpace: 4.0)));
+      rows.push(Keyed("sketch-heading", StudioPanel.sectionBar("ACTIVE SKETCH", topSpace: 4.0)));
       rows.push(Keyed("sketch", Select<String>(options, selectedSketch.id, value -> {
         part.selectSketch(value);
         host.invalidateView();
@@ -491,7 +491,7 @@ private class PartToolsBuilder {
       }, ToolTileOptions(enabled: enabled && blocked == null,
         variant: operation == "pad" ? ButtonVariant.Primary : ButtonVariant.Secondary)), blocked));
     }
-    rows.push(Keyed("features-heading", StudioPanel.sectionBar("FEATURES", tokens, topSpace: 4.0)));
+    rows.push(Keyed("features-heading", StudioPanel.sectionBar("FEATURES", topSpace: 4.0)));
     rows.push(Keyed("extrude-actions", StudioPanel.toolGrid("extrude", [extrusion("pad", "Pad", IconName.Extrude),
       extrusion("pocket", "Pocket", IconName.Pocket),
       keyedButton("open-2d-drawing", "2D Drawing", () -> {
@@ -508,7 +508,7 @@ private class PartToolsBuilder {
       }, enabled, leadingIcon: IconName.SheetMetal));
     }
     if (part.isSheetPart) {
-      rows.push(Keyed("sheet-heading", StudioPanel.sectionBar("SHEET METAL", tokens, topSpace: 4.0)));
+      rows.push(Keyed("sheet-heading", StudioPanel.sectionBar("SHEET METAL", topSpace: 4.0)));
       rows.push(Keyed("sheet-view-actions", StudioPanel.toolGrid("sheet",
         [keyedButton("sheet-flat-toggle", part.sheetFlatView ? "Folded view" : "Flat pattern", () -> {
           part.setSheetFlatView(!part.sheetFlatView);
@@ -542,7 +542,7 @@ private class PartToolsBuilder {
     final ready = scene.canCreateFaceSketch();
     final face = scene.pickedFaceInfo();
     function faceTools():Void {
-      rows.push(Keyed("face-tools-heading", StudioPanel.sectionBar("FACE TOOLS", tokens, topSpace: 4.0)));
+      rows.push(Keyed("face-tools-heading", StudioPanel.sectionBar("FACE TOOLS", topSpace: 4.0)));
       rows.push(Keyed("face-tools",
         StudioPanel.toolGrid("face", [keyedButton("sketch-on-face", "Sketch on face", () -> {
           scene.createFaceSketch();
@@ -579,7 +579,7 @@ private class PartToolsBuilder {
       rows.push(Keyed("solid-ops-grid", StudioPanel.toolGrid("solid-ops", solidOps, 2)));
     }
     rows.push(Keyed("sketches-datums-heading",
-      StudioPanel.sectionBar("SKETCHES & DATUMS", tokens, topSpace: 4.0)));
+      StudioPanel.sectionBar("SKETCHES & DATUMS", topSpace: 4.0)));
     rows.push(Keyed("sketch-planes-label", groupCaption("New sketch")));
     rows.push(Keyed("sketch-planes", StudioPanel.toolGrid("sketch-plane", [for (plane in ["XY", "XZ", "YZ"])
       Keyed(plane, StudioPanel.toolTile(plane, IconName.Grid, () -> {

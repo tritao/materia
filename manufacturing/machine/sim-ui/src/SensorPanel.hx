@@ -118,8 +118,8 @@ class SensorPanel {
   }
 
   // A section bar needs air above it to read as the start of a new group.
-  static function spacedHeading(host:SensorPanelHost, label:String):View
-    return StudioPanel.sectionBar(label, host.themeTokens(), topSpace: 6.0);
+  static function spacedHeading(label:String):View
+    return StudioPanel.sectionBar(label, topSpace: 6.0);
 
   static function buildRobotRows(host:SensorPanelHost, assembly:Null<AssemblyDefinition>,
       ownership:Null<ScriptOwnershipSurface>, machineIds:Array<String>):Array<Keyed> {
@@ -400,11 +400,11 @@ class SensorPanel {
     final outdated = pending && simulation.isActive();
 
     final content:Array<Keyed> = [
-      Keyed("heading", StudioPanel.sectionBar("SENSORS", tokens)),
+      Keyed("heading", StudioPanel.sectionBar("SENSORS")),
       Keyed("apply-state",
         StudioPanel.badge(if (outdated) "Pending changes · rebuild required" else if (simulation.isActive())
         "Configuration applied" else "No active simulation · Play builds one",
-        if (outdated) tokens.accent else if (simulation.isActive()) tokens.success else tokens.textSecondary, tokens)),
+        if (outdated) tokens.accent else if (simulation.isActive()) tokens.success else tokens.textSecondary)),
       Keyed("simulation-mode",
         Text("Mode: "
         + (if (simulation.isActive())(if (simulation.isRunning()) "Running" else "Paused") else "Design"))),
@@ -413,11 +413,11 @@ class SensorPanel {
         ownership.reference,
         'configuration v${ownership.configurationVersion}'
       ])),
-      Keyed("robots-heading", spacedHeading(host, "ROBOTS")),
+      Keyed("robots-heading", spacedHeading("ROBOTS")),
       Keyed("robots", StudioPanel.card(buildRobotRows(host, assembly, ownership, machineIds))),
-      Keyed("backend-heading", spacedHeading(host, "PHYSICS · " + backend.toUpperCase())),
+      Keyed("backend-heading", spacedHeading("PHYSICS · " + backend.toUpperCase())),
       Keyed("backend-actions", buildBackendActions(host, ownership)),
-      Keyed("devices-heading", spacedHeading(host, "DEVICES")),
+      Keyed("devices-heading", spacedHeading("DEVICES")),
       Keyed("actions", buildDeviceActions(host, assembly, ownership, editableSensors, machineNote)),
       Keyed("list", deviceList(buildDeviceRows(host, assembly, machineNote)))
     ];
@@ -428,9 +428,9 @@ class SensorPanel {
     }
     final selected = sensors.selected();
     if (selected != null) appendSelectedSensor(host, selected, ownership, editableSensors, content);
-    content.push(Keyed("fidelity-heading", spacedHeading(host, "PREVIEW FIDELITY")));
+    content.push(Keyed("fidelity-heading", spacedHeading("PREVIEW FIDELITY")));
     content.push(Keyed("fidelity", FidelityPanel.build(host)));
-    content.push(Keyed("runtime-heading", spacedHeading(host, "SIMULATION")));
+    content.push(Keyed("runtime-heading", spacedHeading("SIMULATION")));
     content.push(Keyed("runtime-actions", buildRuntimeActions(host, context, ownership, outdated)));
 
     // Problems come first: the panel is long, and below its settings nobody would see them.

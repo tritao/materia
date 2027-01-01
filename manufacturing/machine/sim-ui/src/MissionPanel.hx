@@ -192,7 +192,7 @@ class MissionPanel implements Observable {
     style.childGap = 8.0;
     style.background = tokens.surface;
     final items = [
-      Keyed("heading", StudioPanel.sectionBar("MISSION", tokens, mission?.steps?.length))
+      Keyed("heading", StudioPanel.sectionBar("MISSION", mission?.steps?.length))
     ];
     items.push(Keyed("status", MissionStatusView.build(controller, tokens)));
     final stepFailed = state.progress != null && state.progress.phase == "failed";

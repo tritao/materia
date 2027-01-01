@@ -34,7 +34,7 @@ class PrinterPanelSection implements CncPrinterSection {
     // A project with a print job can always reach its printer from here; a link outlives the project it was opened for.
     if (summary == null && printerError == null && !printing) return null;
     final rows = [
-      Keyed("title", StudioPanel.sectionBar("REAL PRINTER", tokens)),
+      Keyed("title", StudioPanel.sectionBar("REAL PRINTER")),
       Keyed("summary",
         Text("Printer: " + (summary ?? "Not connected"), null, null,
         TextStyleOverride.paragraph(TextWrap.WordCharacter)))

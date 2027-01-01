@@ -19608,6 +19608,609 @@
    ]
   },
   {
+   "name": "haxeon.ui.testing",
+   "types": [
+    {
+     "name": "UiAuditReport",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/testing/UiLayoutAudit.hx",
+     "doc": "Summary of inspecting one submitted frame with `UiLayoutAudit.inspect`.",
+     "fields": [
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<UiFinding>",
+       "final": true,
+       "doc": "All issues detected in the inspected frame."
+      },
+      {
+       "name": "controls",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of interactive controls checked."
+      },
+      {
+       "name": "texts",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Number of visible text nodes checked."
+      },
+      {
+       "name": "ellipsized",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Texts shortened with an ellipsis by design, which are not reported as findings."
+      },
+      {
+       "name": "unmeasured",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Multi-style text nodes (`textRuns != null`), which are not measured."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(findings:Array<UiFinding>, controls:Int, texts:Int, ellipsized:Int, unmeasured:Int)",
+       "doc": "Creates an audit report for a single inspected frame."
+      },
+      {
+       "name": "count",
+       "kind": "method",
+       "signature": "(rule:UiRule):Int",
+       "doc": "Number of findings matching `rule`."
+      },
+      {
+       "name": "format",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Formats the summary counts and every finding as a multi-line string."
+      }
+     ]
+    },
+    {
+     "name": "UiDriverObserver",
+     "kind": "interface",
+     "file": "haxeon/packages/ui/src/testing/UiTestDriver.hx",
+     "doc": "Optional observer notified as `UiTestDriver` performs pointer, keyboard, and window actions.",
+     "fields": [
+      {
+       "name": "onPointerGlide",
+       "kind": "method",
+       "signature": "(targetX:Float, targetY:Float):Void",
+       "doc": "Called before moving the pointer to `(targetX, targetY)` for a click, double-click, right-click, or hover."
+      },
+      {
+       "name": "onClickComplete",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, actionLabel:String, clickStyle:Int):Void",
+       "doc": "Called after a click settles (`clickStyle`: 0 left, 1 right, 2 double)."
+      },
+      {
+       "name": "onKeyPress",
+       "kind": "method",
+       "signature": "(key:Key, modifiers:UiModifier, actionLabel:String):Void",
+       "doc": "Called after a keyboard press and release settles."
+      },
+      {
+       "name": "onActionComplete",
+       "kind": "method",
+       "signature": "(actionLabel:String, kind:String):Void",
+       "doc": "Called after text input, hover, resize, or another action settles."
+      }
+     ]
+    },
+    {
+     "name": "UiFinding",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/testing/UiLayoutAudit.hx",
+     "doc": "One layout, naming, or contrast issue found in a submitted frame.",
+     "fields": [
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":UiRule",
+       "final": true,
+       "doc": "The rule that flagged this node."
+      },
+      {
+       "name": "subject",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The control or text it is about, such as `button \"Save\"`."
+      },
+      {
+       "name": "place",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Where it is in the window: the named panels and containers around it."
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What is wrong, with measured sizes or contrast values."
+      },
+      {
+       "name": "bounds",
+       "kind": "var",
+       "signature": ":Rect",
+       "final": true,
+       "doc": "The node's viewport bounds at the time of inspection."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rule:UiRule, subject:String, place:String, detail:String, bounds:Rect)",
+       "doc": "Creates a finding for `rule` at `bounds`."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "A stable identity key for the same issue across frames whose measurements may shift."
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Formats this finding as a single human-readable line with rounded bounds."
+      }
+     ]
+    },
+    {
+     "name": "UiLayoutAudit",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/testing/UiLayoutAudit.hx",
+     "doc": "Checks a submitted `RenderNode` tree for layout, naming, overflow, duplicate-label, contrast, and wrapped form-label\nmistakes. Content reachable inside a scroll area is not flagged as off screen, and while a modal dialog or menu is\nopen only that topmost modal subtree is inspected.",
+     "fields": [
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(root:RenderNode, frame:LayoutFrame, fonts:FontCollection):UiAuditReport",
+       "static": true,
+       "doc": "Audits `root` within `frame`, measuring single-style text nodes with `fonts`."
+      },
+      {
+       "name": "ruleName",
+       "kind": "method",
+       "signature": "(rule:UiRule):String",
+       "static": true,
+       "doc": "The kebab-case identifier used for `rule` in reports and finding keys."
+      },
+      {
+       "name": "shownBounds",
+       "kind": "method",
+       "signature": "(node:RenderNode, frame:LayoutFrame):Rect",
+       "static": true,
+       "doc": "The portion of `node` visible inside its ancestor clip rects and `frame`."
+      },
+      {
+       "name": "isInteractive",
+       "kind": "method",
+       "signature": "(node:RenderNode):Bool",
+       "static": true,
+       "doc": "Whether `node` is an interactive control (takes focus or exposes an actionable semantic)."
+      },
+      {
+       "name": "isEnabled",
+       "kind": "method",
+       "signature": "(node:RenderNode):Bool",
+       "static": true,
+       "doc": "Whether `node` and every ancestor accept input."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(node:RenderNode):String",
+       "static": true,
+       "doc": "Human-readable description of `node`, such as `button \"Save\"`."
+      },
+      {
+       "name": "roleName",
+       "kind": "method",
+       "signature": "(role:NativeAccessibilityRole):String",
+       "static": true,
+       "doc": "Human-readable name for an `AccessibilityRole`."
+      }
+     ]
+    },
+    {
+     "name": "UiRule",
+     "kind": "enum",
+     "file": "haxeon/packages/ui/src/testing/UiLayoutAudit.hx",
+     "doc": "Layout, naming, and readability checks performed by `UiLayoutAudit.inspect`.",
+     "fields": [
+      {
+       "name": "UnlabeledControl",
+       "kind": "case",
+       "signature": "",
+       "doc": "An interactive control visible on screen has no accessible name."
+      },
+      {
+       "name": "OffscreenControl",
+       "kind": "case",
+       "signature": "",
+       "doc": "A control extends past its clip or the viewport without a scroll container to reveal it."
+      },
+      {
+       "name": "ZeroSizeControl",
+       "kind": "case",
+       "signature": "",
+       "doc": "A drawn control has zero width or height and cannot be seen or clicked."
+      },
+      {
+       "name": "TextOverflow",
+       "kind": "case",
+       "signature": "",
+       "doc": "A text node does not fit its layout box or is clipped horizontally by a non-scrolling container."
+      },
+      {
+       "name": "DuplicateLabel",
+       "kind": "case",
+       "signature": "",
+       "doc": "Two or more visible controls share the same role and accessible name."
+      },
+      {
+       "name": "LowContrast",
+       "kind": "case",
+       "signature": "",
+       "doc": "Visible text fails WCAG 2.1 contrast against its effective composited ancestor background."
+      },
+      {
+       "name": "WrappedFormLabel",
+       "kind": "case",
+       "signature": "",
+       "doc": "A short form label in a horizontal property row wraps across multiple lines at desktop width."
+      }
+     ]
+    },
+    {
+     "name": "UiTestDriver",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/testing/UiTestDriver.hx",
+     "doc": "Headless UI test driver that inspects the submitted `RenderNode` tree, locates controls by accessible name and role,\nand sends pointer, wheel, and keyboard input through `UiContext` while failing clearly when a control is missing,\ndisabled, hidden, or covered.",
+     "fields": [
+      {
+       "name": "FRAME_SECONDS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Simulated seconds per frame submitted by the driver."
+      },
+      {
+       "name": "CLICK_SPACING",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Clicks are spaced this far apart so separate clicks are never read as a double click."
+      },
+      {
+       "name": "MAX_SETTLE_FRAMES",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true,
+       "doc": "Maximum frames submitted by `settle` before stopping."
+      },
+      {
+       "name": "WHEEL_NOTCH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true,
+       "doc": "Distance scrolled per synthetic wheel notch when revealing off-screen controls."
+      },
+      {
+       "name": "ui",
+       "kind": "var",
+       "signature": ":UiContext",
+       "final": true,
+       "doc": "The driven `UiContext` (not owned or disposed by this driver)."
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":LayoutFrame",
+       "final": true,
+       "doc": "The viewport layout frame shared with `submitFrame`."
+      },
+      {
+       "name": "fonts",
+       "kind": "var",
+       "signature": ":FontCollection",
+       "final": true,
+       "doc": "The font collection used for text layout and `audit()`."
+      },
+      {
+       "name": "clock",
+       "kind": "var",
+       "signature": ":Float",
+       "doc": "Synthetic pointer timestamp clock advanced on clicks."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ui:UiContext, frame:LayoutFrame, fonts:FontCollection, submitFrame:() -> RenderNode, ?observer:UiDriverObserver, reduceMotion:Bool = true)",
+       "doc": "Creates a driver over `ui`, `frame`, and `fonts`, invoking `submitFrame` to advance the application by one frame.\nPass an optional `observer` to capture pointer glides, clicks, key presses, and action labels."
+      },
+      {
+       "name": "submit",
+       "kind": "method",
+       "signature": "():RenderNode",
+       "doc": "Advances the driven UI by one frame and returns the submitted tree."
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(width:Float, height:Float):RenderNode",
+       "doc": "Resizes the viewport and lets layout settle, notifying the observer when dimensions change."
+      },
+      {
+       "name": "settle",
+       "kind": "method",
+       "signature": "():RenderNode",
+       "doc": "Submits frames until the UI requests no further layout work, up to `MAX_SETTLE_FRAMES`."
+      },
+      {
+       "name": "waitFor",
+       "kind": "method",
+       "signature": "(description:String, ready:(RenderNode) -> Bool, seconds:Float = 20.0):RenderNode",
+       "doc": "Repeatedly submits frames until `ready` returns true, or throws after `seconds`."
+      },
+      {
+       "name": "tree",
+       "kind": "method",
+       "signature": "():RenderNode",
+       "doc": "The last submitted render tree, submitting a frame if none exists yet."
+      },
+      {
+       "name": "audit",
+       "kind": "method",
+       "signature": "():UiAuditReport",
+       "doc": "Runs `UiLayoutAudit.inspect` against the current tree."
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):Null<RenderNode>",
+       "doc": "Finds the control or text named `label`, preferring a visible interactive control, then visible text, then an\noff-screen laid-out node. Returns null when absent."
+      },
+      {
+       "name": "findIn",
+       "kind": "method",
+       "signature": "(scope:RenderNode, label:String, ?role:NativeAccessibilityRole):Null<RenderNode>",
+       "doc": "Finds `label` within `scope`, using the same ranking as `find`."
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Like `find`, but throws with all visible labels when missing."
+      },
+      {
+       "name": "visible",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):Bool",
+       "doc": "Whether a control or text named `label` is currently on screen."
+      },
+      {
+       "name": "shows",
+       "kind": "method",
+       "signature": "(fragment:String):Bool",
+       "doc": "Whether any visible text or control label contains `fragment`."
+      },
+      {
+       "name": "labels",
+       "kind": "method",
+       "signature": "(?role:NativeAccessibilityRole):Array<String>",
+       "doc": "Unique accessible labels currently on screen, in tree order."
+      },
+      {
+       "name": "isOn",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):Bool",
+       "doc": "Whether the checkbox, tab, or toggle named `label` is checked or selected."
+      },
+      {
+       "name": "fieldValue",
+       "kind": "method",
+       "signature": "(label:String):String",
+       "doc": "Current accessible value of the text field named `label`."
+      },
+      {
+       "name": "enabled",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):Bool",
+       "doc": "Whether the control named `label` and all of its ancestors accept input."
+      },
+      {
+       "name": "row",
+       "kind": "method",
+       "signature": "(label:String):Null<RenderNode>",
+       "doc": "Finds the first visible tree row containing a text node labelled `label`."
+      },
+      {
+       "name": "requireRow",
+       "kind": "method",
+       "signature": "(label:String):RenderNode",
+       "doc": "Like `row`, but throws with visible labels when missing."
+      },
+      {
+       "name": "click",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Clicks the visible control named `label`."
+      },
+      {
+       "name": "doubleClick",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Double-clicks the visible control named `label`."
+      },
+      {
+       "name": "rightClick",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Right-clicks the visible control named `label`."
+      },
+      {
+       "name": "hover",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Moves the pointer over the control named `label` and settles."
+      },
+      {
+       "name": "clickNode",
+       "kind": "method",
+       "signature": "(node:RenderNode):RenderNode",
+       "doc": "Left-clicks `node`."
+      },
+      {
+       "name": "rightClickNode",
+       "kind": "method",
+       "signature": "(node:RenderNode):RenderNode",
+       "doc": "Right-clicks `node`."
+      },
+      {
+       "name": "clickAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, actionLabel:String = \"\", clickStyle:Int = 0):RenderNode",
+       "doc": "Moves the pointer to window coordinates `(x, y)`, clicks, settles, and notifies the observer."
+      },
+      {
+       "name": "press",
+       "kind": "method",
+       "signature": "(at:{x:Float, y:Float}, button:Int, after:Float):Void",
+       "doc": "Moves to `at` and sends a pointer down/up pair with a frame between press and release."
+      },
+      {
+       "name": "drag",
+       "kind": "method",
+       "signature": "(fromX:Float, fromY:Float, toX:Float, toY:Float, steps:Int = 8, button:Int = 0):RenderNode",
+       "doc": "Drags from `(fromX, fromY)` to `(toX, toY)` across `steps` pointer-move increments and settles."
+      },
+      {
+       "name": "scroll",
+       "kind": "method",
+       "signature": "(label:String, deltaY:Float, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Scrolls with the wheel over `label`; positive `deltaY` moves content up."
+      },
+      {
+       "name": "scrollAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, deltaY:Float):RenderNode",
+       "doc": "Scrolls with the wheel at window coordinates `(x, y)` and settles."
+      },
+      {
+       "name": "reveal",
+       "kind": "method",
+       "signature": "(label:String, ?role:NativeAccessibilityRole):RenderNode",
+       "doc": "Scrolls the container holding `label` until it is on screen, then returns it."
+      },
+      {
+       "name": "revealed",
+       "kind": "method",
+       "signature": "(locate:() -> RenderNode):RenderNode",
+       "doc": "Scrolls repeatedly until the node returned by `locate` is within its scroll viewport."
+      },
+      {
+       "name": "pressKey",
+       "kind": "method",
+       "signature": "(key:Key, ?modifiers:UiModifier):RenderNode",
+       "doc": "Presses and releases `key` with optional `modifiers`, sent to whatever holds focus."
+      },
+      {
+       "name": "typeText",
+       "kind": "method",
+       "signature": "(text:String):RenderNode",
+       "doc": "Types `text` into the currently focused control."
+      },
+      {
+       "name": "formatShortcut",
+       "kind": "method",
+       "signature": "(key:Key, modifiers:UiModifier):String",
+       "static": true,
+       "doc": "Formats `key` and `modifiers` as a human-readable shortcut such as `Ctrl+Shift+Z`."
+      },
+      {
+       "name": "replaceText",
+       "kind": "method",
+       "signature": "(label:String, text:String):RenderNode",
+       "doc": "Clicks the text field named `label`, selects all, and replaces its contents with `text`."
+      },
+      {
+       "name": "replaceIn",
+       "kind": "method",
+       "signature": "(field:RenderNode, text:String):RenderNode",
+       "doc": "Clicks `field`, selects all, and replaces its contents with `text`."
+      },
+      {
+       "name": "onScreen",
+       "kind": "method",
+       "signature": "(node:RenderNode):Bool",
+       "doc": "Whether part of `node` is drawn inside the viewport and its clip rects."
+      },
+      {
+       "name": "target",
+       "kind": "method",
+       "signature": "(node:RenderNode):{x:Float, y:Float}",
+       "doc": "Returns the click center of `node`, throwing if it is off screen, disabled, or covered."
+      },
+      {
+       "name": "scrollViewport",
+       "kind": "method",
+       "signature": "(node:RenderNode):Null<Rect>",
+       "doc": "The visible viewport of the nearest scroll container enclosing `node`, or null if none."
+      },
+      {
+       "name": "shownBounds",
+       "kind": "method",
+       "signature": "(node:RenderNode, frame:LayoutFrame):Rect",
+       "static": true,
+       "doc": "The portion of `node` visible inside its ancestor clip rects and `frame`."
+      },
+      {
+       "name": "isInteractive",
+       "kind": "method",
+       "signature": "(node:RenderNode):Bool",
+       "static": true,
+       "doc": "Whether `node` is an interactive control."
+      },
+      {
+       "name": "isEnabled",
+       "kind": "method",
+       "signature": "(node:RenderNode):Bool",
+       "static": true,
+       "doc": "Whether `node` and every ancestor accept input."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "(node:RenderNode):String",
+       "static": true,
+       "doc": "Human-readable description of `node`, such as `button \"Save\"`."
+      },
+      {
+       "name": "roleName",
+       "kind": "method",
+       "signature": "(role:NativeAccessibilityRole):String",
+       "static": true,
+       "doc": "Human-readable name for an `AccessibilityRole`."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "haxeon.ui.theme",
    "types": [
     {
@@ -24474,6 +25077,103 @@
      ]
     },
     {
+     "name": "SectionHeader",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/controls/SectionHeader.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "Tinted section header bar for inspectors and dock panels, supporting both static and collapsible modes:\n- Static (`onToggle == null`): `surfaceSunken` row with caption title, optional `CountBadge`, and optional trailing view.\n- Collapsible (`onToggle != null`): matching tinted `Button` with chevron icon, caption title, optional `CountBadge`,\noptional trailing view, and combined accessibility label.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The style type of static section header bars, \"section-header\"."
+      },
+      {
+       "name": "ButtonClass",
+       "kind": "var",
+       "signature": ":StyleClass",
+       "static": true,
+       "final": true,
+       "doc": "The button class applied to collapsible section headers."
+      },
+      {
+       "name": "Rules",
+       "kind": "var",
+       "signature": ":Array<StyleRule>",
+       "static": true,
+       "final": true,
+       "doc": "The theme's default rules for static and collapsible section headers, over its tokens."
+      },
+      {
+       "name": "title",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Heading text displayed in the bar and used for its accessible label."
+      },
+      {
+       "name": "expanded",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether a collapsible section is expanded (selects downward vs rightward chevron)."
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "Optional item count rendered as a trailing `CountBadge` and included in collapsible accessibility labels."
+      },
+      {
+       "name": "topSpace",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Optional extra vertical spacing placed above the header bar."
+      },
+      {
+       "name": "onToggle",
+       "kind": "var",
+       "signature": ":Null<Handler<() -> Void>>",
+       "final": true,
+       "doc": "Toggle callback; when null the header renders as a static bar."
+      },
+      {
+       "name": "trailing",
+       "kind": "var",
+       "signature": ":Null<Child>",
+       "final": true,
+       "doc": "Optional trailing view rendered at the right end of the bar (after `CountBadge`, if any)."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":LayoutStyle",
+       "final": true,
+       "doc": "Optional layout overrides for the bar itself."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(title:String, expanded:Bool = true, ?onToggle:() -> Void, ?count:Int, ?trailing:View, topSpace:Float = 0.0, ?style:LayoutStyle, ?styleId:String, ?classes:Array<StyleClass>)",
+       "doc": "Creates a section header showing `title`. Provide `onToggle` for a collapsible disclosure button; omit it for a\nstatic tinted bar."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
      "name": "Select",
      "kind": "class",
      "params": [
@@ -24959,7 +25659,7 @@
       "View",
       "Equatable"
      ],
-     "doc": "Compact, theme-aware status pill whose foreground and tinted fill come from `ThemeTokens`\n(`info`/`success`/`warning`/`danger` and their `*Surface` fills), guaranteeing WCAG AA contrast in both light and dark themes.",
+     "doc": "Compact, theme-aware status pill whose foreground and tinted fill come from `ThemeTokens`\n(`info`/`success`/`warning`/`danger` and their `*Surface` fills), guaranteeing WCAG AA contrast in both light and dark themes.\nWhen `dotColor` is provided (or via `StatusBadge.dot`), renders a compact neutral `surfaceSunken` pill with a 6 px\ncolored dot and primary caption text.",
      "fields": [
       {
        "name": "label",
@@ -24976,10 +25676,24 @@
        "doc": "Semantic tone selecting foreground and pill-fill colors from `ThemeTokens`."
       },
       {
+       "name": "dotColor",
+       "kind": "var",
+       "signature": ":Null<Color>",
+       "final": true,
+       "doc": "Optional custom dot color switching the badge to compact `surfaceSunken` dot-pill presentation."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(label:String, tone:StatusTone = StatusTone.Neutral)",
-       "doc": "Creates a status badge with `label` and an optional semantic `tone` (defaults to `StatusTone.Neutral`)."
+       "signature": "(label:String, tone:StatusTone = StatusTone.Neutral, ?dotColor:Color, ?classes:Array<StyleClass>)",
+       "doc": "Creates a status badge with `label`, optional semantic `tone`, optional `dotColor`, and optional `classes`."
+      },
+      {
+       "name": "dot",
+       "kind": "method",
+       "signature": "(label:String, tint:Color, ?classes:Array<StyleClass>):StatusBadge",
+       "static": true,
+       "doc": "Creates a compact neutral pill with a 6 px `tint` dot and 11 px primary text."
       },
       {
        "name": "build",
@@ -25535,6 +26249,60 @@
      "doc": "Where a `Box` goes and whether it takes pointer input."
     },
     {
+     "name": "Card",
+     "kind": "class",
+     "file": "haxeon/packages/ui/src/widgets/layout/Card.hx",
+     "implements": [
+      "View",
+      "Equatable"
+     ],
+     "doc": "Single-node bordered vertical container styled by the active theme's raised surface, border, and medium corner\nradius (`Card.Kind`). When `selected` is true, `StyleState.Selected` switches its fill and border to the theme's\n`selection` and `accent` tokens. Application style sheets can override any property via `Card.Kind`, `styleId`,\nor `classes`.",
+     "fields": [
+      {
+       "name": "Kind",
+       "kind": "var",
+       "signature": ":StyleType",
+       "static": true,
+       "final": true,
+       "doc": "The style type of cards, \"card\"."
+      },
+      {
+       "name": "Rules",
+       "kind": "var",
+       "signature": ":Array<StyleRule>",
+       "static": true,
+       "final": true,
+       "doc": "The theme's default rules for cards, over its tokens."
+      },
+      {
+       "name": "selected",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the card renders in `StyleState.Selected` with accent border and selection fill."
+      },
+      {
+       "name": "style",
+       "kind": "var",
+       "signature": ":LayoutStyle",
+       "final": true,
+       "doc": "The card's box: children laid out top to bottom with padding and gap."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(children:Array<Keyed>, ?padding:Insets, childGap:Float = 6.0, selected:Bool = false, ?style:LayoutStyle, ?styleId:String, ?classes:Array<StyleClass>)",
+       "doc": "A styled vertical card around `children`, each keyed so its state survives reordering. `padding` defaults to\n`Insets(10, 8, 10, 8)` and `childGap` to `6`. Pass `selected: true` for accent-highlighted cards."
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(context:BuildContext):ViewRoot",
+       "doc": "Describes this view as a render node, in `context`'s frame, from its own inputs and from `context`."
+      }
+     ]
+    },
+    {
      "name": "Column",
      "kind": "class",
      "file": "haxeon/packages/ui/src/widgets/layout/Column.hx",
@@ -25631,8 +26399,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(children:Array<Keyed>, template:GridTemplate, ?style:LayoutStyle, ?styleId:String)",
-       "doc": "A grid of `children` in the tracks of `template`, each child keyed so its state survives reordering; `styleId` is the\nID style rules select it by. The grid keeps `children` as its own, as `Row` does."
+       "signature": "(children:Array<Keyed>, template:GridTemplate, ?style:LayoutStyle, ?styleId:String, ?classes:Array<StyleClass>)",
+       "doc": "A grid of `children` in the tracks of `template`, each child keyed so its state survives reordering; `styleId`\nand `classes` are what style rules select it by. The grid keeps `children` as its own, as `Row` does."
       },
       {
        "name": "build",

@@ -546,7 +546,7 @@ class MachineControlPanel implements Observable {
     final editable = !active && !owned && !host.isDocumentBlocked();
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.grow(), childGap = 8, padding = Insets(12, 12, 12, 12)};
-    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MACHINE CONTROL", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MACHINE CONTROL"))];
     final guardPanel = active
       ? guard?.build(simulation, context) : guard?.preview(session, editable, (id,
       value) -> {

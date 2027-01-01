@@ -122,7 +122,7 @@ class FidelityPanel {
     final refusals:Array<Keyed> = [];
     if (failure != null && failure.startsWith(REFUSED)) refusals.push(Keyed("reason", paragraph(failure, danger)));
     final rows:Array<Keyed> = [
-      Keyed("actual", StudioPanel.badge("Active: " + actual, activeTint, tokens)),
+      Keyed("actual", StudioPanel.badge("Active: " + actual, activeTint)),
       Keyed("levels", Row(buttons, levelsStyle)),
       Keyed("reasons", Column(reasons, style)),
       Keyed("refused", Column(refusals, style)),

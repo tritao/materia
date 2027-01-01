@@ -354,6 +354,28 @@ function assertCleanRoofConnectivity(frame:ResolvedFraming, rf:GeneralRoofFramin
     // Every dormer rafter ascends toward the host roof junction.
     for (dr in rf.membersByRole(DormerRafter)) Expect.that(dr.end.z > dr.start.z);
 
+    // Pin canonical dormer member IDs (guards against accidental prefix/string drift during refactors).
+    final memberIds = [for (m in rf.members) m.id => true];
+    for (expectedId in [
+      "dormer/d1/cheek/left/bottom-track",
+      "dormer/d1/cheek/left/top-track",
+      "dormer/d1/cheek/right/bottom-track",
+      "dormer/d1/cheek/right/top-track",
+      "dormer/d1/front/bottom-track",
+      "dormer/d1/front/top-track",
+      "dormer/d1/front/stud/left",
+      "dormer/d1/front/stud/right",
+      "dormer/d1/front/jamb/left",
+      "dormer/d1/front/jamb/right",
+      "dormer/d1/front/header",
+      "dormer/d1/front/sill",
+      "dormer/d1/roof/track/front",
+      "dormer/d1/roof/track/rear",
+      "dormer/d1/roof/rafter/1"
+    ]) {
+      Expect.that(memberIds.exists(expectedId), 'expected dormer member ID "$expectedId"');
+    }
+
     // Main-roof and dormer connections verified.
     Expect.that(rf.connections.exists(c -> c.kind == HeaderToTrimmer));
     Expect.that(rf.connections.exists(c -> c.kind == JackToHeader));

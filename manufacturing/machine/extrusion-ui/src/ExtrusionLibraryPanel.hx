@@ -129,7 +129,7 @@ class ExtrusionLibraryPanel {
 
   static function buildBrowseRows(host:ExtrusionPanelHost, browser:ExtrusionBrowser,
       tokens:haxeon.ui.theme.ThemeTokens):Array<Keyed> {
-    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("EXTRUSION LIBRARY", tokens)),
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("EXTRUSION LIBRARY")),
       Keyed("motedis", actionButton("Motedis catalog…", () -> {
         _ = host.catalogBrowser.select("motedis");
         browser.error = null;
@@ -310,7 +310,7 @@ class ExtrusionLibraryPanel {
     final browser = host.extrusionBrowser;
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("CUT LIST & BOM", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("CUT LIST & BOM"))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.scheduleEnabled = false;
       browser.error = null;
@@ -357,7 +357,7 @@ class ExtrusionLibraryPanel {
       }
       exportButton(true);
       exportButton(false);
-      rows.push(Keyed("stock-heading", StudioPanel.sectionBar("STOCK CUTTING PLAN", tokens)));
+      rows.push(Keyed("stock-heading", StudioPanel.sectionBar("STOCK CUTTING PLAN")));
       function stockInput(key:String, label:String, value:String, change:(String) -> Void, ?placeholder:String):Void {
         rows.push(Keyed(key + "-label", Text(label)));
         rows.push(Keyed(key + "-input", inputField(value, text -> {
@@ -462,7 +462,7 @@ class ExtrusionLibraryPanel {
     final browser = host.extrusionBrowser;
     final tokens = host.themeTokens();
     final style = LayoutStyle {width = LayoutAxis.stretch(), padding = Insets(10, 10, 10, 10), childGap = 8};
-    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("RECTANGULAR FRAME", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("RECTANGULAR FRAME"))];
     rows.push(Keyed("back", actionButton("Back to library", () -> {
       browser.frameEnabled = false;
       browser.error = null;
@@ -608,7 +608,7 @@ class ExtrusionLibraryPanel {
     final cap = browser.mountExistingId != "" ? browser.accessory().kind == "cap" : selected != null
       && selected.kind == "cap";
     final rows:Array<Keyed> = [
-      Keyed("heading", StudioPanel.sectionBar(cap ? "MOUNT TO END" : "MOUNT TO SLOT", tokens))
+      Keyed("heading", StudioPanel.sectionBar(cap ? "MOUNT TO END" : "MOUNT TO SLOT"))
     ];
     rows.push(Keyed("part", Text(if (browser.mountExistingId != "") browser.accessory().description
       else if (selected == null) "Choose a slot accessory" else ExtrusionBrowser.label(selected))));

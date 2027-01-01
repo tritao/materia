@@ -81,13 +81,13 @@ class StudioPanel {
    * Tinted collapsible section bar matching `PropertyInspector.SectionHeaderClass`, using real chevron icons
    * and an optional trailing `CountBadge` pill. Zero ASCII `- ` / `+ ` prefixes.
    */
-  public static function collapsibleSection(title:String, expanded:Bool, tokens:ThemeTokens, onToggle:() -> Void,
+  public static function collapsibleSection(title:String, expanded:Bool, onToggle:() -> Void,
       ?count:Int):View {
     return SectionHeader(title, expanded, onToggle, count:);
   }
 
   /** Static (non-collapsible) section bar visually matching `collapsibleSection`. */
-  public static function sectionBar(title:String, tokens:ThemeTokens, ?count:Int, ?topSpace:Float):View {
+  public static function sectionBar(title:String, ?count:Int, ?topSpace:Float):View {
     return SectionHeader(title, count:, topSpace: topSpace ?? 0.0);
   }
 
@@ -102,7 +102,7 @@ class StudioPanel {
   }
 
   /** Compact status / metadata pill with a 6 px accent dot and 11 px caption text. */
-  public static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
+  public static function badge(label:String, accentTint:Color):View {
     return StatusBadge.dot(label, accentTint);
   }
 

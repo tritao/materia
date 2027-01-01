@@ -456,22 +456,19 @@
       {
        "name": "method",
        "kind": "var",
-       "signature": ":HttpMethod",
-       "final": true,
+       "signature": "(get, never):HttpMethod",
        "doc": "The HTTP method."
       },
       {
        "name": "target",
        "kind": "var",
-       "signature": ":String",
-       "final": true,
+       "signature": "(get, never):String",
        "doc": "The raw request target (path and optional query)."
       },
       {
        "name": "path",
        "kind": "var",
-       "signature": ":String",
-       "final": true,
+       "signature": "(get, never):String",
        "doc": "The path component of `target`."
       },
       {
@@ -495,36 +492,31 @@
       {
        "name": "remotePort",
        "kind": "var",
-       "signature": ":Int",
-       "final": true,
+       "signature": "(get, never):Int",
        "doc": "Client TCP port."
       },
       {
        "name": "keepAlive",
        "kind": "var",
-       "signature": ":Bool",
-       "final": true,
+       "signature": "(get, never):Bool",
        "doc": "Whether the client asked for HTTP/1.1 keep-alive."
       },
       {
        "name": "hasBody",
        "kind": "var",
-       "signature": ":Bool",
-       "final": true,
+       "signature": "(get, never):Bool",
        "doc": "Whether this request carries a body."
       },
       {
        "name": "contentLength",
        "kind": "var",
-       "signature": ":std.Int64",
-       "final": true,
+       "signature": "(get, never):std.Int64",
        "doc": "Declared Content-Length, or `-1` when unknown (chunked)."
       },
       {
        "name": "isWebSocketUpgrade",
        "kind": "var",
-       "signature": ":Bool",
-       "final": true,
+       "signature": "(get, never):Bool",
        "doc": "Whether this is a valid WebSocket opening handshake, which `upgradeWebSocket` accepts."
       },
       {

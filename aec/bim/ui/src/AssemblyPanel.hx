@@ -128,7 +128,7 @@ class AssemblyPanel implements Observable {
       current:Null<materia.arch.BuildingStructureInput.AssemblyInput>,
       id:String, rows:Array<Keyed>):Void {
     final submit = (_:String) -> save(editor, id);
-    rows.push(Keyed("heading", PanelSectionBar(switch mode {
+    rows.push(Keyed("heading", StudioPanel.sectionBar(switch mode {
       case "new": "Assembly & layer";
       case "rename": "Rename assembly";
       case "add": "Add layer";

@@ -51,7 +51,7 @@ class EnclosureGuardPanel {
     final close = Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
     final doorLabel = if (opened) "open" else if (closed) "closed" else "partly open";
     return StudioPanel.card([
-      Keyed("heading", Text("ENCLOSURE · DESIGN PREVIEW")),
+      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · DESIGN PREVIEW")),
       Keyed("status", Text('Door $doorLabel')),
       Keyed("actions",
         Row([Keyed("open", open), Keyed("close", close)], actionStyle())),
@@ -86,7 +86,7 @@ class EnclosureGuardPanel {
       !s.fault ? "There is no guard fault to clear."
       : "The simulation must run with the door closed and locked, and the spindle and axes stopped.");
     final rows:Array<Keyed> = [
-      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · SIMULATION", tokens)),
+      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · SIMULATION")),
       Keyed("status", paragraph(s.message, s.fault ? tokens.danger : tokens.textPrimary)),
       Keyed("door-feedback", paragraph(s.doorMessage)),
       Keyed("motion-feedback", paragraph(s.motionMessage)),

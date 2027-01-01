@@ -2,6 +2,7 @@ package app.viewport;
 
 import app.EditorAppHost;
 import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -258,10 +259,12 @@ class InspectionCameraPanel implements Observable implements Disposable {
       SizedBox(activeViewport.view(), LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
     // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
     // only looks.
-    rows.push(Keyed("views",
-      activeViewport.presentationControlsEnabled() ? activeViewport.presentationHost.buildControls(activeViewport, {
-        changed: () -> viewChanged(app, activeViewport)
-      }).view : liveViews(activeViewport, () -> viewChanged(app, activeViewport))));
+    rows.push(Keyed("views", StudioPanel.card([
+      Keyed("controls",
+        activeViewport.presentationControlsEnabled() ? activeViewport.presentationHost.buildControls(activeViewport, {
+          changed: () -> viewChanged(app, activeViewport)
+        }).view : liveViews(activeViewport, () -> viewChanged(app, activeViewport)))
+    ])));
     rows.push(Keyed("caption", paragraph("Orbit / pan / wheel zoom · independent view")));
     // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
     return ScrollView(Column(rows, style), EditorStyles.fillStyle(), label: "Inspection camera controls",

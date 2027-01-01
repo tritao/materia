@@ -48,7 +48,7 @@ class MotedisCatalogPanel {
   public static function build(host:ExtrusionPanelHost, state:MotedisCatalogState, _context:BuildContext):View {
     final tokens = host.themeTokens();
     final style = CatalogBrowserWidgets.panelStyle();
-    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MOTEDIS PRODUCTS", tokens))];
+    final rows:Array<Keyed> = [Keyed("heading", StudioPanel.sectionBar("MOTEDIS PRODUCTS"))];
     function note(key:String, text:String):Void
       rows.push(Keyed(key, CatalogBrowserWidgets.note(text, tokens.textSecondary)));
     /** An action whose reason for being off is its tooltip, and whose failure shows right below it. */

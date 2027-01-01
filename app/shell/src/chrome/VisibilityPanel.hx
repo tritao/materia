@@ -1,5 +1,6 @@
 package app.chrome;
 
+import app.core.ui.StudioPanel;
 import app.scene.EditorSceneTree;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -16,7 +17,6 @@ import haxeon.ui.widgets.controls.Checkbox;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Popup;
-import haxeon.ui.widgets.text.Text;
 
 /** A second view of the scene tree, with independent expansion and no selection side effects. */
 class VisibilityPanel implements TreeViewModel {
@@ -69,7 +69,7 @@ class VisibilityPanel implements TreeViewModel {
       null,
       ["scene"]);
     final content = Column([
-      Keyed("title", Text("Component visibility")),
+      Keyed("title", StudioPanel.sectionBar("Component visibility")),
       Keyed("actions",
         Row([Keyed("show", show), Keyed("isolate", isolate)])),
       Keyed("components", list)

@@ -192,7 +192,7 @@ class MaterialPanel implements Observable {
     function problem(key:String, message:Null<String>, typed:Bool):Void
       if (message != null && (tried || typed)) rows.push(Keyed(key, Problem(message)));
     rows.push(Keyed("heading",
-      PanelSectionBar(editing == "" ? "New material" : "Edit shared material  #" + editing)));
+      StudioPanel.sectionBar(editing == "" ? "New material" : "Edit shared material  #" + editing)));
     if (missing) pushText(rows, "missing", "This material is no longer in the project. Saving adds it again.");
     pushText(rows, "nameLabel", "Material name");
     rows.push(Keyed("name", TextField(name, s -> name = s, field(), "Material name", onSubmit: submit)));

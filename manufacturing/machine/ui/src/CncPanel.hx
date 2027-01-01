@@ -195,7 +195,7 @@ class CncPanel implements Observable {
     final heading = Keyed("heading", TrackedScope("heading", () -> {
       final props = headingState;
       return EqualInputs<CncHeading>("label", props,
-        value -> StudioPanel.sectionBar(value.title ?? "CNC PROGRAM", tokens));
+        value -> StudioPanel.sectionBar(value.title ?? "CNC PROGRAM"));
     }));
     final printer = printerSection?.view(headingState.printing, tokens);
     final link = printer == null ? null : Keyed("printer", printer);

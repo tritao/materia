@@ -82,7 +82,7 @@ class SheetWorkflowPanel {
       ? Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
       : Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
     return StudioPanel.card([
-      Keyed("heading", StudioPanel.sectionBar("Sheet cutting plan", app.themeTokens())),
+      Keyed("heading", StudioPanel.sectionBar("Sheet cutting plan")),
       Keyed("empty", SheetWorkflowFeedback.paragraph("This project has no cutting plan.", tokens.textPrimary)),
       Keyed("how", SheetWorkflowFeedback.paragraph(path == null
         ? "A cutting plan is a file beside its project. Save the project first, then create the plan here."
@@ -280,7 +280,7 @@ class SheetWorkflowPanel {
       opened = open(session, path);
     } catch (error:Exception) {
       return Column([
-        Keyed("heading", StudioPanel.sectionBar("Sheet cutting plan", app.themeTokens())),
+        Keyed("heading", StudioPanel.sectionBar("Sheet cutting plan")),
         Keyed("error", SheetWorkflowFeedback.paragraph("Could not open sheet records: " + error.message,
           app.themeTokens().danger))
       ]);
@@ -307,7 +307,7 @@ class SheetWorkflowPanel {
     final stockSpec = inventory.stockSpec(selectedPlan.stockSpecId);
 
     final planningChildren:Array<Keyed> = [
-      Keyed("heading", StudioPanel.sectionBar("Cut planning", app.themeTokens())),
+      Keyed("heading", StudioPanel.sectionBar("Cut planning")),
       Keyed("saving", SheetWorkflowFeedback.paragraph("Changes are saved immediately.", tokens.textSecondary)),
       Keyed("history", historyActions(app, state))
     ];
@@ -339,7 +339,7 @@ class SheetWorkflowPanel {
       PropertyInspector(properties, null, null, null, null, "Placements, cuts, and part requirements")));
 
     final operationsSection:Array<Keyed> = [
-      Keyed("operations-heading", StudioPanel.sectionBar("Operations", app.themeTokens())),
+      Keyed("operations-heading", StudioPanel.sectionBar("Operations")),
       Keyed("operations-toggle", Button(state.operationsExpanded ? "Hide operations" : "Show operations", null,
         () -> state.operationsExpanded = !state.operationsExpanded))
     ];

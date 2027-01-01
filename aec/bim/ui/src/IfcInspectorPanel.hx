@@ -230,7 +230,7 @@ class IfcInspectorPanel {
 
   static function section(rows:Array<Keyed>, key:String, title:String, tokens:ThemeTokens):Void {
     rows.push(Keyed(key + "-divider", Box(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border)));
-    rows.push(Keyed(key + "-heading", StudioPanel.sectionBar(title, tokens)));
+    rows.push(Keyed(key + "-heading", StudioPanel.sectionBar(title)));
   }
 
   static function field(key:String, label:String, value:Null<String>, tokens:ThemeTokens):Keyed {

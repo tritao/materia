@@ -83,7 +83,10 @@ private class RecorderObserver implements UiDriverObserver {
   public final frame:LayoutFrame;
   /** The file the editor was opened with, or null when it started empty. */
   public final documentPath:Null<String>;
-  public var clock(get, set):Float;
+  public var clock:Float {
+    get return inner.clock;
+    set(value) inner.clock = value;
+  }
   final app:EditorApp;
   /** The context of `app`, which disposes of it. */
   @:borrowed final ui:UiContext;
@@ -91,10 +94,6 @@ private class RecorderObserver implements UiDriverObserver {
   var inner:UiTestDriver;
   var cameraClock:Float;
   var boundCameraViewport:Null<EditorPerspectiveViewport> = null;
-
-  function get_clock():Float return inner.clock;
-
-  function set_clock(value:Float):Float return inner.clock = value;
 
   /**
    * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
