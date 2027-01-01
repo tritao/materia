@@ -12,6 +12,7 @@ import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
 import materia.component.extensions.ExtensionCapability;
 import materia.extensions.MateriaExtensions;
+import materia.extensions.runtime.SourceExtensionInspector;
 import materia.extensions.runtime.SourceExtensionLoader;
 import materia.extensions.runtime.SourceExtensionScaffolder;
 import materia.extensions.runtime.SourceExtensionScaffolder.ScaffoldExtensionOptions;
@@ -105,6 +106,9 @@ class MateriaCli {
       "                                       using a single shared headless render backend",
       "  extension new <id> [--target=editor|headless|both] [--name=\"Display Name\"] [--dir=<path>] [--force]",
       "                                       Scaffold a ready-to-run plugin.toml + .hx runtime extension skeleton",
+      "  extension list [--dir=<path>]        List discovered runtime extensions in the user folder or <path>",
+      "  extension validate [<path>] [--target=all|headless|editor]",
+      "                                       Validate extension manifests, capabilities, dependencies, and compilation",
       "  extension dir                        Print the resolved per-user Materia extensions directory",
       "  serve   [--part ...] [--project ...] [--building ...] [--domains cad,project,blueprint]",
       "                                       Start the MCP stdio JSON-RPC server (default when no command given)"
@@ -140,6 +144,8 @@ class MateriaCli {
       return Ok([
         "Usage:",
         "  materia-mcp extension new <id> [--target=editor|headless|both] [--name=\"Display Name\"] [--dir=<path>] [--force]",
+        "  materia-mcp extension list [--dir=<path>]",
+        "  materia-mcp extension validate [<path>] [--target=all|headless|editor]",
         "  materia-mcp extension dir"
       ].join("\n"));
     }
@@ -151,6 +157,25 @@ class MateriaCli {
         Ok(Json.print(JsonValue.Object(JsonObject.of([
           JsonField("directory", dir == null ? JsonValue.Null : JsonValue.Text(dir.toString()))
         ]))));
+      case "list":
+        final parsed = parseExtensionFlags(rest);
+        final positionalDir = parsed.positional.length > 0 ? parsed.positional[0] : null;
+        final rawDir = parsed.flags.get("dir") ?? positionalDir;
+        final dir:Null<Path> = rawDir != null && !rawDir.trim().isEmpty() ? Path.of(rawDir.trim()) : null;
+        final report = SourceExtensionInspector.list(dir);
+        Ok(Json.print(SourceExtensionInspector.listReportToJson(report)));
+      case "validate":
+        final parsed = parseExtensionFlags(rest);
+        final rawPath = parsed.positional.length > 0 ? parsed.positional[0] : parsed.flags.get("dir");
+        final targetPath:Null<Path> = rawPath != null && !rawPath.trim().isEmpty()
+          ? Path.of(rawPath.trim()) : SourceExtensionLoader.defaultUserDirectory();
+        if (targetPath == null) {
+          return Err("extension validate requires a path (or set MATERIA_EXTENSIONS_DIR)");
+        }
+        final targetFilter = parsed.flags.get("target") ?? "all";
+        final report = SourceExtensionInspector.validate(targetPath, targetFilter);
+        final json = Json.print(SourceExtensionInspector.validationReportToJson(report));
+        report.ok ? Ok(json) : Err(json);
       case "new":
         final parsed = parseExtensionFlags(rest);
         if (parsed.positional.length == 0) {
@@ -174,7 +199,7 @@ class MateriaCli {
           JsonField("sourcePath", JsonValue.Text(created.sourcePath.toString()))
         ]))));
       default:
-        Err('Unknown extension subcommand "$action" (expected "new" or "dir")');
+        Err('Unknown extension subcommand "$action" (expected "new", "list", "validate", or "dir")');
     };
   }
 

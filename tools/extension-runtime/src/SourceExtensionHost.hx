@@ -3,6 +3,7 @@ package materia.extensions.runtime;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
+import haxeon.plugins.SourcePlugin.VirtualSource;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
@@ -84,6 +85,9 @@ class SourceExtensionHost {
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
   public static final COMMON_SDK_PATH = "materia/Host.hx";
 
+  /** Virtual package name for generated per-domain typed RPC SDK modules (e.g. `materia.domains.Cad`). */
+  public static inline final DOMAIN_SDK_PACKAGE = "materia.domains";
+
   static final CACHED_SDK_SOURCE:String = buildSdkSource();
 
   static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
@@ -93,6 +97,13 @@ class SourceExtensionHost {
 
   /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
   public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+
+  /** Generates typed `materia.domains.*` virtual SDK files from registered host domain `ServiceMethodInfo`s. */
+  public static function generateDomainSdkFiles(methods:ReadonlyArray<ServiceMethodInfo>):Array<VirtualSource> {
+    if (methods.length == 0) return [];
+    final modules = PluginSdkGenerator.generateDomainModules(DOMAIN_SDK_PACKAGE, methods, API_VERSION);
+    return [for (module in modules) {path: module.virtualPath, content: module.source}];
+  }
 
   static function buildSdkSource():String {
     final template = SourceExtensionInstanceHost("", []);

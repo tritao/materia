@@ -7,6 +7,7 @@ import materia.cad.blueprint.commands.ExtensionCatalog;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.fs.Path;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Result of fault-isolated discovery and loading of the user's headless extensions directory. */
 struct HeadlessUserExtensionsResult {
@@ -27,28 +28,30 @@ class SourceExtensionLoader {
   public static inline final TARGET = "headless";
 
   /** Compiles and loads one declarative `PluginManifest` after checking API version compatibility. */
-  public static function loadManifest(manifest:PluginManifest,
-      ?stdlibPath:String):Result<SourceMateriaExtension, String> {
+  public static function loadManifest(manifest:PluginManifest, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<SourceMateriaExtension, String> {
     if (PluginOrder.checkApiVersion(manifest, SourceExtensionHost.API_VERSION) is Err(err)) return Err(err);
     try {
-      return Ok(SourceMateriaExtension(manifest, stdlibPath));
+      return Ok(SourceMateriaExtension(manifest, stdlibPath, domainServices));
     } catch (error:Exception) {
       return Err('Failed to load extension "${manifest.id}": ${error.message}');
     }
   }
 
   /** Compiles and loads a single `.hx` extension file. */
-  public static function loadFile(path:Path, ?stdlibPath:String):Result<SourceMateriaExtension, String> {
-    return loadManifest(PluginManifest.fromSourceFile(path.toString(), SourceExtensionHost.API_VERSION), stdlibPath);
+  public static function loadFile(path:Path, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<SourceMateriaExtension, String> {
+    return loadManifest(PluginManifest.fromSourceFile(path.toString(), SourceExtensionHost.API_VERSION), stdlibPath,
+      domainServices);
   }
 
   /**
    * Discovers manifests at `path` compatible with `"headless"` (skipping editor-only manifests), validates API
    * versions, topologically orders dependencies BEFORE compiling, and loads them with atomic rollback.
    */
-  public static function loadPath(path:Path, ?stdlibPath:String,
-      ?existingCatalog:ExtensionCatalog):Result<Array<SourceMateriaExtension>, String> {
-    return loadPaths([path], stdlibPath, existingCatalog);
+  public static function loadPath(path:Path, ?stdlibPath:String, ?existingCatalog:ExtensionCatalog,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceMateriaExtension>, String> {
+    return loadPaths([path], stdlibPath, existingCatalog, domainServices);
   }
 
   /**
@@ -56,17 +59,18 @@ class SourceExtensionLoader {
    * cross-directory `dependsOn` order BEFORE compiling, and loads them with atomic rollback.
    */
   public static function loadPaths(paths:ReadonlyArray<Path>, ?stdlibPath:String,
-      ?existingCatalog:ExtensionCatalog):Result<Array<SourceMateriaExtension>, String> {
+      ?existingCatalog:ExtensionCatalog,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceMateriaExtension>, String> {
     return PluginBatchLoader.loadPaths([for (p in paths) p.toString()], SourceExtensionHost.API_VERSION,
-      id -> existingCatalog != null && existingCatalog.has(id), manifest -> loadManifest(manifest, stdlibPath),
-      ext -> ext.dispose(), TARGET);
+      id -> existingCatalog != null && existingCatalog.has(id),
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), ext -> ext.dispose(), TARGET);
   }
 
   /** Compiles and loads an already-ordered batch of manifests, disposing earlier ones if a later load fails. */
-  public static function loadManifests(manifests:ReadonlyArray<PluginManifest>,
-      ?stdlibPath:String):Result<Array<SourceMateriaExtension>, String> {
+  public static function loadManifests(manifests:ReadonlyArray<PluginManifest>, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceMateriaExtension>, String> {
     return PluginBatchLoader.loadManifests(manifests, SourceExtensionHost.API_VERSION,
-      manifest -> loadManifest(manifest, stdlibPath), ext -> ext.dispose());
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), ext -> ext.dispose());
   }
 
   /** Returns `catalog` with every loaded `SourceMateriaExtension` registered in dependency order. */
@@ -89,10 +93,12 @@ class SourceExtensionLoader {
    * per-extension failures into `diagnostics` so one broken user extension never blocks headless startup.
    */
   public static function loadUserDirectory(?directory:Path, ?stdlibPath:String, ?existingCatalog:ExtensionCatalog,
-      ?alreadyLoadedIds:ReadonlyArray<String>):HeadlessUserExtensionsResult {
+      ?alreadyLoadedIds:ReadonlyArray<String>,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):HeadlessUserExtensionsResult {
     final targetDir = directory ?? defaultUserDirectory();
     final result = PluginBatchLoader.loadDirectoryFaultIsolated(targetDir?.toString(), SourceExtensionHost.API_VERSION,
-      id -> isKnownId(id, existingCatalog, alreadyLoadedIds), manifest -> loadManifest(manifest, stdlibPath), TARGET);
+      id -> isKnownId(id, existingCatalog, alreadyLoadedIds),
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), TARGET);
     return HeadlessUserExtensionsResult(result.loaded, result.diagnostics);
   }
 

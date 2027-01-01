@@ -1,5 +1,7 @@
 package app.extensions;
 
+import app.core.editor.viewport.ModalPointPickInput.ModalPointPickTool;
+import app.core.ui.SceneSurface;
 import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayColor;
@@ -8,11 +10,20 @@ import app.extensions.ExtensionViewportOverlayLayer.EditorOverlayVec3;
 import haxeon.plugins.PluginHostRouter;
 import haxeon.plugins.PluginHostRouter.PluginCapabilityPolicy;
 import haxeon.plugins.PluginSdkGenerator;
+import haxeon.plugins.SourcePlugin.VirtualSource;
 import std.Disposable;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.rpc.ServiceDispatch;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
+
+/** Surface hit delivered to a runtime desktop `.hx` extension during a modal 3D viewport point pick. */
+struct EditorPickedPoint {
+  public final objectId:String;
+  public final x:Float;
+  public final y:Float;
+  public final z:Float;
+}
 
 /** Typed summary of one scene item exposed to desktop `.hx` extensions via `materia.EditorHost`. */
 struct EditorSceneObjectSummary {
@@ -80,6 +91,21 @@ interface EditorExtensionHostService {
 
   /** Clears this extension's declarative 3D viewport overlays and requests a redraw. */
   function clearViewportOverlays():Result<Bool, String>;
+
+  /** Starts an interactive modal 3D viewport point pick, invoking `onPickHandler` on each surface hit. */
+  function beginPointPick(prompt:String, onPickHandler:String, ?onCancelHandler:String,
+      ?continuous:Bool):Result<Bool, String>;
+
+  /** Cancels any active 3D viewport point pick started by this extension. */
+  function cancelPointPick():Result<Bool, String>;
+
+  /** Returns whether a 3D viewport point pick started by this extension is currently active. */
+  @:readOnly
+  function isPointPickActive():Result<Bool, String>;
+
+  /** Returns the most recent surface hit delivered to this extension's point pick session, or `null`. */
+  @:readOnly
+  function lastPickedPoint():Result<Null<EditorPickedPoint>, String>;
 
   /** Begins staging subsequent scene mutations in memory to commit as one undoable edit under `label`. */
   function beginSceneEditBatch(label:String):Result<Bool, String>;
@@ -157,9 +183,18 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
   /** Declarative 3D viewport overlay layer owned by this extension instance. */
   public final overlayLayer:ExtensionViewportOverlayLayer;
 
+  /** Internal callback checking whether the guest plugin exports a function named `handlerName`. */
+  public var hasHandler:Null<(String) -> Bool> = null;
+
+  /** Internal callback invoking a guest handler on the captured `WorkbenchHost`. */
+  public var invokePickCallback:Null<(String, WorkbenchHost) -> Void> = null;
+
   final sceneBridge = EditorSceneEditBridge();
   final coreMethods:ReadonlyArray<ServiceMethodInfo>;
   final capabilityPolicy:PluginCapabilityPolicy;
+  var ownedPickScene:Null<SceneSurface> = null;
+  var pickSessionActive:Bool = false;
+  var lastPick:Null<EditorPickedPoint> = null;
 
   public function new(final extensionIdValue:String, final logsSink:Array<String>,
       ?capabilities:ReadonlyArray<String>) {
@@ -173,8 +208,27 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     sceneBridge.cancelPendingSceneEditBatch();
   }
 
-  /** Releases this host's viewport overlay layer resources. */
+  /** Cancels any active modal 3D point pick owned by this extension without disturbing other workbenches. */
+  public function cancelOwnedPointPick():Bool {
+    final scene = ownedPickScene;
+    if (!pickSessionActive || scene == null) {
+      ownedPickScene = null;
+      pickSessionActive = false;
+      return false;
+    }
+    final tool = ModalPointPickTool.existing(scene);
+    if (tool != null && tool.isActive()) {
+      _ = tool.cancel();
+      return true;
+    }
+    ownedPickScene = null;
+    pickSessionActive = false;
+    return false;
+  }
+
+  /** Releases this host's viewport overlay layer resources and cancels any owned point pick. */
   public function dispose():Void {
+    _ = cancelOwnedPointPick();
     sceneBridge.cancelPendingSceneEditBatch();
     overlayLayer.dispose();
   }
@@ -257,6 +311,86 @@ class SourceEditorInstanceHost implements EditorExtensionHostService implements 
     activeHost?.invalidateView();
     return Ok(true);
   }
+
+  public function beginPointPick(prompt:String, onPickHandler:String, ?onCancelHandler:String,
+      ?continuous:Bool):Result<Bool, String> {
+    final pickHandler = onPickHandler.trim();
+    if (pickHandler.isEmpty()) return Err("Point pick requires a non-empty onPickHandler");
+    final checkHandler = hasHandler;
+    if (checkHandler != null && !checkHandler(pickHandler)) {
+      return Err('Extension "$extensionIdValue" does not export pick handler "$pickHandler"');
+    }
+    final cancelHandler = onCancelHandler?.trim() ?? "";
+    if (!cancelHandler.isEmpty() && checkHandler != null && !checkHandler(cancelHandler)) {
+      return Err('Extension "$extensionIdValue" does not export cancel handler "$cancelHandler"');
+    }
+    final capturedHost = activeHost;
+    if (capturedHost == null) return Err("No active editor host is bound");
+    final scene = sceneBridge.activeScene();
+    if (scene == null) return Err("No active scene is attached");
+    if (ownedPickScene != null && ownedPickScene != scene) _ = cancelOwnedPointPick();
+
+    final resolvedPrompt = prompt.trim().isEmpty() ? "Click a point in the viewport" : prompt.trim();
+    final stayActive = continuous == true;
+    final tool = ModalPointPickTool.of(scene);
+    var completedNormally = false;
+    ownedPickScene = scene;
+    pickSessionActive = true;
+    tool.begin(resolvedPrompt, (objectId, point) -> {
+      if (point.length >= 3) {
+        lastPick = EditorPickedPoint(objectId, point[0], point[1], point[2]);
+      } else {
+        lastPick = EditorPickedPoint(objectId, 0.0, 0.0, 0.0);
+      }
+      final shouldComplete = !stayActive;
+      if (shouldComplete) {
+        completedNormally = true;
+        if (ownedPickScene == scene) {
+          pickSessionActive = false;
+          ownedPickScene = null;
+        }
+      }
+      final invoke = invokePickCallback;
+      if (invoke != null) invoke(pickHandler, capturedHost);
+      return shouldComplete;
+    }, () -> {
+      if (!completedNormally) {
+        if (ownedPickScene == scene) {
+          pickSessionActive = false;
+          ownedPickScene = null;
+        }
+        if (!cancelHandler.isEmpty()) {
+          final invoke = invokePickCallback;
+          if (invoke != null) invoke(cancelHandler, capturedHost);
+        }
+      }
+    });
+    capturedHost.invalidateView();
+    return Ok(true);
+  }
+
+  public function cancelPointPick():Result<Bool, String> {
+    final cancelled = cancelOwnedPointPick();
+    if (cancelled) activeHost?.invalidateView();
+    return Ok(cancelled);
+  }
+
+  public function isPointPickActive():Result<Bool, String> {
+    if (!pickSessionActive) return Ok(false);
+    final scene = ownedPickScene;
+    if (scene == null) {
+      pickSessionActive = false;
+      return Ok(false);
+    }
+    final active = ModalPointPickTool.existing(scene)?.isActive() == true;
+    if (!active) {
+      pickSessionActive = false;
+      ownedPickScene = null;
+    }
+    return Ok(active);
+  }
+
+  public function lastPickedPoint():Result<Null<EditorPickedPoint>, String> return Ok(lastPick);
 
   public function beginSceneEditBatch(label:String):Result<Bool, String> return sceneBridge.beginSceneEditBatch(label);
 
@@ -365,6 +499,9 @@ class SourceEditorExtensionHost {
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
   public static final COMMON_SDK_PATH = "materia/Host.hx";
 
+  /** Virtual package name for generated per-domain typed RPC SDK modules (e.g. `materia.domains.Cad`). */
+  public static inline final DOMAIN_SDK_PACKAGE = "materia.domains";
+
   static final CACHED_SDK_SOURCE:String = buildSdkSource();
 
   static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
@@ -374,6 +511,13 @@ class SourceEditorExtensionHost {
 
   /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
   public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+
+  /** Generates typed `materia.domains.*` virtual SDK files from registered host domain `ServiceMethodInfo`s. */
+  public static function generateDomainSdkFiles(methods:ReadonlyArray<ServiceMethodInfo>):Array<VirtualSource> {
+    if (methods.length == 0) return [];
+    final modules = PluginSdkGenerator.generateDomainModules(DOMAIN_SDK_PACKAGE, methods, API_VERSION);
+    return [for (module in modules) {path: module.virtualPath, content: module.source}];
+  }
 
   static function buildSdkSource():String {
     final template = SourceEditorInstanceHost("", []);
@@ -413,6 +557,10 @@ class SourceEditorExtensionHost {
     methodCaps.set("clearHighlights", "scene.write");
     methodCaps.set("setViewportOverlays", "scene.overlay");
     methodCaps.set("clearViewportOverlays", "scene.overlay");
+    methodCaps.set("beginPointPick", "scene.pick");
+    methodCaps.set("cancelPointPick", "scene.pick");
+    methodCaps.set("isPointPickActive", "scene.pick");
+    methodCaps.set("lastPickedPoint", "scene.pick");
     methodCaps.set("beginSceneEditBatch", "scene.write");
     methodCaps.set("commitSceneEditBatch", "scene.write");
     methodCaps.set("cancelSceneEditBatch", "scene.write");

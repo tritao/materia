@@ -37,6 +37,9 @@ class EditorSceneEditBridge {
     pendingBatch = null;
   }
 
+  /** Returns the currently attached `SceneSurface`, or `null` when no scene is bound. */
+  public function activeScene():Null<SceneSurface> return resolveScene();
+
   /** Returns the currently selected scene-tree key, or `""` when nothing is selected. */
   public function selectedObjectId():Result<String, String> {
     final batch = pendingBatch;

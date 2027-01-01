@@ -1,6 +1,7 @@
 package app.extensions.tests;
 
 import app.core.editor.ObjectKindRegistry;
+import app.core.editor.viewport.ModalPointPickInput.ModalPointPickTool;
 import app.core.project.DocumentSessionSurface;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.AppPreferences;
@@ -1752,4 +1753,305 @@ private class MockBuiltinExtension implements EditorExtension {
   final dockScroll = dockView as? ScrollView;
   Expect.equal(dockScroll != null, true);
   Expect.equal(dockScroll?.child?.view is Text, true);
+}
+
+@:test function pointPickEnforcesCapabilityDeliversTypedPointAndAutoCancelsOnDisable():Void {
+  final root = Files.workingDirectory().join("build/tmp-point-pick");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final deniedDir = root.join("no-pick-cap");
+  final allowedDir = root.join("with-pick-cap");
+  _ = Files.createDirectory(deniedDir);
+  _ = Files.createDirectory(allowedDir);
+
+  final pickSrc = [
+    'import materia.EditorHost;',
+    'import materia.EditorHost.EditorOverlayPrimitive;',
+    'import materia.EditorHost.EditorPickedPoint;',
+    'class PickState {',
+    '  public static var pickCount:Int = 0;',
+    '  public static var cancelCount:Int = 0;',
+    '}',
+    'function startSingle():String {',
+    '  _ = EditorHost.beginPointPick("Pick anchor", "onPointPicked", "onPickCancelled", false);',
+    '  return "ok";',
+    '}',
+    'function startContinuous():String {',
+    '  _ = EditorHost.beginPointPick("Pick chain", "onPointPicked", "onPickCancelled", true);',
+    '  return "ok";',
+    '}',
+    'function stopPick():String {',
+    '  final cancelled = EditorHost.cancelPointPick();',
+    '  _ = EditorHost.log("cancelPointPick=" + cancelled);',
+    '  return "ok";',
+    '}',
+    'function reportStats():String {',
+    '  final active = EditorHost.isPointPickActive();',
+    '  _ = EditorHost.log("stats:" + PickState.pickCount + ":" + PickState.cancelCount + ":" + active);',
+    '  return "ok";',
+    '}',
+    'function onPointPicked():String {',
+    '  PickState.pickCount++;',
+    '  final pt:Null<EditorPickedPoint> = EditorHost.lastPickedPoint();',
+    '  if (pt != null) {',
+    '    _ = EditorHost.setViewportOverlays([',
+    '      Point({x: pt.x, y: pt.y, z: pt.z}, 5.0, pt.objectId, null)',
+    '    ]);',
+    '    _ = EditorHost.log("picked:" + pt.objectId + ":" + pt.x + "," + pt.y + "," + pt.z);',
+    '  }',
+    '  return "ok";',
+    '}',
+    'function onPickCancelled():String {',
+    '  PickState.cancelCount++;',
+    '  _ = EditorHost.log("cancelled:" + PickState.cancelCount);',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n");
+
+  _ = Files.writeText(deniedDir.join("plugin.toml"), [
+    'id = "test.pick.denied"',
+    'apiVersion = 1',
+    'source = "Pick.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.read"]',
+    '[[commands]]',
+    'id = "test.pick.denied.start"',
+    'label = "Start Pick"',
+    'handler = "startSingle"'
+  ].join("\n"));
+  _ = Files.writeText(deniedDir.join("Pick.hx"), pickSrc);
+
+  _ = Files.writeText(allowedDir.join("plugin.toml"), [
+    'id = "test.pick.allowed"',
+    'apiVersion = 1',
+    'source = "Pick.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["scene.pick", "scene.overlay"]',
+    '[[commands]]',
+    'id = "test.pick.single"',
+    'label = "Start Single Pick"',
+    'handler = "startSingle"',
+    '[[commands]]',
+    'id = "test.pick.continuous"',
+    'label = "Start Continuous Pick"',
+    'handler = "startContinuous"',
+    '[[commands]]',
+    'id = "test.pick.stop"',
+    'label = "Cancel Pick"',
+    'handler = "stopPick"',
+    '[[commands]]',
+    'id = "test.pick.stats"',
+    'label = "Stats"',
+    'handler = "reportStats"'
+  ].join("\n"));
+  _ = Files.writeText(allowedDir.join("Pick.hx"), pickSrc);
+
+  final deniedList = switch SourceEditorExtensionLoader.loadPath(deniedDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(denied) failed: $err');
+      [];
+  };
+  final allowedList = switch SourceEditorExtensionLoader.loadPath(allowedDir) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(allowed) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in deniedList) ext.dispose();
+    for (ext in allowedList) ext.dispose();
+  }
+
+  final scene = MockSceneSurface([MockSceneItem("beam-1", "Beam 1", "cad-part")]);
+  defer scene.extensions.dispose();
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  host.attachedScene = scene;
+
+  // 1. Missing scene.pick capability fails closed.
+  Expect.equal(deniedList[0].executeCommand("test.pick.denied.start", host), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("scene.pick"), true);
+  Expect.equal(ModalPointPickTool.existing(scene)?.isActive() == true, false);
+
+  // 2. Single-shot pick delivers typed EditorPickedPoint, places Point overlay, ends session, and does NOT fire cancel.
+  host.failures.truncate(0);
+  Expect.equal(allowedList[0].executeCommand("test.pick.single", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  final tool = ModalPointPickTool.existing(scene);
+  Expect.equal(tool != null && tool.isActive(), true);
+  Expect.equal(tool?.statusSummary() ?? "", "Pick anchor");
+
+  tool?.handlePick("beam-1", [1.5, 2.5, 3.5]);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(tool?.isActive() ?? true, false);
+  Expect.equal(allowedList[0].logs().any(line -> line == "picked:beam-1:1.5,2.5,3.5"), true);
+  Expect.equal(allowedList[0].logs().any(line -> line.startsWith("cancelled:")), false);
+  Expect.equal(allowedList[0].viewportOverlayLayer().count(), 1);
+  switch allowedList[0].viewportOverlayLayer().snapshot()[0] {
+    case Point(position, _, label, _):
+      Expect.equal(position.x, 1.5);
+      Expect.equal(position.y, 2.5);
+      Expect.equal(position.z, 3.5);
+      Expect.equal(label ?? "", "beam-1");
+    default:
+      Expect.fail("expected Point overlay placed at picked coordinates");
+  }
+
+  // 3. Continuous pick stays active across multiple hits, then fires onPickCancelled ONCE on Escape/cancel.
+  Expect.equal(allowedList[0].executeCommand("test.pick.continuous", host), true);
+  Expect.equal(tool?.isActive() ?? false, true);
+  tool?.handlePick("beam-1", [4.0, 5.0, 6.0]);
+  Expect.equal(tool?.isActive() ?? false, true);
+  tool?.handlePick("beam-1", [7.0, 8.0, 9.0]);
+  Expect.equal(tool?.isActive() ?? false, true);
+  Expect.equal(tool?.cancel() ?? false, true);
+  Expect.equal(tool?.isActive() ?? true, false);
+  Expect.equal(allowedList[0].executeCommand("test.pick.stats", host), true);
+  Expect.equal(allowedList[0].logs()[allowedList[0].logs().length - 1], "stats:3:1:false");
+
+  // 4. Another workbench's active ModalPointPickTool is NOT cancelled by this extension's cancelPointPick.
+  var foreignCancelled = false;
+  tool?.begin("Foreign pick", (_, _) -> true, () -> foreignCancelled = true);
+  Expect.equal(allowedList[0].executeCommand("test.pick.stop", host), true);
+  Expect.equal(tool?.isActive() ?? false, true);
+  Expect.equal(foreignCancelled, false);
+  _ = tool?.cancel();
+
+  // 5. Disabling the extension auto-cancels its active point pick session.
+  Expect.equal(allowedList[0].executeCommand("test.pick.continuous", host), true);
+  Expect.equal(tool?.isActive() ?? false, true);
+  allowedList[0].setEnabled(false);
+  Expect.equal(tool?.isActive() ?? true, false);
+}
+
+@:service
+private interface MockTypedDomainService {
+  @:readOnly
+  @:name("mock.part_count")
+  function partCount(prefix:String):Result<Int, String>;
+
+  @:name("mock.echo")
+  function echo(tag:String):Result<String, String>;
+}
+
+private class MockTypedDomainHandler implements MockTypedDomainService {
+  public function new() {}
+
+  public function partCount(prefix:String):Result<Int, String> return Ok(prefix.byteLength());
+
+  public function echo(tag:String):Result<String, String> return Ok('echo:$tag');
+}
+
+@:test function typedDomainSdkModulesRoundTripAndEnforceCapabilityInDesktop():Void {
+  final root = Files.workingDirectory().join("build/tmp-typed-domains-desktop");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final deniedDir = root.join("denied");
+  final grantedDir = root.join("granted");
+  _ = Files.createDirectory(deniedDir);
+  _ = Files.createDirectory(grantedDir);
+
+  final src = [
+    'import materia.EditorHost;',
+    'import materia.domains.Mock;',
+    'function runTyped():String {',
+    '  final count:Int = Mock.partCount("bolt");',
+    '  final reply:String = Mock.echo("flange");',
+    '  _ = EditorHost.log("typed:" + count + ":" + reply);',
+    '  return "ok";',
+    '}',
+    'function main():Void {}'
+  ].join("\n");
+
+  _ = Files.writeText(deniedDir.join("plugin.toml"), [
+    'id = "test.domains.denied"',
+    'apiVersion = 1',
+    'source = "TypedDomain.hx"',
+    'targets = ["editor"]',
+    '[[commands]]',
+    'id = "test.domains.denied.run"',
+    'label = "Run"',
+    'handler = "runTyped"'
+  ].join("\n"));
+  _ = Files.writeText(deniedDir.join("TypedDomain.hx"), src);
+
+  _ = Files.writeText(grantedDir.join("plugin.toml"), [
+    'id = "test.domains.granted"',
+    'apiVersion = 1',
+    'source = "TypedDomain.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["mock.service"]',
+    '[[commands]]',
+    'id = "test.domains.granted.run"',
+    'label = "Run"',
+    'handler = "runTyped"'
+  ].join("\n"));
+  _ = Files.writeText(grantedDir.join("TypedDomain.hx"), src);
+
+  final domainMethods = ServiceDispatch.of<MockTypedDomainService>(MockTypedDomainHandler());
+  final deniedList = switch SourceEditorExtensionLoader.loadPath(deniedDir, null, null, domainMethods) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(denied) failed: $err');
+      [];
+  };
+  final grantedList = switch SourceEditorExtensionLoader.loadPath(grantedDir, null, null, domainMethods) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(granted) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in deniedList) ext.dispose();
+    for (ext in grantedList) ext.dispose();
+  }
+
+  final host = MockEditorHost();
+  defer host.extensions.dispose();
+  final registry = MockDomainServicesRegistry();
+  registry.registerDomain("mock", () -> domainMethods.copy());
+  host.extensions.set<DomainServicesHost>(HostServices.DOMAIN_SERVICES, registry);
+
+  // Without mock.service capability, calling materia.domains.Mock fails closed.
+  Expect.equal(deniedList[0].executeCommand("test.domains.denied.run", host), true);
+  Expect.equal((host.lastFailureMessage() ?? "").contains("mock.service"), true);
+
+  // With mock.service capability, typed Int and String returns succeed directly.
+  host.failures.truncate(0);
+  Expect.equal(grantedList[0].executeCommand("test.domains.granted.run", host), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(grantedList[0].logs().join("|"), "typed:4:echo:flange");
+
+  // Live rescanUserDirectory automatically generates materia.domains.* from HostServices.DOMAIN_SERVICES.
+  final userDir = root.join("live-user-dir");
+  _ = Files.createDirectory(userDir);
+  final manager = SourceEditorExtensionManager.open([], null, true, userDir);
+  defer manager.dispose();
+  Expect.equal(manager.extensions.length, 0);
+
+  final rescannedDir = userDir.join("rescanned-domain");
+  _ = Files.createDirectory(rescannedDir);
+  _ = Files.writeText(rescannedDir.join("plugin.toml"), [
+    'id = "test.domains.rescanned"',
+    'apiVersion = 1',
+    'source = "TypedDomain.hx"',
+    'targets = ["editor"]',
+    'capabilities = ["mock.service"]',
+    '[[commands]]',
+    'id = "test.domains.rescanned.run"',
+    'label = "Run"',
+    'handler = "runTyped"'
+  ].join("\n"));
+  _ = Files.writeText(rescannedDir.join("TypedDomain.hx"), src);
+
+  Expect.equal(manager.rescanUserDirectory(host), 1);
+  Expect.equal(host.commands.execute("test.domains.rescanned.run"), true);
+  Expect.equal(host.lastFailureMessage() == null, true);
+  Expect.equal(manager.extensions[0].logs().join("|"), "typed:4:echo:flange");
 }

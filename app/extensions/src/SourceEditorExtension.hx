@@ -19,6 +19,7 @@ import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.PluginUiSchema;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
+import haxeon.plugins.SourcePlugin.VirtualSource;
 import haxeon.ui.PluginUiHydrator;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
@@ -33,6 +34,7 @@ import std.Disposable;
 import std.Exception;
 import std.Observable;
 import std.collections.ReadonlyArray;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 import std.time.Clock;
 
 private class AttachedCommandBinding {
@@ -87,20 +89,27 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
   @:unobservable var disposed:Bool = false;
 
   /** Compiles and initializes a desktop `.hx` editor extension described by `manifest`. */
-  public function new(manifest:PluginManifest, ?stdlibPath:String) {
+  public function new(manifest:PluginManifest, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>) {
     pluginManifest = manifest;
     final host = SourceEditorInstanceHost(manifest.id, logEntries, manifest.capabilities);
+    final virtualSources:Array<VirtualSource> = [
+      {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
+      {
+        path: SourceEditorExtensionHost.COMMON_SDK_PATH,
+        content: SourceEditorExtensionHost.generateCommonSdkSource()
+      }
+    ];
+    if (domainServices != null && domainServices.length > 0) {
+      for (file in SourceEditorExtensionHost.generateDomainSdkFiles(domainServices)) {
+        virtualSources.push(file);
+      }
+    }
     final runtime = try {
       ManagedSourcePlugin({
         manifest: manifest,
         dispatch: (method, payload) -> host.dispatch(method, payload),
-        virtualSources: [
-          {path: SourceEditorExtensionHost.SDK_PATH, content: SourceEditorExtensionHost.generateSdkSource()},
-          {
-            path: SourceEditorExtensionHost.COMMON_SDK_PATH,
-            content: SourceEditorExtensionHost.generateCommonSdkSource()
-          }
-        ],
+        virtualSources: virtualSources,
         stdlibPath: stdlibPath,
         livePatching: true,
         includePluginRpc: true,
@@ -125,6 +134,13 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     }
     instanceHost = host;
     managed = runtime;
+    instanceHost.hasHandler = name -> !disposed && managed.plugin.findFunctionId(name) != null;
+    instanceHost.invokePickCallback = (handlerName, boundHost) -> {
+      if (disposed || !enabled) return;
+      invokeHandler(handlerName, boundHost);
+      panelRevision++;
+      boundHost.invalidateView();
+    };
     extensionManifest = EditorExtensionManifest(manifest.id, manifest.version, manifest.displayName,
       manifest.dependsOn.copy());
     commandSpecs = resolvedCommands;
@@ -171,6 +187,7 @@ class SourceEditorExtension implements EditorExtension implements Observable imp
     if (disposed || enabled == next) return;
     enabled = next;
     if (!enabled) {
+      _ = instanceHost.cancelOwnedPointPick();
       instanceHost.overlayLayer.clear();
       for (binding in attachedCommands) {
         for (id in binding.ids) _ = binding.registry.unregister(id);

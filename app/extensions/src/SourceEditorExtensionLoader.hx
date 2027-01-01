@@ -7,6 +7,7 @@ import haxeon.plugins.PluginOrder;
 import std.Exception;
 import std.collections.ReadonlyArray;
 import std.fs.Path;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /** Result of fault-isolated discovery and loading of the user's desktop extensions directory. */
 struct UserExtensionsLoadResult {
@@ -27,29 +28,30 @@ class SourceEditorExtensionLoader {
   public static inline final TARGET = "editor";
 
   /** Compiles and loads one declarative `PluginManifest` after checking API version compatibility. */
-  public static function loadManifest(manifest:PluginManifest,
-      ?stdlibPath:String):Result<SourceEditorExtension, String> {
+  public static function loadManifest(manifest:PluginManifest, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<SourceEditorExtension, String> {
     if (PluginOrder.checkApiVersion(manifest, SourceEditorExtensionHost.API_VERSION) is Err(err)) return Err(err);
     try {
-      return Ok(SourceEditorExtension(manifest, stdlibPath));
+      return Ok(SourceEditorExtension(manifest, stdlibPath, domainServices));
     } catch (error:Exception) {
       return Err('Failed to load editor extension "${manifest.id}": ${error.message}');
     }
   }
 
   /** Compiles and loads a single `.hx` editor extension file. */
-  public static function loadFile(path:Path, ?stdlibPath:String):Result<SourceEditorExtension, String> {
+  public static function loadFile(path:Path, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<SourceEditorExtension, String> {
     return loadManifest(PluginManifest.fromSourceFile(path.toString(), SourceEditorExtensionHost.API_VERSION),
-      stdlibPath);
+      stdlibPath, domainServices);
   }
 
   /**
    * Discovers manifests at `path` compatible with `"editor"` (skipping headless-only manifests), validates API
    * versions, topologically orders dependencies BEFORE compiling, and loads them with atomic rollback.
    */
-  public static function loadPath(path:Path, ?stdlibPath:String,
-      ?existingBundle:EditorPluginBundle):Result<Array<SourceEditorExtension>, String> {
-    return loadPaths([path], stdlibPath, existingBundle);
+  public static function loadPath(path:Path, ?stdlibPath:String, ?existingBundle:EditorPluginBundle,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceEditorExtension>, String> {
+    return loadPaths([path], stdlibPath, existingBundle, domainServices);
   }
 
   /**
@@ -57,17 +59,18 @@ class SourceEditorExtensionLoader {
    * cross-directory `dependsOn` order BEFORE compiling, and loads them with atomic rollback.
    */
   public static function loadPaths(paths:ReadonlyArray<Path>, ?stdlibPath:String,
-      ?existingBundle:EditorPluginBundle):Result<Array<SourceEditorExtension>, String> {
+      ?existingBundle:EditorPluginBundle,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceEditorExtension>, String> {
     return PluginBatchLoader.loadPaths([for (p in paths) p.toString()], SourceEditorExtensionHost.API_VERSION,
       id -> existingBundle != null && existingBundle.extensions().any(ext -> ext.id == id),
-      manifest -> loadManifest(manifest, stdlibPath), ext -> ext.dispose(), TARGET);
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), ext -> ext.dispose(), TARGET);
   }
 
   /** Compiles and loads an already-ordered batch of manifests, disposing earlier ones if a later load fails. */
-  public static function loadManifests(manifests:ReadonlyArray<PluginManifest>,
-      ?stdlibPath:String):Result<Array<SourceEditorExtension>, String> {
+  public static function loadManifests(manifests:ReadonlyArray<PluginManifest>, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):Result<Array<SourceEditorExtension>, String> {
     return PluginBatchLoader.loadManifests(manifests, SourceEditorExtensionHost.API_VERSION,
-      manifest -> loadManifest(manifest, stdlibPath), ext -> ext.dispose());
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), ext -> ext.dispose());
   }
 
   /** Returns `bundle` with every loaded `SourceEditorExtension` composed in dependency order. */
@@ -90,11 +93,13 @@ class SourceEditorExtensionLoader {
    * per-extension failures into `diagnostics` so one broken user extension never blocks editor startup.
    */
   public static function loadUserDirectory(?directory:Path, ?stdlibPath:String, ?existingBundle:EditorPluginBundle,
-      ?alreadyLoadedIds:ReadonlyArray<String>):UserExtensionsLoadResult {
+      ?alreadyLoadedIds:ReadonlyArray<String>,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):UserExtensionsLoadResult {
     final targetDir = directory ?? defaultUserDirectory();
     final result = PluginBatchLoader.loadDirectoryFaultIsolated(targetDir?.toString(),
       SourceEditorExtensionHost.API_VERSION,
-      id -> isKnownId(id, existingBundle, alreadyLoadedIds), manifest -> loadManifest(manifest, stdlibPath), TARGET);
+      id -> isKnownId(id, existingBundle, alreadyLoadedIds),
+      manifest -> loadManifest(manifest, stdlibPath, domainServices), TARGET);
     return UserExtensionsLoadResult(result.loaded, result.diagnostics);
   }
 

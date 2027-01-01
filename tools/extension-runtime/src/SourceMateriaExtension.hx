@@ -3,6 +3,7 @@ package materia.extensions.runtime;
 import haxeon.plugins.ManagedSourcePlugin;
 import haxeon.plugins.PluginManifest;
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
+import haxeon.plugins.SourcePlugin.VirtualSource;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionCommandDomain;
 import materia.cad.blueprint.commands.ExtensionCatalog.ExtensionSessionAccess;
 import materia.cad.blueprint.commands.ExtensionCatalog.MateriaExtension;
@@ -46,16 +47,23 @@ class SourceMateriaExtension implements MateriaExtension implements Disposable {
   var disposed:Bool = false;
 
   /** Compiles and initializes a runtime `.hx` Materia extension described by `manifest`. */
-  public function new(manifest:PluginManifest, ?stdlibPath:String) {
+  public function new(manifest:PluginManifest, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>) {
     pluginManifest = manifest;
     final host = SourceExtensionInstanceHost(manifest.id, logEntries, manifest.capabilities);
+    final virtualSources:Array<VirtualSource> = [
+      {path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.generateSdkSource()},
+      {path: SourceExtensionHost.COMMON_SDK_PATH, content: SourceExtensionHost.generateCommonSdkSource()}
+    ];
+    if (domainServices != null && domainServices.length > 0) {
+      for (file in SourceExtensionHost.generateDomainSdkFiles(domainServices)) {
+        virtualSources.push(file);
+      }
+    }
     final runtime = ManagedSourcePlugin({
       manifest: manifest,
       dispatch: (method, payload) -> host.dispatch(method, payload),
-      virtualSources: [
-        {path: SourceExtensionHost.SDK_PATH, content: SourceExtensionHost.generateSdkSource()},
-        {path: SourceExtensionHost.COMMON_SDK_PATH, content: SourceExtensionHost.generateCommonSdkSource()}
-      ],
+      virtualSources: virtualSources,
       stdlibPath: stdlibPath,
       livePatching: true,
       includePluginRpc: true

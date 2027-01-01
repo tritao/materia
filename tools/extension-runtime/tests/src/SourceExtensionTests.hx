@@ -1,6 +1,7 @@
 import haxeon.plugins.SourcePlugin.RefreshOutcome;
 import materia.cad.blueprint.commands.ExtensionCatalog;
 import materia.extensions.runtime.SourceExtensionHost.SourceExtensionInstanceHost;
+import materia.extensions.runtime.SourceExtensionInspector;
 import materia.extensions.runtime.SourceExtensionLoader;
 import materia.extensions.runtime.SourceExtensionScaffolder;
 import materia.extensions.runtime.SourceExtensionScaffolder.ScaffoldExtensionOptions;
@@ -656,4 +657,210 @@ private class MockSessionCommandsImpl implements MockSessionCommands {
       Expect.fail('dual-host-rpc command failed: ${err.describe()}');
   }
   Expect.equal(dualRpcLoaded[0].logs().join("|"), "id=acme.dual-rpc");
+}
+
+@:service
+private interface MockHeadlessDomainService {
+  @:readOnly
+  @:name("mock.part_count")
+  function partCount(prefix:String):Result<Int, String>;
+
+  @:name("mock.echo")
+  function echo(tag:String):Result<String, String>;
+}
+
+private class MockHeadlessDomainHandler implements MockHeadlessDomainService {
+  public function new() {}
+
+  public function partCount(prefix:String):Result<Int, String> return Ok(prefix.byteLength());
+
+  public function echo(tag:String):Result<String, String> return Ok('headless:$tag');
+}
+
+@:test function typedDomainSdkModulesRoundTripAndEnforceCapabilityInHeadless():Void {
+  final root = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-typed-domains");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final deniedDir = root.join("denied");
+  final grantedDir = root.join("granted");
+  _ = Files.createDirectory(deniedDir);
+  _ = Files.createDirectory(grantedDir);
+
+  final source = [
+    'import materia.domains.Mock;',
+    'function runTyped():String {',
+    '  final count:Int = Mock.partCount("gear");',
+    '  final reply:String = Mock.echo("shaft");',
+    '  return \'{"count":\' + count + \',"reply":"\' + reply + \'"}\';',
+    '}',
+    'function main():Void {}'
+  ].join("\n");
+
+  _ = Files.writeText(deniedDir.join("plugin.toml"), [
+    'id = "test.headless.domain.denied"',
+    'apiVersion = 1',
+    'source = "Typed.hx"',
+    'targets = ["headless"]',
+    'commandDomain = "typed"',
+    '[[commands]]',
+    'name = "typed.run"',
+    'handler = "runTyped"'
+  ].join("\n"));
+  _ = Files.writeText(deniedDir.join("Typed.hx"), source);
+
+  _ = Files.writeText(grantedDir.join("plugin.toml"), [
+    'id = "test.headless.domain.granted"',
+    'apiVersion = 1',
+    'source = "Typed.hx"',
+    'targets = ["headless"]',
+    'capabilities = ["mock.service"]',
+    'commandDomain = "typed"',
+    '[[commands]]',
+    'name = "typed.run"',
+    'handler = "runTyped"'
+  ].join("\n"));
+  _ = Files.writeText(grantedDir.join("Typed.hx"), source);
+
+  final domainMethods = ServiceDispatch.of<MockHeadlessDomainService>(MockHeadlessDomainHandler());
+  final deniedList = switch SourceExtensionLoader.loadPath(deniedDir, null, null, domainMethods) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(denied) failed: $err');
+      [];
+  };
+  final grantedList = switch SourceExtensionLoader.loadPath(grantedDir, null, null, domainMethods) {
+    case Ok(list): list;
+    case Err(err):
+      Expect.fail('loadPath(granted) failed: $err');
+      [];
+  };
+  defer {
+    for (ext in deniedList) ext.dispose();
+    for (ext in grantedList) ext.dispose();
+  }
+
+  deniedList[0].setHostServices(domainMethods);
+  grantedList[0].setHostServices(domainMethods);
+  final emptyInput = JsonValue.Object(JsonObject.of([]));
+
+  switch deniedList[0].invokeCommand("typed.run", emptyInput) {
+    case Err(err):
+      Expect.equal(err.describe().contains("mock.service"), true);
+    case Ok(val):
+      Expect.fail('expected mock.service denial, got $val');
+  }
+
+  switch grantedList[0].invokeCommand("typed.run", emptyInput) {
+    case Ok(val):
+      final obj = val.asObject();
+      Expect.equal(obj?.int("count") ?? -1, 4);
+      Expect.equal(obj?.string("reply") ?? "", "headless:shaft");
+    case Err(err):
+      Expect.fail('typed.run failed: ${err.describe()}');
+  }
+}
+
+@:test function inspectorListsAndValidatesExtensions():Void {
+  final root = Files.workingDirectory().join("tools/extension-runtime/tests/build/tmp-inspector");
+  _ = Files.removeTree(root);
+  _ = Files.createDirectory(root);
+  defer _ = Files.removeTree(root);
+
+  final validDir = root.join("valid");
+  _ = Files.createDirectory(validDir);
+  _ = SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.one-editor", "editor", "One Editor",
+    validDir.join("a-editor")));
+  _ = SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.two-headless", "headless", "Two Headless",
+    validDir.join("b-headless")));
+  _ = SourceExtensionScaffolder.scaffold(ScaffoldExtensionOptions("acme.three-dual", "both", "Three Dual",
+    validDir.join("c-dual")));
+
+  // 1. list() discovers editor, headless, and dual extensions with rich metadata.
+  final listed = SourceExtensionInspector.list(validDir);
+  Expect.equal(listed.diagnostics.length, 0);
+  Expect.equal(listed.extensions.length, 3);
+  Expect.equal(listed.extensions[0].id, "acme.one-editor");
+  Expect.equal(listed.extensions[0].targets.join(","), "editor");
+  Expect.equal(listed.extensions[0].panelCount, 1);
+  Expect.equal(listed.extensions[0].workbenchId ?? "", "acme-one-editor");
+  Expect.equal(listed.extensions[1].id, "acme.two-headless");
+  Expect.equal(listed.extensions[1].targets.join(","), "headless");
+  Expect.equal(listed.extensions[1].commandCount, 1);
+  Expect.equal(listed.extensions[2].id, "acme.three-dual");
+  Expect.equal(listed.extensions[2].targets.join(","), "editor,headless");
+
+  // 2. validate() passes across all valid extensions and compiles headless targets.
+  final validReport = SourceExtensionInspector.validate(validDir);
+  Expect.equal(validReport.ok, true);
+  Expect.equal(validReport.checkedCount, 3);
+  Expect.equal(validReport.diagnostics.length, 0);
+  Expect.equal(validReport.entries[1].compiledTargets.contains("headless"), true);
+  Expect.equal(validReport.entries[2].compiledTargets.contains("headless"), true);
+
+  // 3. Broken .hx headless extension fails compilation cleanly.
+  final brokenDir = root.join("broken-headless");
+  _ = Files.createDirectory(brokenDir);
+  _ = Files.writeText(brokenDir.join("plugin.toml"), [
+    'id = "acme.broken"',
+    'apiVersion = 1',
+    'source = "Broken.hx"',
+    'targets = ["headless"]'
+  ].join("\n"));
+  _ = Files.writeText(brokenDir.join("Broken.hx"), "function broken( { }\n");
+  final brokenReport = SourceExtensionInspector.validate(brokenDir);
+  Expect.equal(brokenReport.ok, false);
+  Expect.equal(brokenReport.checkedCount, 1);
+  Expect.equal(brokenReport.entries[0].ok, false);
+  Expect.equal(brokenReport.entries[0].errors.length > 0, true);
+
+  // 4. Missing handler, bad apiVersion, and unknown capability warning are surfaced clearly.
+  final lintDir = root.join("lint-cases");
+  _ = Files.createDirectory(lintDir);
+
+  final missingHandlerDir = lintDir.join("a-missing-handler");
+  _ = Files.createDirectory(missingHandlerDir);
+  _ = Files.writeText(missingHandlerDir.join("plugin.toml"), [
+    'id = "acme.missing-handler"',
+    'apiVersion = 1',
+    'source = "Empty.hx"',
+    'targets = ["headless"]',
+    '[[commands]]',
+    'name = "acme.ghost"',
+    'handler = "doesNotExist"'
+  ].join("\n"));
+  _ = Files.writeText(missingHandlerDir.join("Empty.hx"), "function main():Void {}\n");
+
+  final badApiDir = lintDir.join("b-bad-api");
+  _ = Files.createDirectory(badApiDir);
+  _ = Files.writeText(badApiDir.join("plugin.toml"), [
+    'id = "acme.bad-api"',
+    'apiVersion = 99',
+    'source = "Ok.hx"',
+    'targets = ["headless"]'
+  ].join("\n"));
+  _ = Files.writeText(badApiDir.join("Ok.hx"), "function main():Void {}\n");
+
+  final warnCapDir = lintDir.join("c-warn-cap");
+  _ = Files.createDirectory(warnCapDir);
+  _ = Files.writeText(warnCapDir.join("plugin.toml"), [
+    'id = "acme.warn-cap"',
+    'apiVersion = 1',
+    'source = "Ok.hx"',
+    'targets = ["headless"]',
+    'capabilities = ["mystery.cap", "cad.service"]'
+  ].join("\n"));
+  _ = Files.writeText(warnCapDir.join("Ok.hx"), "function main():Void {}\n");
+
+  final lintReport = SourceExtensionInspector.validate(lintDir);
+  Expect.equal(lintReport.ok, false);
+  Expect.equal(lintReport.checkedCount, 3);
+  Expect.equal(lintReport.entries[0].ok, false);
+  Expect.equal(lintReport.entries[0].errors.any(e -> e.contains("doesNotExist")), true);
+  Expect.equal(lintReport.entries[1].ok, false);
+  Expect.equal(lintReport.entries[1].errors.any(e -> e.contains("99")), true);
+  Expect.equal(lintReport.entries[2].ok, true);
+  Expect.equal(lintReport.entries[2].warnings.any(w -> w.contains("mystery.cap")), true);
+  Expect.equal(lintReport.entries[2].warnings.any(w -> w.contains("cad.service")), false);
 }

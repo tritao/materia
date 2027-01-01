@@ -12646,7 +12646,7 @@
      "name": "HxonFeatureLowerer",
      "kind": "class",
      "file": "cad/ir/src/HxonFeatureLowerer.hx",
-     "doc": "Internal 3D feature-block lowering helpers (`block`, `cylinder`, `hole`, `linearPattern`,\n`circularPattern`, `shell`, `mirror`, `draft`, `fillet`, `chamfer`, `boolean`) and top-level\nfeature dispatch for `FeatureGraphLowerer`.",
+     "doc": "Top-level feature dispatch for `FeatureGraphLowerer`, with the primitive, import and boolean\nlowering (`block`, `cylinder`, `import`, `boolean`, `combine`). The larger families live in\n`HxonHoleLowerer`, `HxonTransformLowerer` and `HxonFinishLowerer`.",
      "fields": [
       {
        "name": "lowerFeature",
@@ -71363,7 +71363,7 @@
     {
      "name": "SheetEdgeFrame",
      "kind": "typedef",
-     "file": "cad/ui/src/HxonPartAuthoring.hx",
+     "file": "cad/ui/src/HxonPartSheetAuthoring.hx",
      "fields": [
       {
        "name": "edgeOutward",

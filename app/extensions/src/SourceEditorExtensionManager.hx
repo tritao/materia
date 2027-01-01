@@ -7,6 +7,7 @@ import app.core.workbench.DeclaredWorkbench;
 import app.core.workbench.EditorExtension;
 import app.core.workbench.EditorExtension.EditorExtensionManifest;
 import app.core.workbench.EditorPluginBundle;
+import app.core.workbench.HostServices;
 import app.core.workbench.Workbench.WorkbenchHost;
 import app.core.workbench.WorkbenchContribution.DockRegion;
 import app.core.workbench.WorkbenchContribution.PanelDockPlacement;
@@ -47,6 +48,7 @@ import std.collections.ReadonlyArray;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.JsonValue;
+import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 private class LiveExtensionOverlayGroup implements ViewportOverlayLayer {
   public function new(final liveExtensions:Array<SourceEditorExtension>) {}
@@ -114,6 +116,7 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
 
   @:unobservable final baselineExtensionIds:Array<String>;
   @:unobservable final stdlibPath:Null<String>;
+  @:unobservable final startupDomainServices:Null<ReadonlyArray<ServiceMethodInfo>>;
   @:unobservable final liveAddedExtensions:Array<SourceEditorExtension> = [];
   @:unobservable final liveOverlayLayer:LiveExtensionOverlayGroup;
   @:unobservable final disabledIds:Array<String> = [];
@@ -125,12 +128,14 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
 
   /** Creates a manager owning `extensions` with optional `userDirectory`, `startupDiagnostics`, and baseline IDs. */
   public function new(extensions:Array<SourceEditorExtension>, ?userDirectory:Path,
-      ?startupDiagnostics:Array<String>, ?baselineExtensionIds:Array<String>, ?stdlibPath:String) {
+      ?startupDiagnostics:Array<String>, ?baselineExtensionIds:Array<String>, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>) {
     this.extensions = extensions;
     this.userDirectory = userDirectory;
     this.startupDiagnostics = startupDiagnostics ?? [];
     this.baselineExtensionIds = baselineExtensionIds == null ? [] : baselineExtensionIds.copy();
     this.stdlibPath = stdlibPath;
+    this.startupDomainServices = domainServices;
     liveOverlayLayer = LiveExtensionOverlayGroup(liveAddedExtensions);
   }
 
@@ -139,10 +144,11 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
    * `userDirectoryOverride ?? defaultUserDirectory()` (isolating per-extension errors into diagnostics).
    */
   public static function open(explicitPaths:ReadonlyArray<Path>, ?existingBundle:EditorPluginBundle,
-      includeUserDirectory:Bool = true, ?userDirectoryOverride:Path, ?stdlibPath:String):SourceEditorExtensionManager {
+      includeUserDirectory:Bool = true, ?userDirectoryOverride:Path, ?stdlibPath:String,
+      ?domainServices:ReadonlyArray<ServiceMethodInfo>):SourceEditorExtensionManager {
     final loaded:Array<SourceEditorExtension> = [];
     if (explicitPaths.length > 0) {
-      switch SourceEditorExtensionLoader.loadPaths(explicitPaths, stdlibPath, existingBundle) {
+      switch SourceEditorExtensionLoader.loadPaths(explicitPaths, stdlibPath, existingBundle, domainServices) {
         case Ok(batch):
           for (ext in batch) loaded.push(ext);
         case Err(err):
@@ -154,13 +160,13 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
     if (includeUserDirectory) {
       final alreadyIds = [for (ext in loaded) ext.manifest().id];
       final userResult = SourceEditorExtensionLoader.loadUserDirectory(resolvedUserDir, stdlibPath, existingBundle,
-        alreadyIds);
+        alreadyIds, domainServices);
       for (ext in userResult.extensions) loaded.push(ext);
       for (diag in userResult.diagnostics) diagnostics.push(diag);
     }
     final baselineIds:Array<String> = existingBundle == null
       ? [] : [for (ext in existingBundle.extensions()) ext.id];
-    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics, baselineIds, stdlibPath);
+    return SourceEditorExtensionManager(loaded, resolvedUserDir, diagnostics, baselineIds, stdlibPath, domainServices);
   }
 
   /** Composes this manager (panel + commands) and all loaded runtime `.hx` extensions into `bundle`. */
@@ -262,7 +268,9 @@ class SourceEditorExtensionManager implements EditorExtension implements Observa
       final id = ext.manifest().id;
       if (!alreadyIds.contains(id)) alreadyIds.push(id);
     }
-    final result = SourceEditorExtensionLoader.loadUserDirectory(dir, stdlibPath, null, alreadyIds);
+    final liveDomainServices = host.extensions.get(HostServices.DOMAIN_SERVICES)?.methods() ?? startupDomainServices;
+    final result = SourceEditorExtensionLoader.loadUserDirectory(dir, stdlibPath, null, alreadyIds,
+      liveDomainServices);
     startupDiagnostics.truncate(0);
     for (diag in result.diagnostics) startupDiagnostics.push(diag);
     var addedCount = 0;

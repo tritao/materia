@@ -66,9 +66,10 @@ Desktop extensions receive the generated `materia.EditorHost` virtual SDK surfac
   - `scene.read`: `listSceneObjects()`, `sceneObject(id)` (returning typed `materia.EditorHost.EditorSceneObjectSummary` records), `sceneObjectCount()`, `selectedObjectId()`, `objectMetadata(id, key)`
   - `scene.write`: `selectObject(id)`, `highlightObjects(ids)`, `clearHighlights()`, undo-safe scene mutations routed through `WorkbenchHost.runSceneEdit(...)` (`createObject(kind, label, x, y, z)`, `duplicateObject(id)`, `renameObject(id, label)`, `setObjectTransform(id, x, y, z)`, `setObjectDimensions(id, width, height, depth)`, `setObjectVisibility(id, visible)`, `setObjectColor(id, red, green, blue)`, `setObjectMetadata(id, key, value)`, `deleteObject(id)`), plus atomic staged undo batches (`beginSceneEditBatch(label)`, `commitSceneEditBatch()`, `cancelSceneEditBatch()`, auto-rolled back on error)
   - `scene.overlay`: declarative 3D viewport overlays (`setViewportOverlays(primitives)`, `clearViewportOverlays()`) using typed `EditorOverlayPrimitive` enum variants (`Line(start, end, label, color, thickness)`, `Box(center, size, label, color, thickness)`, `Point(position, radius, label, color)`, and `Label(position, text, color)` — exposed in guest code as `materia.EditorHost.EditorOverlayPrimitive` with `EditorOverlayVec3` (`{x, y, z}`) vectors and optional `EditorOverlayColor` (`{red, green, blue, alpha}`) colors, defaulting to cyan `(0.2, 0.72, 1.0, 1.0)`, thickness `2.0`, and point radius `4.0`) projected through `PerspectiveCamera` and automatically cleared when the extension is disabled or disposed
+  - `scene.pick`: interactive modal 3D viewport point picking backed by `ModalPointPickTool` (`beginPointPick(prompt, onPickHandler, ?onCancelHandler, ?continuous)`, `cancelPointPick()`, `isPointPickActive()`, `lastPickedPoint()` returning typed `Null<materia.EditorHost.EditorPickedPoint>` with `{objectId, x, y, z}`). Single-shot picks (`continuous = false`) complete cleanly without firing `onCancelHandler`; continuous picks (`continuous = true`) stay active until `Escape`, `cancelPointPick()`, a competing viewport tool, or extension disable/dispose.
   - `commands.execute`: `executeCommand(commandId)`
   - `clipboard.write`: `copyToClipboard(text)`
-  - `<domain>.service` (resolved automatically for any dotted `<domain>.*` method such as `cad.*`, `aec.*`, `arch.*`, `project.*`, `simulation.*`): calling built-in domain RPC services via `EditorHost.callService(method, argsJson)` (with `cad.*` bridged live to the active desktop `.part.hxon` tab including part extensions when `path`/`source` is omitted; other unmapped mutating services require `write`, or `*` for all)
+  - `<domain>.service` (resolved automatically for any dotted `<domain>.*` method such as `cad.*`, `aec.*`, `arch.*`, `project.*`, `simulation.*`): calling built-in domain RPC services via `EditorHost.callService(method, argsJson)` or typed generated `materia.domains.*` SDK modules (for example `import materia.domains.Cad;` when domain services are supplied to the loader or live-rescanned from `HostServices.DOMAIN_SERVICES`; `cad.*` is bridged live to the active desktop `.part.hxon` tab including part extensions when `path`/`source` is omitted; other unmapped mutating services require `write`, or `*` for all)
   - Always allowed: `documentLabel()`, `isDocumentBlocked()`, `availableDomainServices()`, `log(message)`, `reportFailure(message)`, `clearFailure()`, `invalidateView()`, `extensionId()`
 - Dual-target extensions (`targets = ["editor", "headless"]` or omitted) can `import materia.Host;` — a shared virtual SDK injected on **both** desktop and headless hosts providing `Host.extensionId()`, `Host.log(message)`, and `Host.callService(method, argsJson)` under the same fail-closed capability policy.
 - Panels use only standard `haxeon.ui.*` widgets (`Column`, `Row`, `ScrollView`/`ScrollAxis`, `Tabs`/`TabItem`/`TabsSelectionMode`, `Text`, `TextField`, `Button`, `Toggle`, `Slider`, `Select`/`SelectOption`, `ProgressBar`/`ProgressMode`, `StatusBadge`/`StatusTone`, `Divider`, `Spacer`, `Keyed`, `LayoutStyle`, `Insets`, `LayoutAxis`) serialized via `haxeon.ui.PluginUi.render(view, scope)`, decoded by `PluginUiSchema`, and hydrated into real host `haxeon.ui` widgets by `PluginUiHydrator` with plugin-local `onClick`/`onChange` callbacks (no dangling closures across hot reload or unload). Plain-text panel returns (such as from dual-target extensions without `haxeon.ui`) render as `Text`, and panels whose root is already a `ScrollView` are not double-wrapped by the dock container.
@@ -83,18 +84,33 @@ Editing a loaded `.hx` desktop extension on disk automatically triggers a deboun
 
 See [app/examples/extensions/scene-inspector/SceneInspectorExtension.hx](../examples/extensions/scene-inspector/SceneInspectorExtension.hx) for scene inspection/filtering and [app/examples/extensions/array-builder/ArrayBuilderExtension.hx](../examples/extensions/array-builder/ArrayBuilderExtension.hx) for atomic batched authoring, declarative 3D viewport footprint previews, and tabbed `haxeon.ui` panels.
 
-### Scaffolding a New Extension (`materia-mcp extension new`)
+### Author CLI (`materia-mcp extension new|list|validate|dir`)
 
-Generate a ready-to-run `plugin.toml` + `.hx` skeleton straight into your user extensions folder (immediately discoverable via **Extensions → Rescan User Folder** or `materia-mcp`):
+Scaffold, inspect, and validate runtime `.hx` extensions straight from the command line:
 
 ```sh
 materia-mcp extension new acme.bolt-checker --target=editor
 materia-mcp extension new acme.part-audit --target=headless
 materia-mcp extension new acme.shared-tool --target=both --name="Shared Tool"
 materia-mcp extension dir
+materia-mcp extension list [--dir=<path>]
+materia-mcp extension validate [<path>] [--target=all|headless|editor]
 ```
 
-Pass `--dir=<path>` to scaffold into a custom folder, or `--force` to overwrite existing files.
+Pass `--dir=<path>` to scaffold or list a custom folder, or `--force` to overwrite existing files. `extension validate` checks manifest parsing, `apiVersion`, targets, dependency cycles/external deps, capability names, TOML command/panel/workbench declarations, and compiles/verifies handlers for headless (and pure non-`EditorHost` editor) extensions, exiting non-zero with a structured JSON report when any check fails.
+
+### Typed Domain SDK Modules (`materia.domains.*`)
+
+When host domain `ServiceMethodInfo` entries are supplied to `SourceEditorExtensionLoader` / `SourceEditorExtensionManager` (including live `rescanUserDirectory` from `HostServices.DOMAIN_SERVICES`) or headless `SourceExtensionLoader`, Haxeon's `PluginSdkGenerator.generateDomainModules` generates one typed virtual module per dotted domain prefix under `materia.domains.*`:
+
+```haxe
+import materia.domains.Cad;
+
+function checkPart():String {
+  // Requires capabilities = ["cad.service"] in plugin.toml
+  return Cad.ping("bracket");
+}
+```
 
 ## Headless MCP Extensions (User Folder & `--extensions=PATH`)
 

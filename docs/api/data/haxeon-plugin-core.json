@@ -5,6 +5,48 @@
    "name": "haxeon.plugins",
    "types": [
     {
+     "name": "PluginDomainSdkModule",
+     "kind": "class",
+     "file": "haxeon/packages/plugin-core/src/PluginSdkGenerator.hx",
+     "doc": "One generated typed virtual SDK module for a dotted RPC domain (for example `\"cad\"` -> `materia/domains/Cad.hx`).",
+     "fields": [
+      {
+       "name": "domain",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Dotted domain prefix (for example `\"cad\"`)."
+      },
+      {
+       "name": "className",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Generated Haxeon class name (for example `\"Cad\"`)."
+      },
+      {
+       "name": "virtualPath",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Virtual module path (for example `\"materia/domains/Cad.hx\"`)."
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Generated Haxeon virtual module source."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(domain:String, className:String, virtualPath:String, source:String)",
+       "doc": "One generated typed virtual SDK module for a dotted RPC domain (for example `\"cad\"` -> `materia/domains/Cad.hx`)."
+      }
+     ]
+    },
+    {
      "name": "PluginManifest",
      "kind": "class",
      "file": "haxeon/packages/plugin-core/src/PluginManifest.hx",
@@ -315,6 +357,13 @@
        "signature": "(options:PluginSdkOptions, methods:ReadonlyArray<ServiceMethodInfo>):String",
        "static": true,
        "doc": "Generates Haxeon source for a typed plugin facade calling `methods` via `haxeon.PluginRpc`."
+      },
+      {
+       "name": "generateDomainModules",
+       "kind": "method",
+       "signature": "(packageName:String, methods:ReadonlyArray<ServiceMethodInfo>, ?apiVersion:Int):Array<PluginDomainSdkModule>",
+       "static": true,
+       "doc": "Groups dotted `methods` (`\"<domain>.<op>\"`) by domain prefix and generates one typed virtual SDK module per domain\n(for example `packageName = \"materia.domains\"` produces `materia/domains/Cad.hx` with `class Cad`).\nMethods without a dotted domain prefix are ignored."
       }
      ]
     },
@@ -344,6 +393,12 @@
        "name": "includeGenericCall",
        "kind": "var",
        "signature": ":Bool",
+       "optional": true
+      },
+      {
+       "name": "methodPrefix",
+       "kind": "var",
+       "signature": ":String",
        "optional": true
       },
       {
