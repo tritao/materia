@@ -1,11 +1,14 @@
 package app.core.ui;
 
 import haxeon.ui.Color;
-import haxeon.ui.CornerRadii;
+import haxeon.ui.GridItem.GridPlacement;
+import haxeon.ui.GridTemplate;
+import haxeon.ui.GridTemplate.GridTrack;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
@@ -17,12 +20,13 @@ import haxeon.ui.widgets.Icon;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
-import haxeon.ui.widgets.controls.CountBadge;
 import haxeon.ui.widgets.controls.IconButton;
-import haxeon.ui.widgets.layout.Box;
-import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.controls.SectionHeader;
+import haxeon.ui.widgets.controls.StatusBadge;
+import haxeon.ui.widgets.layout.Card;
+import haxeon.ui.widgets.layout.Grid;
+import haxeon.ui.widgets.layout.GridCell;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.layout.Spacer;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
@@ -48,15 +52,16 @@ typedef EntityListRowOptions = {
 }
 
 /**
- * Shared studio-grade dock panel primitives layered on `ThemeTokens` and `EditorStyles`:
- * - `collapsibleSection`: tinted `surfaceSunken` chevron bar with optional count pill (zero ASCII `- `/`+ ` prefixes).
+ * Shared studio-grade dock panel primitives backed by native `haxeon.ui` widgets (`SectionHeader`, `Card`,
+ * `StatusBadge`, `Grid` / `GridCell`):
+ * - `collapsibleSection`: tinted chevron bar with optional count pill (zero ASCII `- `/`+ ` prefixes).
  * - `sectionBar`: matching non-collapsible section bar for static tool groups.
- * - `toolGrid`: uniform equal-column flex grid so tool tiles align vertically across every row.
+ * - `card`: single-node 1 px bordered vertical container with optional accent-selected state.
+ * - `badge`: compact neutral pill with colored status dot.
+ * - `toolGrid`: uniform equal-column native `Grid` so tool tiles align vertically across every row.
  * - `entityListRow`: full-width selectable list row with leading icon, title, right-aligned detail, and optional trailing delete button.
  */
 class StudioPanel {
-  static final SectionTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0), Length.px(0.8)),
-    TextStyleOverride.paragraph(TextWrap.None));
   static final DetailTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.5)),
     TextStyleOverride.paragraph(TextWrap.None));
   static final TitleTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(12.0)),
@@ -78,126 +83,57 @@ class StudioPanel {
    */
   public static function collapsibleSection(title:String, expanded:Bool, tokens:ThemeTokens, onToggle:() -> Void,
       ?count:Int):View {
-    final accessible = count == null ? title : title + " (" + count + ")";
-    final style = LayoutStyle {
-      width = LayoutAxis.stretch(),
-      childGap = 6.0,
-      clipHorizontal = true
-    };
-    final labelRow = Row([
-      Keyed("text", Text(title, LayoutStyle {width = LayoutAxis.grow()}, tokens.textSecondary, SectionTextStyle,
-        TextRole.Caption))
-    ].concat(count == null ? [] : [Keyed("count", CountBadge(count))]), LayoutStyle {
-      width = LayoutAxis.grow(),
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 6.0
-    });
-    return Button(accessible, style, onToggle, true, ButtonVariant.Navigation,
-      classes: [EditorStyles.SectionHeader],
-      leadingIcon: expanded ? IconName.ChevronDown : IconName.ChevronRight,
-      labelView: labelRow,
-      iconSize: Length.px(12.0),
-      accessibilityLabel: accessible);
+    return SectionHeader(title, expanded, onToggle, count:);
   }
 
   /** Static (non-collapsible) section bar visually matching `collapsibleSection`. */
   public static function sectionBar(title:String, tokens:ThemeTokens, ?count:Int, ?topSpace:Float):View {
-    final items:Array<Keyed> = [
-      Keyed("text", Text(title, LayoutStyle {width = LayoutAxis.grow()}, tokens.textSecondary, SectionTextStyle,
-        TextRole.Caption))
-    ];
-    if (count != null) items.push(Keyed("count", CountBadge(count)));
-    final bar = Row(items, LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fixed(24.0),
-      padding = Insets(8.0, 0.0, 6.0, 0.0),
-      childAlignY = LayoutAlignmentY.Center,
-      childGap = 6.0,
-      background = tokens.surfaceSunken,
-      radius = CornerRadii.all(4.0)
-    });
-    if (topSpace == null || topSpace <= 0.0) return bar;
-    return Column([
-      Keyed("gap", Spacer(LayoutAxis.stretch(), LayoutAxis.fixed(topSpace))),
-      Keyed("bar", bar)
-    ], LayoutStyle {width = LayoutAxis.stretch()});
+    return SectionHeader(title, count:, topSpace: topSpace ?? 0.0);
   }
 
   /**
    * Single-node 1 px bordered studio card for dock inspector sections, machine axes, and mission details.
-   * Styled via `EditorStyles.StudioCard` / `StudioCardSelected` so borders and fills stay crisp in both themes
+   * Styled by `haxeon.ui.widgets.layout.Card` theme rules so borders and fills stay crisp in both themes
    * without nested wrapper nodes.
    */
   public static function card(rows:Array<Keyed>, ?padding:Insets, childGap:Float = 6.0,
       selected:Bool = false):View {
-    final style = LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      padding = padding ?? Insets(10.0, 8.0, 10.0, 8.0),
-      childGap
-    };
-    return Column(rows, style,
-      classes: selected ? [EditorStyles.StudioCard, EditorStyles.StudioCardSelected] : [EditorStyles.StudioCard]);
+    return Card(rows, padding, childGap, selected);
   }
 
   /** Compact status / metadata pill with a 6 px accent dot and 11 px caption text. */
   public static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return Row([
-      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], LayoutStyle {
-      width = LayoutAxis.fit(),
-      height = LayoutAxis.fit(),
-      padding = Insets(5.0, 2.0, 5.0, 2.0),
-      childGap = 4.0,
-      childAlignY = LayoutAlignmentY.Center,
-      background = tokens.surfaceSunken,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
+    return StatusBadge.dot(label, accentTint);
   }
 
   /**
-   * Equal-column tool grid using `LayoutAxis.grow(0, 0, 1, 0)` (zero flex-basis) so sibling cells share each row
-   * mathematically equally regardless of label length, while still shrinking gracefully with ellipsis on narrow docks.
-   * When `stretchLast` is true and a 2-column grid has an odd trailing item, that item spans the full row width.
+   * Equal-column tool grid backed by `haxeon.ui.widgets.layout.Grid` using `GridTrack.fraction(1, 0)` tracks so
+   * sibling cells share each row equally regardless of label length, while still shrinking gracefully with ellipsis
+   * on narrow docks. When `stretchLast` is true and a 2-column grid has an odd trailing item, that item spans both
+   * columns via `GridCell`.
    */
   public static function toolGrid(keyPrefix:String, items:Array<Keyed>, columns:Int = 2,
       gap:Float = 4.0, stretchLast:Bool = true):View {
     final cols = columns < 1 ? 1 : columns;
-    final rows:Array<Keyed> = [];
     final spanLast = stretchLast && cols == 2 && items.length > 1 && items.length % 2 == 1;
-    var rowIndex = 0;
-    var index = 0;
-    while (index < items.length) {
-      final remaining = items.length - index;
-      final fullRow = spanLast && remaining == 1;
-      final rowCols = fullRow ? 1 : cols;
-      final cells:Array<Keyed> = [];
-      for (col in 0...rowCols) {
-        if (index < items.length) {
-          final item = items[index];
-          cells.push(Keyed(item.key.rawValue, Row([item], LayoutStyle {
-            width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0),
-            childAlignY = LayoutAlignmentY.Center,
-            clipHorizontal = true
-          })));
-          index++;
-        } else {
-          cells.push(Keyed(keyPrefix + "-pad-" + rowIndex + "-" + col,
-            Spacer(LayoutAxis.grow(0.0, 0.0, 1.0, 0.0), LayoutAxis.fixed(0.0))));
-        }
-      }
-      rows.push(Keyed(keyPrefix + "-r" + rowIndex, Row(cells, LayoutStyle {
-        width = LayoutAxis.stretch(),
-        childGap = gap,
-        childAlignY = LayoutAlignmentY.Center
-      })));
-      rowIndex++;
+    final tracks = [for (_ in 0...cols) GridTrack.fraction(1.0, 0.0)];
+    final cellStyle = LayoutStyle {
+      width = LayoutAxis.grow(0.0, 0.0, 1.0, 0.0),
+      direction = LayoutDirection.LeftToRight,
+      childAlignY = LayoutAlignmentY.Center,
+      clipHorizontal = true
+    };
+    final cells:Array<Keyed> = [];
+    for (index in 0...items.length) {
+      final item = items[index];
+      final column = spanLast && index == items.length - 1 ? GridPlacement.at(0, cols) : null;
+      cells.push(Keyed(item.key.rawValue, GridCell(item.view.view, column:, style: cellStyle)));
     }
-    return Column(rows, LayoutStyle {
+    return Grid(cells, GridTemplate.of(tracks), LayoutStyle {
       width = LayoutAxis.stretch(),
-      childGap = gap
-    });
+      columnGap = gap,
+      rowGap = gap
+    }, styleId: keyPrefix);
   }
 
   /** Icon + label tool button sized for `toolGrid` cells, with tooltip support. */

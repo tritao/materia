@@ -69,12 +69,6 @@ class EditorStyles {
   /** Compact action/toggle button inside floating viewport context bars (preserves Primary/Secondary fills). */
   public static final ContextBarButton = StyleClass("context-bar-button");
 
-  /** Composable 1 px bordered studio card class for `Column` containers. */
-  public static final StudioCard = StyleClass("studio-card");
-
-  /** Modifier class layered on `StudioCard` for accent-selected studio cards. */
-  public static final StudioCardSelected = StyleClass("studio-card-selected");
-
   /** Standard growing fill container layout used by editor dock panels. */
   public static function fillStyle():LayoutStyle {
     final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
@@ -385,18 +379,6 @@ class EditorStyles {
       StyleValue.height(LayoutAxis.fixed(26.0)),
       StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
       StyleValue.length(StyleProperty.ChildGap, 4.0, LengthUnit.Px)
-    ]);
-
-    // Composable 1 px bordered studio cards for dock inspectors, machine axes, and mission details.
-    sheet.rule(StyleSelector.widget(Column.Kind).className(StudioCard), [
-      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
-      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.border),
-      StyleValue.borderWidth(1.0),
-      StyleValue.radiusToken(\ThemeTokens.radiusMedium)
-    ]);
-    sheet.rule(StyleSelector.widget(Column.Kind).className(StudioCard).className(StudioCardSelected), [
-      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection),
-      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.accent)
     ]);
     built = sheet;
     return sheet;
