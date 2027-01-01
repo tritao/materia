@@ -2215,7 +2215,8 @@
        "name": "check",
        "kind": "method",
        "signature": "(assembly:MachineAssembly, ?options:IntegrityOptions):IntegrityReport",
-       "static": true
+       "static": true,
+       "doc": "How far the contact area probe pushes the child into its parent, mm."
       },
       {
        "name": "fasteners",

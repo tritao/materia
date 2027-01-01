@@ -1546,6 +1546,13 @@
        "doc": "The structural framing that building sources are loaded and routed with."
       },
       {
+       "name": "mep",
+       "kind": "var",
+       "signature": ":Null<MepExtension>",
+       "final": true,
+       "doc": "The MEP router that declared circuits and pipes are routed with."
+      },
+      {
        "name": "rules",
        "kind": "var",
        "signature": ":Array<BuildingCodeRuleSet>",
@@ -1564,6 +1571,12 @@
        "final": true
       },
       {
+       "name": "extensions",
+       "kind": "method",
+       "signature": "():Array<BuildingExtension>",
+       "doc": "The building extensions that sources are loaded with."
+      },
+      {
        "name": "rulesTitle",
        "kind": "method",
        "signature": "():String",
@@ -1572,7 +1585,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(framing:Null<FramingExtension> = null, rules:Array<BuildingCodeRuleSet> = [], steel:Null<BuildingSteelContributor> = null, millwork:Null<BuildingMillworkContributor> = null)",
+       "signature": "(framing:Null<FramingExtension> = null, mep:Null<MepExtension> = null, rules:Array<BuildingCodeRuleSet> = [], steel:Null<BuildingSteelContributor> = null, millwork:Null<BuildingMillworkContributor> = null)",
        "doc": "The vertical and country knowledge that building checks, budgets and lockfiles are made with. The building core has\nnone of its own: every part left out is simply not checked, measured or priced.\n`materia.building.delivery.AecBuildingDefaults.domains()` has them all."
       }
      ]
@@ -8189,6 +8202,13 @@
      "file": "aec/building/delivery/src/AecBuildingDefaults.hx",
      "doc": "Steel framing, cabinetry and the Portuguese rules: what the command line, the web viewer and the editor ship with.",
      "fields": [
+      {
+       "name": "extensions",
+       "kind": "method",
+       "signature": "():Array<BuildingExtension>",
+       "static": true,
+       "doc": "MEP routing, which building sources are loaded with next to structural framing."
+      },
       {
        "name": "domains",
        "kind": "method",

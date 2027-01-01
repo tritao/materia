@@ -9327,7 +9327,7 @@
     {
      "name": "AssemblyAssignInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `set` or `host` assignment block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -9421,7 +9421,7 @@
     {
      "name": "AssemblyBomItemInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `bomItem` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -9521,7 +9521,7 @@
     {
      "name": "AssemblyComponentInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `component` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -9777,7 +9777,7 @@
     {
      "name": "AssemblyConnectionInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `connection` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -9865,7 +9865,7 @@
     {
      "name": "AssemblyCoupleInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `couple` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -9915,7 +9915,7 @@
     {
      "name": "AssemblyCoupleTermInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `term` block inside a `couple` block.",
      "fields": [
       {
@@ -10266,7 +10266,7 @@
     {
      "name": "AssemblyMateInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `mate` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -10511,7 +10511,7 @@
     {
      "name": "AssemblyParamInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `param` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -10599,7 +10599,7 @@
     {
      "name": "AssemblyPatternInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one declarative `pattern` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -10807,7 +10807,7 @@
     {
      "name": "AssemblyPortInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one promoted `port` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -10897,7 +10897,7 @@
     {
      "name": "AssemblySchemaInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Root typed schema contract for fixed-grammar ADR-006 `.assembly.hxon` files (`assembly.schema.hxon`).",
      "fields": [
       {
@@ -11076,7 +11076,7 @@
     {
      "name": "AssemblyUseInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `use` block inside `.assembly.hxon`.",
      "fields": [
       {
@@ -11163,7 +11163,7 @@
     {
      "name": "AssemblyVariantInput",
      "kind": "class",
-     "file": "core/project/authoring/src/ComponentAssembly.hx",
+     "file": "core/project/authoring/src/ComponentAssemblyInputs.hx",
      "doc": "Typed schema contract for one `variant` block inside `.assembly.hxon`.",
      "fields": [
       {

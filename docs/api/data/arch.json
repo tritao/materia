@@ -1351,6 +1351,13 @@
        "doc": "First `FramingExtension` carried by `capabilities`, if any."
       },
       {
+       "name": "mepIn",
+       "kind": "method",
+       "signature": "(capabilities:Array<ExtensionCapability>):Null<MepExtension>",
+       "static": true,
+       "doc": "First `MepExtension` carried by `capabilities`, if any."
+      },
+      {
        "name": "loadPlan",
        "kind": "method",
        "signature": "(source:String, capabilities:Array<ExtensionCapability>):Result<Plan, String>",
@@ -6036,11 +6043,6 @@
        "name": "serviceFrameViewport",
        "kind": "method",
        "signature": "(plan:Plan, view:ViewportInput):Null<Viewport>"
-      },
-      {
-       "name": "routeMepIntent",
-       "kind": "method",
-       "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
       }
      ]
     },
@@ -7275,6 +7277,22 @@
        "name": "new",
        "kind": "method",
        "signature": "(header:BlockHeader, system:String, source:String, targets:Array<String>, diameter:Quantity, corridor:String = \"skirting\", topology:String = \"auto\", circuit:String = \"\", skirtingHeight:Null<Quantity>, loftDrop:Null<Quantity>, girderClearance:Null<Quantity>, maxPoints:Int = 0)"
+      }
+     ]
+    },
+    {
+     "name": "MepExtension",
+     "kind": "interface",
+     "file": "aec/arch/src/MepExtension.hx",
+     "extends": [
+      "BuildingExtension"
+     ],
+     "doc": "Optional routing of the declarative `mepCircuit` and `mepPipe` intent of a plan, attached as a `BuildingExtension`.",
+     "fields": [
+      {
+       "name": "routeMepIntent",
+       "kind": "method",
+       "signature": "(plan:Plan):Result<Array<ServiceRunSpec>, String>"
       }
      ]
     },
@@ -9339,6 +9357,13 @@
        "signature": ":Null<FramingExtension>",
        "final": true,
        "doc": "Optional explicit structural framing extension attached to this plan snapshot."
+      },
+      {
+       "name": "mep",
+       "kind": "var",
+       "signature": ":Null<MepExtension>",
+       "final": true,
+       "doc": "The MEP router among `extensions`. Without one, declared circuits and pipes stay straight runs."
       },
       {
        "name": "extensions",
@@ -12792,7 +12817,7 @@
       {
        "name": "resolve",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceSegment>, String>",
+       "signature": "(plan:Plan, ?mep:MepExtension):Result<Array<ServiceSegment>, String>",
        "static": true
       },
       {
@@ -12805,7 +12830,7 @@
       {
        "name": "routes",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Result<ServiceRoutes, String>",
+       "signature": "(plan:Plan, ?mep:MepExtension):Result<ServiceRoutes, String>",
        "static": true,
        "doc": "The runs with every point, also the ones that no run uses yet."
       },
@@ -12819,14 +12844,14 @@
       {
        "name": "segments",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Array<ServiceSegment>",
+       "signature": "(plan:Plan, ?mep:MepExtension):Array<ServiceSegment>",
        "static": true,
        "doc": "The segments of a plan already accepted by `resolve`, so a failure here is a bug."
       },
       {
        "name": "csv",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):String",
+       "signature": "(plan:Plan, ?mep:MepExtension):String",
        "static": true
       }
      ]
@@ -13156,14 +13181,14 @@
       {
        "name": "clashes",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Result<Array<ServiceClash>, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension, ?mep:MepExtension):Result<Array<ServiceClash>, String>",
        "static": true,
        "doc": "Where a service runs into steel, a raft anchor, a beam, a column, a door or window, a roof panel or its edge, a board or cabinet, the space over a hatch or another run, and where a box meets wall steel. Runs may meet at a shared point."
       },
       {
        "name": "clashCsv",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Result<String, String>",
+       "signature": "(plan:Plan, ?framing:FramingExtension, ?mep:MepExtension):Result<String, String>",
        "static": true
       }
      ]
@@ -13239,8 +13264,8 @@
     {
      "name": "ServiceRunSpec",
      "kind": "class",
-     "file": "aec/arch/src/FramingExtension.hx",
-     "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`.",
+     "file": "aec/arch/src/MepExtension.hx",
+     "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `MepExtension.routeMepIntent`.",
      "fields": [
       {
        "name": "id",
@@ -13276,7 +13301,7 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, label:String, system:String, diameter:Int, points:Array<ServicePoint>)",
-       "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `FramingExtension.routeMepIntent`."
+       "doc": "Derived MEP conduit or pipe run with resolved 3D vertices returned by `MepExtension.routeMepIntent`."
       }
      ]
     },

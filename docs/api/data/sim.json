@@ -9673,6 +9673,99 @@
      ]
     },
     {
+     "name": "BlueprintMateCommit",
+     "kind": "module",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateCommit.hx",
+     "fields": [
+      {
+       "name": "ensurePortForPick",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, workingRegistry:ComponentRegistry, synthesizedPartSources:Map<String, String>, pick:MatePickTarget):Result<ResolvedPickPort, String>",
+       "static": true
+      },
+      {
+       "name": "findMatchingTopologyPort",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, occ:ResolvedOccurrence, faceIndex:Int, surfaceKind:MateSurfaceKind, topoKind:TopologyKind, localPose:BlueprintPose):Null<String>",
+       "static": true
+      },
+      {
+       "name": "freshTopologyPortName",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, baseName:String):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMatePicking",
+     "kind": "module",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMatePicking.hx",
+     "fields": [
+      {
+       "name": "collectOccurrenceMarkers",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, occ:ResolvedOccurrence, out:Array<PortMarker3D>):Void",
+       "static": true
+      },
+      {
+       "name": "buildMarker",
+       "kind": "method",
+       "signature": "(occ:ResolvedOccurrence, portName:String, portKind:String, localPose:BlueprintPose, isTopologyResolved:Bool):PortMarker3D",
+       "static": true
+      },
+      {
+       "name": "withRole",
+       "kind": "method",
+       "signature": "(marker:PortMarker3D, role:PortMarkerRole):PortMarker3D",
+       "static": true
+      },
+      {
+       "name": "classifySurfaceKind",
+       "kind": "method",
+       "signature": "(kind:SurfaceKind):MateSurfaceKind",
+       "static": true
+      },
+      {
+       "name": "markerPickPriority",
+       "kind": "method",
+       "signature": "(marker:PortMarker3D):Int",
+       "static": true
+      },
+      {
+       "name": "findMarker",
+       "kind": "method",
+       "signature": "(markers:Array<PortMarker3D>, ref:String):Null<PortMarker3D>",
+       "static": true
+      },
+      {
+       "name": "normalize3",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float):Null<Array<Float>>",
+       "static": true
+      },
+      {
+       "name": "normalizeOr",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, fallback:Array<Float>):Array<Float>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlueprintMatePreview",
+     "kind": "module",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMatePreview.hx",
+     "fields": [
+      {
+       "name": "buildSolverBodiesAndMates",
+       "kind": "method",
+       "signature": "(session:BlueprintAssemblySession, assembly:EvaluatedAssembly, fromPick:MatePickTarget, toPick:MatePickTarget, alreadyConstrainedTo:Bool, hasOppositeMate:Bool):{bodies:Array<ConstraintBody>, existingMates:Array<ConstraintMate>, fromPortName:String, toPortName:String}",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "BlueprintMateTool",
      "kind": "class",
      "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
@@ -13852,7 +13945,7 @@
     {
      "name": "MateClickResult",
      "kind": "typedef",
-     "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateTypes.hx",
      "fields": [
       {
        "name": "accepted",
@@ -14049,7 +14142,7 @@
     {
      "name": "MatePickSource",
      "kind": "enum",
-     "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateTypes.hx",
      "doc": "Origin of a picked mate anchor: an existing named port or a raw B-Rep face/axis.",
      "fields": [
       {
@@ -14067,7 +14160,7 @@
     {
      "name": "MatePickTarget",
      "kind": "typedef",
-     "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateTypes.hx",
      "fields": [
       {
        "name": "axisX",
@@ -14125,7 +14218,7 @@
     {
      "name": "MatePreviewDiagnosis",
      "kind": "typedef",
-     "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateTypes.hx",
      "fields": [
       {
        "name": "conflictingMates",
@@ -14481,7 +14574,7 @@
     {
      "name": "PortMarker3D",
      "kind": "typedef",
-     "file": "sim/sim/blueprint/ui/src/BlueprintMateTool.hx",
+     "file": "sim/sim/blueprint/ui/src/BlueprintMateTypes.hx",
      "fields": [
       {
        "name": "axisX",

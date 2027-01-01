@@ -11765,7 +11765,7 @@
       {
        "name": "loadPlan",
        "kind": "method",
-       "signature": "(source:String, sourcePath:Null<String>, framing:Null<FramingExtension>):Result<Plan, String>",
+       "signature": "(source:String, sourcePath:Null<String>, extensions:Array<BuildingExtension>):Result<Plan, String>",
        "static": true
       },
       {
@@ -13514,18 +13514,18 @@
        "static": true
       },
       {
-       "name": "framing",
+       "name": "buildingExtensions",
        "kind": "method",
-       "signature": "(workbenches:WorkbenchRegistry):Null<FramingExtension>",
+       "signature": "(workbenches:WorkbenchRegistry):Array<BuildingExtension>",
        "static": true,
-       "doc": "The framing to load building sources with, or null when no kit brings one."
+       "doc": "The extensions of every kit, to load building sources with."
       },
       {
        "name": "domains",
        "kind": "method",
        "signature": "(workbenches:WorkbenchRegistry):BuildingDomains",
        "static": true,
-       "doc": "The framing, codes, steel and cabinetry that the building is checked and priced with."
+       "doc": "The framing, MEP, codes, steel and cabinetry that the building is checked and priced with."
       },
       {
        "name": "ifcEncoder",
@@ -16762,12 +16762,12 @@
      "extends": [
       "WorkbenchCapability"
      ],
-     "doc": "The structural framing that a building's source is loaded and validated with.",
+     "doc": "The building extensions that a building's source is loaded and validated with.",
      "fields": [
       {
-       "name": "framingExtension",
+       "name": "buildingExtensions",
        "kind": "method",
-       "signature": "():FramingExtension"
+       "signature": "():Array<BuildingExtension>"
       }
      ]
     },

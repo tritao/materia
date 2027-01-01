@@ -301,7 +301,7 @@
       {
        "name": "analyze",
        "kind": "method",
-       "signature": "(plan:Plan, ?board:SheetBoardSpec, ?auditConfig:MepAuditConfig, ?framing:FramingExtension):BuildingMillworkReport",
+       "signature": "(plan:Plan, ?board:SheetBoardSpec, ?auditConfig:MepAuditConfig, ?mep:MepExtension):BuildingMillworkReport",
        "static": true,
        "doc": "Analyze all wall-hosted `CabinetRun`s and kitchen cabinetry fixtures in `plan`, producing\nCNC millwork units, hardware & edge-banding BOM, 2D sheet-stock nesting, and MEP clearance audit."
       },
@@ -413,7 +413,7 @@
       {
        "name": "mepServicePoints",
        "kind": "method",
-       "signature": "(plan:Plan, ?framing:FramingExtension):Array<MepServicePoint>",
+       "signature": "(plan:Plan, ?mep:MepExtension):Array<MepServicePoint>",
        "static": true,
        "doc": "Project authored BIM service points in `plan` into `CabinetMepAudit` service points."
       }
