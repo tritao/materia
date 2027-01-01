@@ -831,9 +831,17 @@ function renderJourney(app) {
 
   const stepsSec = document.createElement("div");
   stepsSec.className = "steps-section";
+  const storySteps = matchedSteps.filter(s => s.inVideo !== false);
+  const auditSteps = matchedSteps.filter(s => s.inVideo === false);
+  const useDrawer = storySteps.length > 0 && auditSteps.length > 0;
+  const primarySteps = useDrawer ? storySteps : matchedSteps;
+
   const sHead = document.createElement("div");
   sHead.className = "subcat-head";
-  sHead.innerHTML = `<h3>Captured Steps</h3><span class="count">${matchedSteps.length} of ${j.steps.length} shown &middot; click any step to inspect</span>`;
+  const countText = useDrawer
+    ? `${storySteps.length} story milestones (+${auditSteps.length} responsive audit) &middot; click any step to inspect`
+    : `${matchedSteps.length} of ${j.steps.length} shown &middot; click any step to inspect`;
+  sHead.innerHTML = `<h3>Captured Steps</h3><span class="count">${countText}</span>`;
   stepsSec.appendChild(sHead);
 
   if (matchedSteps.length === 0) {
@@ -841,8 +849,32 @@ function renderJourney(app) {
   } else {
     const grid = document.createElement("div");
     grid.className = "steps-grid";
-    for (const s of matchedSteps) grid.appendChild(createStepCard(j, s));
+    for (const s of primarySteps) grid.appendChild(createStepCard(j, s));
     stepsSec.appendChild(grid);
+
+    if (useDrawer) {
+      const auditFindings = auditSteps.reduce((acc, s) => acc + s.findings.length, 0);
+      const drawer = document.createElement("details");
+      drawer.className = "cat-accordion responsive-drawer";
+      if (auditFindings > 0 || state.onlyFindings) drawer.open = true;
+      const summary = document.createElement("summary");
+      summary.innerHTML = `
+        <span class="acc-chev">&#9656;</span>
+        <span>Responsive audit snapshots</span>
+        <span class="pill">${auditSteps.length}</span>
+        <span class="pill ${auditFindings ? 'err' : 'ok'}">${auditFindings} findings</span>
+        <span class="responsive-drawer-hint">Narrow-viewport &amp; paused-video checks excluded from playback</span>
+      `;
+      drawer.appendChild(summary);
+      const body = document.createElement("div");
+      body.className = "acc-body";
+      const auditGrid = document.createElement("div");
+      auditGrid.className = "steps-grid";
+      for (const s of auditSteps) auditGrid.appendChild(createStepCard(j, s));
+      body.appendChild(auditGrid);
+      drawer.appendChild(body);
+      stepsSec.appendChild(drawer);
+    }
   }
   app.appendChild(stepsSec);
 }

@@ -536,6 +536,40 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertEqual(by_name["basicSceneEditing"]["durationMs"], 999)
             self.assertEqual(by_name["startPageDiscovery"]["durationMs"], 100)
 
+    def test_responsive_audit_drawer_markup_and_in_video_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            jdir = cap / "basicSceneEditing"
+            Image.new("RGB", (90, 72), (220, 220, 220)).save(jdir / "01-narrow.png")
+            meta1 = json.loads((jdir / "00-launch.json").read_text(encoding="utf-8"))
+            meta1.update({"step": "launch at 900x720", "index": 1, "logicalWidth": 90, "logicalHeight": 72})
+            (jdir / "01-narrow.json").write_text(json.dumps(meta1), encoding="utf-8")
+            manifest_path = cap / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["journeys"][0]["steps"][0]["inVideo"] = True
+            manifest["journeys"][0]["steps"].append({
+                "index": 1,
+                "name": "launch at 900x720",
+                "slug": "narrow",
+                "image": "basicSceneEditing/01-narrow.png",
+                "meta": "basicSceneEditing/01-narrow.json",
+                "width": 90,
+                "height": 72,
+                "findings": 0,
+                "videoTimeSeconds": 0.0,
+                "inVideo": False,
+            })
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            data = vg.build_gallery_data(cap)
+            steps = data["journeys"][0]["steps"]
+            self.assertTrue(steps[0]["inVideo"])
+            self.assertFalse(steps[1]["inVideo"])
+            html = vg.write_gallery(cap).read_text(encoding="utf-8")
+            self.assertIn("Responsive audit snapshots", html)
+            self.assertIn("responsive-drawer", html)
+
 
 if __name__ == "__main__":
     unittest.main()
