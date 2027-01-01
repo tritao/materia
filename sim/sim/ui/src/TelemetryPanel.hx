@@ -1,11 +1,11 @@
 package materia.sim.ui;
 
+import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.Length;
-import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.animation.Animation;
 import haxeon.ui.animation.AnimationScheduler;
 import haxeon.ui.animation.AnimationScheduler.AnimationHandle;
@@ -13,7 +13,6 @@ import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.Stateful;
-import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.plotting.PlotModel;
@@ -21,6 +20,7 @@ import haxeon.ui.plotting.PlotModel.PlotPoint;
 import haxeon.ui.plotting.PlotModel.PlotSeries;
 import haxeon.ui.plotting.PlotView;
 import haxeon.ui.style.StyleType;
+import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -92,20 +92,18 @@ class TelemetryPanel implements Observable {
 
   static function hundredths(value:Float):String return '${value.roundTo(2)}';
 
-  /** Colours come from the caller on every build; section and snapshot data is read from observable simulation fields. */
+  /** Theme tokens come from the caller on every build; section and snapshot data is read from observable simulation fields. */
   public function build(frame:() -> Null<SimulationFrameSummary>,
-      surface:Color,
-      textSecondary:Color,
+      tokens:ThemeTokens,
       ?simulation:SimulationControlSurface):View {
-    final style = fillStyle();
+    final style = EditorStyles.fillStyle();
     style.padding = Insets(12.0, 12.0, 12.0, 12.0);
-    style.background = surface;
-    final plotStyle = fillStyle();
+    style.background = tokens.surface;
+    final plotStyle = EditorStyles.fillStyle();
     plotStyle.height = LayoutAxis.fixed(PLOT_HEIGHT);
     final plot = TrackedScope("frame-plot", () -> plotted ? PlotView(model, plotStyle, "Frame telemetry")
       : Column([]));
-    final header = Keyed("heading",
-      Text("TELEMETRY", null, textSecondary, TextStyleOverride.text(Length.px(11.0), Length.px(0.8))));
+    final header = Keyed("heading", StudioPanel.sectionBar("TELEMETRY", tokens));
     final caption = Keyed("caption",
       demo ? Text("Demo frame time · GPU submission") : TrackedScope("frame-caption", () -> {
         final running = simulation?.isRunning() ?? false;
@@ -124,14 +122,9 @@ class TelemetryPanel implements Observable {
     }
     final contentStyle = LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fit(), childGap = 6.0};
     // The caption says what the plot is, so it stays above it, in view in a short dock too.
-    return ScrollView(Column([header, caption, Keyed("plot", plot), physics, Keyed("sections", Column(added))],
-      contentStyle), style,
+    final plotCard = Keyed("plot-card", StudioPanel.card([caption, Keyed("plot", plot)]));
+    return ScrollView(Column([header, plotCard, physics, Keyed("sections", Column(added))], contentStyle), style,
       label: "Telemetry");
-  }
-
-  static function fillStyle():LayoutStyle {
-    final style = LayoutStyle {width = LayoutAxis.grow(), height = LayoutAxis.grow()};
-    return style;
   }
 }
 

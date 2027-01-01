@@ -56,7 +56,7 @@ class SimulationWorkbench {
             telemetry = active;
           }
           final tokens = host.themeTokens();
-          return active.build(() -> service?.framePresentation(), tokens.surface, tokens.textSecondary,
+          return active.build(() -> service?.framePresentation(), tokens,
             service?.simulation);
         }));
       }

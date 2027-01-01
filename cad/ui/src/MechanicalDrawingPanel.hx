@@ -4,6 +4,7 @@ import materia.drawing.ui.PaperSheetCanvas;
 import materia.drawing.ui.PaperSheetCanvas.PaperSheetCanvasConfig;
 import app.core.project.BackgroundExport;
 import app.core.ui.EditorWorkspaceLayout;
+import app.core.ui.StudioPanel;
 import app.core.workbench.Workbench.WorkbenchHost;
 import materia.cad.ui.MechanicalDrawingSession.DrawingAssemblySource;
 import materia.cad.ui.MechanicalDrawingSession.DrawingSceneSource;
@@ -283,15 +284,16 @@ class MechanicalDrawingPanel {
         }
         }));
       case Err(reason):
-        Keyed("empty", Text(reason, null, tokens.textSecondary));
+        Keyed("empty", StudioPanel.card([Keyed("reason", Text(reason, null, tokens.textSecondary))]));
     };
 
-    return Column([
+    // No padding or gap: the toolbars pad themselves, and the sheet keeps the height.
+    final toolbars = StudioPanel.card([
       Keyed("views", viewRow),
       Keyed("format", formatRow),
-      Keyed("title-block", titleRow),
-      body
-    ], rootStyle);
+      Keyed("title-block", titleRow)
+    ], Insets(0.0, 0.0, 0.0, 0.0), 0.0);
+    return Column([Keyed("toolbars", toolbars), body], rootStyle);
   }
 
   static function exportDrawingPack(host:WorkbenchHost, drawing:MechanicalDrawingSession, scene:DrawingSceneSource,

@@ -1,5 +1,6 @@
 package materia.sim.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.Color;
 import haxeon.ui.LayoutAxis;
@@ -105,7 +106,9 @@ class FidelityPanel {
       }
     }
     final cursor = app.kinematicPreviewState();
-    final danger = app.themeTokens().danger;
+    final tokens = app.themeTokens();
+    final danger = tokens.danger;
+    final activeTint = cursor != null || app.isSimulationActive() ? tokens.accent : tokens.textSecondary;
     final actual = if (cursor != null) "Kinematic · geometry only" else if (app.isSimulationActive())
       app.activeFidelityLabel() else "No active session";
     final levelsStyle = LayoutStyle {
@@ -119,7 +122,7 @@ class FidelityPanel {
     final refusals:Array<Keyed> = [];
     if (failure != null && failure.startsWith(REFUSED)) refusals.push(Keyed("reason", paragraph(failure, danger)));
     final rows:Array<Keyed> = [
-      Keyed("actual", paragraph("Active: " + actual)),
+      Keyed("actual", StudioPanel.badge("Active: " + actual, activeTint, tokens)),
       Keyed("levels", Row(buttons, levelsStyle)),
       Keyed("reasons", Column(reasons, style)),
       Keyed("refused", Column(refusals, style)),
@@ -128,6 +131,7 @@ class FidelityPanel {
         + "physical dynamics; Test stays diagnostic."))
     ];
     final transport = app.previewTransport;
+    final session:Array<Keyed> = [];
     // An open geometry preview is played on and paused below; opening it again would do nothing new.
     if (cursor == null || app.previewFidelity != SimulationFidelity.Kinematic) {
       final previewLabel = "Preview " + SimulationCheck.label(app.previewFidelity);
@@ -140,24 +144,24 @@ class FidelityPanel {
       final play =
         Button(if (cursor.playing) "Pause preview" else if (cursor.completed) "Replay preview" else "Continue preview",
         null, () -> _ = app.commands.execute("sim.toggle"), enabled: cursor.failure == null && !waiting);
-      rows.push(Keyed("transport", Row([
+      session.push(Keyed("transport", Row([
         Keyed("play",
           explained(play, if (cursor.failure != null) "The preview stopped with an error. Scrub back or close it."
           else if (waiting) "The program waits for an input. Assume it below to go on."
           else "Plays the program's motion, without forces or devices.")),
         Keyed("close", CommandButton("sim.stop", app.commands, displayLabel: "Close preview"))
       ], levelsStyle)));
-      rows.push(Keyed("physics",
+      session.push(Keyed("physics",
         CommandButton("sim.play", app.commands, displayLabel: "Close preview and start physics")));
-      rows.push(Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status,
+      session.push(Keyed("status", paragraph(transport.computing() ? "Computing…" : cursor.status,
         cursor.failure == null ? null : danger)));
-      rows.push(Keyed("time",
+      session.push(Keyed("time",
         paragraph('Geometry time ${cursor.time.roundTo(3)} s · '
         + 'computed through ${cursor.furthest.roundTo(3)} s')));
-      rows.push(Keyed("material-time",
+      session.push(Keyed("material-time",
         paragraph('Material sampled through ${app.kinematicPreviewStockTime().roundTo(4)} s')));
       final scrubStyle = LayoutStyle {width = LayoutAxis.grow(100.0, 220.0)};
-      rows.push(Keyed("scrub",
+      session.push(Keyed("scrub",
         Slider("Geometry time (seconds)", transport.shownTime(), 0.0, Math.max(1.0, cursor.furthest), 0.001,
         value -> {
           transport.scrub(value);
@@ -167,11 +171,13 @@ class FidelityPanel {
         try transport.assumeInput() catch (error:Exception) app.log("Preview assumption rejected: " + '$error');
         app.invalidateView();
       }, enabled: waiting, accessibilityLabel: "Assume input satisfied now (0 s wait)");
-      rows.push(Keyed("assumption", explained(assume, waiting
+      session.push(Keyed("assumption", explained(assume, waiting
         ? "Goes on as if the machine had reported this input. Nothing is measured."
         : "The program is not waiting for an input now.")));
     }
-    return Column(rows, style);
+    final cards = [Keyed("level-card", StudioPanel.card(rows))];
+    if (session.length > 0) cards.push(Keyed("session-card", StudioPanel.card(session)));
+    return Column(cards, style);
   }
 
   static function explained(anchor:View, text:String):View

@@ -1,5 +1,7 @@
 package materia.sim.blueprint.ui;
 
+import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -46,34 +48,36 @@ class FamilyPublishPanel {
     };
     final rows = [Keyed("disclosure", Button("Publish family", null,
       () -> draft.expanded = !draft.expanded, null, ButtonVariant.Navigation,
-      leadingIcon: draft.expanded ? IconName.ChevronDown : IconName.ChevronRight,
+      classes: [EditorStyles.SectionHeader], leadingIcon: draft.expanded ? IconName.ChevronDown : IconName.ChevronRight,
       accessibilityLabel: (draft.expanded ? "Collapse" : "Expand") + " publish family"))];
     if (!draft.expanded) return Column(rows, style);
 
     final editable = enabled;
-    rows.push(Keyed("scope",
+    final body:Array<Keyed> = [];
+    body.push(Keyed("scope",
       Text("Saves the selected inputs and base connector in this .part.hxon file.", null, tokens.textSecondary,
       wrap)));
     if (draft.inputs.length == 0) {
-      rows.push(Keyed("empty",
+      body.push(Keyed("empty",
         Text("No named literal lengths to use as parameters.", null, tokens.textSecondary, wrap)));
     }
     else {
       final choices = [for (input in draft.inputs) Keyed("input-" + input.id,
         Checkbox(input.name, draft.selected(input.id), _ -> draft.toggle(input.id), enabled: editable))];
       final list = Column(choices, LayoutStyle {width = LayoutAxis.stretch(), childGap = 4});
-      rows.push(Keyed("parameters", draft.inputs.length <= LIST_ROWS ? list : ScrollView(list,
+      body.push(Keyed("parameters", draft.inputs.length <= LIST_ROWS ? list : ScrollView(list,
         LayoutStyle {width = LayoutAxis.stretch(), height = LayoutAxis.fixed(LIST_HEIGHT)},
         ScrollAxis.Vertical)));
     }
-    rows.push(Keyed("base", Checkbox("Base face connector at origin", draft.base,
+    body.push(Keyed("base", Checkbox("Base face connector at origin", draft.base,
       value -> draft.base = value, enabled: editable)));
-    rows.push(Keyed("publish", Button(draft.published ? "Update interface" : "Publish", null,
+    body.push(Keyed("publish", Button(draft.published ? "Update interface" : "Publish", null,
       () -> draft.publish(), editable, ButtonVariant.Primary)));
     if (draft.message != "") {
-      rows.push(Keyed("message",
+      body.push(Keyed("message",
         Text(draft.message, null, draft.failed ? tokens.danger : tokens.success, wrap)));
     }
+    rows.push(Keyed("body", StudioPanel.card(body)));
     return Column(rows, style);
   }
 }

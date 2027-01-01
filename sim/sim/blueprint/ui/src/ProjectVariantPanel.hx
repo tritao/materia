@@ -2,6 +2,7 @@ package materia.sim.blueprint.ui;
 
 import haxeon.ui.widgets.layout.Box;
 import app.core.ui.EditorStyles;
+import app.core.ui.StudioPanel;
 import haxeon.ui.Color;
 import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
@@ -34,7 +35,6 @@ private typedef PanelStyles = {
   final tokens:ThemeTokens;
   final wrap:TextStyleOverride;
   final caption:TextStyleOverride;
-  final heading:TextStyleOverride;
 }
 
 /**
@@ -48,8 +48,7 @@ class ProjectVariantPanel {
     final styles:PanelStyles = {
       tokens: tokens,
       wrap: TextStyleOverride.paragraph(TextWrap.WordCharacter),
-      caption: TextStyleOverride.text(Length.px(11.0)),
-      heading: TextStyleOverride.text(Length.px(11.0), Length.px(0.8))
+      caption: TextStyleOverride.text(Length.px(11.0))
     };
 
     final rootStyle = LayoutStyle {
@@ -62,7 +61,7 @@ class ProjectVariantPanel {
 
     if (!snap.hasProject) {
       return Column([
-        Keyed("heading", Text("VARIANTS & JOBS", null, tokens.textSecondary, styles.heading)),
+        Keyed("heading", StudioPanel.sectionBar("VARIANTS & JOBS", tokens)),
         Keyed("empty",
           Text("No project variants available for this document. Open a materia.project.hxon project with declared variants to switch configurations and inspect attached jobs.",
           null, tokens.textSecondary, styles.wrap))
@@ -106,11 +105,11 @@ class ProjectVariantPanel {
     final activeBadgeText = snap.activeVariantId ?? "bare";
     final badgeColor = snap.hasRunnableJob ? tokens.accent : tokens.textSecondary;
     return Column([
-      Keyed("eyebrow", Text("PROJECT VARIANTS & JOBS", null, tokens.textSecondary, styles.heading)),
+      Keyed("eyebrow", StudioPanel.sectionBar("PROJECT VARIANTS & JOBS", tokens)),
       Keyed("title-row", Row([
         Keyed("project-name", Text(snap.projectName, null, tokens.textPrimary, styles.wrap)),
         Keyed("spacer", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-        Keyed("active-badge", pillBadge(activeBadgeText, badgeColor, tokens, styles.caption))
+        Keyed("active-badge", StudioPanel.badge(activeBadgeText, badgeColor, tokens))
       ], headerRow)),
       Keyed("active-label",
         Text('Active: ${snap.activeVariantLabel}', null, tokens.accent, styles.wrap))
@@ -121,7 +120,7 @@ class ProjectVariantPanel {
       styles:PanelStyles):View {
     final tokens = styles.tokens;
     final rows:Array<Keyed> = [
-      Keyed("variants-title", Text("CONFIGURATION", null, tokens.textSecondary, styles.heading))
+      Keyed("variants-title", StudioPanel.sectionBar("CONFIGURATION", tokens))
     ];
     final itemStyle = LayoutStyle {
       width = LayoutAxis.grow(),
@@ -226,8 +225,7 @@ class ProjectVariantPanel {
   static function buildJobsSection(snap:ProjectVariantPanelSnapshot, styles:PanelStyles):View {
     final tokens = styles.tokens;
     final rows:Array<Keyed> = [
-      Keyed("jobs-heading",
-        Text('ATTACHED JOBS (${snap.jobCards.length})', null, tokens.textSecondary, styles.heading))
+      Keyed("jobs-heading", StudioPanel.sectionBar('ATTACHED JOBS (${snap.jobCards.length})', tokens))
     ];
     if (snap.jobCards.length == 0) {
       rows.push(Keyed("no-jobs",
@@ -243,13 +241,6 @@ class ProjectVariantPanel {
 
   static function buildJobCard(card:JobInspectorCard, styles:PanelStyles):View {
     final tokens = styles.tokens;
-    final cardStyle = LayoutStyle {
-      width = LayoutAxis.grow(),
-      padding = Insets(8.0, 8.0, 8.0, 8.0),
-      childGap = 6.0,
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(6.0)
-    };
     final headerRow = LayoutStyle {
       width = LayoutAxis.grow(),
       direction = LayoutDirection.LeftToRight,
@@ -261,7 +252,7 @@ class ProjectVariantPanel {
       Keyed("card-header", Row([
         Keyed("title", Text(card.title, null, tokens.textPrimary, styles.wrap)),
         Keyed("spacer", Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
-        Keyed("kind-badge", pillBadge(card.kindLabel, tokens.accent, tokens, styles.caption))
+        Keyed("kind-badge", StudioPanel.badge(card.kindLabel, tokens.accent, tokens))
       ], headerRow)),
       Keyed("subtitle", Text(card.subtitle, null, tokens.textSecondary, styles.wrap)),
       Keyed("card-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border))
@@ -277,7 +268,7 @@ class ProjectVariantPanel {
 
     if (card.items.length > 0) {
       children.push(Keyed("items-divider", Box(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)));
-      children.push(Keyed("items-heading", Text(card.itemsHeading, null, tokens.textSecondary, styles.heading)));
+      children.push(Keyed("items-heading", StudioPanel.sectionBar(card.itemsHeading, tokens)));
       for (idx in 0...card.items.length) {
         final item = card.items[idx];
         children.push(Keyed('item-${item.id}-$idx', Column([
@@ -287,16 +278,7 @@ class ProjectVariantPanel {
       }
     }
 
-    return Column(children, cardStyle);
-  }
-
-  static function pillBadge(label:String, tint:Color, tokens:ThemeTokens, caption:TextStyleOverride):View {
-    final badgeStyle = LayoutStyle {
-      padding = Insets(6.0, 2.0, 6.0, 2.0),
-      background = Color.rgba(tint.red, tint.green, tint.blue, 0.16),
-      radius = CornerRadii.all(8.0)
-    };
-    return Row([Keyed("label", Text(label, null, tokens.textPrimary, caption))], badgeStyle);
+    return StudioPanel.card(children, Insets(8.0, 8.0, 8.0, 8.0));
   }
 
   static function compactColumnStyle(gap:Float):LayoutStyle {
