@@ -19363,8 +19363,8 @@
       {
        "name": "build",
        "kind": "method",
-       "signature": "(frame:() -> Null<SimulationFrameSummary>, surface:Color, textSecondary:Color, ?simulation:SimulationControlSurface):View",
-       "doc": "Colours come from the caller on every build; section and snapshot data is read from observable simulation fields."
+       "signature": "(frame:() -> Null<SimulationFrameSummary>, tokens:ThemeTokens, ?simulation:SimulationControlSurface):View",
+       "doc": "Theme tokens come from the caller on every build; section and snapshot data is read from observable simulation fields."
       }
      ]
     },

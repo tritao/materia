@@ -52616,6 +52616,35 @@
      ]
     },
     {
+     "name": "SheetDrawingState",
+     "kind": "class",
+     "file": "manufacturing/machine/process/pressbrake/ui/src/SheetCutPlanCanvas.hx",
+     "implements": [
+      "Observable",
+      "Disposable"
+     ],
+     "doc": "Keeps the shaped labels of one layout drawing.",
+     "fields": [
+      {
+       "name": "surface",
+       "kind": "var",
+       "signature": ":DrawingSurface",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
      "name": "SheetWorkflowPanel",
      "kind": "class",
      "file": "manufacturing/machine/process/pressbrake/ui/src/SheetWorkflowPanel.hx",
@@ -52674,11 +52703,6 @@
      ],
      "doc": "What the panel keeps per document session between frames.",
      "fields": [
-      {
-       "name": "workflow",
-       "kind": "var",
-       "signature": ":Null<SheetWorkflowState>"
-      },
       {
        "name": "files",
        "kind": "var",
@@ -80159,13 +80183,6 @@
        "kind": "method",
        "signature": "(simulation:MachineSimulationSurface, tokens:ThemeTokens):View",
        "doc": "Describe the last explicit update."
-      },
-      {
-       "name": "sectionTitle",
-       "kind": "method",
-       "signature": "(text:String, tokens:ThemeTokens):View",
-       "static": true,
-       "doc": "The panel's section headings."
       },
       {
        "name": "explained",
