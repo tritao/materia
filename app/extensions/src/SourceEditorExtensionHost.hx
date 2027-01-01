@@ -365,8 +365,17 @@ class SourceEditorExtensionHost {
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
   public static final COMMON_SDK_PATH = "materia/Host.hx";
 
+  static final CACHED_SDK_SOURCE:String = buildSdkSource();
+
+  static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
+
   /** Generates the typed `materia.EditorHost` virtual SDK source from `EditorExtensionHostService`. */
-  public static function generateSdkSource():String {
+  public static function generateSdkSource():String return CACHED_SDK_SOURCE;
+
+  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
+  public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+
+  static function buildSdkSource():String {
     final template = SourceEditorInstanceHost("", []);
     defer template.dispose();
     final methods = ServiceDispatch.of<EditorExtensionHostService>(template);
@@ -378,8 +387,7 @@ class SourceEditorExtensionHost {
     }, methods);
   }
 
-  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
-  public static function generateCommonSdkSource():String {
+  static function buildCommonSdkSource():String {
     final template = SourceEditorInstanceHost("", []);
     defer template.dispose();
     final all = ServiceDispatch.of<EditorExtensionHostService>(template);

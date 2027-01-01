@@ -29345,6 +29345,13 @@
        "doc": "Called with a link's target when the user activates one of its links (`StyledText.link`). Text is built anew with\nthe body that describes it, so its links call the callback it was described with, and it compares by identity: a\nkept body that holds text holds that text's callback."
       },
       {
+       "name": "selectable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether the user can focus, drag-select, double/triple-click select, and copy (`Ctrl+C` / `Cmd+C`) the text.\nWhen false (the default), `Text` stays a stateless non-focusable view with zero selection overhead."
+      },
+      {
        "name": "roleTarget",
        "kind": "method",
        "signature": "(role:TextRole):StyleTarget",
@@ -29368,8 +29375,8 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:StyledText, ?style:LayoutStyle, ?color:Color, ?textStyle:TextStyleOverride, ?role:TextRole, ?onLink:(String) -> Void)",
-       "doc": "Text showing `value`, in the theme's body style unless `role` or `textStyle` say otherwise; its spans take their\nstyle from their classes over it. Activating one of its links calls `onLink` with the link's target."
+       "signature": "(value:StyledText, ?style:LayoutStyle, ?color:Color, ?textStyle:TextStyleOverride, ?role:TextRole, ?onLink:(String) -> Void, selectable:Bool = false)",
+       "doc": "Text showing `value`, in the theme's body style unless `role` or `textStyle` say otherwise; its spans take their\nstyle from their classes over it. Activating one of its links calls `onLink` with the link's target. Set\n`selectable` to true to allow pointer/keyboard selection and clipboard copy."
       },
       {
        "name": "build",

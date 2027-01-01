@@ -21,7 +21,7 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import materia.EditorHost;
-import materia.EditorHost.SetViewportOverlaysPrimitivesInputItem;
+import materia.EditorHost.EditorOverlayPrimitive;
 
 /**
  * Starter authoring extension demonstrating:
@@ -48,9 +48,9 @@ function presetColor():{r:Float, g:Float, b:Float} {
   };
 }
 
-function buildPreviewOverlays():Array<SetViewportOverlaysPrimitivesInputItem> {
+function buildPreviewOverlays():Array<EditorOverlayPrimitive> {
   final c = presetColor();
-  final overlays:Array<SetViewportOverlaysPrimitivesInputItem> = [];
+  final overlays:Array<EditorOverlayPrimitive> = [];
   for (i in 0...ArrayBuilderState.count) {
     final x = i * ArrayBuilderState.spacing;
     overlays.push(Box({x: x, y: 0.0, z: 0.0}, {x: 1.2, y: 0.8, z: 0.2}, ArrayBuilderState.prefix + " " + (i + 1),

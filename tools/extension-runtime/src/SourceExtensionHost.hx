@@ -84,8 +84,17 @@ class SourceExtensionHost {
   /** Virtual module path for the shared dual-target `materia.Host` RPC SDK. */
   public static final COMMON_SDK_PATH = "materia/Host.hx";
 
+  static final CACHED_SDK_SOURCE:String = buildSdkSource();
+
+  static final CACHED_COMMON_SDK_SOURCE:String = buildCommonSdkSource();
+
   /** Generates the typed `materia.ExtensionHost` virtual SDK source from `MateriaExtensionHostService`. */
-  public static function generateSdkSource():String {
+  public static function generateSdkSource():String return CACHED_SDK_SOURCE;
+
+  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
+  public static function generateCommonSdkSource():String return CACHED_COMMON_SDK_SOURCE;
+
+  static function buildSdkSource():String {
     final template = SourceExtensionInstanceHost("", []);
     final methods = ServiceDispatch.of<MateriaExtensionHostService>(template);
     return PluginSdkGenerator.generate({
@@ -96,8 +105,7 @@ class SourceExtensionHost {
     }, methods);
   }
 
-  /** Generates the shared dual-target `materia.Host` virtual SDK (`extensionId`, `log`, `callService`). */
-  public static function generateCommonSdkSource():String {
+  static function buildCommonSdkSource():String {
     final template = SourceExtensionInstanceHost("", []);
     final all = ServiceDispatch.of<MateriaExtensionHostService>(template);
     final common = [for (m in all) if (m.name == "extensionId" || m.name == "log") m];

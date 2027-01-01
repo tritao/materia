@@ -1339,7 +1339,7 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
 
   final overlaySrc = [
     'import materia.EditorHost;',
-    'import materia.EditorHost.SetViewportOverlaysPrimitivesInputItem;',
+    'import materia.EditorHost.EditorOverlayPrimitive;',
     'function draw():String {',
     '  _ = EditorHost.setViewportOverlays([',
     '    Line({x: 0.0, y: 0.0, z: 0.0}, {x: 1.0, y: 0.0, z: 0.0}, "1.0m", {red: 0.2, green: 0.8, blue: 1.0, alpha: 1.0}, 2.0),',
@@ -1485,9 +1485,13 @@ private class MockDomainServicesRegistry implements DomainServicesHost {
   }
   Expect.equal(directHost.overlayLayer.count(), 0);
 
-  // Generated guest SDK exposes SetViewportOverlaysPrimitivesInputItem as a typed enum with Line/Box/Point/Label.
+  // Generated guest SDK preserves original named types and deduplicates shared typedefs.
   final sdk = SourceEditorExtensionHost.generateSdkSource();
-  Expect.equal(sdk.contains("enum SetViewportOverlaysPrimitivesInputItem {"), true);
+  Expect.equal(sdk.contains("enum EditorOverlayPrimitive {"), true);
+  Expect.equal(sdk.contains("SetViewportOverlaysPrimitivesInputItem"), false);
+  Expect.equal(sdk.split("typedef EditorOverlayVec3 =").length - 1, 1);
+  Expect.equal(sdk.split("typedef EditorOverlayColor =").length - 1, 1);
+  Expect.equal(sdk.split("typedef EditorSceneObjectSummary =").length - 1, 1);
   Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("line"))'), true);
   Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("box"))'), true);
   Expect.equal(sdk.contains('JsonField("kind", JsonValue.Text("point"))'), true);
@@ -1575,7 +1579,7 @@ private class MockBuiltinExtension implements EditorExtension {
   ].join("\n"));
   _ = Files.writeText(liveDir.join("Live.hx"), [
     'import materia.EditorHost;',
-    'import materia.EditorHost.SetViewportOverlaysPrimitivesInputItem;',
+    'import materia.EditorHost.EditorOverlayPrimitive;',
     'function draw():String {',
     '  _ = EditorHost.setViewportOverlays([',
     '    Point({x: 1.0, y: 2.0, z: 3.0}, 3.0, "Live", {red: 0.2, green: 0.9, blue: 0.4, alpha: 1.0})',
