@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.ui.SceneSurface;
 import materia.arch.AssemblyEdit;
 import materia.arch.Plan;
@@ -127,12 +128,12 @@ class AssemblyPanel implements Observable {
       current:Null<materia.arch.BuildingStructureInput.AssemblyInput>,
       id:String, rows:Array<Keyed>):Void {
     final submit = (_:String) -> save(editor, id);
-    pushText(rows, "heading", switch mode {
+    rows.push(Keyed("heading", PanelSectionBar(switch mode {
       case "new": "New assembly and first layer";
       case "rename": "Rename assembly";
       case "add": "Add layer";
       default: "Edit layer";
-    });
+    })));
     if (mode == "new" || mode == "rename") {
       rows.push(Keyed("name",
         TextField(name, s -> name = s, field(255), "Assembly name", placeholder: "Assembly name",
@@ -241,8 +242,9 @@ class AssemblyPanel implements Observable {
     final definition = ref.origin == Project ? plan.binding.value.material.find(m -> m.header.id == ref.id) : null;
     final finish = definition == null ? library.catalogName(ref.id) : definition.header.labels[0];
     final title = finish == "" ? label : label + " · " + finish;
-    pushText(rows, "title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
-    pushRow(rows, "layer-" + key, [
+    final cells:Array<Keyed> = [];
+    pushText(cells, "title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
+    pushRow(cells, "layer-" + key, [
       Keyed("edit", Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
         accessibilityLabel: "Edit " + spoken)),
       Keyed("link", Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
@@ -252,6 +254,7 @@ class AssemblyPanel implements Observable {
       Keyed("down", Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
         i + 1 < layers.length, accessibilityLabel: "Move " + spoken + " down"))
     ]);
+    rows.push(Keyed("card-" + key, StudioPanel.card(cells)));
   }
 
   public function build(editor:ArchitectureSession, scene:SceneSurface):View {
@@ -274,7 +277,11 @@ class AssemblyPanel implements Observable {
       Keyed("new", Button("New assembly", null, () -> start(plan, "new", "", "", ""), !editing))]);
     if (!editing) rows.push(Keyed("materials", Button("Material library", null, () -> library.show("", ""))));
     if (editor.draft != editor.accepted) pushText(rows, "pending", "Apply or revert the HXON draft first.");
-    else if (editing) appendEditForm(editor, plan, current, id, rows);
+    else if (editing) {
+      final fields:Array<Keyed> = [];
+      appendEditForm(editor, plan, current, id, fields);
+      rows.push(Keyed("form-card", StudioPanel.card(fields, childGap: 8.0)));
+    }
     else if (current == null) pushText(rows, "empty", "Create an assembly to start adding layers.");
     else appendAssemblyDetails({editor: editor, scene: scene, plan: plan, rows: rows}, items, current, id,
       {target: target, assigned: assigned, floor: floor, eligible: eligible});

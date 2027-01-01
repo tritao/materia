@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import haxeon.ui.widgets.layout.Box;
 import materia.arch.ServiceReview.ServiceClash;
 import materia.building.BuildingMillworkSummary;
@@ -12,12 +13,10 @@ import materia.building.BuildingState;
 import materia.building.SiteBudget;
 import materia.building.SiteCheck;
 import haxeon.ui.Color;
-import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
-import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
@@ -66,13 +65,15 @@ class BuildingPanel {
     final title = state.buildingLabel == "" ? "Building Verification" : state.buildingLabel;
     final statusBadge = if (state.hasSiteReport) {
       final problems = state.problemCount;
-      badge(if (state.siteError != null) "Error" else if (problems == 0) "Site OK" else '$problems issue(s)',
+      StudioPanel.badge(if (state.siteError != null) "Error" else if (problems == 0) "Site OK"
+        else '$problems issue(s)',
         if (state.siteError != null) tokens.danger else if (problems == 0) tokens.success else tokens.warning, tokens);
     } else if (state.hasBuildingReport) {
       final problems = state.problemCount;
-      badge(problems == 0 ? "Ready" : '$problems issue(s)', problems == 0 ? tokens.success : tokens.warning, tokens);
+      StudioPanel.badge(problems == 0 ? "Ready" : '$problems issue(s)', problems == 0 ? tokens.success : tokens.warning,
+        tokens);
     } else {
-      badge("Idle", tokens.border, tokens);
+      StudioPanel.badge("Idle", tokens.border, tokens);
     };
 
     rows.push(Keyed("header", Column([
@@ -143,31 +144,22 @@ class BuildingPanel {
       + ' · Clashes ${state.clashCount}'
       + ' · Millwork MEP $mwErrors err'
       + (totalWarnings > 0 ? ' · $totalWarnings review' : "");
-    final bannerStyle = LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      direction = LayoutDirection.TopToBottom,
-      childGap = 3.0,
-      padding = Insets(10.0, 8.0, 10.0, 8.0),
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    };
     final badgeText = if (failed) '$totalErrors fail' else if (hasReview) '$totalWarnings note' else "Pass";
-    rows.push(Keyed("verify-banner", Column([
+    rows.push(Keyed("verify-banner", StudioPanel.card([
       Keyed("verify-row", Row([
         Keyed("dot", Box(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
         Keyed("title", Text(headline, null, tokens.textPrimary)),
-        Keyed("badge", badge(badgeText, accent, tokens))
+        Keyed("badge", StudioPanel.badge(badgeText, accent, tokens))
       ], rowStyle(6.0))),
       Keyed("detail", Text(detail, null, tokens.textSecondary, wrap))
-    ], bannerStyle)));
+    ], Insets(10.0, 8.0, 10.0, 8.0), 3.0)));
     _ = caption;
   }
 
   static function appendSiteSection(rows:Array<Keyed>, state:BuildingState, check:SiteCheck, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("site-div", divider(tokens)));
-    rows.push(Keyed("site-heading", Text("Multi-Building Site Check", null, tokens.textPrimary)));
+    rows.push(Keyed("site-heading", StudioPanel.sectionBar("Multi-Building Site Check", tokens)));
 
     final cards:Array<Keyed> = [
       Keyed("buildings", metricCard("Buildings", '${check.buildingCount}', tokens)),
@@ -200,11 +192,9 @@ class BuildingPanel {
     if (check.accessChecks.length > 0) {
       rows.push(Keyed("site-access-div", divider(tokens)));
       final accessPassed = check.accessChecks.count(c -> c.compliant());
-      rows.push(Keyed("site-access-header", Row([
-        Keyed("heading", Text("Truck Access Corridors", null, tokens.textPrimary)),
-        Keyed("badge", badge('$accessPassed/${check.accessChecks.length} clear',
-          accessPassed == check.accessChecks.length ? tokens.success : tokens.warning, tokens))
-      ], rowStyle(6.0))));
+      rows.push(Keyed("site-access-header",
+        badgeHeader("Truck Access Corridors", StudioPanel.badge('$accessPassed/${check.accessChecks.length} clear',
+        accessPassed == check.accessChecks.length ? tokens.success : tokens.warning, tokens), tokens)));
       for (i in 0...check.accessChecks.length) {
         final corridor = check.accessChecks[i];
         final doors = corridor.servedDoorCount > 0 ? ' · ${corridor.servedDoorCount} loading door(s)' : "";
@@ -244,11 +234,9 @@ class BuildingPanel {
       caption:TextStyleOverride):Void {
     rows.push(Keyed("sb-div", divider(tokens)));
     final unresolved = budget.account.unresolved().length;
-    rows.push(Keyed("sb-header", Row([
-      Keyed("heading", Text("Site Budget", null, tokens.textPrimary)),
-      Keyed("badge", badge(unresolved == 0 ? "Reconciled" : '$unresolved unresolved',
-        unresolved == 0 ? tokens.success : tokens.warning, tokens))
-    ], rowStyle(6.0))));
+    rows.push(Keyed("sb-header",
+      badgeHeader("Site Budget", StudioPanel.badge(unresolved == 0 ? "Reconciled" : '$unresolved unresolved',
+      unresolved == 0 ? tokens.success : tokens.warning, tokens), tokens)));
     rows.push(Keyed("sb-kpis", Row([
       Keyed("self", metricCard("Self / Team", euros(budget.totalSelfEur), tokens)),
       Keyed("hired", metricCard("Hired", euros(budget.totalHiredEur), tokens)),
@@ -421,7 +409,7 @@ class BuildingPanel {
   static function appendBuildingCheckSection(rows:Array<Keyed>, state:BuildingState,
       editor:Null<ArchitectureSession>, tokens:ThemeTokens, wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("hc-div", divider(tokens)));
-    rows.push(Keyed("hc-heading", Text("House Check", null, tokens.textPrimary)));
+    rows.push(Keyed("hc-heading", StudioPanel.sectionBar("House Check", tokens)));
 
     final cards:Array<Keyed> = [
       Keyed("clashes", metricCard("Clashes", state.clashCount == 0 ? "None" : '${state.clashCount}', tokens)),
@@ -522,10 +510,8 @@ class BuildingPanel {
     rows.push(Keyed("mw-div", divider(tokens)));
     final report = millworkReport(state);
     if (report == null || !report.hasMillwork()) {
-      rows.push(Keyed("mw-header", Row([
-        Keyed("heading", Text("Millwork & CNC", null, tokens.textPrimary)),
-        Keyed("badge", badge("None", tokens.border, tokens))
-      ], rowStyle(6.0))));
+      rows.push(Keyed("mw-header",
+        badgeHeader("Millwork & CNC", StudioPanel.badge("None", tokens.border, tokens), tokens)));
       rows.push(Keyed("mw-empty",
         Text("No cabinetry or millwork runs configured.", null, tokens.textSecondary, wrap)));
       return;
@@ -536,10 +522,7 @@ class BuildingPanel {
       else if (mepWarnings > 0) '$mepWarnings MEP warn'
       else "MEP clear";
     final mepTint = if (mepErrors > 0) tokens.danger else if (mepWarnings > 0) tokens.warning else tokens.success;
-    rows.push(Keyed("mw-header", Row([
-      Keyed("heading", Text("Millwork & CNC", null, tokens.textPrimary)),
-      Keyed("badge", badge(mepLabel, mepTint, tokens))
-    ], rowStyle(6.0))));
+    rows.push(Keyed("mw-header", badgeHeader("Millwork & CNC", StudioPanel.badge(mepLabel, mepTint, tokens), tokens)));
 
     final panels = report.panelCount;
     final sheets = report.sheetCount;
@@ -585,13 +568,10 @@ class BuildingPanel {
   static function appendAccountingSection(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("acc-div", divider(tokens)));
-    final statusBadge = if (state.accounting == null) badge("Unavailable", tokens.border, tokens)
-      else if (state.unresolvedCount == 0) badge("Reconciled", tokens.success, tokens)
-      else badge('${state.unresolvedCount} unresolved', tokens.warning, tokens);
-    rows.push(Keyed("acc-header", Row([
-      Keyed("heading", Text("Quantity Accounting", null, tokens.textPrimary)),
-      Keyed("badge", statusBadge)
-    ], rowStyle(6.0))));
+    final statusBadge = if (state.accounting == null) StudioPanel.badge("Unavailable", tokens.border, tokens)
+      else if (state.unresolvedCount == 0) StudioPanel.badge("Reconciled", tokens.success, tokens)
+      else StudioPanel.badge('${state.unresolvedCount} unresolved', tokens.warning, tokens);
+    rows.push(Keyed("acc-header", badgeHeader("Quantity Accounting", statusBadge, tokens)));
     if (state.accounting != null) {
       rows.push(Keyed("acc-summary",
         Text('${state.accountedCount} accounted items · ${state.unresolvedCount} unresolved', null,
@@ -604,7 +584,7 @@ class BuildingPanel {
   static function appendWallLiningSection(rows:Array<Keyed>, state:BuildingState, tokens:ThemeTokens,
       wrap:TextStyleOverride, caption:TextStyleOverride):Void {
     rows.push(Keyed("wl-div", divider(tokens)));
-    rows.push(Keyed("wl-heading", Text("Wall-Linings Budget", null, tokens.textPrimary)));
+    rows.push(Keyed("wl-heading", StudioPanel.sectionBar("Wall-Linings Budget", tokens)));
     final budget = state.wallLiningBudget;
     if (budget == null) {
       rows.push(Keyed("wl-empty",
@@ -634,10 +614,8 @@ class BuildingPanel {
       else if (report == null) tokens.warning
       else if (report.clean) tokens.success
       else tokens.warning;
-    rows.push(Keyed("lock-header", Row([
-      Keyed("heading", Text("ADR-006 Kit Lockfile", null, tokens.textPrimary)),
-      Keyed("badge", badge(label, color, tokens))
-    ], rowStyle(6.0))));
+    rows.push(Keyed("lock-header",
+      badgeHeader("ADR-006 Kit Lockfile", StudioPanel.badge(label, color, tokens), tokens)));
     rows.push(Keyed("lock-pins",
       Text('${state.kitPinCount} AEC component pin(s) discovered from plan', null, tokens.textSecondary, caption)));
     if (state.kitLockError != null) {
@@ -671,30 +649,22 @@ class BuildingPanel {
   }
 
   static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
-    return Column([
+    final card = StudioPanel.card([
       Keyed("label", Text(label, null, tokens.textSecondary, TextStyleOverride.text(Length.px(11.0)))),
       Keyed("value", Text(value, null, tokens.textPrimary, TextStyleOverride.text(Length.px(13.0))))
-    ], LayoutStyle {
-      width = LayoutAxis.grow(78.0),
-      direction = LayoutDirection.TopToBottom,
-      childGap = 2.0,
-      padding = Insets(8.0, 6.0, 8.0, 6.0),
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    });
+    ], Insets(8.0, 6.0, 8.0, 6.0), 2.0);
+    return Column([Keyed("card", card)], LayoutStyle {width = LayoutAxis.grow(78.0)});
   }
 
-  static function badge(label:String, accentTint:Color, tokens:ThemeTokens):View {
-    return Row([
-      Keyed("dot", Box(LayoutAxis.fixed(6.0), LayoutAxis.fixed(6.0), accentTint, 3.0)),
-      Keyed("text", Text(label, null, tokens.textPrimary, TextStyleOverride.text(Length.px(11.0))))
-    ], LayoutStyle {
-      width = LayoutAxis.fit(),
+  /** A section bar with its status pill at the right edge. */
+  static function badgeHeader(title:String, status:View, tokens:ThemeTokens):View {
+    final bar = Column([Keyed("bar", StudioPanel.sectionBar(title, tokens))],
+      LayoutStyle {width = LayoutAxis.grow()});
+    return Row([Keyed("heading", bar), Keyed("badge", status)], LayoutStyle {
+      width = LayoutAxis.stretch(),
       height = LayoutAxis.fit(),
-      padding = Insets(5.0, 2.0, 5.0, 2.0),
-      childGap = 4.0,
-      background = tokens.surfaceSunken,
-      radius = CornerRadii.all(tokens.radiusSmall)
+      childGap = 6.0,
+      childAlignY = LayoutAlignmentY.Center
     });
   }
 

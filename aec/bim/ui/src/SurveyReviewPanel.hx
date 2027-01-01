@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
@@ -111,11 +112,11 @@ class SurveyReviewPanel {
       })]);
       for (i in 0...data.surfaces.length) {
         final s = data.surfaces[i];
-        row("surface" + i, [
+        rows.push(Keyed("surface" + i, StudioPanel.card([
           label("name", (i == index ? "✓ " : "") + (s.name == "" ? "Unnamed surface" : s.name)),
           label("count", s.count + " points"),
           label("range", "Z " + s.range + " " + data.units)
-        ]);
+        ], childGap: 2.0, selected: i == index)));
       }
     }
     final drawing = data.drawing;
@@ -185,17 +186,19 @@ class SurveyReviewPanel {
     if (report != null) {
       row("summary", [Keyed("stats", Text(report.summary()))]);
       row("sign", [label("text", "Δ = existing terrain − control · Uncovered points excluded")]);
+      final checks:Array<Keyed> = [];
       for (i in 0...report.samples.length) {
         final point = report.samples[i];
         final z = point.surface;
-        row("check" + i, [
+        checks.push(Keyed("check" + i, Row([
           label("name", point.label),
           label("measured", "Control " + point.measured / 1000 + " m"),
           label("surface", z == null ? "—" : "Terrain " + Math.fround(z * 10) / 10000 + " m"),
           Keyed("delta", Text(materia.arch.SurveyCheck.difference(point.delta), null,
             i == report.worst && (report.maximum ?? 0) > 0 ? tokens.danger : tokens.textPrimary))
-        ]);
+        ], PlanToolbars.contextBarStyle(tokens))));
       }
+      rows.push(Keyed("checks", StudioPanel.card(checks)));
     } else if (site != null) {
       row("summary", [Keyed("changes", Text(data.status))]);
       row("frame", [
@@ -203,6 +206,7 @@ class SurveyReviewPanel {
         Keyed("north", ArchKitPanel.metricCard("Origin north", site.frame.northing / 1000 + " m", tokens)),
         Keyed("datum", ArchKitPanel.metricCard("Building datum", site.frame.datum / 1000 + " m", tokens))
       ]);
+      final samples:Array<Keyed> = [];
       function sample(key:String, values:Array<String>, heading:Bool):Void {
         final cells:Array<Keyed> = [];
         for (i in 0...values.length) {
@@ -211,7 +215,7 @@ class SurveyReviewPanel {
           cells.push(Keyed("col" + i, Text(values[i], cell, heading ? tokens.textSecondary : tokens.textPrimary,
             TextStyleOverride.text(haxeon.ui.Length.px(heading ? 12.0 : 13.0)))));
         }
-        row(key, cells);
+        samples.push(Keyed(key, Row(cells, PlanToolbars.contextBarStyle(tokens))));
       }
       sample("sample", ["Point ID", "East (m)", "North (m)", "Elevation (m)", "Code"], true);
       for (i in 0...site.points.length.min(4)) {
@@ -224,6 +228,7 @@ class SurveyReviewPanel {
           candidate == null ? "" : candidate.binding.value.terrain[0].surveyPoint[i].code
         ], false);
       }
+      rows.push(Keyed("samples", StudioPanel.card(samples)));
     } else {
       for (i in 0...data.rows.length.min(3)) row("raw" + i, [label("raw", data.rows[i].join("   "))]);
     }

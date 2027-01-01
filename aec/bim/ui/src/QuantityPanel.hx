@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import app.core.project.BackgroundExport;
 import app.core.project.SceneFileDialogs;
 import app.core.ui.SceneSurface;
@@ -267,9 +268,9 @@ class QuantityPanel {
       + "   ·   " + counted(panels, "panel"));
     text("cabinetHint", "Select a run to show its wall on plan.");
     for (run in runs) rows.push(run);
-    text("boards", "Board area, without waste");
+    rows.push(Keyed("boards", PanelSectionBar("Board area, without waste")));
     for (board in boards) text("board:" + board.label, board.label + "   ·   " + number(board.m2) + " m²");
-    text("cutList", "Panels to cut");
+    rows.push(Keyed("cutList", PanelSectionBar("Panels to cut")));
     for (size in sizes) text("panel:" + size.label, size.count + " ×   " + size.label);
   }
 
@@ -460,7 +461,7 @@ class QuantityPanel {
       comparison("hours", "Estimated unpaid hours", before.hours, current.hours);
       for (key in materia.building.HousingCost.summary)
         comparison(key, key.replace("_", " "), before.get(key), current.get(key));
-      pushText(rows, "quantities", "Measured quantities");
+      rows.push(Keyed("quantities", PanelSectionBar("Measured quantities")));
       final keys = baseline.keys.copy();
       for (key in current.measures.keys) {
         if (!keys.contains(key)) keys.push(key);
@@ -527,44 +528,46 @@ class QuantityPanel {
     final earth = plan.building.earthworks;
     if (earth == null) return;
     function volume(m3:Float):String return m3.roundTo(3) + " m³";
+    final lines:Array<Keyed> = [];
     final stages = earth.stages;
     final balance = earth.balanceM3();
     final summary = (balance >= 0 ? " · Surplus " : " · Deficit ") + volume(Math.abs(balance));
     if (stages == null) {
-      pushText(rows, "earth",
+      pushText(lines, "earth",
         "Whole site · Cut " + volume(earth.cutM3) + " · Fill " + volume(earth.fillM3) + summary);
     }
     else {
-      pushText(rows, "earth",
+      pushText(lines, "earth",
         "Whole site · Excavated " + volume(stages.excavationM3) + " · Placed " + volume(stages.placedM3()) + summary);
-      pushText(rows, "digArea", "Excavation footprint · " + earth.excavationAreaM2.roundTo(3)
+      pushText(lines, "digArea", "Excavation footprint · " + earth.excavationAreaM2.roundTo(3)
         + " m² including working clearance");
-      pushText(rows, "dig", "Grading cut " + volume(stages.gradingCutM3) + " · Additional dig "
+      pushText(lines, "dig", "Grading cut " + volume(stages.gradingCutM3) + " · Additional dig "
         + volume(stages.extraCutM3()));
-      pushText(rows, "placement", "Formation fill " + volume(stages.formationFillM3) + " · Backfill "
+      pushText(lines, "placement", "Formation fill " + volume(stages.formationFillM3) + " · Backfill "
         + volume(stages.backfillM3) + " · Buried concrete " + volume(stages.foundationM3));
     }
     if (earth.channelM3 > 0) {
-      pushText(rows, "channelCut",
+      pushText(lines, "channelCut",
         "Channel cut · " + volume(earth.channelM3) + " removed from finished grade · included in balance");
     }
     if (earth.wallLength > 0) {
-      pushText(rows, "retaining",
+      pushText(lines, "retaining",
         "Retaining walls · " + earth.wallLength.roundTo(3) + " m · "
         + earth.wallM2.roundTo(3) + " m² face · " + volume(earth.wallM3) + " stem");
     }
     if (earth.wallBaseM3 > 0) {
-      pushText(rows, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
+      pushText(lines, "retainingBase", "Wall bases · " + volume(earth.wallBaseM3)
         + " concrete · " + volume(earth.wallBaseCutM3) + " excavation");
     }
     if (earth.platformOutsideM2 > 0) {
-      pushText(rows, "outsidePad",
+      pushText(lines, "outsidePad",
         earth.platformOutsideM2.roundTo(3) + " m² of platform outside the survey excluded.");
     }
     if (earth.outsideM2 > 0) {
-      pushText(rows, "excluded",
+      pushText(lines, "excluded",
         earth.outsideM2.roundTo(3) + " m² of excavation outside the survey excluded.");
     }
+    rows.push(Keyed("earthworks", StudioPanel.card(lines)));
   }
 
   function appendOpeningsSection(editor:ArchitectureSession, scene:SceneSurface, plan:Plan, cuts:OpeningSchedule,
@@ -810,8 +813,8 @@ class QuantityPanel {
       pushText(rows, "empty", "No elements match these filters.");
       return;
     }
-    pushText(rows, "title", "Material quantities   ·   " + total.elements.length
-      + (total.elements.length == 1 ? " element" : " elements"));
+    rows.push(Keyed("title", PanelSectionBar("Material quantities   ·   " + total.elements.length
+      + (total.elements.length == 1 ? " element" : " elements"))));
     pushText(rows, "total", number(total.netLayerM2) + " m²   ·   " + number(total.volumeM3) + " m³   ·   "
       + number(total.knownKg) + (total.complete ? " kg" : " kg known (partial)"));
     if (total.skirtingM > 0) pushText(rows, "skirting", "Skirting   ·   " + number(total.skirtingM) + " m");

@@ -1,5 +1,6 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import materia.arch.MaterialLibrary;
 import materia.arch.Plan;
 import haxeon.ui.Color;
@@ -190,7 +191,8 @@ class MaterialPanel implements Observable {
     final submit = (_:String) -> save(editor);
     function problem(key:String, message:Null<String>, typed:Bool):Void
       if (message != null && (tried || typed)) rows.push(Keyed(key, Problem(message)));
-    pushText(rows, "heading", editing == "" ? "New material" : "Edit shared material  #" + editing);
+    rows.push(Keyed("heading",
+      PanelSectionBar(editing == "" ? "New material" : "Edit shared material  #" + editing)));
     if (missing) pushText(rows, "missing", "This material is no longer in the project. Saving adds it again.");
     pushText(rows, "nameLabel", "Material name");
     rows.push(Keyed("name", TextField(name, s -> name = s, field(), "Material name", onSubmit: submit)));
@@ -305,7 +307,11 @@ class MaterialPanel implements Observable {
       pushText(rows, "pending", form ? "Apply or revert the HXON draft first. The material form is kept."
         : "Apply or revert the HXON draft first.");
     }
-    else if (form) appendMaterialForm(editor, plan, asked, rows);
+    else if (form) {
+      final fields:Array<Keyed> = [];
+      appendMaterialForm(editor, plan, asked, fields);
+      rows.push(Keyed("form-card", StudioPanel.card(fields, childGap: 8.0)));
+    }
     else if (catalog && shared == null) pushText(rows, "empty", "No matching materials.");
     else if (!catalog && item == null)
       pushText(rows, "empty", "Create a project material or choose from the shared catalog.");

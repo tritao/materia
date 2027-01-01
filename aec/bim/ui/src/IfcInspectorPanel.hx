@@ -1,17 +1,16 @@
 package materia.bim.ui;
 
+import app.core.ui.StudioPanel;
 import haxeon.ui.widgets.layout.Box;
 import app.core.ui.SceneSurface;
 import materia.bim.IfcReader.IfcPropertySetInfo;
 import materia.bim.IfcReader.IfcQuantityInfo;
 import materia.bim.IfcReader.IfcQuantitySetInfo;
 import materia.bim.IfcReader.IfcReadPropertyValue;
-import haxeon.ui.CornerRadii;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
-import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
@@ -94,14 +93,14 @@ class IfcInspectorPanel {
     final headline = if (errors > 0) "Validation Failed"
       else if (warnings > 0) "Validation Passed with Warnings"
       else "Validation Passed";
-    rows.push(Keyed("verdict", Column([
+    rows.push(Keyed("verdict", StudioPanel.card([
       Keyed("verdict-row", Row([
         Keyed("dot", Box(LayoutAxis.fixed(8.0), LayoutAxis.fixed(8.0), accent, 4.0)),
         Keyed("headline", Text(headline, null, tokens.textPrimary))
       ], centredRow())),
       Keyed("counts", Text(plural(errors, "error") + " · " + plural(warnings, "warning"), null, tokens.textSecondary,
         caption()))
-    ], cardStyle(tokens))));
+    ], cardPadding(), 3.0)));
 
     final issues = session.diagnostics;
     final shown = issues.length < SHOWN_DIAGNOSTICS ? issues.length : SHOWN_DIAGNOSTICS;
@@ -180,7 +179,7 @@ class IfcInspectorPanel {
       final property = set.properties[index];
       rows.push(field('property-$index', property.name, propertyText(property.value), tokens));
     }
-    return Keyed('pset-${set.entityId}', Column(rows, cardStyle(tokens)));
+    return Keyed('pset-${set.entityId}', StudioPanel.card(rows, cardPadding(), 3.0));
   }
 
   static function quantityTable(set:IfcQuantitySetInfo, tokens:ThemeTokens):Keyed {
@@ -190,7 +189,7 @@ class IfcInspectorPanel {
       final quantity = set.quantities[index];
       rows.push(field('quantity-$index', quantity.name, quantityText(quantity), tokens));
     }
-    return Keyed('quantities-${set.entityId}', Column(rows, cardStyle(tokens)));
+    return Keyed('quantities-${set.entityId}', StudioPanel.card(rows, cardPadding(), 3.0));
   }
 
   static function propertyText(value:IfcReadPropertyValue):String return switch value {
@@ -231,7 +230,7 @@ class IfcInspectorPanel {
 
   static function section(rows:Array<Keyed>, key:String, title:String, tokens:ThemeTokens):Void {
     rows.push(Keyed(key + "-divider", Box(LayoutAxis.stretch(), LayoutAxis.fixed(1.0), tokens.border)));
-    rows.push(Keyed(key + "-heading", Text(title, null, tokens.textPrimary)));
+    rows.push(Keyed(key + "-heading", StudioPanel.sectionBar(title, tokens)));
   }
 
   static function field(key:String, label:String, value:Null<String>, tokens:ThemeTokens):Keyed {
@@ -248,24 +247,14 @@ class IfcInspectorPanel {
   }
 
   static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
-    final style = cardStyle(tokens);
-    style.width = LayoutAxis.grow(78.0);
-    return Column([
+    final card = StudioPanel.card([
       Keyed("label", Text(label, null, tokens.textSecondary, caption())),
       Keyed("value", Text(value, null, tokens.textPrimary, TextStyleOverride.text(Length.px(13.0))))
-    ], style);
+    ], cardPadding(), 3.0);
+    return Column([Keyed("card", card)], LayoutStyle {width = LayoutAxis.grow(78.0)});
   }
 
-  static function cardStyle(tokens:ThemeTokens):LayoutStyle
-    return LayoutStyle {
-      width = LayoutAxis.stretch(),
-      height = LayoutAxis.fit(),
-      direction = LayoutDirection.TopToBottom,
-      childGap = 3.0,
-      padding = Insets(8.0, 6.0, 8.0, 6.0),
-      background = tokens.surfaceRaised,
-      radius = CornerRadii.all(tokens.radiusSmall)
-    };
+  static function cardPadding():Insets return Insets(8.0, 6.0, 8.0, 6.0);
 
   static function centredRow():LayoutStyle
     return LayoutStyle {
