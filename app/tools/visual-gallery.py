@@ -33,12 +33,14 @@ from visual_gallery.config import (  # noqa: E402
 from visual_gallery.export_docs import (  # noqa: E402
     burn_captions,
     burn_capture_videos,
+    check_docs_manifest,
     cmd_export_docs,
     export_one_clip,
     export_one_shot,
     find_step,
     resolve_crop,
     suffix_dark,
+    write_media_manifest,
 )
 from visual_gallery.gallery import (  # noqa: E402
     build_gallery_data,

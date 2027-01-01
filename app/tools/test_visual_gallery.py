@@ -709,6 +709,221 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertEqual(res_dur["reusedPlans"], 0)
             self.assertEqual(spy_mix_dur.call_count, 2)
 
+    def _make_export_fixture(self, base: Path):
+        light = base / "light"
+        dark = base / "dark"
+        events = [{"startSeconds": 0.0, "endSeconds": 1.0, "kind": "step", "text": "Launch scene."}]
+        self._make_video_capture(light, "#e8edf2", "light", 1.5, events)
+        self._make_video_capture(dark, "#1c2028", "dark", 1.5, events)
+        docs_dir = base / "docs"
+        (docs_dir / "manual").mkdir(parents=True, exist_ok=True)
+        (docs_dir / "manual/workspace.md").write_text(
+            '<img src="/screens/manual-launch.webp">\n'
+            '<img src="/screens/manual-launch-dark.webp">\n'
+            '<video poster="/clips/launch-demo.webp">\n'
+            '<source src="/clips/launch-demo.webm" type="video/webm">\n'
+            '<source src="/clips/launch-demo.mp4" type="video/mp4">\n'
+            '</video>\n'
+            '<video poster="/clips/launch-demo-dark.webp">\n'
+            '<source src="/clips/launch-demo-dark.webm" type="video/webm">\n'
+            '<source src="/clips/launch-demo-dark.mp4" type="video/mp4">\n'
+            '</video>\n',
+            encoding="utf-8",
+        )
+        manifest_path = docs_dir / "shots.json"
+        spec = {
+            "version": 1,
+            "items": [
+                {
+                    "id": "manual/launch",
+                    "kind": "shot",
+                    "journey": "basicSceneEditing",
+                    "step": "launch",
+                    "crop": "viewport",
+                    "output": "docs/site/public/screens/manual-launch.webp",
+                },
+                {
+                    "id": "clips/launch-demo",
+                    "kind": "clip",
+                    "journey": "basicSceneEditing",
+                    "startStep": "launch",
+                    "posterStep": "launch",
+                    "dark": True,
+                    "output": "docs/site/public/clips/launch-demo.mp4",
+                    "webm": "docs/site/public/clips/launch-demo.webm",
+                    "poster": "docs/site/public/clips/launch-demo.webp",
+                },
+            ],
+        }
+        manifest_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+        return light, dark, docs_dir, manifest_path, spec
+
+    def test_export_docs_output_root_only_kind_and_write_manifest(self):
+        import argparse
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            light, dark, _docs_dir, manifest_path, _spec = self._make_export_fixture(base)
+            stage = base / "stage"
+            media_manifest_path = stage / "media-manifest.json"
+
+            # Export only shots into staging dir.
+            rc_shot = vg.cmd_export_docs(argparse.Namespace(
+                manifest=manifest_path,
+                capture_dir=light,
+                dark_dir=dark,
+                output_root=stage,
+                only_kind="shot",
+                check=False,
+                write_manifest=media_manifest_path,
+            ))
+            self.assertEqual(rc_shot, 0)
+            light_shot = stage / "docs/site/public/screens/manual-launch.webp"
+            dark_shot = stage / "docs/site/public/screens/manual-launch-dark.webp"
+            self.assertTrue(light_shot.is_file())
+            self.assertTrue(dark_shot.is_file())
+            self.assertFalse((stage / "docs/site/public/clips/launch-demo.mp4").exists())
+
+            shot_meta = json.loads(media_manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(shot_meta["version"], 1)
+            self.assertEqual(shot_meta["onlyKind"], "shot")
+            self.assertEqual([a["path"] for a in shot_meta["assets"]], [
+                "docs/site/public/screens/manual-launch-dark.webp",
+                "docs/site/public/screens/manual-launch.webp",
+            ])
+            for asset in shot_meta["assets"]:
+                fp = stage / asset["path"]
+                raw = fp.read_bytes()
+                self.assertEqual(asset["bytes"], len(raw))
+                self.assertEqual(asset["sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(asset["kind"], "shot")
+            self.assertEqual(
+                {a["path"]: a["theme"] for a in shot_meta["assets"]},
+                {
+                    "docs/site/public/screens/manual-launch.webp": "light",
+                    "docs/site/public/screens/manual-launch-dark.webp": "dark",
+                },
+            )
+
+            # Export only clips into a separate staging dir (mp4 + webm + poster, light + dark).
+            clip_stage = base / "clip-stage"
+            clip_manifest_path = clip_stage / "media-manifest.json"
+            rc_clip = vg.cmd_export_docs(argparse.Namespace(
+                manifest=manifest_path,
+                capture_dir=light,
+                dark_dir=dark,
+                output_root=clip_stage,
+                only_kind="clip",
+                check=False,
+                write_manifest=clip_manifest_path,
+            ))
+            self.assertEqual(rc_clip, 0)
+            self.assertFalse((clip_stage / "docs/site/public/screens/manual-launch.webp").exists())
+            clip_meta = json.loads(clip_manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(clip_meta["onlyKind"], "clip")
+            expected_clip_paths = sorted([
+                "docs/site/public/clips/launch-demo.mp4",
+                "docs/site/public/clips/launch-demo.webm",
+                "docs/site/public/clips/launch-demo.webp",
+                "docs/site/public/clips/launch-demo-dark.mp4",
+                "docs/site/public/clips/launch-demo-dark.webm",
+                "docs/site/public/clips/launch-demo-dark.webp",
+            ])
+            self.assertEqual([a["path"] for a in clip_meta["assets"]], expected_clip_paths)
+            self.assertTrue(all(a["kind"] == "clip" for a in clip_meta["assets"]))
+            self.assertTrue(all(a["bytes"] > 0 and len(a["sha256"]) == 64 for a in clip_meta["assets"]))
+
+    def test_check_docs_manifest_passing_and_failure_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            light, dark, docs_dir, manifest_path, spec = self._make_export_fixture(base)
+            stage = base / "stage"
+
+            # Create all expected non-empty outputs.
+            for rel in (
+                "docs/site/public/screens/manual-launch.webp",
+                "docs/site/public/screens/manual-launch-dark.webp",
+                "docs/site/public/clips/launch-demo.mp4",
+                "docs/site/public/clips/launch-demo.webm",
+                "docs/site/public/clips/launch-demo.webp",
+                "docs/site/public/clips/launch-demo-dark.mp4",
+                "docs/site/public/clips/launch-demo-dark.webm",
+                "docs/site/public/clips/launch-demo-dark.webp",
+            ):
+                p = stage / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"ok")
+
+            # Clean pass with captures + dark dir + markdown check.
+            ok = vg.check_docs_manifest(
+                manifest_path, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertEqual(ok["errors"], [])
+            self.assertEqual(ok["checkedItems"], 2)
+            self.assertEqual(ok["checkedFiles"], 8)
+            self.assertEqual(ok["checkedMarkdownRefs"], 8)
+
+            # only_kind='shot' passes without checking clips.
+            (stage / "docs/site/public/clips/launch-demo.mp4").unlink()
+            shot_only = vg.check_docs_manifest(
+                manifest_path, capture_dir=light, dark_dir=dark, output_root=stage,
+                only_kind="shot", docs_dir=docs_dir,
+            )
+            self.assertEqual(shot_only["errors"], [])
+            self.assertEqual(shot_only["checkedItems"], 1)
+            self.assertEqual(shot_only["checkedFiles"], 2)
+
+            # Missing output file caught under 'all'.
+            missing_out = vg.check_docs_manifest(
+                manifest_path, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertTrue(any("missing output file" in e and "launch-demo.mp4" in e for e in missing_out["errors"]),
+                            missing_out["errors"])
+
+            # Empty output file caught.
+            (stage / "docs/site/public/clips/launch-demo.mp4").write_bytes(b"")
+            empty_out = vg.check_docs_manifest(
+                manifest_path, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertTrue(any("empty output file" in e and "launch-demo.mp4" in e for e in empty_out["errors"]),
+                            empty_out["errors"])
+            (stage / "docs/site/public/clips/launch-demo.mp4").write_bytes(b"ok")
+
+            # Missing step and invalid crop caught.
+            bad_spec = json.loads(json.dumps(spec))
+            bad_spec["items"][0]["step"] = "does-not-exist"
+            bad_spec["items"][1]["posterStep"] = "missing-poster"
+            bad_manifest = docs_dir / "shots-bad.json"
+            bad_manifest.write_text(json.dumps(bad_spec), encoding="utf-8")
+            bad_step_res = vg.check_docs_manifest(
+                bad_manifest, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertTrue(any("does-not-exist" in e for e in bad_step_res["errors"]), bad_step_res["errors"])
+            self.assertTrue(any("missing-poster" in e for e in bad_step_res["errors"]), bad_step_res["errors"])
+
+            bad_crop_spec = json.loads(json.dumps(spec))
+            bad_crop_spec["items"][0]["crop"] = {"rect": [500, 500, 100, 100]}
+            bad_crop_manifest = docs_dir / "shots-bad-crop.json"
+            bad_crop_manifest.write_text(json.dumps(bad_crop_spec), encoding="utf-8")
+            bad_crop_res = vg.check_docs_manifest(
+                bad_crop_manifest, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertTrue(any("crop" in e for e in bad_crop_res["errors"]), bad_crop_res["errors"])
+
+            # Orphan markdown references caught for both /screens/manual-* and /clips/*.
+            (docs_dir / "manual/workspace.md").write_text(
+                (docs_dir / "manual/workspace.md").read_text(encoding="utf-8")
+                + '\n<img src="/screens/manual-orphan.webp">\n'
+                + '<source src="/clips/orphan-clip.mp4" type="video/mp4">\n',
+                encoding="utf-8",
+            )
+            orphan_res = vg.check_docs_manifest(
+                manifest_path, capture_dir=light, dark_dir=dark, output_root=stage, docs_dir=docs_dir
+            )
+            self.assertTrue(any("manual-orphan.webp" in e for e in orphan_res["errors"]), orphan_res["errors"])
+            self.assertTrue(any("orphan-clip.mp4" in e for e in orphan_res["errors"]), orphan_res["errors"])
+
 
 if __name__ == "__main__":
     unittest.main()

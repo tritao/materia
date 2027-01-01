@@ -1,10 +1,16 @@
-"""Curated documentation screenshot/clip exporter and caption burner."""
+"""Curated documentation screenshot/clip exporter, integrity checker, and caption burner."""
 
+import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
+import sys
 
 from .config import ROOT, load_json
+
+_PUBLIC_PREFIX = "docs/site/public/"
+_MANUAL_MEDIA_RE = re.compile(r"/(?:screens/manual-|clips/)[^\s\"')>]+")
 
 def resolve_crop(crop_spec, meta: dict, img_size: tuple):
     """Computes a pixel crop box (left, top, right, bottom) from a declarative crop spec + step meta.json."""
@@ -120,7 +126,8 @@ def burn_capture_videos(capture_dir: Path):
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
-def export_one_clip(entry: dict, capture_dir: Path, out_path: Path, is_dark: bool = False):
+def export_one_clip(entry: dict, capture_dir: Path, out_path: Path, is_dark: bool = False, output_root: Path = None):
+    base_root = (output_root or ROOT).resolve()
     manifest = load_json(capture_dir / "manifest.json")
     journey, start_step = find_step(manifest, entry["journey"], entry["startStep"])
     if journey is None or start_step is None or not journey.get("video"):
@@ -146,6 +153,7 @@ def export_one_clip(entry: dict, capture_dir: Path, out_path: Path, is_dark: boo
         args += ["-vf", ",".join(vf_parts)]
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    written = [out_path]
     base_args = list(args)
     if out_path.suffix.lower() == ".webm":
         args = base_args + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(int(entry.get("crf", 34))),
@@ -157,50 +165,347 @@ def export_one_clip(entry: dict, capture_dir: Path, out_path: Path, is_dark: boo
 
     # Optionally emit a sibling WebM for tiny browser playback alongside MP4.
     if entry.get("webm") and out_path.suffix.lower() != ".webm":
-        webm_path = out_path.with_suffix(".webm")
+        webm_path = base_root / entry["webm"]
+        if is_dark:
+            webm_path = suffix_dark(webm_path)
+        webm_path.parent.mkdir(parents=True, exist_ok=True)
         webm_args = base_args + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(int(entry.get("webmCrf", 34))),
                                  "-row-mt", "1", "-cpu-used", "4", "-pix_fmt", "yuv420p", "-an", str(webm_path)]
         subprocess.run(webm_args, check=True)
+        written.append(webm_path)
 
     # Also write a matching poster WebP beside the clip if requested.
     if entry.get("poster"):
-        poster_path = ROOT / entry["poster"]
+        poster_path = base_root / entry["poster"]
         if is_dark:
             poster_path = suffix_dark(poster_path)
         export_one_shot({"journey": entry["journey"], "step": entry.get("posterStep", entry["startStep"]),
                          "crop": entry.get("crop"), "width": entry.get("width")}, capture_dir, poster_path)
+        written.append(poster_path)
+    return written
 
 
 def suffix_dark(path: Path) -> Path:
     return path.with_name(f"{path.stem}-dark{path.suffix}")
 
 
-def cmd_export_docs(args) -> int:
-    spec = load_json(args.manifest)
-    exported = 0
-    for entry in spec.get("items", []):
+def _sha256_and_size(path: Path) -> tuple:
+    h = hashlib.sha256()
+    size = 0
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+            size += len(chunk)
+    return h.hexdigest(), size
+
+
+def _relative_posix(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _public_url_of(rel_output: str):
+    normalized = rel_output.replace("\\", "/").lstrip("./")
+    if normalized.startswith(_PUBLIC_PREFIX):
+        return "/" + normalized[len(_PUBLIC_PREFIX):]
+    return None
+
+
+def _iter_manifest_items(spec: dict, only_kind: str = "all") -> list:
+    items = spec.get("items", [])
+    if only_kind == "all":
+        return list(items)
+    return [entry for entry in items if entry.get("kind", "shot") == only_kind]
+
+
+def _asset_record(file_path: Path, output_root: Path, kind: str, theme: str) -> dict:
+    digest, size = _sha256_and_size(file_path)
+    return {
+        "path": _relative_posix(file_path, output_root),
+        "sha256": digest,
+        "bytes": size,
+        "kind": kind,
+        "theme": theme,
+    }
+
+
+def write_media_manifest(manifest_path: Path, assets: list, source_manifest: Path, only_kind: str = "all") -> Path:
+    """Writes a deterministic SHA-256 media-manifest.json for incremental CDN/R2 syncing."""
+    dedup = {}
+    for asset in assets:
+        dedup[asset["path"]] = asset
+    payload = {
+        "version": 1,
+        "sourceManifest": _relative_posix(source_manifest, ROOT),
+        "onlyKind": only_kind,
+        "assets": [dedup[key] for key in sorted(dedup.keys())],
+    }
+    manifest_path = manifest_path.resolve()
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return manifest_path
+
+
+def _check_step_and_crop(errors: list, label: str, entry: dict, capture_manifest: dict,
+                         capture_dir: Path, step_name: str, check_crop: bool = True):
+    journey, step = find_step(capture_manifest, entry["journey"], step_name)
+    if step is None:
+        errors.append(f"{label}: step {entry['journey']}/{step_name} not found in {capture_dir}")
+        return None, None
+    meta_rel = step.get("meta")
+    img_rel = step.get("image")
+    meta_path = (capture_dir / meta_rel) if meta_rel else None
+    img_path = (capture_dir / img_rel) if img_rel else None
+    if meta_path is None or not meta_path.is_file():
+        errors.append(f"{label}: missing meta file {meta_rel!r} for {entry['journey']}/{step_name} in {capture_dir}")
+        return journey, step
+    if img_path is None or not img_path.is_file():
+        errors.append(f"{label}: missing image file {img_rel!r} for {entry['journey']}/{step_name} in {capture_dir}")
+        return journey, step
+    crop_spec = entry.get("crop")
+    if check_crop and crop_spec and crop_spec != "full":
+        from PIL import Image
+        meta = load_json(meta_path)
+        with Image.open(img_path) as im:
+            img_size = im.size
+        box = resolve_crop(crop_spec, meta, img_size)
+        if box is None:
+            errors.append(
+                f"{label}: crop {crop_spec!r} resolved invalid/empty for "
+                f"{entry['journey']}/{step_name} in {capture_dir}"
+            )
+    return journey, step
+
+
+def _check_clip_capture(errors: list, label: str, entry: dict, capture_manifest: dict, capture_dir: Path):
+    journey, start_step = find_step(capture_manifest, entry["journey"], entry["startStep"])
+    if journey is None or start_step is None:
+        errors.append(f"{label}: startStep {entry['journey']}/{entry['startStep']} not found in {capture_dir}")
+        return
+    video_rel = journey.get("video")
+    if not video_rel:
+        errors.append(f"{label}: journey {entry['journey']} has no video in {capture_dir}")
+    else:
+        video_path = capture_dir / video_rel
+        if not video_path.is_file() or video_path.stat().st_size == 0:
+            errors.append(f"{label}: missing or empty video {video_rel!r} in {capture_dir}")
+    if entry.get("endStep"):
+        _, end_step = find_step(capture_manifest, entry["journey"], entry["endStep"])
+        if end_step is None:
+            errors.append(f"{label}: endStep {entry['journey']}/{entry['endStep']} not found in {capture_dir}")
+    if entry.get("poster"):
+        poster_step = entry.get("posterStep", entry["startStep"])
+        _check_step_and_crop(errors, label, entry, capture_manifest, capture_dir, poster_step, check_crop=True)
+
+
+def check_docs_manifest(manifest_path: Path, capture_dir: Path = None, dark_dir: Path = None,
+                        output_root: Path = None, only_kind: str = "all", docs_dir: Path = None) -> dict:
+    """Validates docs/shots.json entries against captures, output files, and docs/manual/*.md references."""
+    if only_kind not in ("all", "shot", "clip"):
+        raise ValueError(f"Unsupported only_kind {only_kind!r}; expected 'all', 'shot', or 'clip'")
+    resolved_root = (output_root or ROOT).resolve()
+    resolved_docs = (docs_dir or (ROOT / "docs")).resolve()
+    spec = load_json(manifest_path)
+    items = spec.get("items")
+    errors = []
+    if not isinstance(items, list):
+        return {
+            "errors": [f"{manifest_path}: 'items' must be a list"],
+            "checkedItems": 0,
+            "checkedFiles": 0,
+            "checkedMarkdownRefs": 0,
+            "assetSpecs": [],
+        }
+
+    capture_manifest = None
+    if capture_dir is not None:
+        capture_dir = capture_dir.resolve()
+        cm_path = capture_dir / "manifest.json"
+        if not cm_path.is_file():
+            errors.append(f"capture manifest not found: {cm_path}")
+        else:
+            capture_manifest = load_json(cm_path)
+
+    dark_manifest = None
+    if dark_dir is not None:
+        dark_dir = dark_dir.resolve()
+        dm_path = dark_dir / "manifest.json"
+        if not dm_path.is_file():
+            errors.append(f"dark capture manifest not found: {dm_path}")
+        else:
+            dark_manifest = load_json(dm_path)
+
+    backed_urls = set()
+    asset_specs = []
+    checked_items = 0
+    checked_files = 0
+
+    for entry in _iter_manifest_items(spec, only_kind):
+        checked_items += 1
+        item_id = entry.get("id", "<unnamed>")
         kind = entry.get("kind", "shot")
-        out_path = ROOT / entry["output"]
+        if kind not in ("shot", "clip"):
+            errors.append(f"{item_id}: unknown export kind {kind!r}")
+            continue
+        if not entry.get("journey"):
+            errors.append(f"{item_id}: missing 'journey'")
+            continue
+        if not entry.get("output"):
+            errors.append(f"{item_id}: missing 'output'")
+            continue
+
+        include_dark = bool(entry.get("dark", kind == "shot"))
+        rel_outputs = [entry["output"]]
+        if kind == "clip":
+            if entry.get("webm"):
+                rel_outputs.append(entry["webm"])
+            if entry.get("poster"):
+                rel_outputs.append(entry["poster"])
+
+        expected_files = []
+        for rel in rel_outputs:
+            light_path = resolved_root / rel
+            expected_files.append((light_path, "light"))
+            url = _public_url_of(rel)
+            if url:
+                backed_urls.add(url)
+            if include_dark:
+                dark_path = suffix_dark(light_path)
+                expected_files.append((dark_path, "dark"))
+                if url:
+                    p = Path(url)
+                    backed_urls.add(p.with_name(f"{p.stem}-dark{p.suffix}").as_posix())
+
+        if kind == "shot":
+            if not entry.get("step"):
+                errors.append(f"{item_id}: shot missing 'step'")
+            else:
+                if capture_manifest is not None:
+                    _check_step_and_crop(errors, item_id, entry, capture_manifest, capture_dir, entry["step"], check_crop=True)
+                if dark_manifest is not None and include_dark:
+                    _check_step_and_crop(errors, f"{item_id} (dark)", entry, dark_manifest, dark_dir, entry["step"], check_crop=True)
+        else:
+            if not entry.get("startStep"):
+                errors.append(f"{item_id}: clip missing 'startStep'")
+            else:
+                if capture_manifest is not None:
+                    _check_clip_capture(errors, item_id, entry, capture_manifest, capture_dir)
+                if dark_manifest is not None and include_dark:
+                    _check_clip_capture(errors, f"{item_id} (dark)", entry, dark_manifest, dark_dir)
+
+        for file_path, theme in expected_files:
+            if not file_path.is_file():
+                errors.append(f"{item_id} ({theme}): missing output file {_relative_posix(file_path, resolved_root)}")
+            elif file_path.stat().st_size == 0:
+                errors.append(f"{item_id} ({theme}): empty output file {_relative_posix(file_path, resolved_root)}")
+            else:
+                checked_files += 1
+                asset_specs.append((file_path, kind, theme))
+
+    checked_md_refs = 0
+    manual_dir = resolved_docs / "manual"
+    if manual_dir.is_dir():
+        seen_refs = set()
+        for md_path in sorted(manual_dir.glob("*.md")):
+            text = md_path.read_text(encoding="utf-8")
+            md_rel = _relative_posix(md_path, resolved_docs.parent)
+            for ref in _MANUAL_MEDIA_RE.findall(text):
+                if only_kind == "shot" and not ref.startswith("/screens/manual-"):
+                    continue
+                if only_kind == "clip" and not ref.startswith("/clips/"):
+                    continue
+                if ref in seen_refs:
+                    continue
+                seen_refs.add(ref)
+                checked_md_refs += 1
+                if ref not in backed_urls:
+                    errors.append(f"{md_rel}: references {ref} which is not backed by {manifest_path.name}")
+
+    return {
+        "errors": errors,
+        "checkedItems": checked_items,
+        "checkedFiles": checked_files,
+        "checkedMarkdownRefs": checked_md_refs,
+        "assetSpecs": asset_specs,
+    }
+
+
+def cmd_export_docs(args) -> int:
+    output_root = (getattr(args, "output_root", None) or ROOT).resolve()
+    only_kind = getattr(args, "only_kind", "all") or "all"
+    check_mode = bool(getattr(args, "check", False))
+    write_manifest_path = getattr(args, "write_manifest", None)
+    manifest_path = args.manifest.resolve()
+
+    if check_mode:
+        result = check_docs_manifest(
+            manifest_path=manifest_path,
+            capture_dir=args.capture_dir,
+            dark_dir=args.dark_dir,
+            output_root=output_root,
+            only_kind=only_kind,
+        )
+        if result["errors"]:
+            for err in result["errors"]:
+                print(f"error: {err}", file=sys.stderr)
+            print(f"Check failed with {len(result['errors'])} error(s).", file=sys.stderr)
+            return 1
+        if write_manifest_path:
+            assets = [_asset_record(fp, output_root, kind, theme) for fp, kind, theme in result["assetSpecs"]]
+            written_manifest = write_media_manifest(write_manifest_path, assets, manifest_path, only_kind=only_kind)
+            print(f"Wrote media manifest: {written_manifest} ({len(assets)} assets)")
+        print(
+            f"Checked {result['checkedItems']} manifest items, "
+            f"{result['checkedFiles']} output files, and "
+            f"{result['checkedMarkdownRefs']} manual media references (ok)."
+        )
+        return 0
+
+    if not args.capture_dir:
+        print("error: --capture-dir is required unless --check is set", file=sys.stderr)
+        return 2
+
+    spec = load_json(manifest_path)
+    exported = 0
+    exported_assets = []
+    for entry in _iter_manifest_items(spec, only_kind):
+        kind = entry.get("kind", "shot")
+        out_path = output_root / entry["output"]
         if kind == "shot":
             export_one_shot(entry, args.capture_dir, out_path)
             exported += 1
-            print(f"shot {entry['id']} -> {out_path.relative_to(ROOT)}")
+            exported_assets.append(_asset_record(out_path, output_root, kind, "light"))
+            print(f"shot {entry['id']} -> {_relative_posix(out_path, output_root)}")
             if args.dark_dir and entry.get("dark", True):
                 dark_out = suffix_dark(out_path)
                 export_one_shot(entry, args.dark_dir, dark_out)
                 exported += 1
-                print(f"shot {entry['id']} (dark) -> {dark_out.relative_to(ROOT)}")
+                exported_assets.append(_asset_record(dark_out, output_root, kind, "dark"))
+                print(f"shot {entry['id']} (dark) -> {_relative_posix(dark_out, output_root)}")
         elif kind == "clip":
-            export_one_clip(entry, args.capture_dir, out_path)
+            light_files = export_one_clip(entry, args.capture_dir, out_path, is_dark=False, output_root=output_root)
             exported += 1
-            print(f"clip {entry['id']} -> {out_path.relative_to(ROOT)}")
+            for fp in light_files:
+                exported_assets.append(_asset_record(fp, output_root, kind, "light"))
+            print(f"clip {entry['id']} -> {_relative_posix(out_path, output_root)}")
             if args.dark_dir and entry.get("dark", False):
                 dark_out = suffix_dark(out_path)
-                export_one_clip(entry, args.dark_dir, dark_out, is_dark=True)
+                dark_files = export_one_clip(entry, args.dark_dir, dark_out, is_dark=True, output_root=output_root)
                 exported += 1
-                print(f"clip {entry['id']} (dark) -> {dark_out.relative_to(ROOT)}")
+                for fp in dark_files:
+                    exported_assets.append(_asset_record(fp, output_root, kind, "dark"))
+                print(f"clip {entry['id']} (dark) -> {_relative_posix(dark_out, output_root)}")
         else:
             raise ValueError(f"Unknown export kind {kind!r} in {entry['id']}")
+
+    if write_manifest_path:
+        written_manifest = write_media_manifest(write_manifest_path, exported_assets, manifest_path, only_kind=only_kind)
+        print(f"Wrote media manifest: {written_manifest} ({len(exported_assets)} assets)")
     print(f"Exported {exported} documentation assets.")
     return 0
 

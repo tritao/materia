@@ -36,6 +36,9 @@ jobs:
       # `python3 docs/api/generate.py` (set MATERIA_API_SOURCE to a clean checkout to ignore uncommitted work).
       - run: python3 docs/api/generate.py --check
         working-directory: .
+      # Fails when docs/shots.json is invalid, references missing public assets, or leaves manual media refs unbacked.
+      - run: python3 app/tools/visual-gallery.py export-docs --check --manifest docs/shots.json
+        working-directory: .
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -118,7 +118,15 @@ def cmd_run(args) -> int:
         gallery = write_gallery(out_dir, dark_dir=dark_dir, baseline_dir=args.baseline)
         print(f"Gallery: file://{gallery}")
         if args.export_docs:
-            export_args = argparse.Namespace(manifest=args.export_docs, capture_dir=out_dir, dark_dir=dark_dir)
+            export_args = argparse.Namespace(
+                manifest=args.export_docs,
+                capture_dir=out_dir,
+                dark_dir=dark_dir,
+                output_root=ROOT,
+                only_kind="all",
+                check=False,
+                write_manifest=None,
+            )
             export_code = cmd_export_docs(export_args)
             code = code or export_code
     return code

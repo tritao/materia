@@ -116,6 +116,48 @@ docs/screens/capture.py --site SITE --editor gantry-picker gantry-picker robot-a
 The logo is `src/assets/materia-mark.svg` (also `public/favicon.svg`): an M drawn as one toolpath,
 with the tool at its end. The site's accent colour is the logo's blue (`src/styles/brand.css`).
 
+## Manual screenshots, clips, and R2 media hosting
+
+Editor manual screenshots (`/screens/manual-*.webp`) and looping workflow clips (`/clips/*.{mp4,webm,webp}`)
+are declared in [`docs/shots.json`](../shots.json) and exported from headless `UsabilitySuite` captures:
+
+```sh
+# From the repository root: verify manifest, capture steps/crops, output files, and docs/manual/*.md refs
+python3 app/tools/visual-gallery.py export-docs --check \
+  --manifest docs/shots.json \
+  --capture-dir app/build/usability-visual \
+  --dark-dir app/build/usability-visual-dark
+
+# Quick check without captures (also run by `npm run media:check` and CI)
+npm --prefix docs/site run media:check
+
+# Export into a clean staging directory with a deterministic SHA-256 manifest for incremental upload
+python3 app/tools/visual-gallery.py export-docs \
+  --manifest docs/shots.json \
+  --capture-dir app/build/usability-visual \
+  --dark-dir app/build/usability-visual-dark \
+  --output-root /tmp/materia-media \
+  --only-kind clip \
+  --write-manifest /tmp/materia-media/media-manifest.json
+```
+
+`export-docs` supports `--output-root <dir>` (default: repository root), `--only-kind {all,shot,clip}`,
+`--check`, and `--write-manifest <path>` (records `path`, `sha256`, `bytes`, `kind`, and `theme` sorted by path).
+
+### Optional external media base URL (Cloudflare R2 / CDN)
+
+By default, pages serve root-relative `/screens/...` and `/clips/...` from `docs/site/public/`.
+At build time, `scripts/media.mjs` (invoked by `scripts/sync.mjs` and `astro.config.mjs`) supports:
+
+- `DOCS_CLIPS_BASE_URL` — rewrites `/clips/...` URLs only (takes precedence over `DOCS_MEDIA_BASE_URL`).
+- `DOCS_MEDIA_BASE_URL` — rewrites both `/screens/...` and `/clips/...` URLs (and `og:image`).
+
+When ready to move clips out of git onto Cloudflare R2:
+
+1. Upload the staged `docs/site/public/clips/` objects (using `media-manifest.json` for SHA-256 incremental sync via `rclone` or `wrangler r2 object put`) to your public R2 bucket / custom domain.
+2. Set `DOCS_CLIPS_BASE_URL=https://<your-r2-domain>` in Cloudflare Workers Builds environment variables and confirm a production build loads every clip cleanly.
+3. Remove `docs/site/public/clips/*.{mp4,webm}` from git and update the `docs.yml` check to `--only-kind shot`.
+
 ## Component catalogue
 
 `/components/` is generated from MachineKit's component registry. The `docs-components` workspace

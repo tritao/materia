@@ -92,10 +92,19 @@ def main() -> int:
     p_lab.add_argument("capture_dir", type=Path)
     p_lab.set_defaults(func=cmd_lab)
 
-    p_exp = sub.add_parser("export-docs", help="export curated documentation screenshots and clips from a manifest")
+    p_exp = sub.add_parser("export-docs", help="export or verify curated documentation screenshots and clips from a manifest")
     p_exp.add_argument("--manifest", type=Path, required=True)
-    p_exp.add_argument("--capture-dir", type=Path, required=True)
+    p_exp.add_argument("--capture-dir", type=Path,
+                       help="light-theme capture directory (required for export; optional for --check)")
     p_exp.add_argument("--dark-dir", type=Path, help="optional dark-theme capture directory")
+    p_exp.add_argument("--output-root", type=Path, default=ROOT,
+                       help="root directory to write/check output paths under (default: repository root)")
+    p_exp.add_argument("--only-kind", choices=["all", "shot", "clip"], default="all",
+                       help="limit export/check to shots, clips, or all items (default: all)")
+    p_exp.add_argument("--check", action="store_true",
+                       help="validate manifest entries, crop boxes, output files, and docs/manual/*.md refs without exporting")
+    p_exp.add_argument("--write-manifest", type=Path,
+                       help="write a deterministic SHA-256 media-manifest.json describing exported/checked assets")
     p_exp.set_defaults(func=cmd_export_docs)
 
     p_nar = sub.add_parser("narrate", help="synthesize hash-cached TTS voiceover into journey-narrated.mp4")

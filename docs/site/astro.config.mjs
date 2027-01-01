@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import mermaid from "astro-mermaid";
 import starlightLinksValidator from "starlight-links-validator";
+import { ogImageUrl } from "./scripts/media.mjs";
 import { slugOf } from "./scripts/routes.mjs";
 
 /**
@@ -37,9 +38,11 @@ function manualItems() {
 	return items;
 }
 
+const SITE_URL = "https://materia-docs.joao-9f7.workers.dev";
+
 export default defineConfig({
 	// The deployed site (Cloudflare Workers Builds, see README.md); Starlight builds the sitemap from it.
-	site: "https://materia-docs.joao-9f7.workers.dev",
+	site: SITE_URL,
 	integrations: [
 		// Renders ```mermaid blocks in the browser, following the light/dark theme. Must precede Starlight.
 		mermaid({ theme: "neutral", autoTheme: true }),
@@ -48,7 +51,7 @@ export default defineConfig({
 			logo: { src: "./src/assets/materia-mark.svg" },
 			favicon: "/favicon.svg",
 			head: [
-				{ tag: "meta", attrs: { property: "og:image", content: "https://materia-docs.joao-9f7.workers.dev/screens/social.png" } },
+				{ tag: "meta", attrs: { property: "og:image", content: ogImageUrl(SITE_URL) } },
 				{ tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
 			],
 			customCss: ["./src/styles/brand.css", "./src/styles/landing.css", "./src/styles/components.css"],

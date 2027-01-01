@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { slugOf, routeOf } from "./routes.mjs";
 import { loadReference, writeReference, linkTypes } from "./reference.mjs";
 import { loadComponents, writeComponents } from "./components.mjs";
+import { rewriteMediaUrls } from "./media.mjs";
 import { pruneOutput, writeOutput } from "./output.mjs";
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -99,6 +100,7 @@ for (const file of markdownFiles(docs)) {
 	lines.push(`editUrl: ${GITHUB}/edit/main/docs/${path}`);
 	const target = join(out, (slugOf(path) || "index") + (path.endsWith("README.md") && slugOf(path) ? "/index.md" : ".md"));
 	body = rewriteLinks(body, file);
+	body = rewriteMediaUrls(body);
 	if (/^(concepts|tutorials)\//.test(path)) body = linkTypes(body, reference);
 	writeOutput(target, `---\n${lines.join("\n")}\n---\n${body}`);
 	count++;
