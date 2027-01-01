@@ -118,6 +118,12 @@ are kept. Escape cancels the current drag. See
 Escape cancels the pick. The status bar then reports whether the mates are
 satisfied. See [Assemblies and mates](../concepts/modelling/assemblies-and-mates.md).
 
+<figure class="manual-figure">
+<img class="manual-shot shot-light" src="/screens/manual-cad-assembly.webp" width="1600" height="1000" alt="A mated multi-part CAD assembly in light mode showing the floating Assembly bar, exploded view and Inspector" loading="lazy">
+<img class="manual-shot shot-dark" src="/screens/manual-cad-assembly-dark.webp" width="1600" height="1000" alt="A mated multi-part CAD assembly in dark mode showing the floating Assembly bar, exploded view and Inspector" loading="lazy">
+<figcaption>A mated multi-part assembly exploded to 50%, with the floating Assembly quick bar and Inspector cards.</figcaption>
+</figure>
+
 ## The viewport toolbar
 
 <figure class="manual-figure">

@@ -63,6 +63,16 @@
       "output": "docs/site/public/screens/manual-cad-sketch-hud.webp"
     },
     {
+      "id": "manual/cad-assembly",
+      "kind": "shot",
+      "journey": "cadMultiPartAssemblyAuthoring",
+      "step": "exploded 50 at 1600x1000",
+      "crop": "full",
+      "width": 1600,
+      "quality": 86,
+      "output": "docs/site/public/screens/manual-cad-assembly.webp"
+    },
+    {
       "id": "manual/simulate-running",
       "kind": "shot",
       "journey": "designSimulateLoop",
