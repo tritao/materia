@@ -63,9 +63,6 @@ class EditorStyles {
   /** Full-width selectable entity list row (e.g. sketch constraints). */
   public static final EntityRow = StyleClass("entity-row");
 
-  /** Collapsible studio section header bar matching `PropertyInspector.SectionHeaderClass`. */
-  public static final SectionHeader = StyleClass("studio-section-header");
-
   /** Compact action/toggle button inside floating viewport context bars (preserves Primary/Secondary fills). */
   public static final ContextBarButton = StyleClass("context-bar-button");
 
@@ -226,26 +223,6 @@ class EditorStyles {
     ]);
     sheet.rule(ThemeRules.select(haxeon.ui.style.StyleType("tree-view-row")),
       [StyleValue.radiusToken(\ThemeTokens.radiusSmall)]);
-
-    // Studio panel collapsible section headers (tinted bar with chevron, matching PropertyInspector).
-    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader), [
-      StyleValue.height(LayoutAxis.fixed(26.0)),
-      StyleValue.padding(Insets(6.0, 0.0, 6.0, 0.0)),
-      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
-      StyleValue.borderWidth(0.0),
-      StyleValue.radiusToken(\ThemeTokens.radiusSmall),
-      StyleValue.fontSize(11.0)
-    ]);
-    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.Hovered), [
-      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover)
-    ]);
-    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.Pressed), [
-      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised)
-    ]);
-    sheet.rule(ThemeRules.select(Button.Kind, SectionHeader, StyleState.FocusVisible), [
-      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
-      StyleValue.borderWidth(1.0)
-    ]);
 
     // Studio uniform-grid tool tiles (Sketch & CAD Part Tools).
     sheet.rule(ThemeRules.select(Button.Kind, ToolTile), [

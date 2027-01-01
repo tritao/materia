@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from .config import DEFAULT_TTS_CACHE, QA_JOURNEYS, load_json
+from .config import DEFAULT_TTS_CACHE, QA_JOURNEYS, load_json, resolve_flagship_journeys
 from .narrate import _probe_duration, _wav_duration, default_tts_voice, tts_cache_wav
 
 def audit_journey(capture_dir: Path, journey: dict, cache_dir: Path = DEFAULT_TTS_CACHE,
@@ -101,14 +101,19 @@ def audit_journey(capture_dir: Path, journey: dict, cache_dir: Path = DEFAULT_TT
 
 
 def audit_capture_dir(capture_dir: Path, only: set = None, cache_dir: Path = DEFAULT_TTS_CACHE,
-                      check_frames: bool = False, max_burst_seconds: float = 16.0) -> dict:
+                      check_frames: bool = False, max_burst_seconds: float = 16.0,
+                      flagships: bool = False) -> dict:
     manifest_path = capture_dir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"No manifest.json in {capture_dir}")
     manifest = load_json(manifest_path)
+    allowed = only
+    if flagships:
+        flagship_set = resolve_flagship_journeys(manifest)
+        allowed = flagship_set if allowed is None else (allowed & flagship_set)
     results = {}
     for j in manifest.get("journeys", []):
-        if only and j["name"] not in only:
+        if allowed is not None and j["name"] not in allowed:
             continue
         tier = j.get("tier") or ("qa" if j["name"] in QA_JOURNEYS else "walkthrough")
         if tier == "qa" or not j.get("video"):
@@ -127,6 +132,7 @@ def cmd_audit(args) -> int:
         cache_dir=args.cache_dir.resolve(),
         check_frames=args.check_frames,
         max_burst_seconds=args.max_burst,
+        flagships=getattr(args, "flagships", False),
     )
     total_warnings = 0
     for name, warns in results.items():

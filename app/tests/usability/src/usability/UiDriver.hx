@@ -2,7 +2,6 @@ package usability;
 
 import app.EditorApp;
 import app.core.workbench.EditorPluginBundle;
-import app.viewport.EditorPerspectiveViewport;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -67,12 +66,12 @@ private class RecorderObserver implements UiDriverObserver {
  * Drives the editor the way a person at the desk does: it delegates generic accessibility-driven interaction to
  * `haxeon.ui.testing.UiTestDriver` and adds Materia-specific setup, Inspector, timeline, and 3D sketch helpers.
  */
-@:access(app.EditorApp) @:access(app.viewport.EditorPerspectiveViewport) class UiDriver implements std.Disposable {
+@:access(app.EditorApp) class UiDriver implements std.Disposable {
   static inline final FRAME_SECONDS = UiTestDriver.FRAME_SECONDS;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline final CLICK_SPACING = UiTestDriver.CLICK_SPACING;
   /** The accessible name of the 3D view. */
-  static inline final MODEL_VIEW = "Scene perspective GPU view";
+  static inline final MODEL_VIEW = ViewportDriver.MODEL_VIEW;
   /** How the text over the 3D view that names the active sketch tool starts. */
   static inline final SKETCH_TOOL = "Sketch · ";
   /** How the heading of the Sketch panel's constraints starts; their number follows. */
@@ -92,8 +91,7 @@ private class RecorderObserver implements UiDriverObserver {
   @:borrowed final ui:UiContext;
   final recorder:Null<VisualRecorder>;
   var inner:UiTestDriver;
-  var cameraClock:Float;
-  var boundCameraViewport:Null<EditorPerspectiveViewport> = null;
+  final viewport:ViewportDriver;
 
   /**
    * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
@@ -116,9 +114,9 @@ private class RecorderObserver implements UiDriverObserver {
     ui = app.context();
     final observer:Null<RecorderObserver> = recorder == null ? null : RecorderObserver(recorder);
     inner = UiTestDriver(ui, frame, fonts, () -> submit(), observer);
-    cameraClock = std.time.Clock.unixTime();
+    viewport = ViewportDriver(app, ui, frame, inner);
     if (observer != null) observer.driver = this;
-    ensureCameraClock();
+    viewport.ensureCameraClock();
     settle();
   }
 
@@ -159,30 +157,20 @@ private class RecorderObserver implements UiDriverObserver {
   /** Current text in the editor console buffer, regardless of whether the Console dock panel is open. */
   public function consoleText():String return app.console.document.text;
 
-  function ensureCameraClock():Void {
-    final vp = app.perspectiveViewport;
-    if (vp == null || vp == boundCameraViewport) return;
-    final wall = std.time.Clock.unixTime();
-    if (cameraClock < wall) cameraClock = wall;
-    boundCameraViewport = vp;
-    vp.setCameraClock(() -> cameraClock);
-  }
+  function ensureCameraClock():Void viewport.ensureCameraClock();
 
   /** Advances the editor by one frame and returns the tree it shows. */
   public function submit():RenderNode {
-    ensureCameraClock();
+    viewport.ensureCameraClock();
     app.tick();
     final root = app.submit(frame);
-    ensureCameraClock();
+    viewport.ensureCameraClock();
     return root;
   }
 
   /** Advances the deterministic 3D camera transition clock by `deltaSeconds` and submits one frame. */
-  public function advanceCameraClock(deltaSeconds:Float):RenderNode {
-    ensureCameraClock();
-    cameraClock += deltaSeconds;
-    return submit();
-  }
+  public function advanceCameraClock(deltaSeconds:Float):RenderNode
+    return viewport.advanceCameraClock(deltaSeconds, () -> submit());
 
   /** Resizes the window and lets the layout settle. */
   public function resize(width:Float, height:Float):RenderNode return inner.resize(width, height);
@@ -440,49 +428,13 @@ private class RecorderObserver implements UiDriverObserver {
     return inner.clickAt(x, y, actionLabel, clickStyle);
 
   /** True while the 3D viewport camera is mid-transition. */
-  public function cameraAnimating():Bool {
-    ensureCameraClock();
-    final viewport = app.perspectiveViewport;
-    if (viewport == null) return false;
-    final view:EditorPerspectiveViewport = viewport;
-    return view.cameraAnimating();
-  }
+  public function cameraAnimating():Bool return viewport.cameraAnimating();
 
   /** Advances the deterministic camera clock until any active 3D viewport transition finishes and the UI settles. */
-  public function settleCamera():Void {
-    ensureCameraClock();
-    var steps = 0;
-    while (cameraAnimating() && steps < 100) {
-      advanceCameraClock(0.05);
-      steps++;
-    }
-    if (steps > 0) settle();
-  }
+  public function settleCamera():Void viewport.settleCamera(() -> submit());
 
   /** Where in the window the open sketch's point is; fails when it is out of sight or under a control. */
-  function sketchPoint(x:Float, y:Float):{x:Float, y:Float} {
-    final viewport = app.perspectiveViewport;
-    if (viewport == null) throw "The editor has no 3D view: open it with a host";
-    final view:EditorPerspectiveViewport = viewport;
-    settleCamera();
-    final space = SceneCadAdapter.of(app.scene).sketchSpace();
-    if (space == null) throw "No sketch is open to click in";
-    final node = require(MODEL_VIEW, AccessibilityRole.Image);
-    final bounds = node.viewportBounds();
-    final world = space.toWorld(x, y);
-    final point = view.camera.project(world.x, world.y, world.z, bounds.width, bounds.height);
-    if (point == null) throw 'The sketch point $x, $y is behind the view';
-    final at = {x: bounds.x + point.x, y: bounds.y + point.y};
-    final shown = shownBounds(node, frame);
-    if (at.x < shown.x || at.y < shown.y || at.x >= shown.x + shown.width || at.y >= shown.y + shown.height)
-      throw 'The sketch point $x, $y is outside the 3D view';
-    var over:Null<RenderNode> = null;
-    for (hit in ui.events.hitTestPath(at.x, at.y)) {
-      if (hit.semantics != null) over = hit;
-    }
-    if (over != node) throw 'The sketch point $x, $y is under ' + (over == null ? "nothing" : describe(over));
-    return at;
-  }
+  function sketchPoint(x:Float, y:Float):{x:Float, y:Float} return viewport.sketchPoint(x, y, () -> submit());
 
   // Pointer (delegated to `UiTestDriver`)
 

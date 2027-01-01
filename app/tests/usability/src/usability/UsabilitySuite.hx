@@ -53,6 +53,7 @@ class UsabilitySuite {
     subcategory:String,
     title:String,
     tier:String,
+    ?flagship:Bool,
     run:(UsabilitySuite) -> Void
   }> = [
     {
@@ -61,6 +62,7 @@ class UsabilitySuite {
       subcategory: "Onboarding & Editing",
       title: "Start Page & Templates",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> suite.startPageDiscovery()
     },
     {
@@ -69,6 +71,7 @@ class UsabilitySuite {
       subcategory: "Onboarding & Editing",
       title: "Basic Scene Editing",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> suite.basicSceneEditing()
     },
     {
@@ -125,6 +128,7 @@ class UsabilitySuite {
       subcategory: "Sketching",
       title: "Sketch Preservation",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> suite.sketchPreservation()
     },
     {
@@ -149,6 +153,7 @@ class UsabilitySuite {
       subcategory: "Parametric Modeling",
       title: "Part Inspect & Edit",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> CadAndBimBasicsJourneys.cadPartInspectAndEdit(suite)
     },
     {
@@ -157,6 +162,7 @@ class UsabilitySuite {
       subcategory: "Parametric Modeling",
       title: "Part History & Recovery",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> CadAndBimBasicsJourneys.cadPartHistoryAndRecovery(suite)
     },
     {
@@ -181,6 +187,7 @@ class UsabilitySuite {
       subcategory: "Parametric Modeling",
       title: "First Part from Scratch",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> CadFirstPartJourney.run(suite)
     },
     {
@@ -197,6 +204,7 @@ class UsabilitySuite {
       subcategory: "Sheet Metal & Assemblies",
       title: "Sheet Metal & Assembly",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> SheetMetalAndAssemblyJourney.run(suite)
     },
     {
@@ -205,6 +213,7 @@ class UsabilitySuite {
       subcategory: "Sheet Metal & Assemblies",
       title: "Multi-Part Assembly Authoring",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> CadMultiPartAssemblyJourney.run(suite)
     },
     {
@@ -229,6 +238,7 @@ class UsabilitySuite {
       subcategory: "Core Workflow & Plan",
       title: "Beginner Floor Plan",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> CadAndBimBasicsJourneys.bimBeginnerWorkflow(suite)
     },
     {
@@ -309,6 +319,7 @@ class UsabilitySuite {
       subcategory: "Printing, CNC & Control",
       title: "Machine Control & CNC",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> MachineAndWorkbenchJourneys.machineControlAndCnc(suite)
     },
     {
@@ -325,6 +336,7 @@ class UsabilitySuite {
       subcategory: "Settings & Input",
       title: "Extensions Manager",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> ExtensionsManagerJourney.run(suite)
     },
     {
@@ -341,6 +353,7 @@ class UsabilitySuite {
       subcategory: "Sensors & Automation",
       title: "Robotics Tending & Vision",
       tier: "walkthrough",
+      flagship: true,
       run: suite -> RoboticsTendingVisionJourney.run(suite)
     },
     {
@@ -447,7 +460,10 @@ class UsabilitySuite {
     var fps = 30;
     var pace = 1.0;
     for (argument in std.process.Environment.arguments()) {
-      if (argument == "--strict") strict = true;
+      if (argument == "--list" || argument == "--list-journeys") {
+        for (entry in journeys) println(entry.name);
+        return 0;
+      } else if (argument == "--strict") strict = true;
       else if (argument == "--clean") cleanOverlay = true;
       else if (argument == "--dark" || argument == "--theme=dark") darkTheme = true;
       else if (argument == "--light" || argument == "--theme=light") darkTheme = false;
@@ -526,7 +542,7 @@ class UsabilitySuite {
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
       if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title,
-        entry.tier)) {
+        entry.tier, entry.flagship == true)) {
         failures++;
       }
     }
@@ -535,9 +551,9 @@ class UsabilitySuite {
 
   /** Runs one journey, so that one failing leaves the others to run. */
   function attempt(name:String, body:() -> Void, record:Bool, ?domain:String, ?subcategory:String,
-      ?title:String, ?tier:String):Bool {
+      ?title:String, ?tier:String, flagship:Bool = false):Bool {
     journey = name;
-    if (record) recorder?.beginJourney(name, domain, subcategory, title, tier);
+    if (record) recorder?.beginJourney(name, domain, subcategory, title, tier, flagship);
     final started = PlatformClock.now();
     var passed = true;
     var failureText:Null<String> = null;

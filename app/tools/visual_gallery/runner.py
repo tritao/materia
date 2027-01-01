@@ -2,32 +2,127 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from .config import HAXEON, ROOT, USABILITY_PROJECT, load_json
+from .config import ROOT, USABILITY_PROJECT, find_hl_binary, get_haxeon_bin, load_json
 from .export_docs import burn_capture_videos, cmd_export_docs
 from .gallery import write_gallery
 from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
 
 
+def _suite_flags(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool,
+                 pace: float = 1.0) -> list:
+    flag = f"--video={out_dir}" if video else f"--visual={out_dir}"
+    flags = [flag, f"--scale={scale}", f"--fps={fps}", f"--pace={pace}"]
+    if dark:
+        flags.append("--dark")
+    if strict:
+        flags.append("--strict")
+    return flags
+
+
 def run_suite(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool, journeys: list,
               pace: float = 1.0) -> int:
-    flag = f"--video={out_dir}" if video else f"--visual={out_dir}"
+    hx = get_haxeon_bin()
     cmd = [
-        str(HAXEON), "run", "--project", str(USABILITY_PROJECT), "--",
-        flag, f"--scale={scale}", f"--fps={fps}", f"--pace={pace}",
+        str(hx), "run", "--project", str(USABILITY_PROJECT), "--",
+        *_suite_flags(out_dir, video, dark, scale, fps, strict, pace=pace),
     ]
-    if dark:
-        cmd.append("--dark")
-    if strict:
-        cmd.append("--strict")
     cmd.extend(journeys)
     print("+", " ".join(cmd), flush=True)
     result = subprocess.run(cmd, cwd=ROOT)
     return result.returncode
+
+
+def prepare_launch_plan(haxeon_bin: Path = None) -> dict:
+    """Builds `app/tests/usability` once via `haxeon run --launch-plan` and returns the launch details JSON
+    (exact `hl` binary, `main.hl` path, `cwd`, and native library `environment`)."""
+    hx = haxeon_bin if haxeon_bin is not None else get_haxeon_bin()
+    with tempfile.NamedTemporaryFile(prefix="materia-launch-plan-", suffix=".json", delete=False) as tf:
+        plan_path = Path(tf.name)
+    try:
+        cmd = [str(hx), "run", "--project", str(USABILITY_PROJECT), "--launch-plan", str(plan_path)]
+        print("+", " ".join(cmd), flush=True)
+        result = subprocess.run(cmd, cwd=ROOT)
+        if result.returncode != 0:
+            raise RuntimeError(f"Failed to build usability launch plan (exit {result.returncode})")
+        return load_json(plan_path)
+    finally:
+        plan_path.unlink(missing_ok=True)
+
+
+def _plan_env(plan: dict) -> dict:
+    env = dict(os.environ)
+    env.update({str(k): str(v) for k, v in plan.get("environment", {}).items()})
+    return env
+
+
+def list_journeys(plan: dict) -> list:
+    """Enumerates all registered journeys directly from the compiled `main.hl` binary."""
+    cmd = [plan["command"], *plan.get("arguments", []), "--list-journeys"]
+    out = subprocess.check_output(cmd, cwd=plan.get("cwd") or ROOT, env=_plan_env(plan), text=True)
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def _run_with_peak_rss(cmd: list, cwd, env: dict):
+    """Runs `cmd` and returns `(returncode, peak_rss_mb)` using `os.wait4` on POSIX."""
+    if not hasattr(os, "wait4") or not hasattr(os, "waitstatus_to_exitcode"):
+        return subprocess.run(cmd, cwd=cwd, env=env).returncode, None
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env)
+    try:
+        _, status, rusage = os.wait4(proc.pid, 0)
+        rc = os.waitstatus_to_exitcode(status)
+        proc.returncode = rc
+        return rc, rusage.ru_maxrss / 1024.0
+    except KeyboardInterrupt:
+        proc.terminate()
+        proc.wait()
+        raise
+
+
+def run_suite_per_journey(out_dir: Path, video: bool, dark: bool, scale: float, fps: int, strict: bool,
+                          journeys: list, pace: float = 1.0, plan: dict = None) -> int:
+    """Builds `app/tests/usability` once, then runs each journey in its own fresh `hl` subprocess and merges
+    results into `out_dir` so peak RSS stays bounded to a single journey."""
+    active_plan = plan if plan is not None else prepare_launch_plan()
+    target_journeys = list(journeys) if journeys else list_journeys(active_plan)
+    env = _plan_env(active_plan)
+    cwd = active_plan.get("cwd") or ROOT
+    base_cmd = [active_plan["command"], *active_plan.get("arguments", [])]
+
+    exit_code = 0
+    max_rss_mb = 0.0
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="materia-per-journey-") as tmp_root:
+        for idx, name in enumerate(target_journeys, start=1):
+            tmp_jdir = Path(tmp_root) / name
+            cmd = [*base_cmd, *_suite_flags(tmp_jdir, video, dark, scale, fps, strict, pace=pace), name]
+            print(f"[{idx}/{len(target_journeys)}] + {name}", flush=True)
+            rc, rss_mb = _run_with_peak_rss(cmd, cwd=cwd, env=env)
+            if rss_mb is not None:
+                max_rss_mb = max(max_rss_mb, rss_mb)
+                print(f"  -> exit={rc} peak_rss={rss_mb:.1f} MiB", flush=True)
+            if rc != 0:
+                exit_code = rc
+            merge_capture_dir(tmp_jdir, out_dir)
+    if max_rss_mb > 0.0:
+        print(f"Per-journey max subprocess peak RSS: {max_rss_mb:.1f} MiB", flush=True)
+    return exit_code
+
+
+def should_run_per_journey(per_journey_flag, video: bool, journeys: list) -> bool:
+    """Resolves whether to run journeys in isolated `hl` subprocesses."""
+    if per_journey_flag is True:
+        return True
+    if per_journey_flag is False:
+        return False
+    # Auto: isolate whenever recording video for multiple (or all) journeys and `hl` is available.
+    multi = len(journeys) != 1
+    return bool(video and multi and find_hl_binary(get_haxeon_bin()) is not None)
 
 
 def merge_capture_dir(src_dir: Path, dst_dir: Path) -> list:
@@ -77,26 +172,35 @@ def cmd_run(args) -> int:
     out_dir = args.out.resolve()
     dark_dir = out_dir.with_name(out_dir.name + "-dark") if args.both_themes else None
     use_merge = bool(args.merge and journeys and (out_dir / "manifest.json").is_file())
+    per_journey = should_run_per_journey(getattr(args, "per_journey", None), args.video, journeys)
 
+    def _run_one(target_dir: Path, is_dark: bool, active_plan):
+        if per_journey:
+            return run_suite_per_journey(
+                target_dir, args.video, is_dark, args.scale, args.fps, args.strict,
+                journeys, pace=args.pace, plan=active_plan,
+            )
+        return run_suite(
+            target_dir, args.video, is_dark, args.scale, args.fps, args.strict,
+            journeys, pace=args.pace,
+        )
+
+    shared_plan = prepare_launch_plan() if per_journey else None
     if use_merge:
         with tempfile.TemporaryDirectory(prefix="materia-visual-merge-") as tmp:
             tmp_light = Path(tmp) / "light"
             tmp_dark = Path(tmp) / "dark"
-            code = run_suite(tmp_light, args.video, args.dark and not args.both_themes,
-                             args.scale, args.fps, args.strict, journeys, pace=args.pace)
+            code = _run_one(tmp_light, args.dark and not args.both_themes, shared_plan)
             merged_names = set(merge_capture_dir(tmp_light, out_dir))
             if dark_dir is not None:
-                dark_code = run_suite(tmp_dark, args.video, True, args.scale, args.fps, args.strict,
-                                      journeys, pace=args.pace)
+                dark_code = _run_one(tmp_dark, True, shared_plan)
                 code = code or dark_code
                 merged_names.update(merge_capture_dir(tmp_dark, dark_dir))
         narrate_only = merged_names or set(journeys)
     else:
-        code = run_suite(out_dir, args.video, args.dark and not args.both_themes,
-                         args.scale, args.fps, args.strict, journeys, pace=args.pace)
+        code = _run_one(out_dir, args.dark and not args.both_themes, shared_plan)
         if dark_dir is not None:
-            dark_code = run_suite(dark_dir, args.video, True, args.scale, args.fps, args.strict,
-                                  journeys, pace=args.pace)
+            dark_code = _run_one(dark_dir, True, shared_plan)
             code = code or dark_code
         narrate_only = set(journeys) if journeys else None
 

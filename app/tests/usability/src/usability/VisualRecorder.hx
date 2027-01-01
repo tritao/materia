@@ -93,6 +93,7 @@ private typedef RecordedJourney = {
   final subcategory:Null<String>;
   final title:Null<String>;
   final tier:Null<String>;
+  final flagship:Bool;
   final passed:Bool;
   final error:Null<String>;
   final durationMs:Int;
@@ -138,6 +139,7 @@ class VisualRecorder implements std.Disposable {
     "......11....",
     "............"
   ];
+  static final CURSOR_ROWS:Array<Bytes> = [for (row in CURSOR_BITMAP) Bytes.ofString(row)];
 
   final host:HeadlessUiHost;
   final journeys:Array<RecordedJourney> = [];
@@ -147,6 +149,7 @@ class VisualRecorder implements std.Disposable {
   var currentSubcategory:Null<String> = null;
   var currentTitle:Null<String> = null;
   var currentTier:Null<String> = null;
+  var currentFlagship:Bool = false;
   var currentSteps:Array<RecordedStep> = [];
   var currentCues:Array<RecordedCue> = [];
   var currentVideoRel:Null<String> = null;
@@ -158,6 +161,8 @@ class VisualRecorder implements std.Disposable {
   var videoFailed:Bool = false;
 
   var lastRgba:Null<Bytes> = null;
+  var scratchRgba:Null<Bytes> = null;
+  var hasLastFrame:Bool = false;
   var lastWidth:Int = 0;
   var lastHeight:Int = 0;
   var videoCanvas:Null<Bytes> = null;
@@ -181,12 +186,13 @@ class VisualRecorder implements std.Disposable {
   public function theme():Null<Theme> return options.darkTheme ? Theme.dark() : null;
 
   public function beginJourney(name:String, ?domain:String, ?subcategory:String, ?title:String,
-      ?tier:String):Void {
+      ?tier:String, flagship:Bool = false):Void {
     currentJourney = name;
     currentDomain = domain;
     currentSubcategory = subcategory;
     currentTitle = title;
     currentTier = tier;
+    currentFlagship = flagship;
     currentSteps = [];
     currentCues = [];
     currentVideoRel = null;
@@ -197,7 +203,7 @@ class VisualRecorder implements std.Disposable {
     pendingPreActionCue = false;
     activeHudKind = null;
     activeHudText = null;
-    lastRgba = null;
+    hasLastFrame = false;
     lastWidth = 0;
     lastHeight = 0;
     hasPointer = false;
@@ -208,7 +214,7 @@ class VisualRecorder implements std.Disposable {
     activeHudKind = null;
     activeHudText = null;
     // Hold at the end of a journey video so the final state is easy to read.
-    if (options.recordVideo && ffmpeg != null && lastRgba != null && !videoFailed) {
+    if (options.recordVideo && ffmpeg != null && hasLastFrame && lastRgba != null && !videoFailed) {
       writeRepeated(lastRgba, lastWidth, lastHeight, framesFor(END_HOLD_SECONDS), -1.0, 0);
     }
     // Extend the last milestone cue cleanly to the end of the video.
@@ -236,6 +242,7 @@ class VisualRecorder implements std.Disposable {
       subcategory: currentSubcategory,
       title: currentTitle,
       tier: currentTier,
+      flagship: currentFlagship,
       passed: passed,
       error: error,
       durationMs: durationMs,
@@ -389,8 +396,9 @@ class VisualRecorder implements std.Disposable {
     final scale = options.pixelScale;
     final expectedW = Math.max(1.0, Math.round(driver.frame.width * scale)).toInt();
     final expectedH = Math.max(1.0, Math.round(driver.frame.height * scale)).toInt();
-    if (lastRgba == null || lastWidth != expectedW || lastHeight != expectedH) renderSettled(driver);
-    final rgba = lastRgba;
+    if (!hasLastFrame || lastRgba == null || lastWidth != expectedW || lastHeight != expectedH)
+      renderSettled(driver);
+    final rgba = hasLastFrame ? lastRgba : null;
     if (rgba == null) return;
     ensureVideoStarted(lastWidth, lastHeight);
     final startX = hasPointer ? pointerX : targetX;
@@ -452,9 +460,9 @@ class VisualRecorder implements std.Disposable {
         emitVideoFrame(rendered.rgba, rendered.width, rendered.height, progress, clickStyle);
       }
       if (driver.cameraAnimating()) finishCameraTransition(driver);
-      final settledRgba = lastRgba ?? rendered.rgba;
-      final settledW = lastRgba != null ? lastWidth : rendered.width;
-      final settledH = lastRgba != null ? lastHeight : rendered.height;
+      final settledRgba = (hasLastFrame ? lastRgba : null) ?? rendered.rgba;
+      final settledW = hasLastFrame && lastRgba != null ? lastWidth : rendered.width;
+      final settledH = hasLastFrame && lastRgba != null ? lastHeight : rendered.height;
       // Hold the settled post-click UI so viewers can read menus, popups, and selection changes.
       writeRepeated(settledRgba, settledW, settledH, framesFor(POST_CLICK_HOLD_SECONDS), -1.0, 0);
     }
@@ -480,9 +488,9 @@ class VisualRecorder implements std.Disposable {
     final rendered = renderSettled(driver);
     ensureVideoStarted(rendered.width, rendered.height);
     if (!pausePacing && driver.cameraAnimating()) finishCameraTransition(driver);
-    final settledRgba = lastRgba ?? rendered.rgba;
-    final settledW = lastRgba != null ? lastWidth : rendered.width;
-    final settledH = lastRgba != null ? lastHeight : rendered.height;
+    final settledRgba = (hasLastFrame ? lastRgba : null) ?? rendered.rgba;
+    final settledW = hasLastFrame && lastRgba != null ? lastWidth : rendered.width;
+    final settledH = hasLastFrame && lastRgba != null ? lastHeight : rendered.height;
     final hold = pausePacing ? 1 : framesFor(ACTION_HOLD_SECONDS);
     writeRepeated(settledRgba, settledW, settledH, hold, -1.0, 0);
     if (!isHudAction) {
@@ -512,6 +520,11 @@ class VisualRecorder implements std.Disposable {
 
   public function dispose():Void {
     stopVideo();
+    lastRgba = null;
+    scratchRgba = null;
+    videoCanvas = null;
+    letterboxBg = null;
+    hasLastFrame = false;
     host.dispose();
   }
 
@@ -533,13 +546,16 @@ class VisualRecorder implements std.Disposable {
     }
 
     final needed = fbW * fbH * 4;
-    var target = updateLastFrame ? lastRgba : null;
+    var target = updateLastFrame ? lastRgba : scratchRgba;
     if (target == null || target.length != needed) target = Bytes.alloc(needed);
     host.readRgba(target);
     if (updateLastFrame) {
       lastRgba = target;
+      hasLastFrame = true;
       lastWidth = fbW;
       lastHeight = fbH;
+    } else {
+      scratchRgba = target;
     }
     return {rgba: target, width: fbW, height: fbH};
   }
@@ -552,17 +568,19 @@ class VisualRecorder implements std.Disposable {
     videoWidth = width % 2 == 0 ? width : width + 1;
     videoHeight = height % 2 == 0 ? height : height + 1;
     final byteCount = videoWidth * videoHeight * 4;
-    videoCanvas = Bytes.alloc(byteCount);
-    final bg = Bytes.alloc(byteCount);
-    var i = 0;
-    while (i < byteCount) {
-      bg.set(i, 24);
-      bg.set(i + 1, 26);
-      bg.set(i + 2, 31);
-      bg.set(i + 3, 255);
-      i += 4;
+    if (videoCanvas == null || videoCanvas.length != byteCount) videoCanvas = Bytes.alloc(byteCount);
+    if (letterboxBg == null || letterboxBg.length != byteCount) {
+      final bg = Bytes.alloc(byteCount);
+      var i = 0;
+      while (i < byteCount) {
+        bg.set(i, 24);
+        bg.set(i + 1, 26);
+        bg.set(i + 2, 31);
+        bg.set(i + 3, 255);
+        i += 4;
+      }
+      letterboxBg = bg;
     }
-    letterboxBg = bg;
     final mp4Rel = currentJourney + "/journey.mp4";
     final mp4Path = options.outputDir + "/" + mp4Rel;
     final spawned = Command("ffmpeg")
@@ -707,8 +725,8 @@ class VisualRecorder implements std.Disposable {
 
   function drawCursor(canvas:Bytes, width:Int, height:Int, px:Int, py:Int):Void {
     final s = Math.max(1.0, Math.round(options.pixelScale)).toInt();
-    for (row in 0...CURSOR_BITMAP.length) {
-      final line = Bytes.ofString(CURSOR_BITMAP[row]);
+    for (row in 0...CURSOR_ROWS.length) {
+      final line = CURSOR_ROWS[row];
       for (col in 0...line.length) {
         final ch = line.get(col);
         if (ch == 46) continue; // '.'
@@ -861,6 +879,7 @@ class VisualRecorder implements std.Disposable {
     if (entry.subcategory != null) fields.push(JsonField("subcategory", JsonValue.Text(entry.subcategory)));
     if (entry.title != null) fields.push(JsonField("title", JsonValue.Text(entry.title)));
     if (entry.tier != null) fields.push(JsonField("tier", JsonValue.Text(entry.tier)));
+    fields.push(JsonField("flagship", JsonValue.Bool(entry.flagship)));
     fields.push(JsonField("passed", JsonValue.Bool(entry.passed)));
     fields.push(JsonField("error", entry.error == null ? JsonValue.Null : JsonValue.Text(entry.error)));
     fields.push(JsonField("durationMs", JsonValue.Integer(entry.durationMs)));

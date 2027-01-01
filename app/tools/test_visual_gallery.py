@@ -924,6 +924,176 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertTrue(any("manual-orphan.webp" in e for e in orphan_res["errors"]), orphan_res["errors"])
             self.assertTrue(any("orphan-clip.mp4" in e for e in orphan_res["errors"]), orphan_res["errors"])
 
+    def test_haxeon_bin_env_override_and_find_hl(self):
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk_bin = Path(tmp) / "sdk/bin"
+            sdk_bin.mkdir(parents=True)
+            fake_hx = sdk_bin / "haxeon"
+            fake_hl = sdk_bin / "hl"
+            fake_hx.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake_hl.write_text("#!/bin/sh\n", encoding="utf-8")
+            fake_hx.chmod(0o755)
+            fake_hl.chmod(0o755)
+
+            with mock.patch.dict(os.environ, {"HAXEON_BIN": str(fake_hx)}):
+                self.assertEqual(vg.get_haxeon_bin(), fake_hx.resolve())
+                self.assertEqual(vg.find_hl_binary(), fake_hl.resolve())
+                self.assertTrue(vg.should_run_per_journey(None, video=True, journeys=["a", "b"]))
+                self.assertTrue(vg.should_run_per_journey(None, video=True, journeys=[]))
+                self.assertFalse(vg.should_run_per_journey(None, video=True, journeys=["a"]))
+                self.assertFalse(vg.should_run_per_journey(None, video=False, journeys=["a", "b"]))
+                self.assertTrue(vg.should_run_per_journey(True, video=False, journeys=["a"]))
+                self.assertFalse(vg.should_run_per_journey(False, video=True, journeys=["a", "b"]))
+
+            # Without a sibling `hl`, find_hl_binary checks fallback or returns None.
+            fake_hl.unlink()
+            self.assertIsNone(vg.find_hl_binary(fake_hx))
+
+    def test_per_journey_orchestration_builds_once_and_merges(self):
+        import argparse
+        from unittest import mock
+        from visual_gallery import runner as runner_mod
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            out_dir = base / "out"
+            plan = {
+                "command": "/fake/bin/hl",
+                "arguments": ["/fake/build/main.hl"],
+                "cwd": str(base),
+                "environment": {"LD_LIBRARY_PATH": "/fake/native"},
+            }
+            seen_cmds = []
+
+            def fake_run_rss(cmd, cwd, env):
+                seen_cmds.append((cmd, cwd, env.get("LD_LIBRARY_PATH")))
+                # Extract --video=TMPDIR and journey name from argv.
+                video_arg = next(a for a in cmd if a.startswith("--video="))
+                jdir_root = Path(video_arg.split("=", 1)[1])
+                jname = cmd[-1]
+                write_capture(jdir_root, (100, 120, 140), theme="light")
+                src_jdir = jdir_root / "basicSceneEditing"
+                dst_jdir = jdir_root / jname
+                if dst_jdir != src_jdir:
+                    src_jdir.rename(dst_jdir)
+                m = json.loads((jdir_root / "manifest.json").read_text(encoding="utf-8"))
+                m["journeys"][0]["name"] = jname
+                m["journeys"][0]["flagship"] = (jname == "basicSceneEditing")
+                m["journeys"][0]["steps"][0]["image"] = f"{jname}/00-launch.png"
+                m["journeys"][0]["steps"][0]["meta"] = f"{jname}/00-launch.json"
+                (jdir_root / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+                return 0, 512.0 if jname == "basicSceneEditing" else 640.0
+
+            with mock.patch.object(runner_mod, "prepare_launch_plan", return_value=plan) as mock_plan, \
+                 mock.patch.object(runner_mod, "list_journeys", return_value=["basicSceneEditing", "cadFirstPartFromScratch"]) as mock_list, \
+                 mock.patch.object(runner_mod, "_run_with_peak_rss", side_effect=fake_run_rss):
+                args = argparse.Namespace(
+                    out=out_dir,
+                    video=True,
+                    dark=False,
+                    both_themes=False,
+                    scale=1.0,
+                    fps=30,
+                    pace=1.0,
+                    strict=True,
+                    only=None,
+                    merge=False,
+                    per_journey=True,
+                    narrate=False,
+                    tts_engine="none",
+                    tts_voice=None,
+                    tts_cache=base / "tts-cache",
+                    jobs=1,
+                    burn_captions=False,
+                    baseline=None,
+                    export_docs=None,
+                )
+                rc = vg.cmd_run(args)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(mock_plan.call_count, 1)
+            self.assertEqual(mock_list.call_count, 1)
+            self.assertEqual(len(seen_cmds), 2)
+            self.assertEqual(seen_cmds[0][0][:2], ["/fake/bin/hl", "/fake/build/main.hl"])
+            self.assertEqual(seen_cmds[0][2], "/fake/native")
+            self.assertIn("--strict", seen_cmds[0][0])
+
+            merged = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                [j["name"] for j in merged["journeys"]],
+                ["basicSceneEditing", "cadFirstPartFromScratch"],
+            )
+            self.assertEqual(
+                {j["name"]: j["flagship"] for j in merged["journeys"]},
+                {"basicSceneEditing": True, "cadFirstPartFromScratch": False},
+            )
+
+    def test_flagships_resolution_in_audit_and_narrate(self):
+        import argparse
+        from unittest import mock
+        from visual_gallery import cli as cli_mod
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cap = Path(tmp) / "cap"
+            write_capture(cap, (240, 240, 240), theme="light")
+            manifest_path = cap / "manifest.json"
+            good_events = [
+                {"startSeconds": 0.0, "endSeconds": 6.0, "kind": "step", "phase": "before", "holdSeconds": 0.0,
+                 "text": "Open the editor workspace and inspect the new empty scene."},
+            ]
+            bad_events = [
+                {"startSeconds": 0.0, "endSeconds": 2.0, "kind": "step", "phase": "after", "holdSeconds": 1.0,
+                 "text": "Launch"},
+            ]
+            for jname, ev in [("basicSceneEditing", good_events), ("customFlagship", good_events), ("otherWalkthrough", bad_events)]:
+                jdir = cap / jname
+                jdir.mkdir(parents=True, exist_ok=True)
+                (jdir / "events.json").write_text(json.dumps(ev), encoding="utf-8")
+
+            # 1) When manifest.json omits `flagship`, fallback uses FLAGSHIP_JOURNEYS (basicSceneEditing only).
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            base_j = manifest["journeys"][0]
+            manifest["journeys"] = [
+                {**base_j, "name": "basicSceneEditing", "video": "basicSceneEditing/journey.mp4"},
+                {**base_j, "name": "customFlagship", "video": "customFlagship/journey.mp4"},
+                {**base_j, "name": "otherWalkthrough", "video": "otherWalkthrough/journey.mp4"},
+            ]
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(vg.resolve_flagship_journeys(manifest), set(vg.FLAGSHIP_JOURNEYS))
+            fallback_audit = vg.audit_capture_dir(cap, flagships=True)
+            self.assertEqual(list(fallback_audit.keys()), ["basicSceneEditing"])
+            self.assertEqual(fallback_audit["basicSceneEditing"], [])
+
+            # 2) When manifest.json provides `flagship`, manifest is the single source of truth.
+            manifest["journeys"][0]["flagship"] = False
+            manifest["journeys"][1]["flagship"] = True
+            manifest["journeys"][2]["flagship"] = False
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(vg.resolve_flagship_journeys(manifest), {"customFlagship"})
+            manifest_audit = vg.audit_capture_dir(cap, flagships=True)
+            self.assertEqual(list(manifest_audit.keys()), ["customFlagship"])
+            self.assertEqual(manifest_audit["customFlagship"], [])
+
+            # 3) cmd_narrate --flagships forwards resolved flagship set to narrate_capture_dirs.
+            with mock.patch.object(cli_mod, "narrate_capture_dirs") as mock_narrate, \
+                 mock.patch.object(cli_mod, "_maybe_reexec_tts_venv"):
+                cli_mod.cmd_narrate(argparse.Namespace(
+                    capture_dir=cap,
+                    dark_dir=None,
+                    tts_engine="mock",
+                    tts_voice=None,
+                    cache_dir=Path(tmp) / "cache",
+                    jobs=1,
+                    only=None,
+                    flagships=True,
+                    no_gallery=True,
+                ))
+            mock_narrate.assert_called_once()
+            self.assertEqual(mock_narrate.call_args.kwargs["only"], {"customFlagship"})
+
 
 if __name__ == "__main__":
     unittest.main()

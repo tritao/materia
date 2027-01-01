@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from .audit import cmd_audit
-from .config import DEFAULT_OUT, DEFAULT_TTS_CACHE, ROOT
+from .config import DEFAULT_OUT, DEFAULT_TTS_CACHE, ROOT, load_json, resolve_flagship_journeys
 from .export_docs import cmd_export_docs
 from .gallery import write_gallery, write_lab_gallery
 from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
@@ -14,8 +14,14 @@ from .server import cmd_serve
 
 def cmd_narrate(args) -> int:
     _maybe_reexec_tts_venv(args.tts_engine)
-    only = {name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()} or None
     capture_dir = args.capture_dir.resolve()
+    only = {name.strip() for item in (args.only or []) for name in item.split(",") if name.strip()} or None
+    if getattr(args, "flagships", False):
+        manifest_path = capture_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise FileNotFoundError(f"No manifest.json in {capture_dir}")
+        flagships = resolve_flagship_journeys(load_json(manifest_path))
+        only = flagships if only is None else (only & flagships)
     dark_dir = args.dark_dir.resolve() if args.dark_dir else None
     narrate_capture_dirs(
         capture_dir,
@@ -70,6 +76,11 @@ def main() -> int:
     p_run.add_argument("--jobs", type=int, default=4, help="parallel ffmpeg mux workers for --narrate (default: 4)")
     p_run.add_argument("--merge", action="store_true",
                        help="merge --only journeys into an existing manifest.json instead of overwriting it")
+    mode_group = p_run.add_mutually_exclusive_group()
+    mode_group.add_argument("--per-journey", dest="per_journey", action="store_true", default=None,
+                            help="build once and run each journey in an isolated hl subprocess")
+    mode_group.add_argument("--in-process", dest="per_journey", action="store_false",
+                            help="run all requested journeys inside a single hl process")
     p_run.add_argument("--dark", action="store_true", help="capture in dark theme")
     p_run.add_argument("--both-themes", action="store_true", help="capture light and dark themes and link side-by-side")
     p_run.add_argument("--scale", type=float, default=1.0, help="pixel scale (1.0 default, 2.0 for HiDPI docs)")
@@ -115,6 +126,8 @@ def main() -> int:
     p_nar.add_argument("--cache-dir", type=Path, default=DEFAULT_TTS_CACHE)
     p_nar.add_argument("--jobs", type=int, default=4, help="parallel ffmpeg mux workers (default: 4)")
     p_nar.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to narrate (repeatable)")
+    p_nar.add_argument("--flagships", action="store_true",
+                       help="narrate only flagship walkthrough journeys (from manifest.json or fallback list)")
     p_nar.add_argument("--no-gallery", action="store_true", help="skip regenerating index.html")
     p_nar.set_defaults(func=cmd_narrate)
 
@@ -128,6 +141,8 @@ def main() -> int:
     p_aud = sub.add_parser("audit", help="audit recorded walkthrough videos for pacing, cue quality, and resize flashes")
     p_aud.add_argument("capture_dir", type=Path)
     p_aud.add_argument("--only", action="append", metavar="NAME[,NAME]", help="journeys to audit (repeatable)")
+    p_aud.add_argument("--flagships", action="store_true",
+                       help="audit only flagship walkthrough journeys (from manifest.json or fallback list)")
     p_aud.add_argument("--cache-dir", type=Path, default=DEFAULT_TTS_CACHE)
     p_aud.add_argument("--check-frames", action="store_true",
                        help="decode videos at 2 fps via ffmpeg to detect letterboxed resize frames")

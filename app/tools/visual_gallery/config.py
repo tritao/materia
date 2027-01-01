@@ -1,15 +1,63 @@
 """Shared paths, journey taxonomy, and JSON helpers for visual-gallery."""
 
 import json
+import os
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[3]
-HAXEON = ROOT / "haxeon/scripts/haxeon"
+
+
+def get_haxeon_bin() -> Path:
+    """Returns the configured `haxeon` executable, honoring `HAXEON_BIN` over the submodule wrapper."""
+    env_bin = os.environ.get("HAXEON_BIN", "").strip()
+    if env_bin:
+        return Path(env_bin).expanduser().resolve()
+    return ROOT / "haxeon/scripts/haxeon"
+
+
+def find_hl_binary(haxeon_bin: Path = None):
+    """Resolves a sibling `hl` VM next to `haxeon_bin` (or under `haxeon/out/sdk/bin/hl`), or returns None."""
+    hx = haxeon_bin if haxeon_bin is not None else get_haxeon_bin()
+    candidates = [
+        hx.parent / "hl",
+        ROOT / "haxeon/out/sdk/bin/hl",
+    ]
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand.resolve()
+    return None
+
+
+HAXEON = get_haxeon_bin()
 USABILITY_PROJECT = ROOT / "app/tests/usability/haxeon.toml"
 DEFAULT_OUT = ROOT / "app/build/usability-visual"
 DEFAULT_TTS_CACHE = ROOT / "app/build/tts-cache"
 NARRATION_BREATH_SECONDS = 0.45
+
+FLAGSHIP_JOURNEYS = frozenset({
+    "startPageDiscovery",
+    "basicSceneEditing",
+    "sketchPreservation",
+    "cadFirstPartFromScratch",
+    "cadPartInspectAndEdit",
+    "cadPartHistoryAndRecovery",
+    "cadMultiPartAssemblyAuthoring",
+    "extensionsManagerJourney",
+    "bimBeginnerWorkflow",
+    "sheetMetalAndAssemblyJourney",
+    "machineControlAndCnc",
+    "roboticsTendingVisionJourney",
+})
+
+
+def resolve_flagship_journeys(manifest: dict) -> set:
+    """Returns flagship journey names from `manifest.json` (`flagship: true`), falling back to `FLAGSHIP_JOURNEYS`
+    for pre-existing manifests that omit the `flagship` field."""
+    journeys = manifest.get("journeys", [])
+    if any("flagship" in j for j in journeys):
+        return {j["name"] for j in journeys if j.get("flagship") is True}
+    return set(FLAGSHIP_JOURNEYS)
 
 QA_JOURNEYS = frozenset({
     "tabUnification",

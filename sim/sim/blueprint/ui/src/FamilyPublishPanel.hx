@@ -1,6 +1,5 @@
 package materia.sim.blueprint.ui;
 
-import app.core.ui.EditorStyles;
 import app.core.ui.StudioPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
@@ -9,7 +8,6 @@ import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
-import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
@@ -46,10 +44,9 @@ class FamilyPublishPanel {
       childGap = 6,
       background = tokens.surface
     };
-    final rows = [Keyed("disclosure", Button("Publish family", null,
-      () -> draft.expanded = !draft.expanded, null, ButtonVariant.Navigation,
-      classes: [EditorStyles.SectionHeader], leadingIcon: draft.expanded ? IconName.ChevronDown : IconName.ChevronRight,
-      accessibilityLabel: (draft.expanded ? "Collapse" : "Expand") + " publish family"))];
+    final rows = [Keyed("disclosure",
+      StudioPanel.collapsibleSection("Publish family", draft.expanded,
+      () -> draft.expanded = !draft.expanded))];
     if (!draft.expanded) return Column(rows, style);
 
     final editable = enabled;
