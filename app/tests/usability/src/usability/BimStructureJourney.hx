@@ -38,6 +38,7 @@ class BimStructureJourney {
 
   /** A building with rooms, showing every structural tool. */
   function startApartment():Void {
+    suite.narrate("Open the starter Apartment building from the Start page and switch to the Structure ribbon tab.");
     editor.click("More editor actions");
     editor.click("Show Start page", AccessibilityRole.MenuItem);
     editor.reveal("NEW BUILDING", AccessibilityRole.Text);
@@ -62,6 +63,7 @@ class BimStructureJourney {
     }
     suite.stepAtEverySize("structure tools");
 
+    suite.narrate("Select the Bearing tool to inspect wall support and foundation options.");
     bim.chooseTool("Structure", "View foundations and edit support along a wall");
     UsabilitySuite.check(editor.visible("Wall support", AccessibilityRole.ComboBox), "Bearing names its choice");
     suite.stepAtEverySize("bearing tool");
@@ -69,15 +71,18 @@ class BimStructureJourney {
 
   /** Beam says it needs two columns until there are two, and then spans them. */
   function frameKitchen():Void {
+    suite.narrate("Choose Span a beam before adding columns to see its requirement message.");
     bim.chooseTool("Structure", "Span a beam");
     UsabilitySuite.check(editor.visible(BEAM_NEEDS, AccessibilityRole.Text), "Beam says what it needs");
     suite.stepAtEverySize("beam without columns");
 
+    suite.narrate("Switch to Place a column to review its default 300 millimeter width and top storey.");
     bim.chooseTool("Structure", "Place a column");
     UsabilitySuite.check(editor.visible("Top storey (inclusive)", AccessibilityRole.ComboBox),
       "Column asks how high it goes");
     UsabilitySuite.checkField(editor, "Column width in mm or metres", "300", " for a new column");
     suite.stepAtEverySize("column tool");
+    suite.narrate("Place two columns across the kitchen; one alone is not enough for a beam.");
     bim.clickPlan(COLUMNS[0].x, COLUMNS[0].y);
     bim.checkAccepted("the first column");
     bim.chooseTool("Structure", "Span a beam");
@@ -87,6 +92,7 @@ class BimStructureJourney {
     bim.checkAccepted("the second column");
     suite.stepAtEverySize("two columns");
 
+    suite.narrate("Select the Beam tool and click both columns to span a 450 millimeter beam.");
     bim.chooseTool("Structure", "Span a beam");
     UsabilitySuite.check(!editor.visible(BEAM_NEEDS), "two columns are enough for a beam");
     UsabilitySuite.checkField(editor, "Beam depth in mm or metres", "450", " for a new beam");
@@ -94,10 +100,12 @@ class BimStructureJourney {
     bim.checkAccepted("the beam");
     suite.stepAtEverySize("beam");
 
+    suite.narrate("Exit the tool and select the first column to inspect its height property.");
     editor.click("Done", AccessibilityRole.Button);
     bim.clickPlan(COLUMNS[0].x, COLUMNS[0].y);
     editor.reveal("Column height", AccessibilityRole.TextField);
     suite.stepAtEverySize("column properties");
+    suite.narrate("Click the midpoint of the beam to read its calculated clear span.");
     bim.clickPlan((COLUMNS[0].x + COLUMNS[1].x) / 2, COLUMNS[0].y);
     editor.reveal("Clear span", AccessibilityRole.TextField);
     suite.stepAtEverySize("beam properties");
@@ -105,11 +113,13 @@ class BimStructureJourney {
 
   /** The copied level comes to the front, over an underlay of the one it was copied from. */
   function addUpperLevel():Void {
+    suite.narrate("Duplicate the ground storey to add Level 2 above the apartment footprint.");
     editor.click("Duplicate level", AccessibilityRole.Button);
     bim.checkAccepted("the copied level");
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Level 2"),
       "the plan shows the copied level");
     suite.stepAtEverySize("second level");
+    suite.narrate("Open Plan display options to confirm the ground level appears as the automatic underlay.");
     editor.click("Plan display options", AccessibilityRole.Button);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Reference level") == "Ground",
       "the ground level is the underlay by itself");
@@ -119,14 +129,17 @@ class BimStructureJourney {
 
   /** A roof is chosen by its form. The toolbar and the Inspector change it alike, with a pitch that suits it. */
   function roofUpperLevel():Void {
+    suite.narrate("Open the Roof tool on Level 2 to choose a roof form.");
     bim.chooseTool("Structure", "Add or edit a roof");
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Roof form") == "Add roof", "the level has no roof yet");
     suite.stepAtEverySize("roof tool");
+    suite.narrate("Add a gable roof with its default 30 percent pitch across the upper storey.");
     UsabilitySuite.choose(editor, "Roof form", "Gable");
     bim.checkAccepted("the gable roof");
     checkRoof("Gable", "gable", "30");
     suite.stepAtEverySize("gable roof");
 
+    suite.narrate("Rotate the ridge to the Y axis, steepen pitch to 35 percent, and widen overhang to 500 millimeters.");
     editor.click("Turn roof ridge, now along X", AccessibilityRole.Button);
     UsabilitySuite.check(bim.choice("Ridge") == "y", "the Inspector shows the turned ridge");
     UsabilitySuite.commit(editor, "Pitch (%)", "35");
@@ -137,16 +150,19 @@ class BimStructureJourney {
     UsabilitySuite.checkField(editor, "Overhang (mm)", "500", " after the edit");
     suite.stepAtEverySize("roof properties");
 
+    suite.narrate("Switch the roof form to hip in the Inspector; it computes its own ridge automatically.");
     UsabilitySuite.choose(editor, "Form", "hip");
     bim.checkAccepted("the hip roof");
     checkRoof("Hip", "hip", "35");
     UsabilitySuite.check(editor.find("Ridge", AccessibilityRole.ComboBox) == null, "a hip roof finds its own ridge");
     suite.stepAtEverySize("hip roof");
 
+    suite.narrate("Switch to a flat roof to see the pitch drop automatically to zero percent.");
     UsabilitySuite.choose(editor, "Form", "flat");
     bim.checkAccepted("the flat roof");
     checkRoof("Flat", "flat", "0");
     suite.stepAtEverySize("flat roof");
+    suite.narrate("Preview a mono-pitched roof before switching back to gable.");
     UsabilitySuite.choose(editor, "Roof form", "Mono");
     bim.checkAccepted("the mono roof");
     checkRoof("Mono", "mono", "30");
@@ -158,23 +174,28 @@ class BimStructureJourney {
 
   /** The stair the top level cannot have is drawn from the ground level, and its shape is picked from lists. */
   function climbFromGround():Void {
+    suite.narrate("Select Place a stair on Level 2 to see why stairs require another level above.");
     bim.chooseTool("Structure", "Place a stair");
     UsabilitySuite.check(editor.visible(STAIR_NEEDS, AccessibilityRole.Text), "the top level has nowhere to climb to");
     suite.stepAtEverySize("stair on the top level");
+    suite.narrate("Switch down to the Ground level where the Stair tool unlocks with layout and width options.");
     showGround();
     UsabilitySuite.check(!editor.visible(STAIR_NEEDS), "the level above makes the stair possible");
     UsabilitySuite.check(editor.visible("Stair layout", AccessibilityRole.ComboBox), "Stair offers its layouts");
     UsabilitySuite.checkField(editor, "Stair width in mm or metres", "1000", " for a new stair");
     suite.stepAtEverySize("stair tool");
+    suite.narrate("Drag along the living room to place a straight stair climbing toward the east.");
     bim.dragPlan(STAIR.x, STAIR.y, STAIR.endX, STAIR.y);
     bim.checkAccepted("the stair");
     suite.stepAtEverySize("stair");
 
+    suite.narrate("Select the new stair to inspect its direction and straight layout properties.");
     editor.click("Done", AccessibilityRole.Button);
     bim.clickPlan(STAIR.x + 500.0, STAIR.y - 300.0);
     UsabilitySuite.check(bim.choice("Direction") == "east", "the Inspector shows which way the stair climbs");
     UsabilitySuite.check(bim.choice("Layout") == "straight", "the Inspector shows the stair's layout");
     suite.stepAtEverySize("stair properties");
+    suite.narrate("Narrow the stair width from 1000 to 900 millimeters and verify the updated value.");
     UsabilitySuite.commit(editor, "Width (mm)", "900");
     bim.checkAccepted("a narrower stair");
     UsabilitySuite.checkField(editor, "Width (mm)", "900", " after the edit");
@@ -183,6 +204,7 @@ class BimStructureJourney {
 
   /** A ground floor's Inspector has the foundations below it, closed until a click, and they can be set there. */
   function setFoundations():Void {
+    suite.narrate("Select the ground floor slab and expand the Foundations section in the Inspector.");
     bim.clickPlan(6500.0, 3300.0);
     UsabilitySuite.check(editor.find(PADS, AccessibilityRole.Checkbox) == null, "Foundations start closed");
     editor.clickNode(editor.reveal("Foundations", AccessibilityRole.Button));
@@ -193,6 +215,7 @@ class BimStructureJourney {
     }
     suite.stepAtEverySize("foundations");
 
+    suite.narrate("Deepen the strip foundation to 600 millimeters and enable automatic pads under both columns.");
     UsabilitySuite.commit(editor, STRIP_DEPTH, "600");
     bim.checkAccepted("a deeper strip");
     UsabilitySuite.checkField(editor, STRIP_DEPTH, "600", " after the edit");
@@ -203,6 +226,7 @@ class BimStructureJourney {
     editor.clickNode(editor.reveal(PADS, AccessibilityRole.Checkbox));
     bim.checkAccepted("no pads");
 
+    suite.narrate("Turn off automatic pads and specify a 300 millimeter raft foundation slab.");
     UsabilitySuite.commit(editor, RAFT_THICKNESS, "300");
     bim.checkAccepted("the raft");
     UsabilitySuite.checkField(editor, RAFT_THICKNESS, "300", " after the edit");

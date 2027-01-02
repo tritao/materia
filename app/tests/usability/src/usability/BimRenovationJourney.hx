@@ -81,6 +81,7 @@ class BimRenovationJourney {
   /** The room to renovate, 6 by 4 m, with every tool at hand. */
   function drawRoom():Void {
     suite.startEmptyBuilding(editor);
+    suite.narrate("Show all tool tabs and drag out a 6 by 4 meter room to renovate.");
     editor.click(UsabilitySuite.TOOL_SET, AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn(UsabilitySuite.ROOM_TOOL, AccessibilityRole.Button),
       "showing all tools keeps the Room tool");
@@ -92,14 +93,17 @@ class BimRenovationJourney {
 
   /** A drag that starts outside every room is refused with a reason; one inside splits the room along it. */
   function splitRoom():Void {
+    suite.narrate("Select the Partition tool from Model to split the room into two spaces.");
     bim.chooseTool("Model", PARTITION);
     UsabilitySuite.check(!editor.visible(PARTITION_NEEDS), "one room is enough to split");
     suite.stepAtEverySize("partition tool");
+    suite.narrate("Drag outside the room first to confirm Partition refuses to start in open space.");
     bim.dragPlan(700, 700, 700, 1500);
     checkRefused("Start inside a room");
     checkRooms(1, "a refused partition changes nothing");
     suite.stepAtEverySize("refused partition");
 
+    suite.narrate("Drag vertically inside the room to split it cleanly into 2 meter and 4 meter rooms.");
     bim.dragPlan(3000, 2000, 3000, 4000);
     bim.checkAccepted("the partition");
     checkRooms(2, "the partition makes two rooms of one");
@@ -109,14 +113,17 @@ class BimRenovationJourney {
 
   /** Only a wall between two rooms joins them, and with one room left Merge says that it needs two. */
   function mergeRooms():Void {
+    suite.narrate("Switch to Merge adjacent rooms to join the partitioned spaces back together.");
     bim.chooseTool("Model", MERGE);
     UsabilitySuite.check(!editor.visible(MERGE_NEEDS), "two rooms are enough to merge");
     suite.stepAtEverySize("merge tool");
+    suite.narrate("Click an exterior wall to see Merge refuse walls that do not separate two rooms.");
     bim.clickPlan(1000, 3000);
     checkRefused("Select an interior wall to merge rooms");
     checkRooms(2, "an outer wall joins nothing");
     suite.stepAtEverySize("refused merge");
 
+    suite.narrate("Click the shared interior partition wall to merge both spaces back into one room.");
     bim.clickPlan(3000, 3000);
     bim.checkAccepted("the merge");
     checkRooms(1, "a click on the shared wall joins the rooms");
@@ -127,15 +134,18 @@ class BimRenovationJourney {
 
   /** A typed size is drawn from where the drag leaves the room's edge, and holds for that one extension. */
   function extendRoom():Void {
+    suite.narrate("Select Extend a room under Modify to add an alcove using exact dimensions.");
     bim.chooseTool("Modify", EXTEND);
     for (label in [WIDTH, DEPTH]) UsabilitySuite.checkField(editor, label, "", " before an extension");
     checkDone();
     suite.stepAtEverySize("extend tool");
+    suite.narrate("Type a 2000 millimeter width and 1.5 meter depth, which converts live to 1500 millimeters.");
     editor.replaceText(WIDTH, "2000");
     editor.replaceText(DEPTH, "1.5m");
     UsabilitySuite.check(editor.visible("= 1500 mm", AccessibilityRole.Text), "a size in metres is shown in mm");
     suite.stepAtEverySize("extension size");
 
+    suite.narrate("Drag outward from the room edge to apply the typed extension and clear the fields.");
     bim.dragPlan(3000, 5000, 3200, 5300);
     bim.checkAccepted("the extension");
     checkRooms(1, "an extension belongs to its room");
@@ -150,6 +160,7 @@ class BimRenovationJourney {
   /** Transform has nothing to apply without a selection, and Escape drops the selection and the tool alike. */
   function cancelTransform():Void {
     final before = bim.building().accepted;
+    suite.narrate("Open the Move, copy, or mirror tool to see its options before selecting a room.");
     bim.chooseTool("Modify", TRANSFORM);
     UsabilitySuite.check(editor.visible("0 selected", AccessibilityRole.Text), "Transform starts with no selection");
     UsabilitySuite.check(!editor.enabled("Apply", AccessibilityRole.Button), "there is nothing to apply yet");
@@ -158,10 +169,12 @@ class BimRenovationJourney {
     for (field in [OFFSET_X, OFFSET_Y]) UsabilitySuite.checkField(editor, field, "0", " before a transform");
     suite.stepAtEverySize("transform tool");
 
+    suite.narrate("Click the room to select it and enable Apply for the transform controls.");
     bim.clickPlan(4000, 2500);
     UsabilitySuite.check(editor.visible("1 selected", AccessibilityRole.Text), "a click selects the room");
     UsabilitySuite.check(editor.enabled("Apply", AccessibilityRole.Button), "a selection can be applied");
     suite.stepAtEverySize("transform selection");
+    suite.narrate("Press Escape to cancel the transform and leave the room completely unchanged.");
     editor.pressKey(UiKey.Escape);
     checkTool("Select", "Escape leaves Transform");
     UsabilitySuite.check(editor.find("1 selected") == null, "the transform's controls are gone");
@@ -171,6 +184,7 @@ class BimRenovationJourney {
 
   /** Enter in an offset's field applies the transform, as it does in the plan. */
   function typeOffset():Void {
+    suite.narrate("Reopen Transform, select the room, and enter a negative 500 millimeter X offset.");
     bim.chooseTool("Modify", TRANSFORM);
     bim.clickPlan(4000, 2500);
     editor.replaceText(OFFSET_X, "-500");
@@ -183,6 +197,7 @@ class BimRenovationJourney {
 
   /** A mirrored and turned copy beside the room, set in the toolbar and applied with its button. */
   function copyRoom():Void {
+    suite.narrate("Configure Copy mode with horizontal mirror, 90 degree rotation, and a 7500 millimeter X offset.");
     bim.chooseTool("Modify", TRANSFORM);
     bim.clickPlan(4000, 2500);
     pick(MODE, "Copy");
@@ -191,6 +206,7 @@ class BimRenovationJourney {
     editor.replaceText(OFFSET_X, "7500");
     UsabilitySuite.check(editor.visible("1 selected", AccessibilityRole.Text), "the choices keep the selection");
     suite.stepAtEverySize("copy with mirror and rotation");
+    suite.narrate("Click Apply to create the rotated mirrored copy right beside the original room.");
     editor.click("Apply", AccessibilityRole.Button);
     bim.checkAccepted("the copy");
     checkRooms(2, "the copy is a room of its own");
@@ -203,6 +219,7 @@ class BimRenovationJourney {
 
   /** A drag in the plan fills in the offset, and Enter applies it. */
   function moveRoom():Void {
+    suite.narrate("Drag the copied room upward on the plan to preview its new Y offset before confirming.");
     bim.chooseTool("Modify", TRANSFORM);
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, MODE) == "Move", "a new transform is a move again");
     final room = rooms()[1];
@@ -213,6 +230,7 @@ class BimRenovationJourney {
     UsabilitySuite.check(editor.fieldValue(OFFSET_Y) != "0", "the toolbar shows how far the room was dragged");
     UsabilitySuite.check(rooms()[1].y == from, "nothing moves before Enter");
     suite.stepAtEverySize("dragged room");
+    suite.narrate("Press Enter to commit the dragged move and return to Select.");
     editor.pressKey(UiKey.Enter);
     bim.checkAccepted("the move");
     checkRooms(2, "a move adds no room");
@@ -223,9 +241,11 @@ class BimRenovationJourney {
 
   /** A polygon room over another room is refused with a reason. One beside the rooms shares their level. */
   function drawPolygonBesideRooms():Void {
+    suite.narrate("Choose the Polygon room tool to draw an irregular room corner by corner.");
     bim.chooseTool("Model", POLYGON);
     UsabilitySuite.check(editor.visible("0 corners", AccessibilityRole.Text), "Polygon is ready on a used level");
     suite.stepAtEverySize("polygon on a used level");
+    suite.narrate("Trace corners that overlap an existing room to confirm Polygon rejects the outline.");
     for (corner in OUTLINE) bim.clickPlan(corner.x, corner.y);
     editor.pressKey(UiKey.Enter);
     UsabilitySuite.check(bim.building().message.contains("overlaps"),
@@ -235,6 +255,7 @@ class BimRenovationJourney {
     suite.stepAtEverySize("polygon over a room");
     editor.pressKey(UiKey.Escape);
 
+    suite.narrate("Draw a slanted polygon room inside the clear gap between the two existing rooms.");
     bim.chooseTool("Model", POLYGON);
     for (corner in GAP_OUTLINE) bim.clickPlan(corner.x, corner.y);
     checkCorners(GAP_OUTLINE.length, "the gap takes every corner");
@@ -252,6 +273,7 @@ class BimRenovationJourney {
 
   /** A new level, added while Polygon is in use, takes a polygon room of its own. */
   function addPolygonLevel():Void {
+    suite.narrate("Add an empty upper level while keeping the Polygon tool ready for a new outline.");
     bim.chooseTool("Model", POLYGON);
     editor.click("Add level", AccessibilityRole.Button);
     bim.checkAccepted("the empty level");
@@ -272,10 +294,12 @@ class BimRenovationJourney {
   /** Backspace takes the last corner back, too few corners are refused, and Escape drops the outline. */
   function takeBackCorners():Void {
     final before = bim.building().accepted;
+    suite.narrate("Place three corners on Level 2 to start tracing a polygon outline.");
     bim.chooseTool("Model", POLYGON);
     for (i in 0...3) bim.clickPlan(OUTLINE[i].x, OUTLINE[i].y);
     checkCorners(3, "each click adds a corner");
     suite.stepAtEverySize("polygon corners");
+    suite.narrate("Press Backspace to remove the last corner, then Enter to confirm two corners are refused.");
     editor.pressKey(UiKey.Backspace);
     checkCorners(2, "Backspace removes the last corner");
     editor.pressKey(UiKey.Enter);
@@ -284,6 +308,7 @@ class BimRenovationJourney {
     checkCorners(2, "a refused outline keeps its corners");
     suite.stepAtEverySize("polygon with two corners");
 
+    suite.narrate("Press Escape to discard the incomplete outline and clear the refusal message.");
     editor.pressKey(UiKey.Escape);
     checkTool("Select", "Escape leaves Polygon");
     checkCorners(0, "Escape drops the outline");
@@ -293,6 +318,7 @@ class BimRenovationJourney {
   }
 
   function closePolygon():Void {
+    suite.narrate("Click all five corners and press Enter to close them into a polygon room.");
     bim.chooseTool("Model", POLYGON);
     for (corner in OUTLINE) bim.clickPlan(corner.x, corner.y);
     checkCorners(OUTLINE.length, "every corner is on the outline");
@@ -304,6 +330,7 @@ class BimRenovationJourney {
     checkTool("Select", "a closed outline leaves Polygon");
     suite.stepAtEverySize("polygon room");
 
+    suite.narrate("Select the completed polygon room to inspect its usable area in the Inspector.");
     bim.clickPlan(3000, 3000);
     editor.reveal("Usable area", AccessibilityRole.TextField);
     suite.stepAtEverySize("polygon room properties");
@@ -314,6 +341,7 @@ class BimRenovationJourney {
    * which stays on the plan.
    */
   function undoPolygon():Void {
+    suite.narrate("Select Partition beside the polygon room to see that it applies only to rectangular rooms.");
     bim.chooseTool("Model", PARTITION);
     UsabilitySuite.check(!editor.visible(PARTITION_NEEDS), "Partition does not ask for a room that is there");
     UsabilitySuite.check(editor.visible(PARTITION_LIMIT, AccessibilityRole.Text),
@@ -332,20 +360,24 @@ class BimRenovationJourney {
 
   /** Four walls on the empty level, clear of the rooms below, one with a typed length, each starting where the last one ends. */
   function drawWalls():Void {
+    suite.narrate("Switch to the Wall tool on Level 2 to enclose a space with standalone walls.");
     bim.chooseTool("Model", WALL);
     UsabilitySuite.checkField(editor, WALL_LENGTH, "", " for a new wall");
     UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Wall assembly") == "Envelope",
       "Wall shows what it builds with");
     checkDone();
     suite.stepAtEverySize("wall tool");
+    suite.narrate("Click start and end points on the plan to draw the first wall segment.");
     bim.clickPlan(1000, 1000);
     checkWalls(0, "the first click only starts a wall");
     bim.clickPlan(5000, 1000);
     checkWalls(1, "the second click ends it");
     suite.stepAtEverySize("first wall");
 
+    suite.narrate("Type a 3000 millimeter length to constrain the next vertical wall segment accurately.");
     editor.replaceText(WALL_LENGTH, "3000");
     suite.stepAtEverySize("typed wall length");
+    suite.narrate("Continue drawing the remaining three walls to enclose a closed perimeter on Level 2.");
     bim.clickPlan(5000, 2500);
     checkWalls(2, "the next click continues from there");
     UsabilitySuite.check(bim.level().walls.exists(w -> w.vertical && w.length == 3000),
@@ -362,15 +394,18 @@ class BimRenovationJourney {
 
   /** A click between the walls makes a room of them, once it has a name. */
   function promoteWalls():Void {
+    suite.narrate("Select Promote enclosed walls to turn the four standalone walls into a named room.");
     bim.chooseTool("Modify", PROMOTE);
     UsabilitySuite.checkField(editor, "Room name", "", " before a room is named");
     checkDone();
     suite.stepAtEverySize("promote tool");
+    suite.narrate("Click inside the walls without a name first to confirm Promote asks for one.");
     bim.clickPlan(3000, 2500);
     checkRefused("Enter a room name");
     checkTool("Promote", "a refused room keeps the tool");
     suite.stepAtEverySize("promote without a name");
 
+    suite.narrate("Name the room Studio and click inside again to promote the enclosure into a room.");
     editor.replaceText("Room name", "Studio");
     bim.clickPlan(3000, 2500);
     bim.checkAccepted("the promoted room");

@@ -51,7 +51,7 @@ class BimTerrainJourney {
 
   public static function run(suite:UsabilitySuite):Void {
     final garden = open(suite, GARDEN);
-    garden.openTerrain();
+    garden.openTerrain(false);
     garden.placeBuilding();
     garden.inspectPoint();
     garden.limitFirst();
@@ -61,7 +61,7 @@ class BimTerrainJourney {
     garden.retainEdges();
     suite.closeEditor();
     final drained = open(suite, DRAINAGE);
-    drained.openTerrain();
+    drained.openTerrain(true);
     drained.locateWarnings();
     drained.changeOutlets();
     drained.removeChannel();
@@ -79,9 +79,11 @@ class BimTerrainJourney {
     if (name == DRAINAGE) {
       UsabilitySuite.check(editor.visible(UsabilitySuite.CHECKS + "3 warnings", AccessibilityRole.Button),
         name + " surfaces its 3 drainage warnings in Building checks");
+      suite.narrate("Open the site drainage example, which highlights three drainage warnings right in Building checks.");
     } else {
       UsabilitySuite.check(!editor.labels(AccessibilityRole.Button)
         .exists(label -> label.startsWith(UsabilitySuite.CHECKS)), name + " has no building checks to resolve");
+      suite.narrate("Open the sloping garden example with an existing survey and no building warnings.");
     }
     UsabilitySuite.check(editor.row("Existing terrain") != null, name + " lists its terrain");
     suite.stepAtEverySize(name);
@@ -89,7 +91,10 @@ class BimTerrainJourney {
   }
 
   /** Structure, Terrain shows the site's tools over the plan and its survey and drainage in the Inspector. */
-  function openTerrain():Void {
+  function openTerrain(drained:Bool):Void {
+    suite.narrate(drained
+      ? "Switch to the Terrain tool to inspect trapped runoff and drainage controls on the second site."
+      : "Open the Structure tab and activate Terrain to review earthworks, contour, and drainage settings.");
     editor.click("Show Structure tools", AccessibilityRole.Button);
     editor.click(TERRAIN, AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn(TERRAIN, AccessibilityRole.Button), "Terrain is the tool in use");
@@ -116,12 +121,14 @@ class BimTerrainJourney {
 
   /** Place turns the building on its plot, and Done leads back to the terrain. */
   function placeBuilding():Void {
+    suite.narrate("Click Place building to inspect positioning and ground floor elevation fields on the plot.");
     editor.click("Place building", AccessibilityRole.Button);
     bim.eachSize("place building", at -> {
       suite.checkUsable(editor, ["Rotate 90°", "Reset position", "Done"], at);
       for (name in ["Site X (mm)", "Site Y (mm)", "Rotation (°)", "Ground floor elevation (mm)"])
         bim.checkReached(name, AccessibilityRole.TextField, at);
     });
+    suite.narrate("Rotate the building 90 degrees on its site, then reset it back to zero.");
     editor.click("Rotate 90°", AccessibilityRole.Button);
     bim.checkAccepted("the turned building");
     UsabilitySuite.check(editor.visible("Place building · 90°", AccessibilityRole.Text), "the toolbar names the angle");
@@ -136,6 +143,7 @@ class BimTerrainJourney {
 
   /** A survey point picked from the list shows its coordinates; the site is picked the same way. */
   function inspectPoint():Void {
+    suite.narrate("Pick the Channel head survey point to inspect its easting, northing, and elevation.");
     bim.pick(TARGET, "Channel head");
     bim.eachSize("survey point", at -> {
       suite.checkUsable(editor, ["Remove point"], at);
@@ -150,12 +158,14 @@ class BimTerrainJourney {
   /** A platform set up before grading can stay clear of the channel, so the runoff stays on. Undo takes it all back. */
   function limitFirst():Void {
     checkOn(GRADE, false, " before the platform");
+    suite.narrate("Enable Limit to platform before grading so earthworks stay clear of the runoff channel.");
     toggle(LIMIT);
     bim.checkAccepted("a platform on ungraded ground");
     bim.eachSize("platform before grading", at -> {
       for (name in ["Southwest Z (mm)", "South Y (mm)", "Depth (mm)"])
         bim.checkReached(name, AccessibilityRole.TextField, at);
     });
+    suite.narrate("Shorten the platform north of the channel and turn on Grade site with runoff active.");
     UsabilitySuite.commit(editor, "South Y (mm)", "0");
     bim.checkAccepted("a platform north of the channel");
     UsabilitySuite.commit(editor, "Depth (mm)", "6000");
@@ -176,12 +186,14 @@ class BimTerrainJourney {
 
   /** Level ground would stop the channel, which is said and changes nothing. Without runoff the site can be graded. */
   function gradeSite():Void {
+    suite.narrate("Try grading the whole site with runoff enabled to confirm it refuses flattening the channel.");
     toggle(GRADE);
     UsabilitySuite.check(bim.building().message.contains("Channel must fall downhill")
       && editor.shows("Channel must fall downhill"), 'the refusal is shown, got "${bim.building().message}"');
     checkOn(GRADE, false, " once refused");
     suite.stepAtEverySize("grading refused");
 
+    suite.narrate("Turn off runoff and grade the full site to calculate cut and fill volumes.");
     toggle(RUNOFF);
     bim.checkAccepted("no runoff");
     UsabilitySuite.check(editor.find("Trapped catchment") == null, "without runoff its results are gone");
@@ -198,6 +210,7 @@ class BimTerrainJourney {
       bim.checkReached(LIMIT, AccessibilityRole.Checkbox, at);
     });
 
+    suite.narrate("Limit grading to a 70 square meter building platform and inspect its edge options.");
     toggle(LIMIT);
     bim.checkAccepted("the platform");
     checkReading("Total graded footprint", "70 m²");
@@ -210,17 +223,20 @@ class BimTerrainJourney {
 
   /** A second platform is drawn on the plan by its corners, selected by its name and removed again. */
   function addPlatform():Void {
+    suite.narrate("Choose Add platform to sketch a second graded terrace south of the studio.");
     bim.pick(LINES, "Add platform");
     bim.eachSize("new platform", at -> {
       for (name in ["Platform name", "Southwest grade in mm"]) bim.checkReached(name, AccessibilityRole.TextField, at);
       suite.checkUsable(editor, ["Cancel"], at);
       UsabilitySuite.check(!editor.enabled("Apply", AccessibilityRole.Button), "a platform needs corners first" + at);
     });
+    suite.narrate("Name the platform Lower lawn, set its grade elevation, and click all four corners.");
     editor.replaceText("Platform name", "Lower lawn");
     editor.replaceText("Southwest grade in mm", "-500");
     for (corner in LAWN) bim.clickPlan(corner.x, corner.y);
     bim.checkAccepted("the corners");
     bim.eachSize("platform corners", at -> suite.checkUsable(editor, ["Back", "Restart", "Cancel", "Apply"], at));
+    suite.narrate("Apply the Lower lawn platform to inspect its footprint, then remove it to clean up.");
     editor.click("Apply", AccessibilityRole.Button);
     bim.checkAccepted("the second platform");
     UsabilitySuite.check(bim.choice(TARGET) == "Lower lawn", "the new platform is selected, got " + bim.choice(TARGET));
@@ -236,6 +252,7 @@ class BimTerrainJourney {
   function compareStages():Void {
     final cut = "Cut " + reading("Cut");
     final fill = "Fill " + reading("Fill");
+    suite.narrate("Toggle the cut and fill comparison overlay to check proposed terrain volumes against the survey.");
     editor.click(COMPARE, AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn(COMPARE, AccessibilityRole.Button), "Cut / fill is on");
     bim.eachSize("cut and fill", at -> {
@@ -248,10 +265,12 @@ class BimTerrainJourney {
 
   /** Each edge treatment brings its own dimensions, and a wall with a base is dug and then finished. */
   function retainEdges():Void {
+    suite.narrate("Switch the platform edge treatment to batter to reveal its side slope setting.");
     bim.pick(EDGE, "batter");
     bim.checkAccepted("battered edges");
     bim.eachSize("battered edges", at -> bim.checkReached("Edge batter (H:1V)", AccessibilityRole.TextField, at));
 
+    suite.narrate("Change edges to retained to generate a perimeter retaining wall with stem quantities.");
     bim.pick(EDGE, "retained");
     bim.checkAccepted("retained edges");
     UsabilitySuite.check(editor.find("Edge batter (H:1V)") == null, "a retained edge has no batter");
@@ -261,6 +280,7 @@ class BimTerrainJourney {
         bim.checkReached(name, AccessibilityRole.TextField, at);
     });
 
+    suite.narrate("Enable a retaining wall base footing to inspect toe, heel, and excavation dimensions.");
     toggle("Wall base");
     bim.checkAccepted("the wall's base");
     checkReading("Base width", "950 mm");
@@ -280,7 +300,13 @@ class BimTerrainJourney {
       "the site has three drainage warnings, got " + warnings.join(" | "));
     UsabilitySuite.check(warnings.exists(name -> name.endsWith("Trapped runoff at C · 126 m²")),
       "a warning names its survey point, got " + warnings.join(" | "));
+    final cues = [
+      "Locate the first drainage warning to focus the plan directly on the affected area.",
+      "Jump to the second drainage warning to inspect its site condition without editing.",
+      "Locate the third drainage warning to verify every trapped runoff issue on the plan."
+    ];
     for (i in 1...warnings.length) {
+      suite.narrate(cues[i - 1]);
       bim.pick(WARNINGS, warnings[i]);
       UsabilitySuite.check(bim.choice(WARNINGS) == warnings[i],
         '"${warnings[i]}" is located, got ' + bim.choice(WARNINGS));
@@ -298,6 +324,7 @@ class BimTerrainJourney {
     UsabilitySuite.check(offered.contains("C") && !offered.contains("SW") && !offered.contains("SE"),
       "only points that are no outlet and start no channel are offered, got " + offered.join(" | "));
 
+    suite.narrate("Add survey point C as a second outlet to drain the trapped hollow down to zero.");
     bim.pick(ADD_OUTLET, "C");
     bim.checkAccepted("the hollow as an outlet");
     checkChoice("Outlet 1", "SW");
@@ -324,6 +351,7 @@ class BimTerrainJourney {
 
   /** A channel is listed by where it starts and ends, and can be removed there. */
   function removeChannel():Void {
+    suite.narrate("Remove Channel 1 from the Inspector list to confirm channel length drops to zero.");
     checkChoice("Channel 1", "SE → SW");
     bim.pick("Channel 1", "Remove channel");
     bim.checkAccepted("the channel's removal");
@@ -340,6 +368,7 @@ class BimTerrainJourney {
 
   /** The platform offered first stays clear of the channel, so the site grades at once and keeps its channel. */
   function gradeDrained():Void {
+    suite.narrate("Limit grading to the default platform and grade beside the channel while keeping runoff on.");
     toggle(LIMIT);
     bim.checkAccepted("a platform on the drained site");
     toggle(GRADE);
@@ -359,6 +388,7 @@ class BimTerrainJourney {
 
   /** The raft is dug with room to work and sloped sides, and backfilled in the finished stage. */
   function excavateRaft():Void {
+    suite.narrate("Turn on Excavate foundations to compute dig volume, buried concrete, and backfill quantities.");
     toggle("Excavate foundations");
     bim.checkAccepted("the excavation");
     bim.eachSize("excavation", at -> {
@@ -376,6 +406,7 @@ class BimTerrainJourney {
 
   /** A channel follows survey points downhill, says what it would do before Apply, and one Undo removes it. */
   function drawChannel():Void {
+    suite.narrate("Enable Cut channels to inspect bed width, depth, and side slope settings.");
     toggle("Cut channels");
     bim.checkAccepted("cut channels");
     bim.eachSize("cut channels", at -> {
@@ -383,14 +414,17 @@ class BimTerrainJourney {
         bim.checkReached(name, AccessibilityRole.TextField, at);
     });
 
+    suite.narrate("Open Pick outlets briefly to view the active outlet count on the plan toolbar.");
     bim.pick(LINES, "Pick outlets");
     UsabilitySuite.check(editor.visible("Outlets · 1", AccessibilityRole.Text), "the toolbar counts the outlets");
     bim.eachSize("outlets", at -> suite.checkUsable(editor, ["Clear", "Cancel", "Apply"], at));
     editor.click("Cancel", AccessibilityRole.Button);
 
+    suite.narrate("Switch to Draw channel, noting Apply stays disabled until at least two points are picked.");
     bim.pick(LINES, "Draw channel");
     UsabilitySuite.check(!editor.enabled("Apply", AccessibilityRole.Button), "a channel needs two points");
     suite.stepAtEverySize("new channel");
+    suite.narrate("Click the north edge and hollow points to preview the new drainage channel and its warning.");
     bim.clickPlan(NORTH.x, NORTH.y);
     bim.checkAccepted("the channel's start");
     bim.clickPlan(HOLLOW.x, HOLLOW.y);
@@ -402,6 +436,7 @@ class BimTerrainJourney {
       for (name in ["Trapped catchment", "Channel cut", "Warnings", "Warning 1"])
         bim.checkReached(name, AccessibilityRole.TextField, at);
     });
+    suite.narrate("Apply Channel 2 so both channels appear in the Inspector list.");
     editor.click("Apply", AccessibilityRole.Button);
     bim.checkAccepted("the channel");
     checkReading("Channel length", "21.29 m");
@@ -411,6 +446,7 @@ class BimTerrainJourney {
       for (name in ["Channel 1", "Channel 2"]) bim.checkReached(name, AccessibilityRole.ComboBox, at);
     });
 
+    suite.narrate("Select the warning where Channel 2 crosses the raft to expose the Show section action.");
     final clash = options(WARNINGS).find(name -> name.endsWith("Channel 2 intersects raft"));
     if (clash == null) throw "The channel through the raft is not a warning: " + options(WARNINGS).join(" | ");
     bim.pick(WARNINGS, clash);
@@ -425,6 +461,7 @@ class BimTerrainJourney {
 
   /** Done puts the terrain's tools away. */
   function leaveTerrain():Void {
+    suite.narrate("Click Done to exit terrain editing and hide the site tools cleanly.");
     editor.click("Done", AccessibilityRole.Button);
     UsabilitySuite.check(!editor.isOn(TERRAIN, AccessibilityRole.Button) && editor.find(TARGET) == null,
       "the terrain's tools are gone");
@@ -437,9 +474,18 @@ class BimTerrainJourney {
   function checkStages(name:String):Void {
     editor.click(COMPARE, AccessibilityRole.Button);
     for (stage in [
-      {option: "finished", label: "Finished terrain"},
-      {option: "excavation", label: "Foundation excavation"}
+      {
+        option: "finished",
+        label: "Finished terrain",
+        cue: "Compare the finished terrain stage with the original surveyed ground."
+      },
+      {
+        option: "excavation",
+        label: "Foundation excavation",
+        cue: "Switch the comparison view to inspect the foundation excavation stage."
+      }
     ]) {
+      suite.narrate(stage.cue);
       bim.pick(STAGE, stage.option);
       bim.checkAccepted("the stage " + stage.option);
       bim.eachSize(name + " " + stage.option, at -> {

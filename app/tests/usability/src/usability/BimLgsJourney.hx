@@ -47,18 +47,24 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     framed.turnOff();
     suite.closeEditor();
     final unframed = BimLgsJourney(suite, BimPlanDriver.openExample(suite, EXAMPLES + UNFRAMED));
-    unframed.turnOn();
+    unframed.turnOn(false);
     unframed.frameBuilding();
   }
 
   /** The LGS tab turns the framing controls on, and the Inspector's own button agrees. */
-  function turnOn():Void {
+  function turnOn(framed:Bool = true):Void {
+    suite.narrate(framed
+      ? "Open the LGS ribbon tab on the framed building to review steel framing tools and view modes."
+      : "Open the unframed building example and show the LGS ribbon tab to begin auto-framing.");
     bim.showTools("LGS");
     final tools = [TOGGLE, "Include this wall in the batch", "Apply the current stud profile and spacing"]
       .concat([for (name in VIEWS) viewTool(name)]);
     bim.eachSize("LGS tools", at -> suite.checkUsable(editor, tools, at));
     UsabilitySuite.check(!editor.isOn(HEADER, AccessibilityRole.Button), "a building opens without framing controls");
 
+    suite.narrate(framed
+      ? "Toggle framing controls on to enable 3D visibility modes, wall picking, and stud profile options."
+      : "Turn on framing controls so we can configure and preview automatic wall framing rules.");
     editor.click(TOGGLE, AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn(TOGGLE, AccessibilityRole.Button) && editor.isOn(HEADER, AccessibilityRole.Button),
       "the ribbon and the Inspector agree that LGS is on");
@@ -71,6 +77,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** Choosing a wall from the list shows its framing properties under the controls. */
   function inspectWall():Void {
+    suite.narrate("Pick the Ground South support wall to inspect its stud profile, track profile, and spacing.");
     bim.pick(WALL, "Ground / South support");
     UsabilitySuite.check(bim.choice(MEMBER) == "Wall properties",
       "the wall itself is selected, got " + bim.choice(MEMBER));
@@ -84,7 +91,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** Each view on the ribbon is the one the Inspector's menu shows. */
   function switchViews():Void {
+    final cues = [
+      "Architecture" => "Switch the 3D viewport to Architecture view to focus on the building envelope.",
+      "Steel" => "Switch to Steel view to reveal the light-gauge steel framing members inside each wall.",
+      "Isolate" => "Isolate the selected framed wall in 3D to examine its studs and tracks closely.",
+      "Combined" => "Show the Combined view so architectural layers and steel framing appear together."
+    ];
     for (name in ["Architecture", "Steel", "Isolate", "Combined"]) {
+      suite.narrate(cues.get(name) ?? 'Switch the 3D visibility mode to $name view.');
       editor.click(viewTool(name), AccessibilityRole.Button);
       UsabilitySuite.check(editor.isOn(viewTool(name), AccessibilityRole.Button) && bim.choice(VISIBILITY) == name,
         'the 3D view is "$name", got ' + bim.choice(VISIBILITY));
@@ -94,6 +108,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** A stud leads to a fastener, the fastener to the members it joins, and either back to the wall. */
   function followFastener():Void {
+    suite.narrate("Select the first stud from the wall member list to check its cut length and mark.");
     final studs = options(MEMBER).filter(name -> name.endsWith(" / Stud"));
     UsabilitySuite.check(studs.length > 0, "the wall lists its studs");
     bim.pick(MEMBER, studs[0]);
@@ -107,6 +122,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     });
 
     // The first option is the number of connections, not one of them.
+    suite.narrate("Jump from the stud to one of its rivets to inspect diameter, grip, and joined members.");
     final fasteners = options(FASTENERS);
     UsabilitySuite.check(fasteners.length > 1, "the stud lists its fasteners, got " + fasteners.join(" | "));
     bim.pick(FASTENERS, fasteners[1]);
@@ -117,6 +133,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       bim.checkReached(MATES, AccessibilityRole.ComboBox, at);
     });
 
+    suite.narrate("Follow the fastener to a connected member, then navigate back up to the wall properties.");
     final mates = options(MATES).slice(1);
     UsabilitySuite.check(mates.length > 1, "a fastener joins two members at least, got " + mates.join(" | "));
     final mate = mates.find(name -> name.startsWith("a2/"));
@@ -134,6 +151,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** A building without wall systems offers a pair, which one Undo removes. */
   function addSystems():Void {
+    suite.narrate("Add the starter interior and exterior wall framing systems to unlock Auto frame.");
     bim.checkReached(STARTERS, AccessibilityRole.Button, " without systems");
     editor.click(STARTERS, AccessibilityRole.Button);
     bim.checkReached(SYSTEM, AccessibilityRole.ComboBox, " with systems");
@@ -150,6 +168,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** The framed building's quantities open in place of the plan, and lead back to it. */
   function readSchedules():Void {
+    suite.narrate("Open schedules and quantities from the Views tab to review the framed building takeoff.");
     bim.showTools("Views");
     editor.click("Inspect schedules and quantities", AccessibilityRole.Button);
     bim.eachSize("quantities", at -> {
@@ -163,6 +182,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** The Inspector's button puts the framing controls away. */
   function turnOff():Void {
+    suite.narrate("Switch off the LGS workbench in the Inspector to tuck the framing controls away.");
     editor.click(HEADER, AccessibilityRole.Button);
     UsabilitySuite.check(!editor.isOn(HEADER, AccessibilityRole.Button)
       && editor.find(VISIBILITY, AccessibilityRole.ComboBox) == null, "LGS is off and its controls are gone");
@@ -171,6 +191,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   /** Auto frame proposes a system for every wall, says what it would cut, and changes the building only on Apply. */
   function frameBuilding():Void {
+    suite.narrate("Open Auto frame and assign exterior, interior, and bearing steel systems across all walls.");
     bim.checkReached("Auto frame", AccessibilityRole.Button, " with systems");
     editor.click("Auto frame", AccessibilityRole.Button);
     bim.pick("Exterior system", "Exterior 153 #c2");
@@ -183,6 +204,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       bim.checkReached(PREVIEW, AccessibilityRole.Button, at);
     });
 
+    suite.narrate("Preview the framing plan to review member counts, junction clashes, and connection audits before applying.");
     final apply = "Apply 6 walls";
     editor.clickNode(editor.reveal(PREVIEW, AccessibilityRole.Button));
     UsabilitySuite.check(!editor.showsUnsaved(), "a preview changes nothing");
@@ -198,6 +220,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       checkProperties(at);
     });
 
+    suite.narrate("Apply the previewed framing across all six walls to finish framing the building.");
     editor.clickNode(editor.reveal(apply, AccessibilityRole.Button));
     UsabilitySuite.check(editor.showsUnsaved(), "Apply frames the walls");
     UsabilitySuite.check(editor.find(PREVIEW, AccessibilityRole.Button) == null, "Apply closes the preview");

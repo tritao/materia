@@ -318,25 +318,35 @@ class MachineAndWorkbenchJourneys {
 
   /** Sets up sensors, is refused a duplicate name, moves a mount and undoes it, and looks through the inspection camera. */
   function sensorsAndInspectionCameraImpl():Void {
-    for (size in UsabilitySuite.PART_WINDOWS) {
-      suite.closeEditor();
-      final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
-      final at = UsabilitySuite.resizePart(editor, size);
-      editor.click("Sensors", AccessibilityRole.Tab);
-      editLidar(editor, at);
-      refuseDuplicateName(editor, at);
-      changeMountOwnership(editor, at);
-      addCameraMount(editor, at);
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      final runSweep = () -> {
+        suite.closeEditor();
+        final editor = suite.launch(UiHostContext.detached(suite.fonts, suite.events));
+        final at = UsabilitySuite.resizePart(editor, size);
+        editor.click("Sensors", AccessibilityRole.Tab);
+        editLidar(editor, at);
+        refuseDuplicateName(editor, at);
+        changeMountOwnership(editor, at);
+        addCameraMount(editor, at);
+      };
+      if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
     repairDuplicateNames();
     suite.closeEditor();
     final editor = suite.launchMachine();
-    for (size in UsabilitySuite.PART_WINDOWS) checkMachineSensors(editor, UsabilitySuite.resizePart(editor, size));
+    for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
+      final size = UsabilitySuite.PART_WINDOWS[i];
+      if (i == 0) checkMachineSensors(editor, UsabilitySuite.resizePart(editor, size))
+      else suite.withVideoPaused(() -> checkMachineSensors(editor, UsabilitySuite.resizePart(editor, size)));
+    }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
     lookThroughInspectionCamera(editor);
   }
 
   /** The scan and mount angles are typed in degrees, and Undo takes one back. */
   function editLidar(editor:UiDriver, at:String):Void {
+    suite.narrate("Add a second LiDAR sensor and configure its scan start angle and field of view in degrees.");
     UsabilitySuite.press(editor, "LiDAR");
     UsabilitySuite.check(editor.fieldValue("Name") == "lidar 2", "the new LiDAR is the one selected" + at);
     for (field in ["Update rate (Hz)", "Noise σ (m)", "Noise seed"])
@@ -347,6 +357,7 @@ class MachineAndWorkbenchJourneys {
       && editor.fieldValue("Field of view (°)") == "180",
       "the scan angles are kept in degrees" + at);
     suite.step("scan angles" + at);
+    suite.narrate("Enter roll, pitch, and yaw mount angles to orient the LiDAR relative to its frame.");
     final angles = [["Roll (°)", "10"], ["Pitch (°)", "20"], ["Yaw (°)", "30"]];
     for (angle in angles) UsabilitySuite.commit(editor, angle[0], angle[1]);
     for (angle in angles)
@@ -361,6 +372,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A name another sensor has is refused beside the field, and the sensor keeps its own. */
   function refuseDuplicateName(editor:UiDriver, at:String):Void {
+    suite.narrate("Try renaming the sensor to lidar 1 to confirm duplicate names are refused beside the field.");
     final refusal = 'Another sensor is already named "lidar 1"';
     UsabilitySuite.commit(editor, "Name", "lidar 1");
     editor.reveal(refusal, AccessibilityRole.Text);
@@ -374,6 +386,7 @@ class MachineAndWorkbenchJourneys {
 
   /** An independent mount moves alone. Undo gives back the shared one, with what else it moves. */
   function changeMountOwnership(editor:UiDriver, at:String):Void {
+    suite.narrate("Rename it to rear, then switch mount ownership to Independent frame so it moves alone.");
     UsabilitySuite.check(editor.fieldValue("Moves with") == "lidar 1", "a shared mount names what moves with it" + at);
     UsabilitySuite.choose(editor, "Mount ownership", "Independent frame");
     UsabilitySuite.check(editor.fieldValue("Moves with") == "No other sensor", "an independent mount moves alone" + at);
@@ -388,6 +401,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A camera added here gives no image, so it says "mount only" and offers neither rate nor noise. */
   function addCameraMount(editor:UiDriver, at:String):Void {
+    suite.narrate("Add a Camera mount to verify mount-only cameras omit rate and noise fields.");
     UsabilitySuite.press(editor, "Camera mount");
     editor.reveal("camera 3 · camera (mount only)", AccessibilityRole.Button);
     UsabilitySuite.check(editor.fieldValue("Output") == "None (mount only)", "the camera's output is none" + at);
@@ -417,6 +431,8 @@ class MachineAndWorkbenchJourneys {
       final size = UsabilitySuite.PART_WINDOWS[i];
       final runSweep = () -> {
         final at = UsabilitySuite.resizePart(editor, size);
+        if (i == 0)
+          suite.narrate("Open a file with conflicting sensor names to see the diagnostic banner above settings.");
         UsabilitySuite.check(editor.visible(problem, AccessibilityRole.Text), "the duplicate name is reported" + at);
         UsabilitySuite.check(editor.require(problem).viewportBounds().y < editor.require("ROBOTS").viewportBounds().y,
           "the report is above the settings" + at);
@@ -432,6 +448,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A generated machine's sensors come from its project, so none can be added here, and the panel says why. */
   function checkMachineSensors(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the mill project to verify sensors defined by a machine project stay read-only.");
     editor.click("Sensors", AccessibilityRole.Tab);
     editor.reveal("Sensors of this machine are defined in its project", AccessibilityRole.Text);
     for (kind in ["LiDAR", "IMU", "Camera mount"]) {
@@ -454,15 +471,24 @@ class MachineAndWorkbenchJourneys {
       final runSweep = () -> {
         for (escape in [false, true]) {
           final at = UsabilitySuite.resizePart(editor, size);
+          if (i == 0) suite.narrate(escape
+            ? "Reopen the docked inspection camera to verify closing with the Escape key."
+            : "Switch to Simulate mode and open the inspection camera docked beside the viewport.");
           editor.click("Open inspection camera", AccessibilityRole.Button);
           UsabilitySuite.check(editor.visible("Inspection camera", AccessibilityRole.Tab),
             "Camera opens its panel" + at);
           suite.step("inspection camera docked" + at);
+          if (i == 0) suite.narrate(escape
+            ? "Float the camera again and zoom to its upper limit before pressing Escape."
+            : "Move the inspection camera into floating picture-in-picture mode over the 3D scene.");
           UsabilitySuite.press(editor, "Picture in picture");
           UsabilitySuite.check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
             && editor.visible("Close inspection camera", AccessibilityRole.Button),
             "the camera moves from its panel to the 3D view" + at);
           suite.step("picture in picture" + at);
+          if (i == 0) suite.narrate(escape
+            ? "Press Escape while zoomed in to dismiss the floating camera overlay cleanly."
+            : "Click the Close inspection camera button to dismiss the floating camera overlay.");
           if (escape) {
             zoomToLimit(editor, size == UsabilitySuite.PART_WINDOWS[0], at);
             // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
@@ -478,6 +504,7 @@ class MachineAndWorkbenchJourneys {
       };
       if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
+    suite.withVideoPaused(() -> UsabilitySuite.resizePart(editor, UsabilitySuite.PART_WINDOWS[0]));
   }
 
   /** Zooms in with the button, or out with the button and then the wheel, until that button is disabled. */

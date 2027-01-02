@@ -191,6 +191,7 @@ class RoboticsTendingVisionJourney {
 
   /** The list marks the running step; a picked step stays described until the current one is followed again. */
   function followMission():Void {
+    suite.narrate("Start the cobot mission, pause after step one finishes, and inspect the completed step.");
     play();
     editor.waitFor("the first step to finish", _ -> stepLabel(0).endsWith("Done"), 60.0);
     pause();
@@ -198,6 +199,7 @@ class RoboticsTendingVisionJourney {
     pickStep(0);
     check(has("Selected step 1"), "a finished step can be looked at");
     audit("finished step selected");
+    suite.narrate("Click Follow current step to jump back to the active step while the mission stays paused.");
     editor.click(FOLLOW, AccessibilityRole.Button);
     check(has("Current step ") && !editor.visible(FOLLOW), "following shows the running step again");
     audit("paused mission");
@@ -206,6 +208,7 @@ class RoboticsTendingVisionJourney {
 
   /** The cell waits for a part that nobody brings, says so, and is run again from the step and from the start. */
   function recoverMission():Void {
+    suite.narrate("Resume playback until the final step times out waiting for a missing part and fails.");
     play();
     awaitFailure();
     check(stepLabel(CobotCellFixture.STEPS - 1).endsWith("Failed"), "the list marks the step that failed");
@@ -213,6 +216,7 @@ class RoboticsTendingVisionJourney {
       && editor.visible("Restart mission", AccessibilityRole.Button), "the panel offers both ways on");
     audit("failed mission");
     checkThemes("failed mission");
+    suite.narrate("Retry the failed step to keep completed work, then restart the full mission from step one.");
     editor.click("Retry step", AccessibilityRole.Button);
     editor.waitFor("the step to run again", _ -> !has("Mission failed"));
     check(stepLabel(0).endsWith("Done"), "a retry keeps the finished steps");

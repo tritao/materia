@@ -61,6 +61,7 @@ class BimCabinetryJourney {
 
   /** The kitchen opens on its plan, beside the model, the Hierarchy and the Inspector. */
   function lookAround():Void {
+    suite.narrate("Open the kitchen example to view the cabinet run across the 2D plan, Hierarchy, and Inspector.");
     checkRun(4, 250, true, "as authored");
     _ = editor.requireRow(WALL);
     bim.eachSize("kitchen", at -> {
@@ -74,9 +75,11 @@ class BimCabinetryJourney {
 
   /** The wall shows its run's properties, whether it is chosen in the Hierarchy or on the plan. */
   function inspectRun():Void {
+    suite.narrate("Select the host wall in the Hierarchy to inspect its four-cabinet run properties.");
     editor.clickNode(editor.requireRow(WALL));
     bim.eachSize("wall from the Hierarchy", at -> checkRunShown("4", "250", "positive", at));
 
+    suite.narrate("Click empty space to clear selection, then pick the wall directly on the floor plan.");
     bim.clickPlan(1000.0, 700.0);
     UsabilitySuite.check(editor.find(COUNT, AccessibilityRole.TextField) == null,
       "a click beside the wall lets go of it");
@@ -86,12 +89,14 @@ class BimCabinetryJourney {
 
   /** The keyboard leads from the wall to a cabinet and its panels, and a panel shows the run it belongs to. */
   function inspectPanel():Void {
+    suite.narrate("Expand the host wall in the Hierarchy with Right arrow to reveal all four cabinets.");
     editor.clickNode(editor.requireRow(WALL));
     editor.pressKey(UiKey.Right);
     for (number in 1...5) _ = editor.requireRow(cabinetRow(number));
     UsabilitySuite.check(editor.row(LEFT_SIDE) == null, "the wall lists its cabinets and not their panels");
     suite.stepAtEverySize("cabinets in the Hierarchy");
 
+    suite.narrate("Expand the first cabinet to list each individual panel inside the Hierarchy.");
     editor.pressKey(UiKey.Right);
     editor.pressKey(UiKey.Right);
     _ = editor.requireRow(LEFT_SIDE);
@@ -99,6 +104,7 @@ class BimCabinetryJourney {
     UsabilitySuite.check(sides.length == 1, "one open cabinet lists its own panels alone, got " + sides.join(" | "));
     suite.stepAtEverySize("cabinet panels in the Hierarchy");
 
+    suite.narrate("Select the left side panel to review its read-only blank count and run coordinates.");
     editor.pressKey(UiKey.Right);
     final selected = bim.building().currentScene().selectedId;
     UsabilitySuite.check(selected.startsWith(PANELS),
@@ -122,6 +128,7 @@ class BimCabinetryJourney {
   /** Five cabinets are longer than the wall. The Inspector says so, and the building stays as it was. */
   function refuseLongRun():Void {
     final before = bim.building().accepted;
+    suite.narrate("Enter five cabinets in the Inspector to verify an oversized run is refused with a clear reason.");
     UsabilitySuite.commit(editor, COUNT, "5");
     final reason = bim.building().message;
     UsabilitySuite.check(reason.contains("does not fit its host wall"), 'the run is refused, got "$reason"');
@@ -134,6 +141,7 @@ class BimCabinetryJourney {
 
   function shortenRun():Void {
     final before = bim.building().accepted;
+    suite.narrate("Shorten the cabinet count to three so the run has free space along the wall.");
     UsabilitySuite.commit(editor, COUNT, "3");
     bim.checkAccepted("three cabinets");
     checkRun(3, 250, true, "after the edit");
@@ -152,6 +160,7 @@ class BimCabinetryJourney {
 
   /** The shorter run has room to move, up to the end of the wall. */
   function moveRun():Void {
+    suite.narrate("Slide the shorter run to 800 millimeters along the wall so it sits flush with the end.");
     UsabilitySuite.commit(editor, ALONG, "800");
     bim.checkAccepted("a run that ends with the wall");
     checkRun(3, 800, true, "once moved");
@@ -165,6 +174,7 @@ class BimCabinetryJourney {
   }
 
   function turnRun():Void {
+    suite.narrate("Switch Side to negative to flip the entire cabinet run to the opposite face of the wall.");
     UsabilitySuite.check(editor.find(SIDE, AccessibilityRole.ComboBox) != null, "a list offers the sides of a run");
     UsabilitySuite.choose(editor, SIDE, "negative");
     bim.checkAccepted("the other side of the wall");
@@ -183,6 +193,7 @@ class BimCabinetryJourney {
    */
   function changeRunWithTool():Void {
     final before = bim.building().accepted;
+    suite.narrate("Activate the Cabinets tool to adjust the existing run directly from the floor plan toolbar.");
     bim.chooseTool("Model", CABINETS_TOOL);
     bim.eachSize("cabinets tool", at -> {
       bim.checkReached(TOOL_COUNT, AccessibilityRole.TextField, at);
@@ -191,6 +202,7 @@ class BimCabinetryJourney {
       bim.checkReached("Done", AccessibilityRole.Button, at);
     });
 
+    suite.narrate("Request six cabinets on the wall to confirm the tool refuses counts that exceed available length.");
     editor.replaceText(TOOL_COUNT, "6");
     bim.clickPlan(1000.0, 0.0);
     final reason = bim.building().message;
@@ -198,6 +210,7 @@ class BimCabinetryJourney {
     UsabilitySuite.check(bim.building().accepted == before, "refused cabinets change nothing");
     suite.stepAtEverySize("too many cabinets for the wall");
 
+    suite.narrate("Change the tool to two cabinets on the negative side and click the wall to replace the run.");
     editor.replaceText(TOOL_COUNT, "2");
     bim.pick(TOOL_SIDE, "Negative side");
     bim.clickPlan(1000.0, 0.0);
@@ -221,6 +234,7 @@ class BimCabinetryJourney {
   function placeRunOnNewWall():Void {
     final start = bim.building().accepted;
     final y = 1200.0;
+    suite.narrate("Draw a second wall parallel to the first and populate it with three cabinets on the positive side.");
     bim.chooseTool("Model", WALL_TOOL);
     bim.dragPlan(0.0, y, 3000.0, y);
     bim.checkAccepted("a second wall");
@@ -261,6 +275,7 @@ class BimCabinetryJourney {
 
   /** The schedules open in place of the plan: the wall's material, and no rooms or doors, since there are none. */
   function readSchedules():Void {
+    suite.narrate("Open schedules and quantities from the Views tab to inspect material quantities for the kitchen.");
     editor.click("Show Views tools", AccessibilityRole.Button);
     editor.click("Inspect schedules and quantities", AccessibilityRole.Button);
     UsabilitySuite.check(editor.shows("Material quantities"), "the quantities open on the building's materials");
@@ -271,12 +286,22 @@ class BimCabinetryJourney {
     });
 
     for (schedule in [
-      {option: "Custom rooms", empty: "No rooms in this building yet."},
-      {option: "Custom doors", empty: "No doors match this storey."}
+      {
+        option: "Custom rooms",
+        empty: "No rooms in this building yet.",
+        cue: "Check the rooms schedule to confirm it cleanly reports when no rooms exist."
+      },
+      {
+        option: "Custom doors",
+        empty: "No doors match this storey.",
+        cue: "Check the doors schedule to confirm it reports no doors on this wall-only model."
+      }
     ]) {
+      suite.narrate(schedule.cue);
       UsabilitySuite.choose(editor, "Schedule", schedule.option);
       bim.eachSize(schedule.option, at -> bim.checkReached(schedule.empty, AccessibilityRole.Text, at));
     }
+    suite.narrate("Return to the floor plan using the Back to plan button.");
     editor.clickNode(editor.reveal("Back to plan", AccessibilityRole.Button));
     UsabilitySuite.check(editor.visible(BimPlanDriver.PLAN, AccessibilityRole.Image),
       "the schedules lead back to the plan");
@@ -289,6 +314,7 @@ class BimCabinetryJourney {
    * the Inspector, and cleanly survives Undo and Redo at both window sizes.
    */
   function previewMillworkCnc():Void {
+    suite.narrate("Open the Custom cabinets schedule to find the 3D CNC preview and verification button.");
     bim.showTools("Views");
     editor.click("Inspect schedules and quantities", AccessibilityRole.Button);
     UsabilitySuite.choose(editor, "Schedule", "Custom cabinets");
@@ -302,6 +328,7 @@ class BimCabinetryJourney {
     final sheetCount = nesting == null ? 0 : nesting.sheets.length;
     UsabilitySuite.check(sheetCount >= 1, 'the kitchen produces at least 1 nested millwork sheet, got $sheetCount');
 
+    suite.narrate("Launch Preview and Verify 3D CNC to inspect the nested millwork sheet stock simulation.");
     editor.clickNode(editor.reveal(PREVIEW_CNC, AccessibilityRole.Button));
     editor.waitFor("3D millwork CNC preview to finish", _ -> {
       while (suite.events.poll()) {}
@@ -333,6 +360,7 @@ class BimCabinetryJourney {
     });
 
     if (sheetCount >= 2) {
+      suite.narrate("Switch the Millwork sheet field to sheet 2 to verify its nested CNC moves and bounds.");
       UsabilitySuite.commit(editor, "Millwork sheet", "2");
       final switched = editor.app.scene.object(stockId);
       final switchedSource = switched == null ? null : StockSimulationKind.sourceOf(switched.extensions);

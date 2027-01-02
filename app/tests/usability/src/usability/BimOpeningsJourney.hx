@@ -48,6 +48,7 @@ class BimOpeningsJourney {
     final type = UsabilitySuite.comboValue(editor, "Door type in mm");
     UsabilitySuite.check(type.contains("900×2100"), 'the Door tool shows the size it places, got "$type"');
     // The warning brought the room up close, with its walls out of sight.
+    suite.narrate("Fit the plan to view and click the south wall to place the entry door and clear the warning.");
     editor.click("Fit plan to view", AccessibilityRole.Button);
     clickWall("south", NEAR_CORNER);
     checkOpenings(1, "a click on the wall places a door");
@@ -56,10 +57,12 @@ class BimOpeningsJourney {
   }
 
   function placeWindow():Void {
+    suite.narrate("Switch to the Window tool to browse available window sizes before placing one.");
     editor.click("Place a window", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Window type in mm", AccessibilityRole.ComboBox),
       "the Window tool offers its types");
     suite.stepAtEverySize("window tool");
+    suite.narrate("Click along the north wall to add a window without introducing any warnings.");
     clickWall("north", 2000.0);
     checkOpenings(2, "a click on the wall places a window");
     checkNoWarnings("the window is fine where it is");
@@ -68,6 +71,7 @@ class BimOpeningsJourney {
 
   /** The placed door shows its properties, and turns either way from their lists and from the plan's toolbar. */
   function turnDoor():Void {
+    suite.narrate("Select the door to inspect its dimensions along with its default hinge and swing.");
     editor.click(UsabilitySuite.startingWith(editor, "Select and edit elements"), AccessibilityRole.Button);
     clickWall("south", NEAR_CORNER);
     checkRevealed("Height (mm)", "2100", " for the placed door");
@@ -77,6 +81,7 @@ class BimOpeningsJourney {
     suite.stepAtEverySize("selected door");
 
     // The first choice of each writes a side the door did not have.
+    suite.narrate("Change hinge and swing in the Inspector, then return them to their starting sides.");
     bim.pick("Hinge (default)", "end");
     checkChosen("Hinge", "end", " once chosen");
     bim.pick("Swing (default)", "out");
@@ -87,6 +92,7 @@ class BimOpeningsJourney {
     checkChosen("Swing", "in", " once chosen back");
     suite.stepAtEverySize("door turned from its properties");
 
+    suite.narrate("Use the toolbar Flip hinge and Flip swing buttons to orient the door outward.");
     editor.click("Flip hinge", AccessibilityRole.Button);
     checkChosen("Hinge", "end", " after Flip hinge");
     editor.click("Flip swing", AccessibilityRole.Button);
@@ -99,6 +105,7 @@ class BimOpeningsJourney {
 
   /** Two doors at one corner swing into each other. Each says so, and turning one from the list settles both. */
   function resolveSwingConflict():Void {
+    suite.narrate("Place a second door near the corner so both swings collide and open Building Checks.");
     editor.click("Place a door", AccessibilityRole.Button);
     clickWall("west", NEAR_CORNER);
     checkOpenings(3, "a click on the next wall places a second door");
@@ -109,6 +116,7 @@ class BimOpeningsJourney {
     UsabilitySuite.check(editor.shows("Swing conflicts with "), "the list says what is wrong with the doors");
     suite.stepAtEverySize("swing warnings");
 
+    suite.narrate("Apply the suggested flip fix to swing one door outward and resolve both warnings.");
     editor.click(fixes[0], AccessibilityRole.Button);
     UsabilitySuite.check(!editor.visible("BUILDING CHECKS"), "Flip swing closes the list");
     checkNoWarnings("turning one door settles both");
@@ -119,13 +127,16 @@ class BimOpeningsJourney {
 
   /** The library starts empty, and a new type is named and sized before it is created. */
   function createDoorType():Void {
+    suite.narrate("Open the Opening types library to create a reusable specification shared across doors.");
     editor.click("Opening types", AccessibilityRole.Button);
     UsabilitySuite.check(editor.shows("Create a shared specification here"), "an empty library says how to start");
     suite.stepAtEverySize("empty opening library");
+    suite.narrate("Start a new door type named Entry door and widen it to 1000 millimeters.");
     editor.clickNode(editor.reveal("New door type", AccessibilityRole.Button));
     editor.replaceText("Type name", "Entry door");
     editor.replaceText(DOOR_WIDTH, "1000");
     suite.stepAtEverySize("new door type");
+    suite.narrate("Create the type so it joins the library, ready to be assigned to openings.");
     editor.clickNode(editor.reveal("Create type", AccessibilityRole.Button));
     final shown = UsabilitySuite.comboValue(editor, "Opening type");
     UsabilitySuite.check(shown.startsWith("Door · Entry door #"), 'the library shows the new type, got "$shown"');
@@ -137,6 +148,7 @@ class BimOpeningsJourney {
 
   /** The door takes the type's size, and says where it comes from. */
   function assignDoorType():Void {
+    suite.narrate("Assign the shared Entry door type so the selected door adopts its 1000 millimeter width.");
     editor.clickNode(editor.reveal("Type", AccessibilityRole.ComboBox));
     final types = [for (label in editor.labels()) if (label.startsWith("Entry door #")) label];
     UsabilitySuite.check(types.length == 1, "the door offers the shared type once, got " + types.join(" | "));
@@ -148,16 +160,19 @@ class BimOpeningsJourney {
 
   /** An edit of the shared type says how many openings it changes, and changes them. */
   function editDoorType():Void {
+    suite.narrate("Reopen Opening types to confirm the assigned type shows its usage count and cannot be deleted.");
     editor.click("Opening types", AccessibilityRole.Button);
     final remove = UsabilitySuite.startingWith(editor, "Delete Entry door #");
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, remove), "a type in use cannot be deleted");
     UsabilitySuite.check(editor.shows("Assigned openings (1)"), "the library counts the openings of the type");
     suite.stepAtEverySize("type in use");
+    suite.narrate("Edit Entry door to 1100 millimeters; the form previews how many openings update.");
     final edit = UsabilitySuite.startingWith(editor, EDIT_TYPE);
     editor.clickNode(editor.reveal(edit, AccessibilityRole.Button));
     editor.replaceText(DOOR_WIDTH, "1100");
     UsabilitySuite.check(editor.shows("1 of 1 openings change"), "the form says what the edit changes");
     suite.stepAtEverySize("edited door type");
+    suite.narrate("Apply the type update and return to properties to see the wider door without warnings.");
     editor.clickNode(editor.reveal("Apply type changes", AccessibilityRole.Button));
     backToProperties();
     checkRevealed(TYPED_WIDTH, "1100", " from the edited type");
