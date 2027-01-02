@@ -4,7 +4,7 @@ dependencies = [
   "app-core",
   "app-extensions",
   "app-shell",
-  "haxeon-image",
+  "haxeon-ui-recording",
   "materia-bim-ui",
   "materia-cabinetry-ui",
   "materia-cad-ui",

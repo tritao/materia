@@ -11,6 +11,8 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.recording.VisualRecorder;
+import haxeon.ui.recording.VisualRecorder.RecordingTarget;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.testing.UiTestDriver;
 import haxeon.ui.testing.UiTestDriver.UiDriverObserver;
@@ -66,7 +68,7 @@ private class RecorderObserver implements UiDriverObserver {
  * Drives the editor the way a person at the desk does: it delegates generic accessibility-driven interaction to
  * `haxeon.ui.testing.UiTestDriver` and adds Materia-specific setup, Inspector, timeline, and 3D sketch helpers.
  */
-@:access(app.EditorApp) class UiDriver implements std.Disposable {
+@:access(app.EditorApp) class UiDriver implements RecordingTarget implements std.Disposable {
   static inline final FRAME_SECONDS = UiTestDriver.FRAME_SECONDS;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline final CLICK_SPACING = UiTestDriver.CLICK_SPACING;
@@ -168,9 +170,16 @@ private class RecorderObserver implements UiDriverObserver {
     return root;
   }
 
+  /** Returns the driven `UiContext` (not owned or disposed by the recorder). */
+  public function context():UiContext return ui;
+
+  /** Returns the current viewport layout frame. */
+  public function layoutFrame():LayoutFrame return frame;
+
   /** Advances the deterministic 3D camera transition clock by `deltaSeconds` and submits one frame. */
-  public function advanceCameraClock(deltaSeconds:Float):RenderNode
-    return viewport.advanceCameraClock(deltaSeconds, () -> submit());
+  public function advanceCameraClock(deltaSeconds:Float):Void {
+    viewport.advanceCameraClock(deltaSeconds, () -> submit());
+  }
 
   /** Resizes the window and lets the layout settle. */
   public function resize(width:Float, height:Float):RenderNode return inner.resize(width, height);

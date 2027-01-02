@@ -1,7 +1,5 @@
 package usability;
 
-import haxeon.platform.app.PlatformClock;
-import haxeon.platform.app.Runtime;
 import haxeon.platform.event.EventPump;
 import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
@@ -20,6 +18,9 @@ import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor.PropertyType;
 import haxeon.ui.properties.PropertyEditor;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.recording.UiJourneyHarness;
+import haxeon.ui.recording.UiJourneyHarness.JourneyMeta;
+import haxeon.ui.recording.VisualRecorder;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.theme.Theme;
 import haxeon.ui.widgets.Keyed;
@@ -28,25 +29,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Stack;
 import haxeon.ui.widgets.text.Text;
 import usability.UiAudit.UiAuditReport;
-import usability.UiAudit.UiFinding;
 import usability.UiAudit.UiRule;
-
-/** Metadata carried by a usability journey for visual recording and gallery grouping. */
-private typedef JourneyMeta = {
-  var domain:String;
-  var subcategory:String;
-  var title:String;
-  var tier:String;
-  @:optional var flagship:Bool;
-}
-
-/** A finding, and the steps of the journeys it was seen in. */
-private class SeenFinding {
-  public final finding:UiFinding;
-  public final steps:Array<String> = [];
-
-  public function new(finding:UiFinding) this.finding = finding;
-}
 
 /**
  * First-hour journeys through the editor, driven through its visible controls without a window, with every step's frame
@@ -441,120 +424,82 @@ class UsabilitySuite {
   static inline final CHECKS = "Building checks: ";
   static inline final STATUS_BAR_HEIGHT = 28.0;
 
-  final findings:Map<String, SeenFinding> = Map();
-  final findingOrder:Array<String> = [];
-  final observations:Array<String> = [];
+  final harness:UiJourneyHarness;
   final recorder:Null<VisualRecorder>;
-  var journey = "";
-  var audits = 0;
   var workspaces = 0;
   var open:Null<UiDriver> = null;
 
   function new(final fonts:FontCollection, final events:EventPump, final directory:String,
       ?recorder:VisualRecorder, final darkTheme:Bool = false) {
     this.recorder = recorder;
+    harness = UiJourneyHarness(recorder);
   }
 
   function theme():Null<Theme> return darkTheme ? Theme.dark() : recorder?.theme();
 
   public static function main():Int {
     app.desktop.BuiltinWorkbenches.install();
-    final wanted:Array<String> = [];
-    var strict = false;
-    var visualDir:Null<String> = null;
-    var recordVideo = false;
-    var darkTheme = false;
-    var cleanOverlay = false;
-    var burnHud = false;
-    var pixelScale = 1.0;
-    var fps = 30;
-    var pace = 1.0;
-    for (argument in std.process.Environment.arguments()) {
-      if (argument == "--list" || argument == "--list-journeys") {
-        for (entry in journeys) println(entry.name);
-        return 0;
-      }
-      if (argument == "--strict") strict = true;
-      else if (argument == "--clean") cleanOverlay = true;
-      else if (argument == "--burn-hud") burnHud = true;
-      else if (argument == "--dark" || argument == "--theme=dark") darkTheme = true;
-      else if (argument == "--light" || argument == "--theme=light") darkTheme = false;
-      else if (argument.startsWith("--visual=")) visualDir = argument.removePrefix("--visual=");
-      else if (argument == "--visual") visualDir = "app/build/usability-visual";
-      else if (argument.startsWith("--video=")) {
-        visualDir = argument.removePrefix("--video=");
-        recordVideo = true;
-      } else if (argument == "--video") {
-        visualDir = "app/build/usability-visual";
-        recordVideo = true;
-      } else if (argument.startsWith("--scale=")) {
-        final parsed = Float.parse(argument.removePrefix("--scale="));
-        switch parsed {
-          case Ok(v) if (v > 0.0 && v <= 4.0): pixelScale = v;
-          case _:
-            println('Invalid --scale value: "$argument"');
-            return 2;
-        }
-      } else if (argument.startsWith("--fps=")) {
-        final parsed = Int.parse(argument.removePrefix("--fps="));
-        switch parsed {
-          case Ok(v) if (v >= 5 && v <= 60): fps = v;
-          case _:
-            println('Invalid --fps value: "$argument"');
-            return 2;
-        }
-      } else if (argument.startsWith("--pace=")) {
-        final parsed = Float.parse(argument.removePrefix("--pace="));
-        switch parsed {
-          case Ok(v) if (v >= 0.1 && v <= 5.0): pace = v;
-          case _:
-            println('Invalid --pace value: "$argument"');
-            return 2;
-        }
-      } else if ([for (journey in journeys) if (journey.name == argument) journey].length == 1) {
-        wanted.push(argument);
-      } else {
-        println('Unknown argument "$argument"; options: --strict --visual[=DIR] --video[=DIR] --dark --burn-hud --clean --scale=N --fps=N --pace=N; journeys: '
-          + [for (journey in journeys) journey.name].join(", "));
-        return 2;
-      }
+    final knownNames = [for (entry in journeys) entry.name];
+    final args = switch UiJourneyHarness.parseArgs(std.process.Environment.arguments(), knownNames,
+      "app/build/usability-visual") {
+        case Ok(parsed): parsed;
+        case Err(message):
+          println(message);
+          return 2;
+      };
+    if (args.listJourneys) {
+      for (entry in UiJourneyHarness.filterJourneys([for (e in journeys) toMeta(e)], args.wanted))
+        println(entry.name);
+      return 0;
     }
-    final runtime = Runtime.start();
+    final runtime = haxeon.platform.app.Runtime.start();
     // The fonts the desktop editor measures its text with.
     final fonts = FontCollection.create();
     fonts.addDefaultFonts();
     final directory = "/tmp/materia-usability-" + std.process.Environment.id();
     std.fs.Files.createDirectory(directory).unwrap();
-    final recorder:Null<VisualRecorder> = visualDir == null ? null : VisualRecorder(fonts, runtime.events, {
-      outputDir: visualDir,
-      recordVideo: recordVideo,
-      darkTheme: darkTheme,
-      pixelScale: pixelScale,
-      fps: fps,
-      pace: pace,
-      cleanOverlay: cleanOverlay,
-      burnHud: burnHud
-    });
-    final suite = UsabilitySuite(fonts, runtime.events, directory, recorder, darkTheme);
-    final failures = suite.run(wanted);
+    final visualOptions = UiJourneyHarness.toVisualOptions(args);
+    final recorder:Null<VisualRecorder> = visualOptions == null
+      ? null : VisualRecorder(fonts, runtime.events, visualOptions);
+    final suite = UsabilitySuite(fonts, runtime.events, directory, recorder, args.darkTheme);
+    final failures = suite.run(args.wanted);
     if (recorder != null) {
-      recorder.writeManifest();
+      suite.harness.writeManifest();
       println('Visual capture written to ${recorder.options.outputDir}/manifest.json');
       recorder.dispose();
     }
     suite.report();
     fonts.dispose();
     runtime.dispose();
-    final problems = suite.findingOrder.length + suite.observations.length;
+    final problems = suite.harness.findingOrder.length + suite.harness.observations.length;
     println(failures == 0 ? "Usability journeys passed" : '$failures usability checks failed');
-    return failures > 0 || (strict && problems > 0) ? 1 : 0;
+    return failures > 0 || (args.strict && problems > 0) ? 1 : 0;
+  }
+
+  static function toMeta(entry:{
+    name:String,
+    domain:String,
+    subcategory:String,
+    title:String,
+    tier:String,
+    ?flagship:Bool,
+    run:(UsabilitySuite) -> Void
+  }):JourneyMeta {
+    return {
+      name: entry.name,
+      domain: entry.domain,
+      subcategory: entry.subcategory,
+      title: entry.title,
+      tier: entry.tier,
+      flagship: entry.flagship
+    };
   }
 
   function run(wanted:Array<String>):Int {
     var failures = attempt("auditRules", auditRules, false) ? 0 : 1;
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
-      if (!attempt(entry.name, () -> entry.run(this), true, entry)) {
+      if (!attempt(entry.name, () -> entry.run(this), true, toMeta(entry))) {
         failures++;
       }
     }
@@ -563,24 +508,8 @@ class UsabilitySuite {
 
   /** Runs one journey, so that one failing leaves the others to run. */
   function attempt(name:String, body:() -> Void, record:Bool, ?meta:JourneyMeta):Bool {
-    journey = name;
-    if (record) {
-      recorder?.beginJourney(name, meta?.domain, meta?.subcategory, meta?.title, meta?.tier,
-        meta?.flagship == true);
-    }
-    final started = PlatformClock.now();
-    var passed = true;
-    var failureText:Null<String> = null;
-    try body() catch (error:Exception) {
-      passed = false;
-      failureText = '$error';
-      println('FAIL $name: $error');
-    }
-    final durationMs = Math.round((PlatformClock.now() - started) * 1000);
-    if (record) recorder?.endJourney(passed, failureText, durationMs);
-    closeEditor();
-    if (passed) println('ok   $name ($durationMs ms)');
-    return passed;
+    final effectiveMeta:JourneyMeta = meta ?? {name: name};
+    return harness.runJourney(effectiveMeta, body, () -> closeEditor(), record).passed;
   }
 
   /** Closes the editor the journey has open, if any. */
@@ -1580,29 +1509,23 @@ class UsabilitySuite {
   static function check(value:Bool, message:String):Void if (!value) throw message;
 
   /** Notes something that gets in a user's way without stopping the journey. */
-  function observe(good:Bool, problem:String):Void if (!good) observations.push(journey + ": " + problem);
+  function observe(good:Bool, problem:String):Void harness.observe(good, problem);
 
   /** Whether this run is actively recording MP4 journey videos. */
-  function isRecordingVideo():Bool {
-    final rec = recorder;
-    return rec != null && rec.options.recordVideo;
-  }
+  function isRecordingVideo():Bool return harness.isRecordingVideo();
 
   /** Runs `fn` while pausing MP4 video encoding (step PNGs and full strict UiAudit checks still run). */
-  function withVideoPaused<T>(fn:() -> T):T {
-    final rec = recorder;
-    return rec == null ? fn() : rec.withVideoPaused(fn);
-  }
+  function withVideoPaused<T>(fn:() -> T):T return harness.withVideoPaused(fn);
 
   /**
    * Runs off-camera QA verification (such as undo/redo round-trips, persistence reload checks, and narrow-viewport or
    * theme audits) with MP4 video encoding, input badges, and narration paused. All assertions still execute strictly,
    * and any `step(...)` captured inside is saved with `inVideo: false`.
    */
-  public function qaCheck(fn:() -> Void):Void withVideoPaused(fn);
+  public function qaCheck(fn:() -> Void):Void harness.qaCheck(fn);
 
   /** Emits a pre-action narration cue so voiceover introduces upcoming actions as the cursor moves. */
-  function narrate(text:String):Void recorder?.narrate(text);
+  function narrate(text:String):Void harness.narrate(text);
 
   /**
    * Audits the frame the journey has reached. `repeats` are the controls, as `UiDriver.describe` names them, that may
@@ -1611,23 +1534,7 @@ class UsabilitySuite {
   function step(name:String, ?repeats:Array<String>, ?narration:String):Void {
     final editor = open;
     if (editor == null) return;
-    if (recorder != null) recorder.finishCameraTransition(editor) else editor.settleCamera();
-    audits++;
-    final report = UiAudit.inspect(editor.tree(), editor.frame, fonts);
-    final actionable:Array<UiFinding> = [];
-    for (finding in report.findings) {
-      if (repeats != null && finding.rule == DuplicateLabel && repeats.contains(finding.subject)) continue;
-      actionable.push(finding);
-      final key = finding.key();
-      var seen = findings.get(key);
-      if (seen == null) {
-        seen = SeenFinding(finding);
-        findings.set(key, seen);
-        findingOrder.push(key);
-      }
-      seen.steps.push(journey + "/" + name);
-    }
-    recorder?.captureStep(journey, name, editor, report, actionable, narration);
+    harness.step(name, editor, fonts, repeats, narration);
   }
 
   /** Audits the frame in each of `PART_WINDOWS`, pausing video for secondary sizes, and leaves the window at the first. */
@@ -1645,16 +1552,5 @@ class UsabilitySuite {
     withVideoPaused(() -> resizePart(editor, PART_WINDOWS[0]));
   }
 
-  function report():Void {
-    println('UX audit: $audits frames, ${findingOrder.length} distinct findings');
-    for (key in findingOrder) {
-      final seen = findings.get(key);
-      if (seen == null) continue;
-      final steps = seen.steps;
-      println("  - " + seen.finding.toString());
-      println("      seen in " + steps[0] + (steps.length == 1 ? "" : " and " + (steps.length - 1) + " more"));
-    }
-    println('Observations: ${observations.length}');
-    for (observation in observations) println("  - " + observation);
-  }
+  function report():Void harness.printReport();
 }
