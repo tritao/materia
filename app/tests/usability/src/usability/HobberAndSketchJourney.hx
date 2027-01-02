@@ -79,8 +79,10 @@ class HobberAndSketchJourney {
 
   /** In a wide view the scenarios are buttons side by side, and the one in use is marked. */
   function chooseByPointer():Void {
+    suite.narrate("Open the gear hobber assembly and review the scenario switcher in wide desktop layout.");
     checkScenario("Cutting", "the hobber opens with its authored scenario");
     everywhere("hobber");
+    suite.narrate("Switch between Load, cut, unload and Idle with doors to verify the active scenario button.");
     editor.click("Scenario: Load / cut / unload", AccessibilityRole.Button);
     checkScenario("Load / cut / unload", "a click chooses the scenario");
     editor.click("Scenario: Idle / doors", AccessibilityRole.Button);
@@ -89,23 +91,26 @@ class HobberAndSketchJourney {
 
   /** In a narrow view they are a list, which Escape closes without a choice and Enter chooses from. */
   function chooseFromList():Void {
-    _ = UsabilitySuite.resizePart(editor, NARROWEST);
-    check(UsabilitySuite.comboValue(editor, "Scenario") == "Idle / doors", "the list shows the scenario in use");
-    editor.click("Scenario", AccessibilityRole.ComboBox);
-    suite.step("scenario list");
-    editor.pressKey(UiKey.Escape);
-    check(!editor.visible("Load / cut / unload"), "Escape closes the list");
-    check(UsabilitySuite.comboValue(editor, "Scenario") == "Idle / doors", "Escape keeps the scenario");
-    editor.click("Scenario", AccessibilityRole.ComboBox);
-    editor.pressKey(UiKey.Down);
-    editor.pressKey(UiKey.Enter);
-    check(UsabilitySuite.comboValue(editor, "Scenario") == "Cutting", "Down and Enter choose the next scenario");
-    _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
-    checkScenario("Cutting", "a wider view shows the same choice");
+    suite.qaCheck(() -> {
+      _ = UsabilitySuite.resizePart(editor, NARROWEST);
+      check(UsabilitySuite.comboValue(editor, "Scenario") == "Idle / doors", "the list shows the scenario in use");
+      editor.click("Scenario", AccessibilityRole.ComboBox);
+      suite.step("scenario list");
+      editor.pressKey(UiKey.Escape);
+      check(!editor.visible("Load / cut / unload"), "Escape closes the list");
+      check(UsabilitySuite.comboValue(editor, "Scenario") == "Idle / doors", "Escape keeps the scenario");
+      editor.click("Scenario", AccessibilityRole.ComboBox);
+      editor.pressKey(UiKey.Down);
+      editor.pressKey(UiKey.Enter);
+      check(UsabilitySuite.comboValue(editor, "Scenario") == "Cutting", "Down and Enter choose the next scenario");
+      _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+      checkScenario("Cutting", "a wider view shows the same choice");
+    });
   }
 
   /** While a dialog holds the document the scenario is locked, and the bar says why at any width. */
   function lockScenario():Void {
+    suite.narrate("Move the X axis, save the pose, and open another file to trigger the unsaved changes dialog.");
     editor.replaceText("X target (mm)", "15");
     press("Apply X");
     press("Save current pose as initial");
@@ -114,11 +119,14 @@ class HobberAndSketchJourney {
       + editor.labels(AccessibilityRole.Button).join(" | "));
     for (name in SCENARIOS)
       check(!editor.enabled("Scenario: " + name, AccessibilityRole.Button), '"$name" waits for the answer');
-    for (size in WINDOWS) {
-      final at = UsabilitySuite.resizePart(editor, size);
-      check(editor.shows(LOCKED), "a locked scenario says why in sight" + at);
-    }
-    _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    suite.qaCheck(() -> {
+      for (size in WINDOWS) {
+        final at = UsabilitySuite.resizePart(editor, size);
+        check(editor.shows(LOCKED), "a locked scenario says why in sight" + at);
+      }
+      _ = UsabilitySuite.resizePart(editor, WINDOWS[0]);
+    });
+    suite.narrate("While the dialog is open, scenarios stay locked; dismiss it to choose Idle again.");
     editor.pressKey(UiKey.Escape);
     check(!editor.shows(LOCKED), "Escape closes the dialog and frees the scenario");
     editor.click("Scenario: Idle / doors", AccessibilityRole.Button);
@@ -231,7 +239,9 @@ class HobberAndSketchJourney {
 
   /** A refused constraint says why beside the drawing, whether or not the Sketch panel is in front. */
   function refuseConstraints():Void {
+    suite.narrate("Open a part sketch to verify how constraint errors are explained right beside the canvas.");
     everywhere("sketch", UsabilitySuite.SKETCH_PANEL_REPEATS);
+    suite.narrate("Try Parallel with nothing selected and with one line to see the guided error hints.");
     press("Parallel");
     check(hints().contains("Select something to constrain"),
       "the drawing says that nothing is selected, got " + hints().join(" | "));
@@ -241,6 +251,7 @@ class HobberAndSketchJourney {
       "the drawing says what Parallel needs, got " + hints().join(" | "));
     everywhere("constraint refused", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
+    suite.narrate("Apply a conflicting Vertical constraint to confirm the editor names the conflict and refuses it.");
     final constraints = editor.sketchConstraints();
     press("Vertical");
     check([for (hint in hints()) if (hint.startsWith("That conflicts with ")) hint].length == 1,
@@ -251,6 +262,7 @@ class HobberAndSketchJourney {
 
   /** A driving dimension is typed over in the list. A refused value changes nothing, and Enter takes a good one. */
   function editDimension():Void {
+    suite.narrate("Select the Reach driving dimension and enter a negative value to verify it is refused.");
     final row = "Reach · distance = 60";
     editor.clickNode(editor.reveal(row, AccessibilityRole.Button));
     editor.replaceText(REACH, "-3");
@@ -259,6 +271,7 @@ class HobberAndSketchJourney {
       "a length below nothing is refused and changes nothing");
     everywhere("dimension refused", UsabilitySuite.SKETCH_PANEL_REPEATS);
 
+    suite.narrate("Cancel an edit with Escape first, then enter seventy-five millimeters and confirm with Enter.");
     editor.replaceText(REACH, "75");
     editor.pressKey(UiKey.Escape);
     check(editor.sketching() && editor.sketchConstraints().contains(row),
@@ -273,6 +286,7 @@ class HobberAndSketchJourney {
   }
 
   function leaveSketch():Void {
+    suite.narrate("Switch to the Inspector tab while sketching, then cancel to discard the draft cleanly.");
     editor.click("Inspector", AccessibilityRole.Tab);
     everywhere("sketch beside the Inspector");
     editor.click("Cancel", AccessibilityRole.Button);
@@ -286,7 +300,9 @@ class HobberAndSketchJourney {
 
   /** A lost reference is repaired by picking another edge; Cancel goes back to the list of what is lost. */
   function startRepair():Void {
+    suite.narrate("Open a part with a broken edge reference to review the unresolved reference recovery workflow.");
     everywhere("recovery");
+    suite.narrate("Select the missing outer bend edge to enter repair mode, then cancel back to the list.");
     press("Outer bend • path edge");
     check(editor.shows("Pick an edge for Outer bend"), "the repair says what to pick");
     check(!UsabilitySuite.isEnabledAfterReveal(editor, "Preview replacement"), "nothing is previewed before a pick");
@@ -300,12 +316,14 @@ class HobberAndSketchJourney {
 
   /** Drawing the outline looks straight down at it; the new sheet is seen from an angle. */
   function createSheet():Void {
+    suite.narrate("Add an empty CAD part and start a sketch; the camera moves directly overhead for drawing.");
     UsabilitySuite.addEmptyCadPart(editor);
     press("Create sketch");
     editor.click("Inspector", AccessibilityRole.Tab);
     press("Add rectangle");
     waitForCamera();
     check(height() > 0.99, "the sketch is looked at from straight above");
+    suite.narrate("Apply the rectangle profile, pick mild steel sheet stock, and create the folded sheet base.");
     press("Apply sketch");
     UsabilitySuite.choose(editor, "Sheet grade", "Mild steel sheet");
     editor.replaceText("Thickness (mm)", "3");
@@ -318,6 +336,7 @@ class HobberAndSketchJourney {
 
   /** A side of the sheet can be clicked at once, without turning the view first. */
   function bendVisibleSide():Void {
+    suite.narrate("Click the visible side face of the new sheet directly to bend an edge flange.");
     clickSheetSide();
     check(editor.shows("Selected face "), "a side of the new sheet is in sight and can be picked");
     press(CREATE_FLANGE);
@@ -329,6 +348,7 @@ class HobberAndSketchJourney {
 
   /** The view turns for a new sheet only: undoing and redoing it keeps the view the user has chosen since. */
   function keepChosenView():Void {
+    suite.narrate("Switch back to Top view to verify subsequent Undo and Redo actions respect your camera angle.");
     editor.click("Choose perspective view angle", AccessibilityRole.Button);
     editor.click("Top view");
     waitForCamera();

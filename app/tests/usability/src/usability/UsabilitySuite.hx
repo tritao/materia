@@ -635,15 +635,18 @@ class UsabilitySuite {
   /** Finds an object by name among several, and hides and shows it from its row, the keyboard and the row's menu. */
   function hierarchySearchAndVisibility():Void {
     final editor = launch();
+    narrate("Add a rectangle and a mounting plate so we can search and manage scene visibility.");
     addObject(editor, "Rectangle");
     addObject(editor, "Mounting plate");
     check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null, "both objects are listed");
     step("two objects");
 
+    narrate("Filter the hierarchy with a mixed-case query to narrow the list down to matching parts.");
     editor.replaceText("Search objects...", "MOUNT");
     check(editor.row("Mounting plate") != null && editor.row("Rectangle") == null,
       "the search keeps only what matches, in any case");
     step("search");
+    narrate("Try a search with no matches, then clear the query to restore every object in the tree.");
     editor.replaceText("Search objects...", "zzz");
     check(editor.row("Rectangle") == null, "a search without matches drops what it does not match");
     observe(editor.row("Mounting plate") == null,
@@ -654,22 +657,26 @@ class UsabilitySuite {
     editor.click("Clear search");
     check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null, "clearing it lists them again");
 
+    narrate("Select the rectangle and hide it from its row button; the Inspector updates to match.");
     editor.clickNode(editor.requireRow("Rectangle"));
     check(editor.isOn("Visible", AccessibilityRole.Checkbox), "the object starts visible");
     editor.click("Hide Rectangle (Space)", AccessibilityRole.Button);
     check(editor.row("Rectangle (hidden)") != null, "the row says that its object is hidden");
     check(!editor.isOn("Visible", AccessibilityRole.Checkbox), "the Inspector agrees that it is hidden");
     step("hidden");
+    narrate("Press Space to show the hidden rectangle again directly from the keyboard.");
     editor.clickNode(editor.requireRow("Rectangle (hidden)"));
     editor.pressKey(UiKey.Space);
     check(editor.visible("Hide Rectangle (Space)", AccessibilityRole.Button), "Space shows the selected object");
 
+    narrate("Open the row context menu to isolate the selected rectangle, hiding every other object.");
     editor.rightClick("Rectangle", AccessibilityRole.Text);
     check(editor.visible("Isolate selected", AccessibilityRole.MenuItem), "the row's menu opens");
     step("row menu");
     editor.click("Isolate selected", AccessibilityRole.MenuItem);
     check(editor.row("Mounting plate (hidden)") != null && editor.row("Rectangle") != null,
       "isolating hides the others");
+    narrate("Use Show all from the menu to bring every hidden object back into view.");
     editor.rightClickNode(editor.requireRow("Rectangle"));
     editor.click("Show all", AccessibilityRole.MenuItem);
     check(editor.row("Mounting plate") != null, "Show all brings them back");
@@ -678,33 +685,39 @@ class UsabilitySuite {
   /** Goes to Simulate, runs, pauses, steps and stops a simulation, and is back to editing the same scene. */
   function designSimulateLoop():Void {
     final editor = launch();
+    narrate("Add a rectangle to the scene, then switch to Simulate mode to inspect its dedicated panels.");
     addObject(editor, "Rectangle");
     editor.click("Simulate", AccessibilityRole.Button);
     check(editor.visible("Sensors", AccessibilityRole.Tab), "Simulate brings its panels");
     observe(!editor.visible("Pause", AccessibilityRole.Button) || !editor.enabled("Pause", AccessibilityRole.Button),
       "the Sensors panel offers an enabled Pause while nothing is running");
     step("simulate mode");
+    narrate("Switch back to Design mode and hover Play to preview the simulation shortcut tooltip.");
     editor.click("Design", AccessibilityRole.Button);
     check(editor.row("Rectangle") != null, "Design brings the hierarchy back");
 
     editor.hover("Play", AccessibilityRole.Button);
     editor.waitFor("the Play button's tooltip", _ -> editor.shows("run the simulation"), 5.0);
     step("tooltip");
+    narrate("Start the simulation; Pause and Stop become active while the scene itself is locked.");
     editor.click("Play", AccessibilityRole.Button);
     editor.waitFor("the simulation to run", _ -> editor.shows("Running ·"));
     check(editor.enabled("Pause", AccessibilityRole.Button) && editor.enabled("Stop", AccessibilityRole.Button),
       "a running simulation can be paused and stopped");
     step("running");
+    narrate("Open the Hierarchy tab to confirm edits are disabled while the simulation is running.");
     editor.click("Hierarchy", AccessibilityRole.Tab);
     check(!editor.enabled("Delete", AccessibilityRole.Button), "the scene is locked while it is simulated");
     check(editor.shows("Simulation active."), "the hierarchy says why it cannot be edited");
     step("locked hierarchy");
 
+    narrate("Pause the run and advance one simulation step while keeping the scene frozen.");
     editor.click("Pause", AccessibilityRole.Button);
     check(editor.shows("Paused"), "Pause is shown");
     editor.click("Step", AccessibilityRole.Button);
     check(editor.shows("Paused") && editor.enabled("Play", AccessibilityRole.Button), "Step stays paused");
     step("paused");
+    narrate("Stop the simulation to unlock the document and return cleanly to editing in Design mode.");
     editor.click("Stop", AccessibilityRole.Button);
     // The rectangle is still selected, so Delete comes back when the document is unlocked: once the stop job is done.
     editor.waitFor("the return to an editable Design", _ -> editor.shows("Design ·")
@@ -982,6 +995,7 @@ class UsabilitySuite {
 
   /** Editor Settings changes and resets a setting, searches settings and shortcuts, and closes on Escape. */
   function lookThroughSettings(editor:UiDriver, at:String):Void {
+    narrate("Open Editor Settings from the More menu to inspect and modify the general preferences.");
     fromMore(editor, "Editor Settings...");
     check(editor.visible("Editor Settings", AccessibilityRole.Dialog), "More opens Editor Settings" + at);
     // The dialog opens on the tab last used.
@@ -991,6 +1005,7 @@ class UsabilitySuite {
     check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
       "the Start page setting is at its default" + at);
     step("general settings" + at);
+    narrate("Toggle Show at Startup off, then click its reset arrow to restore the default value.");
     editor.click(startPage, AccessibilityRole.Checkbox);
     check(!editor.isOn(startPage, AccessibilityRole.Checkbox), "a click changes the setting" + at);
     step("setting changed" + at);
@@ -998,24 +1013,29 @@ class UsabilitySuite {
     check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
       "the reset arrow restores the default and goes away" + at);
 
+    narrate("Filter settings to jump directly to anti-aliasing controls, then verify how empty results appear.");
     editor.replaceText("Filter Settings", "anti-aliasing");
     check(editor.visible("Anti-Aliasing Samples", AccessibilityRole.Slider)
       && !editor.visible(startPage, AccessibilityRole.Checkbox), "the filter finds a setting in another category" + at);
     step("settings filtered" + at);
+    narrate("Search for a term that matches nothing to confirm the dialog explains no settings match.");
     editor.replaceText("Filter Settings", "zzz");
     check(editor.shows("No settings match"), "a filter without matches says so" + at);
     step("no settings match" + at);
 
+    narrate("Switch to the Shortcuts tab and inspect the available keyboard binding controls.");
     editor.click("Shortcuts", AccessibilityRole.Tab);
     check(editor.isOn("Shortcuts", AccessibilityRole.Tab) && !editor.isOn("General", AccessibilityRole.Tab),
       "Shortcuts is the tab shown" + at);
     step("shortcuts" + at);
+    narrate("Filter shortcuts by Editor Settings to inspect its current keyboard binding and removal control.");
     editor.replaceText("Filter by name or shortcut", "editor settings");
     check(editor.visible("Editor Settings... shortcut: Ctrl+,", AccessibilityRole.Button)
       && editor.visible("Remove the shortcuts of Editor Settings...", AccessibilityRole.Button),
       "the shortcut of Editor Settings is listed and can be changed" + at);
     step("shortcuts filtered" + at);
 
+    narrate("Close the dialog with Escape, reopen it with Control Comma, and dismiss it again.");
     editor.pressKey(UiKey.Escape);
     checkSettingsClosed(editor, at);
     editor.pressKey(UiKey.Comma, UiModifier.Control);
@@ -1033,12 +1053,14 @@ class UsabilitySuite {
 
   /** The Visibility popup hides, isolates and shows objects as the Hierarchy does, and closes on Escape. */
   function changeVisibility(editor:UiDriver, at:String):Void {
+    narrate("Open the component visibility popup over the viewport to control objects from the canvas.");
     editor.clickNode(editor.requireRow("Rectangle"));
     editor.click("Component visibility", AccessibilityRole.Button);
     for (name in ["All components", "Rectangle", "Mounting plate"])
       check(editor.isOn(name, AccessibilityRole.Checkbox), 'the popup lists "$name" as shown' + at);
     step("visibility" + at);
 
+    narrate("Uncheck the rectangle to hide it individually, then check it again to restore visibility.");
     editor.click("Rectangle", AccessibilityRole.Checkbox);
     check(!editor.isOn("Rectangle", AccessibilityRole.Checkbox)
       && editor.isOn("Mounting plate", AccessibilityRole.Checkbox), "a click hides only that object" + at);
@@ -1050,6 +1072,7 @@ class UsabilitySuite {
     check(editor.isOn("Rectangle", AccessibilityRole.Checkbox) && editor.row("Rectangle (hidden)") == null,
       "another click shows it again" + at);
 
+    narrate("Isolate the selected rectangle to hide other parts, then click Show all to restore everything.");
     editor.click("Isolate selected", AccessibilityRole.Button);
     check(editor.isOn("Rectangle", AccessibilityRole.Checkbox)
       && !editor.isOn("Mounting plate · Hidden by parent", AccessibilityRole.Checkbox),
@@ -1060,6 +1083,7 @@ class UsabilitySuite {
     for (name in ["Rectangle", "Mounting plate"])
       check(editor.isOn(name, AccessibilityRole.Checkbox), 'Show all shows "$name"' + at);
 
+    narrate("Dismiss the visibility popup with Escape while keeping both objects visible and selected.");
     editor.pressKey(UiKey.Escape);
     check(editor.find("Show all", AccessibilityRole.Button) == null, "Escape closes the popup" + at);
     check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null,

@@ -103,6 +103,7 @@ class PrintingCncExtrusionJourney {
   function lookThroughAxes():Void {
     editor.click("Machine", AccessibilityRole.Tab);
     for (axis in ["E rotation", "Spool rotation"]) {
+      suite.narrate('Inspect the $axis control field and its dedicated Apply button in the Machine panel.');
       _ = editor.reveal(axis + " (deg)", AccessibilityRole.TextField);
       UsabilitySuite.check(editor.find("Apply " + axis, AccessibilityRole.Button) != null, '$axis has its own Apply');
       everywhere(axis);
@@ -111,6 +112,7 @@ class PrintingCncExtrusionJourney {
 
   /** A machine the geometry preview cannot follow is not offered one, and the panel names the axis in the way. */
   function refusePreview():Void {
+    suite.narrate("In Simulate mode, confirm Kinematic preview explains why the undriven spool axis blocks it.");
     openLevels();
     checkOffered("Kinematic", false, "a level that would be refused cannot be chosen");
     checkOffered("Preview Ideal", true, "Preview falls back to a level the machine supports");
@@ -134,8 +136,10 @@ class PrintingCncExtrusionJourney {
 
   /** The preview runs up to where the program waits for the hotend, and says that it does. */
   function openPreview():Void {
+    suite.narrate("Open a supported printer and select Kinematic preview in the Sensors tab.");
     choosePreview();
     everywhere("kinematic chosen");
+    suite.narrate("Launch Kinematic preview so it runs forward and pauses waiting for the hotend temperature.");
     press("Preview Kinematic");
     editor.waitFor("the wait for the hotend", _ -> editor.shows("Geometry waits for heater.hotend.at_temperature"));
     UsabilitySuite.check(editor.find("Preview Kinematic") == null, "an open preview is not offered again");
@@ -146,6 +150,7 @@ class PrintingCncExtrusionJourney {
 
   /** While the preview is open, the CNC panel tells the real printer from it and the axes are locked. */
   function lookAroundPreview():Void {
+    suite.narrate("Check the CNC tab to distinguish the disconnected real printer from the simulated print preview.");
     editor.click("CNC", AccessibilityRole.Tab);
     for (text in ["REAL PRINTER", "Printer: Not connected", "SIMULATED PRINT"])
       UsabilitySuite.check(editor.visible(text, AccessibilityRole.Text), 'the CNC panel says "$text"');
@@ -155,6 +160,7 @@ class PrintingCncExtrusionJourney {
     UsabilitySuite.check(editor.shows("Set the printer's address"),
       "connecting without an address says what is missing");
     everywhere("printer without an address");
+    suite.narrate("Switch to Machine to verify axis controls stay locked while geometry preview is active.");
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.check(editor.shows("Axis controls are locked during a geometry preview."),
       "the Machine panel says why its axes are locked");
@@ -163,6 +169,7 @@ class PrintingCncExtrusionJourney {
   }
 
   function finishPreview():Void {
+    suite.narrate("Assume the hotend reached temperature so the geometry preview completes the entire print path.");
     press(ASSUME);
     editor.waitFor("the print to finish", _ -> editor.shows("Geometry preview complete"));
     checkOffered(ASSUME, false, "nothing is left to assume");
@@ -171,6 +178,7 @@ class PrintingCncExtrusionJourney {
 
   /** The slider goes back in the print, and the transport plays on from there, steps and pauses. */
   function scrubPreview():Void {
+    suite.narrate("Scrub the geometry time slider backward, step forward once, and test pausing during playback.");
     final slider = editor.reveal(TIME, AccessibilityRole.Slider).viewportBounds();
     editor.clock += UiDriver.CLICK_SPACING;
     editor.press({x: slider.x + Math.max(8.0, slider.width * 0.12), y: slider.y + slider.height * 0.5}, 0, 0.0);
@@ -201,6 +209,7 @@ class PrintingCncExtrusionJourney {
   }
 
   function closePreview():Void {
+    suite.narrate("Close the geometry preview to return to an idle session ready to preview again.");
     press("Close preview");
     editor.waitFor("the preview to close", _ -> editor.shows("Active: No active session"));
     UsabilitySuite.check(editor.find(TIME) == null, "a closed preview leaves no slider");
@@ -211,6 +220,7 @@ class PrintingCncExtrusionJourney {
   // Machining
 
   function refusePosition():Void {
+    suite.narrate("On the CNC mill, enter an out-of-range X target first, then apply a valid 60 mm position.");
     editor.click("Machine", AccessibilityRole.Tab);
     editor.replaceText("X target (mm)", "250");
     editor.pressKey(UiKey.Enter);
@@ -224,6 +234,7 @@ class PrintingCncExtrusionJourney {
 
   /** The speed is lowered under a held feed, and the job goes on at it. */
   function slowAndHold():Void {
+    suite.narrate("Start the CNC job, hold the feed on line five, and drop the speed override to five percent.");
     editor.click(UsabilitySuite.named(editor, ["Play", "Simulation: Play"], ""), AccessibilityRole.Button);
     editor.waitFor("the CNC tab", _ -> editor.find("CNC", AccessibilityRole.Tab) != null);
     editor.click("CNC", AccessibilityRole.Tab);
@@ -235,12 +246,14 @@ class PrintingCncExtrusionJourney {
     editor.waitFor("the slowest feed", _ -> editor.shows("Speed override · 5%"));
     UsabilitySuite.check(editor.shows("Held · line"), "a new speed does not end the hold");
     everywhere("held and slowed");
+    suite.narrate("Resume the held feed to confirm machining continues smoothly at the reduced speed override.");
     editor.click("Resume", AccessibilityRole.Button);
     editor.waitFor("the feed to resume", _ -> editor.shows("Running · line"));
     UsabilitySuite.check(editor.shows("speed 5%"), "the job goes on at the lowered speed");
   }
 
   function stopJob():Void {
+    suite.narrate("Stop the simulation and return to Machine to confirm the design position stayed at 60 mm.");
     editor.click(UsabilitySuite.named(editor, ["Stop", "Simulation: Stop and return to Design"], ""),
       AccessibilityRole.Button);
     editor.waitFor("the simulation to stop", _ -> editor.shows("Design ·"));
@@ -257,18 +270,24 @@ class PrintingCncExtrusionJourney {
   }
 
   function filterParts():Void {
+    suite.narrate("Open the Extrusion library to browse and filter available structural profile parts.");
     openLibrary();
     everywhere("library");
+    suite.narrate("Search for 20x40 profiles to narrow the catalog down to matching extrusion sizes.");
     editor.replaceText("Search parts…", "20x40");
     UsabilitySuite.check(editor.shows("6 parts") && editor.find("20 × 20 · I5", AccessibilityRole.Button) == null,
       "the search leaves only the parts it names");
     everywhere("parts searched");
-    for (typed in ["20 × 40", "20×40", "20 x 40", "20 X 40", "20*40"]) {
-      press("Clear search");
-      editor.replaceText("Search parts…", typed);
-      UsabilitySuite.check(editor.shows("6 parts"), '"$typed" finds the parts that "20x40" does');
-      UsabilitySuite.check(editor.fieldValue("Search parts…") == typed, 'the search keeps "$typed" as it was typed');
-    }
+    suite.qaCheck(() -> {
+      for (typed in ["20 × 40", "20×40", "20 x 40", "20 X 40", "20*40"]) {
+        press("Clear search");
+        editor.replaceText("Search parts…", typed);
+        UsabilitySuite.check(editor.shows("6 parts"), '"$typed" finds the parts that "20x40" does');
+        UsabilitySuite.check(editor.fieldValue("Search parts…") == typed,
+          'the search keeps "$typed" as it was typed');
+      }
+    });
+    suite.narrate("Combine search with the Slot nuts filter to verify empty results, then clear both filters.");
     UsabilitySuite.choose(editor, "Part type", "Slot nuts");
     UsabilitySuite.check(editor.visible("No matching parts.", AccessibilityRole.Text),
       "filters without a match say so");
@@ -280,16 +299,20 @@ class PrintingCncExtrusionJourney {
   }
 
   function lookUpProduct():Void {
+    suite.narrate("Open the Motedis product catalog to browse sourced extrusion hardware entries.");
     press("Motedis product catalog…");
     everywhere("products");
+    suite.narrate("Search for a nonexistent product query to verify the catalog explains what you can search.");
     editor.replaceText("Search products…", "zzz");
     UsabilitySuite.check(editor.shows("0 products") && editor.shows("Search by name, SKU or article number."),
       "a search without a match says what can be searched");
     everywhere("no products match");
+    suite.narrate("Search for SKU 3915 and open the matching product entry to inspect its details.");
     editor.replaceText("Search products…", "3915");
     press(UsabilitySuite.startingWith(editor, "3915 · "));
     UsabilitySuite.check(editor.shows("SKU: 3915"), "the product shows its number");
     everywhere("product");
+    suite.narrate("Scroll down to reveal the STEP import action available for this catalog product.");
     _ = editor.reveal("Import STEP for this product…", AccessibilityRole.Button);
     everywhere("product files");
     press("Back to extrusion library");
@@ -297,6 +320,7 @@ class PrintingCncExtrusionJourney {
 
   /** Without profiles in the scene, the cutting plan says what to do instead of showing an empty one. */
   function planNothing():Void {
+    suite.narrate("Open Cut list and BOM on an empty scene to confirm it explains there are no profiles.");
     press("Cut list & BOM…");
     UsabilitySuite.check(editor.shows("There are no profiles to cut."), "an empty plan says why");
     everywhere("nothing to cut");
@@ -304,9 +328,11 @@ class PrintingCncExtrusionJourney {
   }
 
   function designFrame():Void {
+    suite.narrate("Open the rectangular frame builder to review the cut profiles and bracket counts.");
     press("Build rectangular frame…");
     UsabilitySuite.check(editor.shows("12 cut profiles · 16 brackets"), "the frame says what it is made of");
     everywhere("frame");
+    suite.narrate("Shrink the frame width to 20 millimeters to verify impossible dimensions produce no frame.");
     editor.replaceText(WIDTH, "20");
     UsabilitySuite.check(!editor.shows("12 cut profiles"), "posts wider than the frame give no frame");
     everywhere("frame too small");
@@ -315,6 +341,7 @@ class PrintingCncExtrusionJourney {
 
   /** A nut is mounted in the slot of the profile that was inserted before it. */
   function mountNut():Void {
+    suite.narrate("Insert a profile, choose an M4 slot nut, and open the slot mounting controls.");
     press("20 × 20 · I5");
     press("Insert part");
     editor.replaceText("Search parts…", "nut");
@@ -322,10 +349,12 @@ class PrintingCncExtrusionJourney {
     press("Mount to slot…");
     _ = editor.reveal("Confirm fixed slot mate", AccessibilityRole.Button);
     everywhere("mounting");
+    suite.narrate("Enter 900 millimeters past the end of the bar to confirm invalid nut placement is refused.");
     editor.replaceText("Distance from profile start in mm", "900");
     editor.pressKey(UiKey.Enter);
     checkOffered("Confirm fixed slot mate", false, "a nut beyond the end of its profile is refused");
     everywhere("mounting refused");
+    suite.narrate("Move the slot nut inside the bar to 40 mm, confirm the mate, and verify in Hierarchy.");
     editor.replaceText("Distance from profile start in mm", "40");
     editor.pressKey(UiKey.Enter);
     press("Confirm fixed slot mate");
@@ -337,20 +366,24 @@ class PrintingCncExtrusionJourney {
 
   /** Offcuts are used before new bars, and entries that cannot be cut from say so. */
   function planStock():Void {
+    suite.narrate("Open a finished frame project and review its cut list and total material length.");
     openLibrary();
     press("Cut list & BOM…");
     UsabilitySuite.check(editor.shows("12 cut profiles · 3680 mm total"), "the cut list counts the frame's profiles");
     everywhere("cut list");
     // No file dialog here, so the exports stay disabled and only the plan itself is checked.
+    suite.narrate("Add reusable offcuts so the optimizer cuts from offcuts before purchasing new bars.");
     editor.replaceText(OFFCUTS, "I5-1x1:500:2");
     UsabilitySuite.check(editor.shows("Bar 1 · I5-1x1 · 500 mm offcut"), "the plan cuts from the offcuts first");
     everywhere("plan with offcuts");
+    suite.narrate("Enter malformed offcuts, bar lengths, and kerf values to verify each validation message.");
     editor.replaceText(OFFCUTS, "oops");
     UsabilitySuite.check(editor.shows("profile:length:quantity, separated"), "a bad offcut says how to write one");
     everywhere("bad offcuts");
     editor.clickNode(editor.reveal(OFFCUTS, AccessibilityRole.TextField));
     editor.pressKey(UiKey.A, UiModifier.Control);
     editor.pressKey(UiKey.Delete);
+    suite.narrate("Enter an invalid bar length and kerf width so both fields report targeted validation errors.");
     editor.replaceText(BARS, "6000, long");
     UsabilitySuite.check(editor.shows("Available bar lengths: enter positive lengths in mm")
       && !editor.shows("Saw kerf: enter"), "a bad bar length names its field alone");
@@ -358,6 +391,7 @@ class PrintingCncExtrusionJourney {
     UsabilitySuite.check(editor.shows("Available bar lengths: enter positive lengths in mm")
       && editor.shows("Saw kerf: enter 0 or a positive width in mm"), "two bad fields are both named");
     everywhere("bad stock sizes");
+    suite.narrate("Test bars too short for the cuts, then set 3000 mm stock bars to compute a valid plan.");
     editor.replaceText(KERF, "3");
     editor.replaceText(BARS, "100");
     UsabilitySuite.check(!editor.shows("Purchased: "), "bars shorter than the cuts give no plan");
@@ -368,10 +402,12 @@ class PrintingCncExtrusionJourney {
   }
 
   function resizeFrame():Void {
+    suite.narrate("Return to the frame builder to inspect the current dimensions of the open frame.");
     press("Build rectangular frame…");
     UsabilitySuite.check(editor.shows("Current: 400 × 300 × 300 mm"), "the open frame's size is shown");
     checkOffered("Apply to current frame", false, "an unchanged size has nothing to apply");
     everywhere("current frame");
+    suite.narrate("Change the width to 500 millimeters and apply it to resize the open extrusion frame.");
     editor.replaceText(WIDTH, "500");
     press("Apply to current frame");
     UsabilitySuite.check(editor.shows("Current: 500 × 300 × 300 mm"), "Apply resizes the open frame");

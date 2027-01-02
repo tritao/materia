@@ -536,6 +536,7 @@ class MachineAndWorkbenchJourneys {
 
   /** An error is shown and leads to its line; Undo removes it, and valid text brought back waits without an error. */
   function repairCode(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the Code tab for the building project to inspect synced HXON source text.");
     final code = "HXON source";
     final accepted = editor.fieldValue(code);
     UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text)
@@ -543,16 +544,19 @@ class MachineAndWorkbenchJourneys {
       "unchanged Code has nothing to apply" + at);
     suite.step("code" + at);
 
+    suite.narrate("Rename the building and apply the valid change with Control Enter.");
     final renamed = accepted.replace("Apartment", "Studio");
     editor.replaceText(code, renamed);
     editor.pressKey(UiKey.Enter, UiModifier.Control);
     UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && editor.fieldValue(code) == renamed,
       "Ctrl+Enter applies the text and adds no line" + at);
 
+    suite.narrate("Introduce a syntax error to trigger the error banner, then jump directly to the failing line.");
     editor.replaceText(code, renamed + "\nlevel {");
     editor.pressKey(UiKey.Enter, UiModifier.Control);
     UsabilitySuite.check(editor.visible("Draft has errors", AccessibilityRole.Text), "a broken text says so" + at);
     suite.step("code error" + at);
+    suite.narrate("Click the error banner to jump directly to the failing line while preserving your draft.");
     final error = UsabilitySuite.startingWith(editor, "Not applied: Line ");
     editor.click(error, AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible(error, AccessibilityRole.Button)
@@ -599,6 +603,7 @@ class MachineAndWorkbenchJourneys {
 
   /** Escape closes an unchanged form, asks before it loses a changed one, and a second Escape keeps that. */
   function editMaterial(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the material library to create a new material and verify unsaved change prompts.");
     final name = "Material name";
     final question = "Discard the unsaved changes to Test brick?";
     editor.click("Assemblies", AccessibilityRole.Button);
@@ -610,9 +615,11 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(editor.find(name, AccessibilityRole.TextField) == null,
       "Escape closes an unchanged form" + at);
 
+    suite.narrate("Type a material name, press Escape to trigger the discard prompt, and press Escape to stay.");
     UsabilitySuite.press(editor, "New material");
     editor.replaceText(name, "Test brick");
     suite.step("material form" + at);
+    suite.narrate("Press Escape on the modified form to verify the editor prompts before discarding changes.");
     editor.pressKey(UiKey.Escape);
     UsabilitySuite.check(editor.visible(question, AccessibilityRole.Text),
       "Escape asks before losing a changed form" + at);
@@ -620,6 +627,7 @@ class MachineAndWorkbenchJourneys {
     editor.pressKey(UiKey.Escape);
     UsabilitySuite.check(!editor.visible(question) && editor.fieldValue(name) == "Test brick",
       "a second Escape keeps the form" + at);
+    suite.narrate("Leave the library, confirm discarding the draft material, and return to Properties.");
     UsabilitySuite.press(editor, "Assemblies");
     UsabilitySuite.check(editor.visible(question, AccessibilityRole.Text), "leaving the library asks too" + at);
     editor.click("Discard changes", AccessibilityRole.Button);
@@ -630,25 +638,31 @@ class MachineAndWorkbenchJourneys {
 
   /** Every plan ribbon tab, the Inspector of a picked element, and each drawing view fit the window. */
   function lookThroughDrawings(editor:UiDriver, at:String):Void {
+    suite.narrate("Switch to the 2D Plan tab and step through each drawing ribbon category in sequence.");
     editor.click("2D Plan", AccessibilityRole.Tab);
     // The ribbon opens on Model, and clicking the tab in front would collapse it.
     for (tab in ["Structure", "Modify", "Views", "LGS", "Model"]) {
+      suite.narrate('Open the $tab ribbon tab to inspect its drafting tools and toolbar layout.');
       editor.click('Show $tab tools', AccessibilityRole.Button);
       suite.step("plan ribbon " + tab + at);
     }
+    suite.narrate("Click a room directly on the plan to select it and inspect its element controls.");
     editor.click("2D floor plan", AccessibilityRole.Image);
     UsabilitySuite.check(editor.visible("Delete selected element", AccessibilityRole.Button),
       "a click on the plan picks a room" + at);
     suite.step("picked on the plan" + at);
 
+    suite.narrate("Switch to Elevation view to confirm it clearly identifies the displayed facade.");
     UsabilitySuite.choose(editor, "Document view", "Elevation");
     UsabilitySuite.check(editor.visible("South elevation", AccessibilityRole.Image),
       "the elevation says which side it shows" + at);
     suite.step("elevation" + at);
+    suite.narrate("Switch to Section view and apply an offset to inspect the labeled section cut.");
     UsabilitySuite.choose(editor, "Document view", "Section");
     editor.click("Apply section offset", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Section view", AccessibilityRole.Image), "the section has a name" + at);
     suite.step("section" + at);
+    suite.narrate("Switch to Sheet view and create a new drawing sheet to verify sheet layout controls.");
     UsabilitySuite.choose(editor, "Document view", "Sheet");
     editor.click("New drawing sheet", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Drawing sheet view", AccessibilityRole.Image), "the sheet has a name" + at);
@@ -664,22 +678,27 @@ class MachineAndWorkbenchJourneys {
     final north = "Close north/home.hxon (Ctrl+W)";
     final south = "Close south/home.hxon (Ctrl+W)";
     UsabilitySuite.check(editor.visible(alone, AccessibilityRole.Button), "one tab goes by its file name");
+    suite.narrate("Open the second building with the same filename so both tabs display their parent folders.");
     editor.click("Documents", AccessibilityRole.Tab);
     suite.step("documents");
+    suite.narrate("Open South from Documents so both identically named tabs display their parent folder paths.");
     editor.click("South", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible(north, AccessibilityRole.Button)
       && editor.visible(south, AccessibilityRole.Button),
       "two files of one name show their folders");
     editor.click("Code", AccessibilityRole.Tab);
     suite.step("second building");
+    suite.narrate("Switch back to the first building tab to confirm both documents remain open.");
     editor.click(app.chrome.DocumentTabBar.compactPath(folder + "/north/home.hxon"), AccessibilityRole.Button);
     UsabilitySuite.check(editor.isOn("Code", AccessibilityRole.Tab) && editor.visible(north, AccessibilityRole.Button),
       "the first building is still open");
     suite.step("two tabs");
+    suite.narrate("Close the second building tab so the remaining tab simplifies back to its filename.");
     editor.click(south, AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible(alone, AccessibilityRole.Button) && !editor.visible(south),
       "the tab that is left needs no folder");
     suite.step("one tab left");
+    suite.narrate("Close the final document tab to return cleanly to the Start page.");
     editor.click(alone, AccessibilityRole.Button);
     UsabilitySuite.check(!editor.visible(alone) && editor.visible("EXAMPLES", AccessibilityRole.Text),
       "closing the last tab shows the Start page");
@@ -728,6 +747,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A length waits for Enter or Update preview, and a part that cannot be built keeps saying so. */
   function insertExtrusions(editor:UiDriver, at:String):Void {
+    suite.narrate("Open the Extrusion library from the command palette to insert structural profiles into a scene.");
     // The Inspector of an inserted part has a "Cut length (mm)" too; Machine in front leaves the library's alone.
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.runFromPalette(editor, "Extrusion library");
@@ -738,17 +758,20 @@ class MachineAndWorkbenchJourneys {
     final length = "Cut length (mm)";
     final update = "Update preview (Enter)";
     final failure = "Could not preview part: ";
+    suite.narrate("Enter a zero length to verify invalid dimensions are refused before insertion.");
     editor.replaceText(length, "0");
     UsabilitySuite.check(editor.visible("Enter a positive cut length in mm.", AccessibilityRole.Text)
       && !editor.enabled("Insert part", AccessibilityRole.Button), "a length of zero is refused" + at);
     suite.step("refused length" + at);
 
     // Shorter than the modelling kernel's tolerance, so there is no solid to show.
+    suite.narrate("Test a length below kernel tolerance to see the preview failure, then fix it with 250 mm.");
     editor.replaceText(length, "0.00000001");
     editor.click(update, AccessibilityRole.Button);
     UsabilitySuite.check(editor.shows(failure) && !editor.enabled("Insert part", AccessibilityRole.Button),
       "a part that cannot be built says so" + at);
     suite.step("preview failed" + at);
+    suite.narrate("Enter a valid 250 millimeter length so the pending preview prompt appears until Enter is pressed.");
     editor.replaceText(length, "250");
     UsabilitySuite.check(editor.shows(failure) && editor.visible(update, AccessibilityRole.Button),
       "the failure stays until the new length is previewed" + at);
@@ -756,6 +779,7 @@ class MachineAndWorkbenchJourneys {
     editor.pressKey(UiKey.Enter);
     UsabilitySuite.check(!editor.visible(update) && !editor.shows(failure), "Enter updates the preview" + at);
 
+    suite.narrate("Insert the profile, repeat the exact same extrusion, and check both appear in the Hierarchy.");
     editor.click("Insert part", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Repeat last inserts: 20 × 20 · I5 · 250 mm", AccessibilityRole.Text),
       "after an insertion, the library says what Repeat last adds" + at);
@@ -774,6 +798,7 @@ class MachineAndWorkbenchJourneys {
 
   /** A document that takes no extrusion says which kind it is, and offers a new scene instead. */
   function checkExtrusionLock(editor:UiDriver, reason:String, ?repeats:Array<String>):Void {
+    suite.narrate("Verify that single parts and buildings explain why extrusions are locked to scene documents.");
     UsabilitySuite.runFromPalette(editor, "Extrusion library");
     for (i in 0...UsabilitySuite.PART_WINDOWS.length) {
       final size = UsabilitySuite.PART_WINDOWS[i];
@@ -791,11 +816,13 @@ class MachineAndWorkbenchJourneys {
 
   /** Allocate, Release and the inline confirmation each show at once, and Undo and Redo follow. */
   function cutSheet(editor:UiDriver, at:String):Void {
+    suite.narrate("Open a project with a cutting plan to review sheet allocation and completion controls.");
     final confirm = "Confirm completed cutting…";
     editor.click("Inspector", AccessibilityRole.Tab);
     editor.reveal("Cut planning", AccessibilityRole.Text);
     // The plan has a history of its own, and until its first edit its buttons are named like the toolbar's.
     suite.step("cutting plan" + at, ['button "Undo"', 'button "Redo"']);
+    suite.narrate("Choose a measured stock sheet, allocate it, and release it to update available actions.");
     UsabilitySuite.press(editor, "Show operations");
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Allocate")
       && !UsabilitySuite.isEnabledAfterReveal(editor, "Release"),
@@ -820,6 +847,7 @@ class MachineAndWorkbenchJourneys {
         "Redo releases it again" + at);
     });
 
+    suite.narrate("Allocate the sheet again, preview the cut confirmation prompt, and cancel safely.");
     UsabilitySuite.press(editor, "Allocate");
     UsabilitySuite.press(editor, confirm);
     editor.reveal("Record this cut as finished?", AccessibilityRole.Text);
@@ -828,6 +856,7 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, confirm)
       && !UsabilitySuite.isEnabledAfterReveal(editor, "Revert last cut"),
       "Cancel records nothing" + at);
+    suite.narrate("Confirm and record the finished cut so it switches to offering Revert last cut.");
     UsabilitySuite.press(editor, confirm);
     UsabilitySuite.press(editor, "Record cut");
     UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, "Revert last cut")
