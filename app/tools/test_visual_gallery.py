@@ -95,6 +95,9 @@ class VisualGalleryTests(unittest.TestCase):
             self.assertIn("Pause at steps", text)
             self.assertIn("Playback speed", text)
             self.assertIn("playbackRate", text)
+            self.assertIn("nofullscreen", text)
+            self.assertIn("stage-fs-btn", text)
+            self.assertIn("toggleStageFullscreen", text)
             self.assertTrue((light / "_diffs/basicSceneEditing/00-launch.png").is_file())
 
     def test_classify_journey_hierarchy(self):

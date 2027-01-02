@@ -763,17 +763,22 @@ function renderJourney(app) {
       vControls.appendChild(ccBtn);
     }
 
-    const fsBtn = document.createElement("button");
-    fsBtn.textContent = "⛶ Fullscreen";
-    fsBtn.title = "Open video with Retina keycap and subtitle overlays in fullscreen";
-    fsBtn.onclick = () => {
+    const toggleStageFullscreen = () => {
       if (!stageRef) return;
-      if (document.fullscreenElement === stageRef) {
-        document.exitFullscreen().catch(() => {});
+      if (document.fullscreenElement === stageRef || document.webkitFullscreenElement === stageRef) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       } else if (stageRef.requestFullscreen) {
         stageRef.requestFullscreen().catch(() => {});
+      } else if (stageRef.webkitRequestFullscreen) {
+        stageRef.webkitRequestFullscreen();
       }
     };
+
+    const fsBtn = document.createElement("button");
+    fsBtn.textContent = "⛶ Fullscreen";
+    fsBtn.title = "Open video with Retina keycap and subtitle overlays in fullscreen (F)";
+    fsBtn.onclick = toggleStageFullscreen;
     vControls.appendChild(fsBtn);
 
     const toggleBtn = document.createElement("button");
@@ -794,7 +799,31 @@ function renderJourney(app) {
       const vid = document.createElement("video");
       vidRef = vid;
       vid.controls = true; vid.preload = "metadata"; vid.src = videoSrc;
+      vid.setAttribute("controlsList", "nofullscreen");
       vid.playbackRate = state.playbackRate;
+      vid.ondblclick = (e) => {
+        e.preventDefault();
+        toggleStageFullscreen();
+      };
+
+      const stageFsBtn = document.createElement("button");
+      stageFsBtn.type = "button";
+      stageFsBtn.className = "stage-fs-btn";
+      stageFsBtn.textContent = "⛶";
+      stageFsBtn.title = "Fullscreen with keycap & subtitle overlays (F)";
+      stageFsBtn.setAttribute("aria-label", "Toggle fullscreen with overlays");
+      stageFsBtn.onclick = (e) => {
+        e.stopPropagation();
+        toggleStageFullscreen();
+      };
+      const syncFsLabels = () => {
+        const isFs = document.fullscreenElement === stage || document.webkitFullscreenElement === stage;
+        fsBtn.textContent = isFs ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+        stageFsBtn.textContent = isFs ? "✕" : "⛶";
+        stageFsBtn.title = isFs ? "Exit fullscreen (Esc / F)" : "Fullscreen with keycap & subtitle overlays (F)";
+      };
+      stage.addEventListener("fullscreenchange", syncFsLabels);
+      stage.addEventListener("webkitfullscreenchange", syncFsLabels);
 
       const extAudioSrc = (activeLangTrack && activeLangTrack.audio) ? activeLangTrack.audio : null;
       let extAudio = null;
@@ -1015,6 +1044,7 @@ function renderJourney(app) {
       };
       stage.appendChild(vid);
       stage.appendChild(overlayStack);
+      stage.appendChild(stageFsBtn);
       if (extAudio) stage.appendChild(extAudio);
       vidCol.appendChild(stage);
       if (hasSubtitles) vidCol.appendChild(narrationBar);
@@ -1230,6 +1260,19 @@ window.addEventListener("keydown", e => {
   if (e.key === "/") {
     e.preventDefault();
     document.getElementById("search").focus();
+  } else if (state.view === "journey" && (e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const stage = document.querySelector(".video-stage");
+    if (stage) {
+      e.preventDefault();
+      if (document.fullscreenElement === stage || document.webkitFullscreenElement === stage) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      }
+    }
   } else if (state.view === "journey" && (e.key === "[" || e.key === "]")) {
     const ordered = getFilteredJourneys().map(x => x.journey);
     const pos = ordered.findIndex(x => x.name === state.selectedJourney);
