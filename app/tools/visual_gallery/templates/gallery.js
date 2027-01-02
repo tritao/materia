@@ -448,14 +448,39 @@ function createStepCard(j, s) {
   state.flatSteps.push({ journey: j, step: s });
   const card = document.createElement("div");
   card.className = "step-card";
+  const img = stepImg(s);
+  const usingNarrated = Boolean(
+    ((state.preferDark && j.darkNarratedVideo) || j.narratedVideo) && state.preferAudio
+  );
+  const seekSec = usingNarrated
+    ? (state.preferDark && s.darkNarratedVideoTimeSeconds != null
+        ? s.darkNarratedVideoTimeSeconds
+        : (s.narratedVideoTimeSeconds != null ? s.narratedVideoTimeSeconds : s.videoTimeSeconds))
+    : (state.preferDark && s.darkVideoTimeSeconds != null ? s.darkVideoTimeSeconds : s.videoTimeSeconds);
+  const mediaHtml = img
+    ? `<img loading="lazy" src="${esc(img)}" alt="${esc(j.name)} / ${esc(s.name)}">`
+    : `<div class="step-thumb-placeholder"><strong>${fmtTime(seekSec || 0)}</strong><span>Jump to video step</span></div>`;
   card.innerHTML = `
-    <img loading="lazy" src="${esc(stepImg(s))}" alt="${esc(j.name)} / ${esc(s.name)}">
+    ${mediaHtml}
     <div class="step-meta">
       <span class="name" title="${esc(s.name)}">${s.index}. ${esc(s.name)}</span>
       <span class="dim">${s.logicalWidth}&times;${s.logicalHeight}${s.findings.length ? ` &middot; <strong style="color:var(--err)">${s.findings.length}</strong>` : ""}${s.diff && s.diff.percent > 0 ? ` &middot; <strong style="color:var(--warn)">${s.diff.percent}%</strong>` : ""}</span>
     </div>
   `;
-  card.onclick = () => openModal(idx);
+  card.onclick = () => {
+    if (img) {
+      openModal(idx);
+      return;
+    }
+    const vid = document.querySelector(".video-stage video");
+    if (vid && state.view === "journey" && state.selectedJourney === j.name) {
+      vid.currentTime = Math.max(0, Number(seekSec || 0));
+      vid.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      state.initialSeekTime = Math.max(0, Number(seekSec || 0));
+      selectJourney(j.name);
+    }
+  };
   return card;
 }
 

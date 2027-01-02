@@ -68,6 +68,20 @@ from visual_gallery.narrate import (  # noqa: E402
     synthesize_tts_clip,
     tts_cache_wav,
 )
+from visual_gallery.publish_r2 import (  # noqa: E402
+    DEFAULT_R2_BUCKET,
+    DEFAULT_R2_PUBLIC_URL,
+    build_object_records,
+    cmd_publish_r2,
+    default_cache_control,
+    diff_manifests,
+    guess_content_type,
+    resolve_wrangler_cmd,
+    serialize_r2_manifest,
+    stage_docs_clips,
+    stage_gallery,
+    sync_to_r2,
+)
 from visual_gallery.runner import (  # noqa: E402
     cmd_run,
     list_journeys,

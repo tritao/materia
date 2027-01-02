@@ -9,6 +9,7 @@ from .export_docs import cmd_export_docs
 from .export_video import cmd_export_video
 from .gallery import write_gallery, write_lab_gallery
 from .narrate import _maybe_reexec_tts_venv, narrate_capture_dirs
+from .publish_r2 import DEFAULT_R2_BUCKET, DEFAULT_R2_PUBLIC_URL, cmd_publish_r2
 from .runner import cmd_run
 from .server import cmd_serve
 
@@ -168,6 +169,35 @@ def main() -> int:
                        help="maximum un-narrated action burst in seconds before warning (default: 16.0)")
     p_aud.add_argument("--strict", action="store_true", help="exit non-zero if any warnings are found")
     p_aud.set_defaults(func=cmd_audit)
+
+    p_r2 = sub.add_parser("publish-r2", help="incrementally sync docs clips and/or live gallery mirror to Cloudflare R2 via wrangler")
+    p_r2.add_argument("--bucket", default=DEFAULT_R2_BUCKET, help=f"target R2 bucket name (default: {DEFAULT_R2_BUCKET})")
+    p_r2.add_argument("--public-url", default=DEFAULT_R2_PUBLIC_URL,
+                      help=f"public base URL of the bucket for fast manifest diffing (default: {DEFAULT_R2_PUBLIC_URL})")
+    p_r2.add_argument("--target", choices=["docs-clips", "gallery", "all"], default="all",
+                      help="what to publish: docs-clips, gallery, or all (default: all)")
+    p_r2.add_argument("--manifest", type=Path, default=ROOT / "docs/shots.json",
+                      help="docs shots/clips manifest path (default: docs/shots.json)")
+    p_r2.add_argument("--capture-dir", type=Path, default=DEFAULT_OUT,
+                      help="light-theme capture directory (default: app/build/usability-visual)")
+    p_r2.add_argument("--dark-dir", type=Path, default=None,
+                      help="dark-theme capture directory (default: <capture-dir>-dark if present)")
+    p_r2.add_argument("--gallery-steps", choices=["covers", "all"], default="covers",
+                      help="gallery images to publish: covers (fast, video-first) or all step frames (default: covers)")
+    p_r2.add_argument("--gallery-only", action="append", metavar="NAME[,NAME]",
+                      help="limit gallery mirror to specific journey names (repeatable)")
+    p_r2.add_argument("--flagships", action="store_true",
+                      help="limit gallery mirror to flagship walkthrough journeys")
+    p_r2.add_argument("--no-webp", action="store_true", help="keep original PNG step/cover images instead of converting to WebP")
+    p_r2.add_argument("--no-export", action="store_true",
+                      help="publish already-exported docs/site/public/clips without re-running export-docs")
+    p_r2.add_argument("--staging-dir", type=Path, default=None,
+                      help="directory for staged WebP/HTML artifacts (default: /tmp/materia-r2-staging)")
+    p_r2.add_argument("--jobs", type=int, default=8, help="parallel wrangler upload workers (default: 8)")
+    p_r2.add_argument("--prune", action="store_true", help="delete remote R2 objects removed from the local manifest")
+    p_r2.add_argument("--dry-run", action="store_true", help="print upload/skip/prune plan without writing to R2")
+    p_r2.add_argument("--wrangler", default=None, help="explicit path to wrangler binary")
+    p_r2.set_defaults(func=cmd_publish_r2)
 
     args = parser.parse_args()
     return args.func(args)

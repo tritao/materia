@@ -335,6 +335,13 @@
     cursor: pointer; transition: border-color 0.12s ease, transform 0.12s ease;
   }
   .step-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .step-thumb-placeholder {
+    aspect-ratio: 16 / 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; background: linear-gradient(145deg, rgba(24,29,40,0.95), rgba(16,20,28,0.95));
+    color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-thumb-placeholder strong { font-size: 15px; color: var(--text); font-weight: 600; }
   .step-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: #0a0c10; display: block; }
   .step-meta { padding: 9px 11px; display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; }
   .step-meta .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }

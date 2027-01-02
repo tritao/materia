@@ -1271,6 +1271,127 @@ class VisualGalleryTests(unittest.TestCase):
             ))
             self.assertIn("audio", {s["codec_type"] for s in probe["streams"]})
 
+    def test_r2_diff_and_sync_incremental_and_prune(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = root / "clip.mp4"
+            b = root / "index.html"
+            a.write_bytes(b"mp4-v1")
+            b.write_text("<html>v1</html>", encoding="utf-8")
+
+            self.assertEqual(vg.guess_content_type(a), "video/mp4")
+            self.assertEqual(vg.guess_content_type(b), "text/html; charset=utf-8")
+            self.assertEqual(vg.default_cache_control("clips/clip.mp4"), "public, max-age=86400")
+            self.assertEqual(vg.default_cache_control("gallery/index.html"), "no-cache")
+            self.assertEqual(vg.default_cache_control("clips/r2-manifest.json"), "no-cache")
+
+            uploaded = []
+            deleted = []
+            remote_state = {}
+
+            def fake_put(rec):
+                uploaded.append(rec["key"])
+                if rec["key"] == "clips/r2-manifest.json":
+                    remote_state.clear()
+                    remote_state.update(json.loads(rec["file"].read_text(encoding="utf-8")))
+
+            def fake_del(key):
+                deleted.append(key)
+
+            # First sync uploads both files + manifest.
+            res1 = vg.sync_to_r2(
+                "materia-media", "docs-clips", "clips/r2-manifest.json",
+                {"clips/clip.mp4": a, "gallery/index.html": b},
+                remote_manifest_override={},
+                put_fn=fake_put,
+                delete_fn=fake_del,
+            )
+            self.assertEqual(res1["uploaded"], 2)
+            self.assertEqual(res1["skipped"], 0)
+            self.assertEqual(set(uploaded), {"clips/clip.mp4", "gallery/index.html", "clips/r2-manifest.json"})
+
+            # Second sync with unchanged files skips everything and makes zero PUTs.
+            uploaded.clear()
+            res2 = vg.sync_to_r2(
+                "materia-media", "docs-clips", "clips/r2-manifest.json",
+                {"clips/clip.mp4": a, "gallery/index.html": b},
+                remote_manifest_override=dict(remote_state),
+                put_fn=fake_put,
+                delete_fn=fake_del,
+            )
+            self.assertEqual(res2["uploaded"], 0)
+            self.assertEqual(res2["skipped"], 2)
+            self.assertEqual(uploaded, [])
+
+            # Mutating one file + dropping the other with prune=True uploads only changed + prunes removed.
+            a.write_bytes(b"mp4-v2")
+            res3 = vg.sync_to_r2(
+                "materia-media", "docs-clips", "clips/r2-manifest.json",
+                {"clips/clip.mp4": a},
+                remote_manifest_override=dict(remote_state),
+                prune=True,
+                put_fn=fake_put,
+                delete_fn=fake_del,
+            )
+            self.assertEqual(res3["uploaded"], 1)
+            self.assertEqual(res3["deleted"], 1)
+            self.assertEqual(deleted, ["gallery/index.html"])
+            self.assertEqual(uploaded, ["clips/clip.mp4", "clips/r2-manifest.json"])
+
+            # Dry run never invokes put/delete.
+            uploaded.clear()
+            deleted.clear()
+            res4 = vg.sync_to_r2(
+                "materia-media", "docs-clips", "clips/r2-manifest.json",
+                {"clips/clip.mp4": a},
+                remote_manifest_override={},
+                dry_run=True,
+                put_fn=fake_put,
+                delete_fn=fake_del,
+            )
+            self.assertTrue(res4["dryRun"])
+            self.assertEqual(uploaded, [])
+            self.assertEqual(deleted, [])
+
+    def test_stage_gallery_slim_and_webp_covers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            light = base / "usability-visual"
+            dark = base / "usability-visual-dark"
+            staging = base / "stage"
+            write_capture(light, (240, 240, 240), theme="light")
+            write_capture(dark, (20, 22, 28), theme="dark")
+
+            # Add a second step so covers vs all can be distinguished.
+            for root, color in [(light, (240, 240, 240)), (dark, (20, 22, 28))]:
+                jdir = root / "basicSceneEditing"
+                Image.new("RGB", (160, 100), color).save(jdir / "01-second.png")
+                (jdir / "01-second.json").write_text((jdir / "00-launch.json").read_text(encoding="utf-8"), encoding="utf-8")
+                m = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+                m["journeys"][0]["steps"].append({
+                    "index": 1,
+                    "name": "second",
+                    "slug": "second",
+                    "image": "basicSceneEditing/01-second.png",
+                    "meta": "basicSceneEditing/01-second.json",
+                    "width": 160,
+                    "height": 100,
+                    "findings": 0,
+                    "videoTimeSeconds": 1.5,
+                })
+                (root / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+
+            keys = vg.stage_gallery(staging, light, dark_dir=dark, gallery_steps="covers", use_webp=True)
+            self.assertIn("gallery/index.html", keys)
+            self.assertIn("gallery/usability-visual/index.html", keys)
+            self.assertIn("gallery/usability-visual/basicSceneEditing/00-launch.webp", keys)
+            self.assertIn("gallery/usability-visual-dark/basicSceneEditing/00-launch.webp", keys)
+            # Non-cover step omitted in covers mode and widgets stripped from slim HTML.
+            self.assertNotIn("gallery/usability-visual/basicSceneEditing/01-second.webp", keys)
+            html_text = keys["gallery/usability-visual/index.html"].read_text(encoding="utf-8")
+            self.assertNotIn("Scene perspective GPU view", html_text)
+            self.assertIn("00-launch.webp", html_text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -124,7 +124,15 @@ def compute_diff(current_png: Path, baseline_png: Path, diff_out: Path):
         return {"percent": 0.0, "sizeMismatch": False, "diffImage": None}
 
 
-def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: Path = None):
+def build_gallery_data(
+    capture_dir: Path,
+    dark_dir: Path = None,
+    baseline_dir: Path = None,
+    *,
+    include_widgets: bool = True,
+    image_rewrite=None,
+    only_journeys: set = None,
+):
     manifest_path = capture_dir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"No manifest.json in {capture_dir}")
@@ -184,6 +192,8 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
     enriched_journeys = []
     for journey in manifest.get("journeys", []):
         jname = journey["name"]
+        if only_journeys and jname not in only_journeys:
+            continue
         fallback_domain, fallback_subcat, fallback_title = classify_journey(jname)
         domain = journey.get("domain") or fallback_domain
         subcategory = journey.get("subcategory") or fallback_subcat
@@ -196,7 +206,7 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             meta_file = capture_dir / step["meta"]
             meta = load_json(meta_file) if meta_file.is_file() else {}
             findings = meta.get("findings", [])
-            widgets = meta.get("widgets", [])
+            widgets = meta.get("widgets", []) if include_widgets else []
             total_findings += len(findings)
 
             diff_info = None
@@ -257,6 +267,15 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             else:
                 cover_step = pool[len(pool) // 2]
 
+        cover_image = cover_step["image"] if cover_step else None
+        cover_dark_image = cover_step["darkImage"] if cover_step else None
+        if image_rewrite is not None:
+            cover_image = image_rewrite(cover_image, is_cover=True)
+            cover_dark_image = image_rewrite(cover_dark_image, is_cover=True)
+            for s in enriched_steps:
+                s["image"] = image_rewrite(s["image"], is_cover=False)
+                s["darkImage"] = image_rewrite(s["darkImage"], is_cover=False)
+
         cues = parse_vtt(capture_dir / journey["captions"]) if journey.get("captions") else []
         narrated_cues = (
             parse_vtt(capture_dir / journey["narratedCaptions"]) if journey.get("narratedCaptions") else []
@@ -292,8 +311,8 @@ def build_gallery_data(capture_dir: Path, dark_dir: Path = None, baseline_dir: P
             "darkNarratedCues": dark_narrated_cues.get(jname, []),
             "darkNarratedInputs": dark_narrated_inputs.get(jname, []),
             "darkCaptionTracks": dark_caption_tracks.get(jname, {}),
-            "coverImage": cover_step["image"] if cover_step else None,
-            "coverDarkImage": cover_step["darkImage"] if cover_step else None,
+            "coverImage": cover_image,
+            "coverDarkImage": cover_dark_image,
             "findingCount": total_findings,
             "maxDiffPercent": round(max_diff, 3),
             "steps": enriched_steps,
@@ -341,14 +360,31 @@ def _render_gallery_html(data: dict) -> str:
     )
 
 
-def write_gallery(capture_dir: Path, dark_dir: Path = None, baseline_dir: Path = None) -> Path:
+def write_gallery(
+    capture_dir: Path,
+    dark_dir: Path = None,
+    baseline_dir: Path = None,
+    *,
+    include_widgets: bool = True,
+    image_rewrite=None,
+    only_journeys: set = None,
+    out_html: Path = None,
+) -> Path:
     manifest = load_json(capture_dir / "manifest.json")
     if manifest.get("kind") == "component-lab":
         return write_lab_gallery(capture_dir)
-    data = build_gallery_data(capture_dir, dark_dir=dark_dir, baseline_dir=baseline_dir)
-    out_html = capture_dir / "index.html"
-    out_html.write_text(_render_gallery_html(data), encoding="utf-8")
-    return out_html
+    data = build_gallery_data(
+        capture_dir,
+        dark_dir=dark_dir,
+        baseline_dir=baseline_dir,
+        include_widgets=include_widgets,
+        image_rewrite=image_rewrite,
+        only_journeys=only_journeys,
+    )
+    target_html = out_html if out_html is not None else (capture_dir / "index.html")
+    target_html.parent.mkdir(parents=True, exist_ok=True)
+    target_html.write_text(_render_gallery_html(data), encoding="utf-8")
+    return target_html
 
 
 def _lab_shot_figure(label: str, shot_1x, shot_2x) -> str:

@@ -152,11 +152,31 @@ At build time, `scripts/media.mjs` (invoked by `scripts/sync.mjs` and `astro.con
 - `DOCS_CLIPS_BASE_URL` — rewrites `/clips/...` URLs only (takes precedence over `DOCS_MEDIA_BASE_URL`).
 - `DOCS_MEDIA_BASE_URL` — rewrites both `/screens/...` and `/clips/...` URLs (and `og:image`).
 
-When ready to move clips out of git onto Cloudflare R2:
+The shared Cloudflare R2 bucket **`materia-media`** is provisioned with public `r2.dev` access and CORS
+(`GET`/`HEAD` + `Range` headers for video seeking) at:
 
-1. Upload the staged `docs/site/public/clips/` objects (using `media-manifest.json` for SHA-256 incremental sync via `rclone` or `wrangler r2 object put`) to your public R2 bucket / custom domain.
-2. Set `DOCS_CLIPS_BASE_URL=https://<your-r2-domain>` in Cloudflare Workers Builds environment variables and confirm a production build loads every clip cleanly.
-3. Remove `docs/site/public/clips/*.{mp4,webm}` from git and update the `docs.yml` check to `--only-kind shot`.
+- Public base URL: `https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev`
+- Docs clips prefix: `clips/` (`DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev`)
+- Live walkthrough gallery mirror: `https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev/gallery/usability-visual/index.html`
+
+Publish incrementally via Wrangler (SHA-256 manifest diffing skips unchanged objects):
+
+```sh
+# Sync docs clips + live walkthrough gallery mirror (covers + all Light/Dark videos & overlays)
+python3 app/tools/visual-gallery.py publish-r2 --target all
+
+# Sync only docs clips (or `npm --prefix docs/site run media:publish`)
+python3 app/tools/visual-gallery.py publish-r2 --target docs-clips
+
+# Mirror the full gallery including all WebP step screenshots
+python3 app/tools/visual-gallery.py publish-r2 --target gallery --gallery-steps all
+```
+
+To serve docs clips directly from R2 on Cloudflare Workers Builds:
+
+1. Set `DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev` in the `materia-docs` Workers Builds environment variables (or switch to a custom domain later with `wrangler r2 bucket domain add materia-media`).
+2. Confirm a production build loads every clip cleanly (`DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev npm --prefix docs/site run build`).
+3. Once verified in production, optionally remove `docs/site/public/clips/*.{mp4,webm}` from git and update the `docs.yml` check to `--only-kind shot`.
 
 ## Component catalogue
 
