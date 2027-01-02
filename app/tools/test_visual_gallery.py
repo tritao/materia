@@ -138,7 +138,7 @@ class MateriaVisualGalleryConfigTests(unittest.TestCase):
             self.assertIn("Materia Component Lab Golden Gallery", out_html.read_text(encoding="utf-8"))
 
     def test_docs_manifest_check(self):
-        result = vg.check_docs_manifest(REPO_ROOT / "docs/shots.json", output_root=REPO_ROOT)
+        result = vg.check_docs_manifest(REPO_ROOT / "docs/shots.json", output_root=REPO_ROOT, only_kind="shot")
         self.assertEqual(result["errors"], [])
         self.assertGreater(result["checkedItems"], 0)
 

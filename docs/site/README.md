@@ -123,7 +123,7 @@ are declared in [`docs/shots.json`](../shots.json) and exported from headless `U
 
 ```sh
 # From the repository root: verify manifest, capture steps/crops, output files, and docs/manual/*.md refs
-python3 app/tools/visual-gallery.py export-docs --check \
+python3 app/tools/visual-gallery.py export-docs --check --only-kind shot \
   --manifest docs/shots.json \
   --capture-dir app/build/usability-visual \
   --dark-dir app/build/usability-visual-dark
@@ -131,14 +131,8 @@ python3 app/tools/visual-gallery.py export-docs --check \
 # Quick check without captures (also run by `npm run media:check` and CI)
 npm --prefix docs/site run media:check
 
-# Export into a clean staging directory with a deterministic SHA-256 manifest for incremental upload
-python3 app/tools/visual-gallery.py export-docs \
-  --manifest docs/shots.json \
-  --capture-dir app/build/usability-visual \
-  --dark-dir app/build/usability-visual-dark \
-  --output-root /tmp/materia-media \
-  --only-kind clip \
-  --write-manifest /tmp/materia-media/media-manifest.json
+# Export fresh clips into a clean staging directory and publish directly to private R2 (`materia-media`)
+python3 app/tools/visual-gallery.py publish-r2 --target docs-clips
 ```
 
 `export-docs` supports `--output-root <dir>` (default: repository root), `--only-kind {all,shot,clip}`,

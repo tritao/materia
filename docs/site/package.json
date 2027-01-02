@@ -7,7 +7,7 @@
     "dev": "node scripts/sync.mjs && astro dev",
     "build": "node scripts/sync.mjs && astro build",
     "preview": "astro preview",
-    "media:check": "python3 ../../app/tools/visual-gallery.py export-docs --check --manifest ../shots.json",
+    "media:check": "python3 ../../app/tools/visual-gallery.py export-docs --check --only-kind shot --manifest ../shots.json",
     "media:publish": "python3 ../../app/tools/visual-gallery.py publish-r2 --target docs-clips",
     "test:worker": "node --test scripts/worker.test.mjs"
   },
