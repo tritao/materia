@@ -2,13 +2,18 @@ package materia.machine.sim.ui;
 
 import app.core.ui.StudioPanel;
 import haxeon.ui.Color;
+import haxeon.ui.CornerRadii;
+import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.Length;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.theme.TextRole;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Row;
@@ -51,7 +56,7 @@ class EnclosureGuardPanel {
     final close = Button("Close door", null, () -> set(config.doorJoint, 0), editable && !closed);
     final doorLabel = if (opened) "open" else if (closed) "closed" else "partly open";
     return StudioPanel.card([
-      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · DESIGN PREVIEW")),
+      Keyed("heading", SectionHeading("ENCLOSURE · DESIGN PREVIEW")),
       Keyed("status", Text('Door $doorLabel')),
       Keyed("actions",
         Row([Keyed("open", open), Keyed("close", close)], actionStyle())),
@@ -86,7 +91,7 @@ class EnclosureGuardPanel {
       !s.fault ? "There is no guard fault to clear."
       : "The simulation must run with the door closed and locked, and the spindle and axes stopped.");
     final rows:Array<Keyed> = [
-      Keyed("heading", StudioPanel.sectionBar("ENCLOSURE · SIMULATION")),
+      Keyed("heading", SectionHeading("ENCLOSURE · SIMULATION")),
       Keyed("status", paragraph(s.message, s.fault ? tokens.danger : tokens.textPrimary)),
       Keyed("door-feedback", paragraph(s.doorMessage)),
       Keyed("motion-feedback", paragraph(s.motionMessage)),
@@ -117,4 +122,29 @@ class EnclosureGuardSection implements MachineGuardSection {
 
   public function preview(session:MachineDocumentSurface, editable:Bool, set:(String, Float) -> Void):Null<View>
     return EnclosureGuardPanel.preview(session, editable, set);
+}
+
+/** Tinted section bar matching `StudioPanel.sectionBar` that wraps cleanly in narrow docks. */
+private struct SectionHeading implements View {
+  static final LabelTextStyle = TextStyleOverride.combine(TextStyleOverride.text(Length.px(11.0), Length.px(0.8)),
+    TextStyleOverride.paragraph(TextWrap.WordCharacter));
+
+  final title:String;
+
+  public function new(title:String) this.title = title;
+
+  public function build(context:BuildContext):ViewRoot {
+    final tokens = context.theme.tokens;
+    final style = LayoutStyle {
+      width = LayoutAxis.stretch(),
+      height = LayoutAxis.fit(),
+      padding = Insets(8.0, 4.0, 6.0, 4.0),
+      background = tokens.surfaceSunken,
+      radius = CornerRadii.all(tokens.radiusSmall)
+    };
+    return Row([
+      Keyed("text", Text(title, LayoutStyle {width = LayoutAxis.grow()}, tokens.textSecondary, LabelTextStyle,
+        TextRole.Caption))
+    ], style).build(context);
+  }
 }
