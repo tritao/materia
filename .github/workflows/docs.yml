@@ -51,6 +51,7 @@ jobs:
         working-directory: .
       - run: node --experimental-strip-types docs/runtime/check.mjs
         working-directory: .
+      - run: npm run test:worker
       # Fails on invalid front matter and broken internal links.
       - run: npm run build
       - uses: actions/upload-artifact@v4

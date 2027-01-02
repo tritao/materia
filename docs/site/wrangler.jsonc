@@ -1,10 +1,20 @@
-// Serves the built site (dist/) as a Worker with static assets. Cloudflare Workers Builds runs
-// `npm run build` then `npx wrangler deploy` from this directory on every push to main.
+// Serves the built site (dist/) as a Worker with static assets plus private R2 media (`materia-media`)
+// under `/clips/*` and `/gallery/*`. Cloudflare Workers Builds runs `npm run build` then `npx wrangler deploy`
+// from this directory on every push to main.
 {
 	"name": "materia-docs",
+	"main": "./worker.mjs",
 	"compatibility_date": "2026-10-06",
 	"assets": {
 		"directory": "./dist",
-		"not_found_handling": "404-page"
-	}
+		"binding": "ASSETS",
+		"not_found_handling": "404-page",
+		"run_worker_first": ["/clips/*", "/gallery", "/gallery/*"]
+	},
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "materia-media"
+		}
+	]
 }

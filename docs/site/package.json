@@ -8,7 +8,8 @@
     "build": "node scripts/sync.mjs && astro build",
     "preview": "astro preview",
     "media:check": "python3 ../../app/tools/visual-gallery.py export-docs --check --manifest ../shots.json",
-    "media:publish": "python3 ../../app/tools/visual-gallery.py publish-r2 --target docs-clips"
+    "media:publish": "python3 ../../app/tools/visual-gallery.py publish-r2 --target docs-clips",
+    "test:worker": "node --test scripts/worker.test.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.5",

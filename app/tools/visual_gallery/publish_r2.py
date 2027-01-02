@@ -19,7 +19,7 @@ from .export_docs import cmd_export_docs
 from .gallery import build_gallery_data, write_gallery
 
 DEFAULT_R2_BUCKET = "materia-media"
-DEFAULT_R2_PUBLIC_URL = "https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev"
+DEFAULT_R2_PUBLIC_URL = "https://materia-docs.joao-9f7.workers.dev"
 
 _MIME_OVERRIDES = {
     ".mp4": "video/mp4",

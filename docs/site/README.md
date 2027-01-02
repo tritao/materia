@@ -144,22 +144,23 @@ python3 app/tools/visual-gallery.py export-docs \
 `export-docs` supports `--output-root <dir>` (default: repository root), `--only-kind {all,shot,clip}`,
 `--check`, and `--write-manifest <path>` (records `path`, `sha256`, `bytes`, `kind`, and `theme` sorted by path).
 
-### Optional external media base URL (Cloudflare R2 / CDN)
+### Cloudflare R2 media hosting (`materia-media`)
 
-By default, pages serve root-relative `/screens/...` and `/clips/...` from `docs/site/public/`.
-At build time, `scripts/media.mjs` (invoked by `scripts/sync.mjs` and `astro.config.mjs`) supports:
+By default, pages reference root-relative `/screens/...` and `/clips/...`.
+In production, `docs/site/wrangler.jsonc` binds the private **`materia-media`** R2 bucket to the `materia-docs`
+Worker (`worker.mjs`) via `assets.run_worker_first: ["/clips/*", "/gallery", "/gallery/*"]`:
+
+- **Docs site:** `https://materia-docs.joao-9f7.workers.dev/` (served directly from Static Assets, bypassing the Worker)
+- **Docs clips (from R2):** `https://materia-docs.joao-9f7.workers.dev/clips/<file>` (with HTTP `Range` / `206`, `ETag` / `304`, and Static Assets fallback)
+- **Live walkthrough gallery mirror (from R2):** `https://materia-docs.joao-9f7.workers.dev/gallery/`
+
+At build time, `scripts/media.mjs` (invoked by `scripts/sync.mjs` and `astro.config.mjs`) also supports optional
+external base URLs if you ever serve media from a separate CDN host:
 
 - `DOCS_CLIPS_BASE_URL` — rewrites `/clips/...` URLs only (takes precedence over `DOCS_MEDIA_BASE_URL`).
 - `DOCS_MEDIA_BASE_URL` — rewrites both `/screens/...` and `/clips/...` URLs (and `og:image`).
 
-The shared Cloudflare R2 bucket **`materia-media`** is provisioned with public `r2.dev` access and CORS
-(`GET`/`HEAD` + `Range` headers for video seeking) at:
-
-- Public base URL: `https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev`
-- Docs clips prefix: `clips/` (`DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev`)
-- Live walkthrough gallery mirror: `https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev/gallery/usability-visual/index.html`
-
-Publish incrementally via Wrangler (SHA-256 manifest diffing skips unchanged objects):
+Publish clips and the live gallery mirror incrementally via Wrangler (SHA-256 manifest diffing skips unchanged objects):
 
 ```sh
 # Sync docs clips + live walkthrough gallery mirror (covers + all Light/Dark videos & overlays)
@@ -171,12 +172,6 @@ python3 app/tools/visual-gallery.py publish-r2 --target docs-clips
 # Mirror the full gallery including all WebP step screenshots
 python3 app/tools/visual-gallery.py publish-r2 --target gallery --gallery-steps all
 ```
-
-To serve docs clips directly from R2 on Cloudflare Workers Builds:
-
-1. Set `DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev` in the `materia-docs` Workers Builds environment variables (or switch to a custom domain later with `wrangler r2 bucket domain add materia-media`).
-2. Confirm a production build loads every clip cleanly (`DOCS_CLIPS_BASE_URL=https://pub-a1b162ca143f4b17ad15bd3f17cc10c8.r2.dev npm --prefix docs/site run build`).
-3. Once verified in production, optionally remove `docs/site/public/clips/*.{mp4,webm}` from git and update the `docs.yml` check to `--only-kind shot`.
 
 ## Component catalogue
 
