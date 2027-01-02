@@ -31,6 +31,15 @@ import usability.UiAudit.UiAuditReport;
 import usability.UiAudit.UiFinding;
 import usability.UiAudit.UiRule;
 
+/** Metadata carried by a usability journey for visual recording and gallery grouping. */
+private typedef JourneyMeta = {
+  var domain:String;
+  var subcategory:String;
+  var title:String;
+  var tier:String;
+  @:optional var flagship:Bool;
+}
+
 /** A finding, and the steps of the journeys it was seen in. */
 private class SeenFinding {
   public final finding:UiFinding;
@@ -464,7 +473,8 @@ class UsabilitySuite {
       if (argument == "--list" || argument == "--list-journeys") {
         for (entry in journeys) println(entry.name);
         return 0;
-      } else if (argument == "--strict") strict = true;
+      }
+      if (argument == "--strict") strict = true;
       else if (argument == "--clean") cleanOverlay = true;
       else if (argument == "--burn-hud") burnHud = true;
       else if (argument == "--dark" || argument == "--theme=dark") darkTheme = true;
@@ -544,8 +554,7 @@ class UsabilitySuite {
     var failures = attempt("auditRules", auditRules, false) ? 0 : 1;
     for (entry in journeys) {
       if (wanted.length > 0 && !wanted.contains(entry.name)) continue;
-      if (!attempt(entry.name, () -> entry.run(this), true, entry.domain, entry.subcategory, entry.title,
-        entry.tier, entry.flagship == true)) {
+      if (!attempt(entry.name, () -> entry.run(this), true, entry)) {
         failures++;
       }
     }
@@ -553,10 +562,12 @@ class UsabilitySuite {
   }
 
   /** Runs one journey, so that one failing leaves the others to run. */
-  function attempt(name:String, body:() -> Void, record:Bool, ?domain:String, ?subcategory:String,
-      ?title:String, ?tier:String, flagship:Bool = false):Bool {
+  function attempt(name:String, body:() -> Void, record:Bool, ?meta:JourneyMeta):Bool {
     journey = name;
-    if (record) recorder?.beginJourney(name, domain, subcategory, title, tier, flagship);
+    if (record) {
+      recorder?.beginJourney(name, meta?.domain, meta?.subcategory, meta?.title, meta?.tier,
+        meta?.flagship == true);
+    }
     final started = PlatformClock.now();
     var passed = true;
     var failureText:Null<String> = null;

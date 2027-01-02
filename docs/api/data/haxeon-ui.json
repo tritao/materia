@@ -13823,7 +13823,7 @@
        "signature": ":StyleClass",
        "static": true,
        "final": true,
-       "doc": "The class of a section's header button."
+       "doc": "The class of a section's header button (alias of `SectionHeader.ButtonClass`)."
       },
       {
        "name": "Rules",
@@ -13831,7 +13831,7 @@
        "signature": ":Array<StyleRule>",
        "static": true,
        "final": true,
-       "doc": "The theme's rules for section headers, over its tokens."
+       "doc": "The theme's rules for section headers, over its tokens (alias of `SectionHeader.Rules`)."
       },
       {
        "name": "descriptors",

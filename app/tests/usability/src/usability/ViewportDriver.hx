@@ -17,18 +17,12 @@ import materia.cad.ui.SceneCadAdapter;
   /** The accessible name of the 3D view. */
   public static inline final MODEL_VIEW = "Scene perspective GPU view";
 
-  final app:EditorApp;
   @:borrowed final ui:UiContext;
-  final frame:LayoutFrame;
-  final inner:UiTestDriver;
   var cameraClock:Float;
   var boundCameraViewport:Null<EditorPerspectiveViewport> = null;
 
-  public function new(app:EditorApp, @:borrowed ui:UiContext, frame:LayoutFrame, inner:UiTestDriver) {
-    this.app = app;
+  public function new(final app:EditorApp, @:borrowed ui:UiContext, final frame:LayoutFrame, final inner:UiTestDriver) {
     this.ui = ui;
-    this.frame = frame;
-    this.inner = inner;
     cameraClock = std.time.Clock.unixTime();
   }
 
