@@ -81,6 +81,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check out haxeon submodule for shared visual_gallery tooling
+        run: git submodule update --init --depth 1 haxeon
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -97,12 +99,15 @@ jobs:
             sudo apt-get install -y -qq --no-install-recommends $missing
           fi
       - name: Run visual gallery unit tests
-        run: python3 -B -W error -m unittest app/tools/test_visual_gallery.py -v
+        run: |
+          set -euo pipefail
+          python3 -B -W error -m unittest haxeon/tools/test_visual_gallery.py -v
+          python3 -B -W error -m unittest app/tools/test_visual_gallery.py -v
       - name: Check gallery and docs site JavaScript syntax
         run: |
           set -euo pipefail
           for file in \
-            app/tools/visual_gallery/templates/gallery.js \
+            haxeon/tools/visual_gallery/templates/gallery.js \
             docs/site/scripts/media.mjs \
             docs/site/scripts/sync.mjs \
             docs/site/astro.config.mjs; do
