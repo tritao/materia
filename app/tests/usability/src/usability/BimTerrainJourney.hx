@@ -167,9 +167,11 @@ class BimTerrainJourney {
     checkReading("Total graded footprint", "60 m²");
     suite.stepAtEverySize("graded beside the channel");
 
-    for (_ in 0...4) editor.pressKey(UiKey.Z, UiModifier.Control);
-    checkOn(GRADE, false, " after Undo");
-    checkOn(LIMIT, false, " after Undo");
+    suite.qaCheck(() -> {
+      for (_ in 0...4) editor.pressKey(UiKey.Z, UiModifier.Control);
+      checkOn(GRADE, false, " after Undo");
+      checkOn(LIMIT, false, " after Undo");
+    });
   }
 
   /** Level ground would stop the channel, which is said and changes nothing. Without runoff the site can be graded. */
@@ -313,9 +315,11 @@ class BimTerrainJourney {
     checkChoice("Outlet 1", "C");
     UsabilitySuite.check(editor.find("Outlet 2") == null, "one outlet is left");
 
-    for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
-    checkChoice("Outlet 1", "SW");
-    checkReading("Trapped catchment", "126 m²");
+    suite.qaCheck(() -> {
+      for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
+      checkChoice("Outlet 1", "SW");
+      checkReading("Trapped catchment", "126 m²");
+    });
   }
 
   /** A channel is listed by where it starts and ends, and can be removed there. */
@@ -327,9 +331,11 @@ class BimTerrainJourney {
     checkReading("Channel length", "0 m");
     suite.stepAtEverySize("no channels");
 
-    editor.pressKey(UiKey.Z, UiModifier.Control);
-    checkChoice("Channel 1", "SE → SW");
-    checkReading("Channel length", "14.08 m");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Z, UiModifier.Control);
+      checkChoice("Channel 1", "SE → SW");
+      checkReading("Channel length", "14.08 m");
+    });
   }
 
   /** The platform offered first stays clear of the channel, so the site grades at once and keeps its channel. */
@@ -344,9 +350,11 @@ class BimTerrainJourney {
     checkReading("Channel length", "14.08 m");
     suite.stepAtEverySize("drained site graded");
 
-    for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
-    checkOn(GRADE, false, " after Undo");
-    checkOn(LIMIT, false, " after Undo");
+    suite.qaCheck(() -> {
+      for (_ in 0...2) editor.pressKey(UiKey.Z, UiModifier.Control);
+      checkOn(GRADE, false, " after Undo");
+      checkOn(LIMIT, false, " after Undo");
+    });
   }
 
   /** The raft is dug with room to work and sloped sides, and backfilled in the finished stage. */
@@ -409,8 +417,10 @@ class BimTerrainJourney {
     bim.eachSize("channel through the raft", at -> suite.checkUsable(editor, ["Show section"], at));
     bim.pick(WARNINGS, options(WARNINGS)[0]);
 
-    editor.pressKey(UiKey.Z, UiModifier.Control);
-    checkReading("Channel length", "14.08 m");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Z, UiModifier.Control);
+      checkReading("Channel length", "14.08 m");
+    });
   }
 
   /** Done puts the terrain's tools away. */

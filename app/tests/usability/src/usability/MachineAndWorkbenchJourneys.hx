@@ -114,13 +114,15 @@ class MachineAndWorkbenchJourneys {
     editor.click("Machine", AccessibilityRole.Tab);
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "the machine opens in its initial pose" + at);
     suite.step("machine controls" + at);
-    suite.narrate("Jog the X axis with the slider, Undo, and keyboard steps up to its upper travel limit.");
+    suite.narrate("Jog the X axis with the slider and keyboard steps up to its upper travel limit.");
     final slider = "x position (mm)";
     editor.clickNode(editor.reveal(slider, AccessibilityRole.Slider));
     UsabilitySuite.check(editor.find("X · 50 mm", AccessibilityRole.Text) == null,
       "clicking along the slider moves X" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "one Undo takes the slider's move back" + at);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.checkAxis(editor, "X", MachineFixture.START, "one Undo takes the slider's move back" + at);
+    });
 
     editor.clickNode(editor.reveal(slider, AccessibilityRole.Slider));
     editor.pressKey(UiKey.Home);
@@ -174,10 +176,12 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.press(editor, "Reset X");
     UsabilitySuite.checkAxis(editor, "X", MachineFixture.TRAVEL, "Reset returns to the saved pose" + at);
     suite.step("saved initial pose" + at);
-    for (_ in 0...3) editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.press(editor, "Reset X");
-    UsabilitySuite.checkAxis(editor, "X", MachineFixture.START,
-      "undoing the save restores the first initial pose" + at);
+    suite.qaCheck(() -> {
+      for (_ in 0...3) editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.press(editor, "Reset X");
+      UsabilitySuite.checkAxis(editor, "X", MachineFixture.START,
+        "undoing the save restores the first initial pose" + at);
+    });
   }
 
   /** The job is found from the scene card, which opens and folds on a click, and run from the CNC panel. */
@@ -348,9 +352,11 @@ class MachineAndWorkbenchJourneys {
     for (angle in angles)
       UsabilitySuite.check(editor.fieldValue(angle[0]) == angle[1], '"${angle[0]}" keeps what was typed' + at);
     suite.step("mount angles" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.fieldValue("Yaw (°)") == "0" && editor.fieldValue("Pitch (°)") == "20",
-      "Undo takes back one angle only" + at);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.fieldValue("Yaw (°)") == "0" && editor.fieldValue("Pitch (°)") == "20",
+        "Undo takes back one angle only" + at);
+    });
   }
 
   /** A name another sensor has is refused beside the field, and the sensor keeps its own. */
@@ -372,10 +378,12 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.choose(editor, "Mount ownership", "Independent frame");
     UsabilitySuite.check(editor.fieldValue("Moves with") == "No other sensor", "an independent mount moves alone" + at);
     suite.step("independent mount" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.fieldValue("Moves with") == "lidar 1", "Undo restores the shared mount" + at);
-    editor.click("Redo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.fieldValue("Moves with") == "No other sensor", "Redo separates it again" + at);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.fieldValue("Moves with") == "lidar 1", "Undo restores the shared mount" + at);
+      editor.click("Redo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.fieldValue("Moves with") == "No other sensor", "Redo separates it again" + at);
+    });
   }
 
   /** A camera added here gives no image, so it says "mount only" and offers neither rate nor noise. */
@@ -551,16 +559,18 @@ class MachineAndWorkbenchJourneys {
       && editor.fieldValue(code) == renamed + "\nlevel {",
       "going to the error's line keeps the message and the text" + at);
     suite.step("line of the error" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(!editor.visible("Draft has errors") && editor.fieldValue(code) == renamed,
-      "Undo brings the last good text back without an error" + at);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(!editor.visible("Draft has errors") && editor.fieldValue(code) == renamed,
+        "Undo brings the last good text back without an error" + at);
 
-    restoreDraft(editor, renamed + "\n// checked", at);
-    editor.click("Revert", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && editor.fieldValue(code) == renamed,
-      "Revert drops the text that was brought back" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.fieldValue(code) == accepted, "another Undo takes the applied edit back" + at);
+      restoreDraft(editor, renamed + "\n// checked", at);
+      editor.click("Revert", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.visible("In sync", AccessibilityRole.Text) && editor.fieldValue(code) == renamed,
+        "Revert drops the text that was brought back" + at);
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.fieldValue(code) == accepted, "another Undo takes the applied edit back" + at);
+    });
   }
 
   /** Valid text that Redo brings back is "Restored, not applied", which is no error. */
@@ -643,7 +653,7 @@ class MachineAndWorkbenchJourneys {
     editor.click("New drawing sheet", AccessibilityRole.Button);
     UsabilitySuite.check(editor.visible("Drawing sheet view", AccessibilityRole.Image), "the sheet has a name" + at);
     suite.step("sheet" + at);
-    editor.click("Undo", AccessibilityRole.Button);
+    suite.qaCheck(() -> editor.click("Undo", AccessibilityRole.Button));
     UsabilitySuite.choose(editor, "Document view", "Plan");
     editor.click("Code", AccessibilityRole.Tab);
   }
@@ -753,8 +763,10 @@ class MachineAndWorkbenchJourneys {
     suite.step("part repeated" + at);
     editor.click("Hierarchy", AccessibilityRole.Tab);
     UsabilitySuite.check(insertedExtrusions(editor) == 2, "both parts are in the scene" + at);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(insertedExtrusions(editor) == 1, "one Undo takes the repeated part back" + at);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(insertedExtrusions(editor) == 1, "one Undo takes the repeated part back" + at);
+    });
   }
 
   static function insertedExtrusions(editor:UiDriver):Int
@@ -799,10 +811,14 @@ class MachineAndWorkbenchJourneys {
     UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Release")
       && !UsabilitySuite.isEnabledAfterReveal(editor, confirm),
       "releasing takes them away at once" + at);
-    UsabilitySuite.press(editor, UsabilitySuite.startingWith(editor, "Undo: "));
-    UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, "Release"), "Undo allocates the sheet again" + at);
-    UsabilitySuite.press(editor, UsabilitySuite.startingWith(editor, "Redo: "));
-    UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Release"), "Redo releases it again" + at);
+    suite.qaCheck(() -> {
+      UsabilitySuite.press(editor, UsabilitySuite.startingWith(editor, "Undo: "));
+      UsabilitySuite.check(UsabilitySuite.isEnabledAfterReveal(editor, "Release"),
+        "Undo allocates the sheet again" + at);
+      UsabilitySuite.press(editor, UsabilitySuite.startingWith(editor, "Redo: "));
+      UsabilitySuite.check(!UsabilitySuite.isEnabledAfterReveal(editor, "Release"),
+        "Redo releases it again" + at);
+    });
 
     UsabilitySuite.press(editor, "Allocate");
     UsabilitySuite.press(editor, confirm);

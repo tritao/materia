@@ -155,17 +155,17 @@ class SheetMetalAndAssemblyJourney {
   }
 
   function undoFlange():Void {
-    final flanged = sheetSteps();
-    suite.narrate("Undo removes the edge flange cleanly while keeping the base sheet intact.");
-    editor.click("Undo", AccessibilityRole.Button);
-    check(sheetSteps() == flanged - 1, "one Undo takes the flange back");
-    checkBends(0, "the part without its flange");
-    audit("flange undone");
-    suite.narrate("Redo bends the edge flange back into place with the full bend count restored.");
-    editor.click("Redo", AccessibilityRole.Button);
-    check(sheetSteps() == flanged, "Redo bends it again");
-    checkBends(1, "the part with its flange again");
-    audit("flange redone");
+    suite.qaCheck(() -> {
+      final flanged = sheetSteps();
+      editor.click("Undo", AccessibilityRole.Button);
+      check(sheetSteps() == flanged - 1, "one Undo takes the flange back");
+      checkBends(0, "the part without its flange");
+      audit("flange undone");
+      editor.click("Redo", AccessibilityRole.Button);
+      check(sheetSteps() == flanged, "Redo bends it again");
+      checkBends(1, "the part with its flange again");
+      audit("flange redone");
+    });
   }
 
   /** The features in use that the Hierarchy lists under the part; it keeps one that was undone as inactive. */
@@ -308,8 +308,10 @@ class SheetMetalAndAssemblyJourney {
     check(editor.visible("Slide · 15 mm", AccessibilityRole.Text), "the panel shows the joint's position");
     check(editor.find(position, AccessibilityRole.Slider) != null, "the joint has a slider of its own");
     audit("joint moved");
-    editor.click("Undo", AccessibilityRole.Button);
-    check(!editor.shows(" · 15 mm"), "Undo takes the joint back");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      check(!editor.shows(" · 15 mm"), "Undo takes the joint back");
+    });
   }
 
   /** The views, the explode slider and Reset each show at once what they did. */
@@ -379,12 +381,14 @@ class SheetMetalAndAssemblyJourney {
     check(editor.visible("1. Brick · 100 mm", AccessibilityRole.Text), "Enter creates the assembly");
     audit("wall assembly");
 
-    press("Edit Brick");
-    editor.replaceText("Layer name", "Stone");
-    editor.pressKey(UiKey.Escape);
-    check(editor.visible("1. Brick · 100 mm", AccessibilityRole.Text), "Escape leaves the layer as it was");
-    editor.click("Undo", AccessibilityRole.Button);
-    check(!editor.shows("Brick"), "one Undo takes the assembly back");
+    suite.qaCheck(() -> {
+      press("Edit Brick");
+      editor.replaceText("Layer name", "Stone");
+      editor.pressKey(UiKey.Escape);
+      check(editor.visible("1. Brick · 100 mm", AccessibilityRole.Text), "Escape leaves the layer as it was");
+      editor.click("Undo", AccessibilityRole.Button);
+      check(!editor.shows("Brick"), "one Undo takes the assembly back");
+    });
   }
 
   /** The plan's own history is told from the document's, and Escape leaves its form without a sheet. */
@@ -398,15 +402,17 @@ class SheetMetalAndAssemblyJourney {
     press("Register sheet…");
     editor.replaceText("Measured width (mm)", "2438");
     audit("sheet measured");
-    suite.narrate("Cancel once with Escape, then reopen and press Enter to register the sheet and undo it.");
-    editor.pressKey(UiKey.Escape);
-    check(editor.find("Measured width (mm)", AccessibilityRole.TextField) == null, "Escape closes the form");
-    check(editor.find("Undo in the cutting plan", AccessibilityRole.Button) != null, "Escape registers nothing");
-    press("Register sheet…");
-    editor.replaceText("Measured width (mm)", "2438");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Escape);
+      check(editor.find("Measured width (mm)", AccessibilityRole.TextField) == null, "Escape closes the form");
+      check(editor.find("Undo in the cutting plan", AccessibilityRole.Button) != null, "Escape registers nothing");
+      press("Register sheet…");
+      editor.replaceText("Measured width (mm)", "2438");
+    });
+    suite.narrate("Press Enter to register the measured sheet in the cutting plan's dedicated history.");
     editor.pressKey(UiKey.Enter);
     check(editor.shows("Registered sheet-"), "Enter registers the measured sheet");
-    editor.pressKey(UiKey.Z, UiModifier.Control);
+    suite.qaCheck(() -> editor.pressKey(UiKey.Z, UiModifier.Control));
     audit("sheet registered");
   }
 
@@ -418,14 +424,13 @@ class SheetMetalAndAssemblyJourney {
   /** The same screen in the opposite theme, and back in the starting one. */
   function lookInTheDark(name:String):Void {
     final initial = editor.app.appearance.dark;
-    final flip = () -> {
+    suite.qaCheck(() -> {
       UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
       check(editor.app.appearance.dark != initial, "the command toggles the theme");
       audit(name + (initial ? ", light" : ", dark"));
       UsabilitySuite.runFromPalette(editor, "editor.toggle-dark-theme");
       check(editor.app.appearance.dark == initial, "the command restores the theme");
-    };
-    if (suite.isRecordingVideo()) suite.withVideoPaused(flip) else flip();
+    });
   }
 
   function audit(name:String):Void {

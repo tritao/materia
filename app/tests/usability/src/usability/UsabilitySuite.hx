@@ -1594,6 +1594,13 @@ class UsabilitySuite {
     return rec == null ? fn() : rec.withVideoPaused(fn);
   }
 
+  /**
+   * Runs off-camera QA verification (such as undo/redo round-trips, persistence reload checks, and narrow-viewport or
+   * theme audits) with MP4 video encoding, input badges, and narration paused. All assertions still execute strictly,
+   * and any `step(...)` captured inside is saved with `inVideo: false`.
+   */
+  public function qaCheck(fn:() -> Void):Void withVideoPaused(fn);
+
   /** Emits a pre-action narration cue so voiceover introduces upcoming actions as the cursor moves. */
   function narrate(text:String):Void recorder?.narrate(text);
 

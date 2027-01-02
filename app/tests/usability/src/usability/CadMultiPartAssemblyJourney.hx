@@ -72,7 +72,7 @@ class CadMultiPartAssemblyJourney {
 
   function editPartsInContext():Void {
     // Edit Extrusion Frame parameters + cross-brace checkbox + Undo/Redo + display units toggle.
-    suite.narrate("Select the Extrusion Frame, set its width to 600 millimeters, toggle the cross-brace with Undo and Redo, and switch display units.");
+    suite.narrate("Select the Extrusion Frame, set its width to 600 millimeters, toggle the cross-brace, and switch display units.");
     editor.clickNode(editor.requireRow("Extrusion Frame"));
     editor.click("Inspector", AccessibilityRole.Tab);
     final widthField = "width (mm)";
@@ -87,12 +87,14 @@ class CadMultiPartAssemblyJourney {
     editor.clickNode(braceBox);
     check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox) != braceBefore,
       "toggling hasCrossBrace flips the checkbox");
-    editor.click("Undo", AccessibilityRole.Button);
-    check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox) == braceBefore,
-      "Undo restores hasCrossBrace");
-    editor.click("Redo", AccessibilityRole.Button);
-    check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox) != braceBefore,
-      "Redo reapplies hasCrossBrace");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox) == braceBefore,
+        "Undo restores hasCrossBrace");
+      editor.click("Redo", AccessibilityRole.Button);
+      check(editor.isOn("hasCrossBrace", AccessibilityRole.Checkbox) != braceBefore,
+        "Redo reapplies hasCrossBrace");
+    });
 
     press("Toggle Display Unit System");
     check(editor.shows("Imperial") || editor.visible("width (in)", AccessibilityRole.TextField),
@@ -159,7 +161,7 @@ class CadMultiPartAssemblyJourney {
     check(editor.shows("Clashes:"), "Check Clashes updates the context bar summary");
     press("Explode 50%");
     audit("exploded 50");
-    suite.withVideoPaused(() -> {
+    suite.qaCheck(() -> {
       press("100%");
       press("0%");
     });
@@ -191,7 +193,7 @@ class CadMultiPartAssemblyJourney {
       && editor.shows("MK-SRV-60-600W-IP65-NB"),
       "reopened assembly BOM reflects all edited part specs");
 
-    suite.withVideoPaused(() -> {
+    suite.qaCheck(() -> {
       editor.clickNode(editor.requireRow("Extrusion Frame"));
       editor.reveal("width (mm)", AccessibilityRole.TextField);
       check(editor.fieldValue("width (mm)") == "600", "reopened Extrusion Frame preserves width = 600 mm");
@@ -309,7 +311,7 @@ class CadMultiPartAssemblyJourney {
   function verifyReopenedScene():Void {
     check(editor.row("Base plate") != null && editor.row("Corner bracket") != null,
       "reopened scene restores both renamed CAD parts");
-    suite.withVideoPaused(() -> {
+    suite.qaCheck(() -> {
       editor.clickNode(editor.requireRow("Base plate"));
       editor.click("Inspector", AccessibilityRole.Tab);
       check(editor.fieldValue("Position X (m)") == "0.25", "reopened Base plate keeps Position X = 0.25");

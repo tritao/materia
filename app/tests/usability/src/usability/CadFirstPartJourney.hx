@@ -141,7 +141,7 @@ class CadFirstPartJourney {
       "sketch Undo restores Fully defined status after constraint delete (P0-4)");
 
     // QA regression check for the panel Delete button (paused in video to avoid showing a duplicate delete/undo).
-    suite.withVideoPaused(() -> {
+    suite.qaCheck(() -> {
       editor.clickNode(editor.reveal(target, AccessibilityRole.Button));
       final deleteBtn = findSketchPanelButton(editor, "Delete")
         ?? throw "Sketch panel shows a Delete button (P0-4)";
@@ -221,20 +221,22 @@ class CadFirstPartJourney {
     check(editor.partSource().contains("amount = 18mm"), "Inspector edit writes 18mm into HXON source");
     suite.step("pad thickness edited");
 
-    // Rename Hole 2 -> Center bore, then Undo & Redo.
-    suite.narrate("Now rename Hole 2 to Center bore and verify Undo and Redo round-trip cleanly.");
+    // Rename Hole 2 -> Center bore, then verify Undo & Redo off-camera.
+    suite.narrate("Now rename Hole 2 to Center bore in the feature timeline.");
     editor.selectStep("Hole 2");
     editor.clickNode(editor.reveal("Rename feature", AccessibilityRole.Button));
     editor.replaceText("Feature name", "Center bore");
     editor.pressKey(UiKey.Enter);
     check(editor.timelineSteps().exists(step -> step.contains("Center bore")),
       "renaming updates the timeline, got " + editor.timelineSteps().join(" | "));
-    editor.click("Undo", AccessibilityRole.Button);
-    check(editor.timelineSteps().exists(step -> step.contains("Hole 2")),
-      "Undo restores the previous feature name");
-    editor.click("Redo", AccessibilityRole.Button);
-    check(editor.timelineSteps().exists(step -> step.contains("Center bore")),
-      "Redo restores the renamed feature");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      check(editor.timelineSteps().exists(step -> step.contains("Hole 2")),
+        "Undo restores the previous feature name");
+      editor.click("Redo", AccessibilityRole.Button);
+      check(editor.timelineSteps().exists(step -> step.contains("Center bore")),
+        "Redo restores the renamed feature");
+    });
 
     suite.stepAtEverySize("edited and renamed");
   }

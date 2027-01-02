@@ -276,14 +276,16 @@ class RoboticsTendingVisionJourney {
     check(editor.visible("100%", AccessibilityRole.Text), "Reset takes a wheel zoom back");
     checkThemes("picture in picture");
 
-    suite.narrate("Verify zoom and Escape dismissal, then reopen and close the overlay to return to Mission.");
+    suite.narrate("Verify zoom and press Escape to close the floating overlay and return to Mission.");
     editor.click("Zoom +", AccessibilityRole.Button);
     editor.pressKey(UiKey.Escape);
     checkCameraClosed("Escape");
-    editor.click("Open inspection camera", AccessibilityRole.Button);
-    UsabilitySuite.press(editor, "Picture in picture");
-    editor.click(CLOSE_CAMERA, AccessibilityRole.Button);
-    checkCameraClosed("Close");
+    suite.qaCheck(() -> {
+      editor.click("Open inspection camera", AccessibilityRole.Button);
+      UsabilitySuite.press(editor, "Picture in picture");
+      editor.click(CLOSE_CAMERA, AccessibilityRole.Button);
+      checkCameraClosed("Close");
+    });
     showMission();
     audit("camera closed");
   }
@@ -373,13 +375,12 @@ class RoboticsTendingVisionJourney {
   /** Measures the text on screen in the light and the dark theme, and leaves the theme as it was. */
   function checkThemes(at:String):Void {
     checkContrast(at + ", light");
-    final sweep = () -> {
+    suite.qaCheck(() -> {
       UsabilitySuite.fromMore(editor, "Toggle dark theme");
       checkContrast(at + ", dark");
       audit(at + ", dark");
       UsabilitySuite.fromMore(editor, "Toggle dark theme");
-    };
-    if (suite.isRecordingVideo()) suite.withVideoPaused(sweep) else sweep();
+    });
   }
 
   /** Plain text on a filled background is readable: a disabled control's may be fainter. */

@@ -243,9 +243,11 @@ class BimRenovationJourney {
     UsabilitySuite.check(bim.level().polygons.length == 1, "the polygon room is on the level of the others");
     checkRooms(2, "the rectangular rooms are still there");
     suite.stepAtEverySize("polygon room beside rooms");
-    editor.pressKey(UiKey.Z, UiModifier.Control);
-    UsabilitySuite.check(bim.level().polygons.length == 0, "Undo removes only the polygon room");
-    checkRooms(2, "Undo keeps the rectangular rooms");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Z, UiModifier.Control);
+      UsabilitySuite.check(bim.level().polygons.length == 0, "Undo removes only the polygon room");
+      checkRooms(2, "Undo keeps the rectangular rooms");
+    });
   }
 
   /** A new level, added while Polygon is in use, takes a polygon room of its own. */
@@ -317,13 +319,15 @@ class BimRenovationJourney {
     UsabilitySuite.check(editor.visible(PARTITION_LIMIT, AccessibilityRole.Text),
       "Partition says which rooms it splits");
     suite.stepAtEverySize("partition beside a polygon room");
-    editor.pressKey(UiKey.Z, UiModifier.Control);
-    UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Level 2"),
-      "undoing a room on Level 2 stays on Level 2");
-    UsabilitySuite.check(bim.level().polygons.length == 0, "Undo removes the polygon room");
-    checkRooms(0, "the level is empty again");
-    checkWalls(0, "no wall is left on the level");
-    suite.stepAtEverySize("undone polygon room");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Z, UiModifier.Control);
+      UsabilitySuite.check(UsabilitySuite.comboValue(editor, "Active level").startsWith("Level 2"),
+        "undoing a room on Level 2 stays on Level 2");
+      UsabilitySuite.check(bim.level().polygons.length == 0, "Undo removes the polygon room");
+      checkRooms(0, "the level is empty again");
+      checkWalls(0, "no wall is left on the level");
+      suite.stepAtEverySize("undone polygon room");
+    });
   }
 
   /** Four walls on the empty level, clear of the rooms below, one with a typed length, each starting where the last one ends. */

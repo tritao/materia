@@ -142,8 +142,10 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       bim.checkReached(SYSTEM, AccessibilityRole.ComboBox, at);
       bim.checkReached("Auto frame", AccessibilityRole.Button, at);
     });
-    editor.pressKey(UiKey.Z, UiModifier.Control);
-    bim.checkReached(STARTERS, AccessibilityRole.Button, " after Undo");
+    suite.qaCheck(() -> {
+      editor.pressKey(UiKey.Z, UiModifier.Control);
+      bim.checkReached(STARTERS, AccessibilityRole.Button, " after Undo");
+    });
   }
 
   /** The framed building's quantities open in place of the plan, and lead back to it. */

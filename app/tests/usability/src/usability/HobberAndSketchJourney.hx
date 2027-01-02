@@ -334,10 +334,12 @@ class HobberAndSketchJourney {
     waitForCamera();
     final chosen = height();
     check(chosen > 0.94, "Top looks down again");
-    for (_ in 0...2) editor.click("Undo", AccessibilityRole.Button);
-    for (_ in 0...2) editor.click("Redo", AccessibilityRole.Button);
-    waitForCamera();
-    check(Math.abs(height() - chosen) < 1e-9, "Undo and Redo leave the view alone");
+    suite.qaCheck(() -> {
+      for (_ in 0...2) editor.click("Undo", AccessibilityRole.Button);
+      for (_ in 0...2) editor.click("Redo", AccessibilityRole.Button);
+      waitForCamera();
+      check(Math.abs(height() - chosen) < 1e-9, "Undo and Redo leave the view alone");
+    });
   }
 
   /** How far above the horizon the 3D view looks from: 1 is straight above. */

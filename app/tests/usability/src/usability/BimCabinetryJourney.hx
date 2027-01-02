@@ -139,13 +139,15 @@ class BimCabinetryJourney {
     checkRun(3, 250, true, "after the edit");
     bim.eachSize("three cabinets", at -> checkRunShown("3", "250", "positive", at));
 
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(bim.building().accepted == before, "Undo brings back the building as it was");
-    checkRun(4, 250, true, "after Undo");
-    bim.eachSize("undone count", at -> checkRunShown("4", "250", "positive", at));
-    editor.click("Redo", AccessibilityRole.Button);
-    checkRun(3, 250, true, "after Redo");
-    bim.eachSize("redone count", at -> checkRunShown("3", "250", "positive", at));
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(bim.building().accepted == before, "Undo brings back the building as it was");
+      checkRun(4, 250, true, "after Undo");
+      bim.eachSize("undone count", at -> checkRunShown("4", "250", "positive", at));
+      editor.click("Redo", AccessibilityRole.Button);
+      checkRun(3, 250, true, "after Redo");
+      bim.eachSize("redone count", at -> checkRunShown("3", "250", "positive", at));
+    });
   }
 
   /** The shorter run has room to move, up to the end of the wall. */
@@ -154,10 +156,12 @@ class BimCabinetryJourney {
     bim.checkAccepted("a run that ends with the wall");
     checkRun(3, 800, true, "once moved");
     bim.eachSize("moved run", at -> checkRunShown("3", "800", "positive", at));
-    editor.click("Undo", AccessibilityRole.Button);
-    checkRun(3, 250, true, "after undoing the move alone");
-    editor.click("Redo", AccessibilityRole.Button);
-    checkRun(3, 800, true, "after redoing the move");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      checkRun(3, 250, true, "after undoing the move alone");
+      editor.click("Redo", AccessibilityRole.Button);
+      checkRun(3, 800, true, "after redoing the move");
+    });
   }
 
   function turnRun():Void {
@@ -166,9 +170,11 @@ class BimCabinetryJourney {
     bim.checkAccepted("the other side of the wall");
     checkRun(3, 800, false, "once turned");
     bim.eachSize("turned run", at -> checkRunShown("3", "800", "negative", at));
-    editor.click("Undo", AccessibilityRole.Button);
-    checkRun(3, 800, true, "after undoing the turn");
-    checkRunShown("3", "800", "positive", " after undoing the turn");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      checkRun(3, 800, true, "after undoing the turn");
+      checkRunShown("3", "800", "positive", " after undoing the turn");
+    });
   }
 
   /**
@@ -199,12 +205,14 @@ class BimCabinetryJourney {
     checkRun(2, 1000, false, "after a click with the tool");
     bim.eachSize("run changed with the tool", at -> checkRunShown("2", "1000", "negative", at));
 
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(bim.building().accepted == before, "one Undo takes back the place, the number and the side");
-    checkRun(3, 800, true, "after undoing the tool's change");
-    editor.click("Redo", AccessibilityRole.Button);
-    checkRun(2, 1000, false, "after redoing the tool's change");
-    editor.click("Undo", AccessibilityRole.Button);
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(bim.building().accepted == before, "one Undo takes back the place, the number and the side");
+      checkRun(3, 800, true, "after undoing the tool's change");
+      editor.click("Redo", AccessibilityRole.Button);
+      checkRun(2, 1000, false, "after redoing the tool's change");
+      editor.click("Undo", AccessibilityRole.Button);
+    });
     editor.click("Done", AccessibilityRole.Button);
     UsabilitySuite.check(bim.building().tool == "Select", "Done puts the tool away");
   }
@@ -233,18 +241,20 @@ class BimCabinetryJourney {
       bim.checkReached(TOOL_COUNT, AccessibilityRole.TextField, at);
     });
 
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(bim.building().accepted == bare, "Undo takes the cabinets off the wall");
-    checkPlaced(wall, 0, "after Undo");
-    suite.stepAtEverySize("undone cabinets");
-    editor.click("Redo", AccessibilityRole.Button);
-    checkPlaced(wall, 3, "after Redo");
-    suite.stepAtEverySize("redone cabinets");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(bim.building().accepted == bare, "Undo takes the cabinets off the wall");
+      checkPlaced(wall, 0, "after Undo");
+      suite.stepAtEverySize("undone cabinets");
+      editor.click("Redo", AccessibilityRole.Button);
+      checkPlaced(wall, 3, "after Redo");
+      suite.stepAtEverySize("redone cabinets");
 
-    // The schedules are read on the kitchen as it was.
-    editor.click("Undo", AccessibilityRole.Button);
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(bim.building().accepted == start, "Undo leads back to the building with one wall");
+      // The schedules are read on the kitchen as it was.
+      editor.click("Undo", AccessibilityRole.Button);
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(bim.building().accepted == start, "Undo leads back to the building with one wall");
+    });
     bim.chooseTool("Model", "Select and edit elements");
     editor.clickNode(editor.requireRow(WALL));
   }
@@ -335,34 +345,39 @@ class BimCabinetryJourney {
         UsabilitySuite.checkField(editor, "Millwork sheet", "2", at);
         bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
       });
-      // Undo sheet switch back to sheet 1 before testing Undo/Redo of the simulation object itself.
-      editor.click("Undo", AccessibilityRole.Button);
-      final backToOne = editor.app.scene.object(stockId);
-      final backSource = backToOne == null ? null : StockSimulationKind.sourceOf(backToOne.extensions);
-      UsabilitySuite.check(backSource == CabinetryCncExtension.sheetUri(1),
-        'Undo restores sheet 1 before removing preview, got "$backSource"');
     }
 
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.app.scene.object(stockId) == null,
-      "Undo removes the millwork stock simulation object");
-    suite.stepAtEverySize("undone millwork CNC preview");
+    suite.qaCheck(() -> {
+      if (sheetCount >= 2) {
+        // Undo sheet switch back to sheet 1 before testing Undo/Redo of the simulation object itself.
+        editor.click("Undo", AccessibilityRole.Button);
+        final backToOne = editor.app.scene.object(stockId);
+        final backSource = backToOne == null ? null : StockSimulationKind.sourceOf(backToOne.extensions);
+        UsabilitySuite.check(backSource == CabinetryCncExtension.sheetUri(1),
+          'Undo restores sheet 1 before removing preview, got "$backSource"');
+      }
 
-    editor.click("Redo", AccessibilityRole.Button);
-    final redone = editor.app.scene.object(stockId);
-    UsabilitySuite.check(redone != null && redone.kind == StockSimulationKind.KIND,
-      "Redo restores the millwork stock simulation object");
-    final redoneSource = redone == null ? null : StockSimulationKind.sourceOf(redone.extensions);
-    UsabilitySuite.check(redoneSource == CabinetryCncExtension.sheetUri(1),
-      'Redo preserves durable sheet 1 URI, got "$redoneSource"');
-    UsabilitySuite.check(redone != null && redone.width > 1.0,
-      "Redo preserves realistic millwork sheet bounds");
-    final rebuilt = StockSimulationRenderContributor.sessionFor(editor.app.scene, stockId);
-    UsabilitySuite.check(rebuilt.moveCount() > 0 && rebuilt.width > 1.0,
-      'Redo rebuilds the durable millwork session cleanly (${rebuilt.moveCount()} moves, ${rebuilt.width}m wide)');
-    bim.eachSize("redone millwork CNC preview", at -> {
-      bim.checkReached("Millwork sheet", AccessibilityRole.TextField, at);
-      bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.app.scene.object(stockId) == null,
+        "Undo removes the millwork stock simulation object");
+      suite.stepAtEverySize("undone millwork CNC preview");
+
+      editor.click("Redo", AccessibilityRole.Button);
+      final redone = editor.app.scene.object(stockId);
+      UsabilitySuite.check(redone != null && redone.kind == StockSimulationKind.KIND,
+        "Redo restores the millwork stock simulation object");
+      final redoneSource = redone == null ? null : StockSimulationKind.sourceOf(redone.extensions);
+      UsabilitySuite.check(redoneSource == CabinetryCncExtension.sheetUri(1),
+        'Redo preserves durable sheet 1 URI, got "$redoneSource"');
+      UsabilitySuite.check(redone != null && redone.width > 1.0,
+        "Redo preserves realistic millwork sheet bounds");
+      final rebuilt = StockSimulationRenderContributor.sessionFor(editor.app.scene, stockId);
+      UsabilitySuite.check(rebuilt.moveCount() > 0 && rebuilt.width > 1.0,
+        'Redo rebuilds the durable millwork session cleanly (${rebuilt.moveCount()} moves, ${rebuilt.width}m wide)');
+      bim.eachSize("redone millwork CNC preview", at -> {
+        bim.checkReached("Millwork sheet", AccessibilityRole.TextField, at);
+        bim.checkReached("Moves cut", AccessibilityRole.TextField, at);
+      });
     });
   }
 

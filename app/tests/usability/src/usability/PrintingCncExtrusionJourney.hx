@@ -376,8 +376,10 @@ class PrintingCncExtrusionJourney {
     press("Apply to current frame");
     UsabilitySuite.check(editor.shows("Current: 500 × 300 × 300 mm"), "Apply resizes the open frame");
     everywhere("frame resized");
-    editor.click("Undo", AccessibilityRole.Button);
-    UsabilitySuite.check(editor.shows("Current: 400 × 300 × 300 mm"), "one Undo takes the new size back");
+    suite.qaCheck(() -> {
+      editor.click("Undo", AccessibilityRole.Button);
+      UsabilitySuite.check(editor.shows("Current: 400 × 300 × 300 mm"), "one Undo takes the new size back");
+    });
   }
 
   /** Scrolls to the button and clicks it. */

@@ -408,16 +408,30 @@ class VisualRecorder implements std.Disposable {
    * opposite-theme audits in walkthrough journeys). Step PNGs and full strict `UiAudit` checks still run.
    */
   public function withVideoPaused<T>(fn:() -> T):T {
-    final previous = videoPaused;
+    final prevPaused = videoPaused;
+    final prevPointerX = pointerX;
+    final prevPointerY = pointerY;
+    final prevHasPointer = hasPointer;
+    final prevHudKind = activeHudKind;
+    final prevHudText = activeHudText;
+    final prevPendingCue = pendingPreActionCue;
     videoPaused = true;
-    defer videoPaused = previous;
+    defer {
+      videoPaused = prevPaused;
+      pointerX = prevPointerX;
+      pointerY = prevPointerY;
+      hasPointer = prevHasPointer;
+      activeHudKind = prevHudKind;
+      activeHudText = prevHudText;
+      pendingPreActionCue = prevPendingCue;
+    }
     return fn();
   }
 
   /** Smoothly glides the synthetic pointer from its last position to `(x, y)` in video mode. */
   public function onPointerGlide(driver:UiDriver, targetX:Float, targetY:Float):Void {
-    if (!options.recordVideo) return;
-    if (videoPaused || pausePacing) {
+    if (!options.recordVideo || videoPaused) return;
+    if (pausePacing) {
       pointerX = targetX;
       pointerY = targetY;
       hasPointer = true;
@@ -472,11 +486,10 @@ class VisualRecorder implements std.Disposable {
   /** Captures the post-click frame and renders an expanding click ripple ring in video mode. */
   public function onClickComplete(driver:UiDriver, x:Float, y:Float, _actionLabel:String = "",
       clickStyle:Int = 0):Void {
-    if (!options.recordVideo) return;
+    if (!options.recordVideo || videoPaused) return;
     pointerX = x;
     pointerY = y;
     hasPointer = true;
-    if (videoPaused) return;
     activeHudKind = null;
     activeHudText = null;
     final rendered = renderSettled(driver);

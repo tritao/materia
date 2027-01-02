@@ -55,17 +55,18 @@ class CadAndBimBasicsJourneys {
         UsabilitySuite.check(editor.showsUnsaved(), "the file bar marks the edited part" + at);
         suite.step("length edited" + at);
 
-        if (i == 0) suite.narrate("Step back and forth with Undo and Redo to verify clean parametric history.");
-        editor.click("Undo", AccessibilityRole.Button);
-        UsabilitySuite.check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
-          "one Undo restores the part" + at);
-        UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
-          "the restored part is unchanged" + at);
-        editor.click("Redo", AccessibilityRole.Button);
-        UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75",
-          "Redo applies the length again" + at);
-        editor.click("Undo", AccessibilityRole.Button);
-        if (i == 0) suite.step("history verified");
+        suite.qaCheck(() -> {
+          editor.click("Undo", AccessibilityRole.Button);
+          UsabilitySuite.check(editor.partSource() == original && editor.inspectorValue("Reach", "Length (mm)") == "60",
+            "one Undo restores the part" + at);
+          UsabilitySuite.check(!editor.showsUnsaved() && !editor.enabled("Undo", AccessibilityRole.Button),
+            "the restored part is unchanged" + at);
+          editor.click("Redo", AccessibilityRole.Button);
+          UsabilitySuite.check(editor.inspectorValue("Reach", "Length (mm)") == "75",
+            "Redo applies the length again" + at);
+          editor.click("Undo", AccessibilityRole.Button);
+          if (i == 0) suite.step("history verified");
+        });
       };
       if (i == 0) runSweep() else suite.withVideoPaused(runSweep);
     }
